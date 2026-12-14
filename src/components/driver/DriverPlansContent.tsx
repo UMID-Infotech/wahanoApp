@@ -1,0 +1,150 @@
+// src/components/driver/DriverPlansContent.tsx
+//
+// "Plans" page body for drivers: every insurance plan the driver purchased.
+// A plan that is about to expire (30 days or fewer left) or has expired is shown in red with a
+// Renew button in the last column.
+import { Link } from "@tanstack/react-router";
+import { CircleAlert } from "lucide-react";
+import { useEffect, useState } from "react";
+
+import { RenewButton } from "@/components/driver/RenewButton";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { getMyInsurance, type DriverPlan } from "@/services/driverService";
+
+const formatDate = (iso: string): string =>
+  new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+
+const formatDays = (days: number): string => `${days} ${days === 1 ? "day" : "days"}`;
+
+export function DriverPlansContent() {
+  const [plans, setPlans] = useState<DriverPlan[]>([]);
+  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+
+    getMyInsurance()
+      .then((result) => active && setPlans(result.plans))
+      .catch(
+        (err: unknown) =>
+          active && setError(err instanceof Error ? err.message : "Failed to load your plans."),
+      )
+      .finally(() => active && setIsLoading(false));
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight">Plans</h1>
+        <p className="mt-1 text-muted-foreground">All the Wahano Safar Suraksha plans you have purchased.</p>
+      </div>
+
+      {error && (
+        <Alert variant="destructive">
+          <CircleAlert />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>My Wahano Safar Suraksha Plans</CardTitle>
+        </CardHeader>
+
+        <CardContent>
+          {isLoading ? (
+            <div className="space-y-3">
+              {[0, 1, 2].map((row) => (
+                <Skeleton key={row} className="h-10 w-full bg-muted" />
+              ))}
+            </div>
+          ) : plans.length === 0 ? (
+            !error && (
+              <div className="flex min-h-40 flex-col items-center justify-center gap-3 rounded-lg border border-dashed">
+                <p className="text-sm text-muted-foreground">
+                  You have not purchased any plan yet.
+                </p>
+                <Button asChild size="sm">
+                  <Link to="/wahano-safar-suraksha">Get insured</Link>
+                </Button>
+              </div>
+            )
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Plan</TableHead>
+                  <TableHead>Provider</TableHead>
+                  <TableHead>Application No.</TableHead>
+                  <TableHead>Purchased</TableHead>
+                  <TableHead>Expires</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Renew</TableHead>
+                </TableRow>
+              </TableHeader>
+
+              <TableBody>
+                {plans.map((item) => {
+                  const red = item.needsRenewal;
+                  const muted = red ? "" : "text-muted-foreground";
+
+                  return (
+                    <TableRow
+                      key={item.applicationNumber}
+                      className={
+                        red
+                          ? "bg-destructive/10 text-destructive hover:bg-destructive/15"
+                          : undefined
+                      }
+                    >
+                      <TableCell className="font-medium">{item.planName}</TableCell>
+                      <TableCell className={muted}>{item.providerName}</TableCell>
+                      <TableCell className={`font-mono text-xs ${muted}`}>
+                        {item.applicationNumber}
+                      </TableCell>
+                      <TableCell className={muted}>{formatDate(item.startDate)}</TableCell>
+                      <TableCell className={muted}>{formatDate(item.expiryDate)}</TableCell>
+                      <TableCell>
+                        {!item.isActive ? (
+                          <Badge variant={item.isRenewed ? "outline" : "destructive"}>
+                            {item.isRenewed ? "Renewed" : "Expired"}
+                          </Badge>
+                        ) : item.isExpiringSoon && !item.isRenewed ? (
+                          <Badge variant="destructive" className="text-white">
+                            Expires in {formatDays(item.daysLeft)}
+                          </Badge>
+                        ) : (
+                          <Badge>Active</Badge>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {red && <RenewButton plan={item} />}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

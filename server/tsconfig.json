@@ -1,0 +1,32 @@
+// wahano-insurance/server/tsconfig.json
+//
+// Backend-only TypeScript config (Node.js). The root tsconfig.json only covers src/ (frontend).
+//   npm run typecheck:server   -> type-check only
+//   npm run build:server       -> compile to server/dist
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "types": ["node"],
+
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+
+    "rootDir": ".",
+    "outDir": "dist",
+    "sourceMap": true,
+
+    "noCheck": true
+  },
+  "include": ["./**/*.ts"],
+  "exclude": ["dist", "node_modules"]
+}

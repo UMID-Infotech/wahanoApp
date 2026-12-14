@@ -1,0 +1,41 @@
+/* File: F:/Wahano_Insurance/vite.config.ts */
+
+// @lovable.dev/vite-tanstack-config already includes the required plugins:
+// TanStack devtools, TanStack Start, React, Tailwind CSS, TypeScript path aliases,
+// Nitro, VITE_* environment injection, React/TanStack deduplication,
+// error logging, and development sandbox configuration.
+
+import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+
+// ---------------------------------------------------------------------------------------------
+// ALWAYS build in production mode.
+//
+// The local .env contains `NODE_ENV=development` (needed by the Express API in server/). Vite also
+// reads that file, so `npm run build` compiled every page with React's DEVELOPMENT JSX runtime
+// (`jsxDEV`) while the server bundle shipped React's PRODUCTION runtime, which has no `jsxDEV`.
+// Result on the live site: "TypeError: jsxDEV is not a function" -> HTTP 500 on every page.
+// Forcing production here makes the build correct no matter what .env or the shell says.
+// `vite dev` is not affected (only the `build` command is forced).
+// ---------------------------------------------------------------------------------------------
+if (process.argv.includes("build")) {
+  process.env["NODE_ENV"] = "production";
+  process.env["VITE_USER_NODE_ENV"] = "production";
+}
+
+export default defineConfig({
+  tanstackStart: {
+    // Use src/server.ts as the TanStack Start server entry.
+    server: {
+      entry: "server",
+    },
+  },
+
+  // Build the production frontend server for Node.js hosting on Hostinger.
+  // noExternals bundles every dependency (including tslib) INTO the build files. Without it the
+  // build imports "tslib" from .output/server/node_modules, a folder most uploads skip, and
+  // every website page then fails with HTTP 500 "This page didn't load".
+  nitro: {
+    preset: "node-server",
+    noExternals: true,
+  },
+});

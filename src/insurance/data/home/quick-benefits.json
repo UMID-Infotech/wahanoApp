@@ -1,0 +1,56 @@
+{
+  "items": [
+    {
+      "icon": "shield",
+      "title": {
+        "hinglish": "Dedicated Customer Support",
+        "hi": "समर्पित कस्टमर सपोर्ट",
+        "en": "Dedicated Customer Support"
+      },
+      "description": {
+        "hinglish": "Jab bhi aapko madad chahiye, hum bas ek call door hain.",
+        "hi": "जब भी आपको मदद की ज़रूरत हो, हम बस एक कॉल की दूरी पर हैं।",
+        "en": "We're just a call away whenever you need assistance."
+      }
+    },
+    {
+      "icon": "medical",
+      "title": {
+        "hinglish": "Quick Response & Resolution",
+        "hi": "त्वरित प्रतिक्रिया और समाधान",
+        "en": "Quick Response & Resolution"
+      },
+      "description": {
+        "hinglish": "Apni requests par samay par madad aur updates paaiye.",
+        "hi": "अपने अनुरोधों पर समय पर सहायता और अपडेट पाएं।",
+        "en": "Get timely assistance and updates on your requests."
+      }
+    },
+    {
+      "icon": "family",
+      "title": {
+        "hinglish": "Customer-First Approach",
+        "hi": "ग्राहक-प्रथम दृष्टिकोण",
+        "en": "Customer-First Approach"
+      },
+      "description": {
+        "hinglish": "Har driver maayne rakhta hai. Aapki chintaayein aur santushti sabse pehle aati hain.",
+        "hi": "हर ड्राइवर मायने रखता है। आपकी चिंताएं और संतुष्टि सबसे पहले आती हैं।",
+        "en": "Every driver matters. Your concerns and satisfaction come first."
+      }
+    },
+    {
+      "icon": "digital",
+      "title": {
+        "hinglish": "Reliable Support, Every Step",
+        "hi": "भरोसेमंद सपोर्ट, हर कदम पर",
+        "en": "Reliable Support, Every Step"
+      },
+      "description": {
+        "hinglish": "Apni service journey mein transparent communication ke saath informed rahiye.",
+        "hi": "अपनी सर्विस यात्रा में पारदर्शी संवाद के साथ जानकारी में रहें।",
+        "en": "Stay informed with transparent communication throughout your service journey."
+      }
+    }
+  ]
+}

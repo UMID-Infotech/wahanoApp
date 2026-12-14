@@ -1,0 +1,47 @@
+# .gitignore
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+# dist
+dist-ssr
+
+# server/dist  -> keep COMMITTED (compiled backend, run with `npm run start:server`)
+
+# .output      -> keep COMMITTED on purpose.
+# The server gets the website ONLY through GitHub, and every `npm run build` creates NEW
+# hash-named files in .output (for example router-C4SZR8ce.mjs). If .output is ignored,
+# `git add .` skips those new files, the server receives a new ssr.mjs that points to files
+# it never got, and every page answers HTTP 500 "This page didn't load".
+.vinxi
+.tanstack/**
+.nitro
+*.local
+
+# Wrangler / Cloudflare
+.wrangler/
+.dev.vars
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Environment variables (secrets!) - never commit these.
+# Set the same values in the hosting panel's environment variables instead.
+.env
+.env.*
+!.env.example

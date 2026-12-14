@@ -1,0 +1,219 @@
+// src/components/agent/AgentEarningsContent.tsx
+//
+// "Earnings" page body for on-role and off-role agents: every insurance plan a driver bought with
+// the agent's referral code, the commission earned for it, and a "Request Withdraw" button in
+// the last column.
+//   On-role  : Rs 100 per sale.
+//   Off-role : Rs 200 per sale, Rs 300 for each sale after the 100th of the same month
+//              (a new month starts again from 0).
+import { CircleAlert, CircleCheck } from "lucide-react";
+import { useEffect, useState } from "react";
+
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { useAuth } from "@/context/AuthContext";
+import {
+  formatRupees,
+  getMyEarnings,
+  requestWithdrawal,
+  type AgentEarnings,
+  type AgentSale,
+} from "@/services/agentPanelService";
+import { ROLES } from "@/types/auth";
+
+const formatDate = (iso: string): string =>
+  new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+
+const formatMonth = (month: string): string => {
+  const [year, monthNumber] = month.split("-").map(Number);
+
+  return new Date(year ?? 1970, (monthNumber ?? 1) - 1, 1).toLocaleDateString("en-IN", {
+    month: "short",
+    year: "numeric",
+  });
+};
+
+function WithdrawCell({
+  sale,
+  isBusy,
+  onRequest,
+}: {
+  sale: AgentSale;
+  isBusy: boolean;
+  onRequest: (sale: AgentSale) => void;
+}) {
+  const status = sale.withdrawal?.status;
+
+  if (status === "pending") return <Badge variant="secondary">Requested</Badge>;
+  if (status === "paid") return <Badge>Paid</Badge>;
+
+  return (
+    <div className="flex items-center justify-end gap-2">
+      {status === "rejected" && <Badge variant="destructive">Rejected</Badge>}
+
+      <Button size="sm" disabled={isBusy} onClick={() => onRequest(sale)}>
+        {isBusy ? "Requesting..." : "Request Withdraw"}
+      </Button>
+    </div>
+  );
+}
+
+export function AgentEarningsContent() {
+  const { user } = useAuth();
+
+  const [data, setData] = useState<AgentEarnings | null>(null);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [busyId, setBusyId] = useState("");
+
+  const load = async (): Promise<void> => {
+    try {
+      setData(await getMyEarnings());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load your earnings.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void load();
+  }, []);
+
+  const handleRequest = async (sale: AgentSale): Promise<void> => {
+    setError("");
+    setMessage("");
+    setBusyId(sale.applicationId);
+
+    try {
+      await requestWithdrawal(sale.applicationId);
+      setMessage(`Withdrawal of ${formatRupees(sale.commission)} requested.`);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not request the withdrawal.");
+    } finally {
+      setBusyId("");
+    }
+  };
+
+  const sales = data?.sales ?? [];
+  const summary = data?.summary;
+  const isOffRole = user?.role === ROLES.OFF_ROLE_AGENT;
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight">Earnings</h1>
+        <p className="mt-1 text-muted-foreground">
+          Wahano Safar Suraksha plans bought with your referral code.{" "}
+          {isOffRole
+            ? "You earn ₹200 per sale, and ₹300 for every sale after the 100th in the same month. Each month starts again from 0."
+            : "You earn ₹100 per sale."}
+        </p>
+      </div>
+
+      {error && (
+        <Alert variant="destructive">
+          <CircleAlert />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+
+      {message && (
+        <Alert>
+          <CircleCheck />
+          <AlertDescription>{message}</AlertDescription>
+        </Alert>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>My Sales</CardTitle>
+
+          {summary && (
+            <p className="text-sm text-muted-foreground">
+              This month: {summary.thisMonthSales} {summary.thisMonthSales === 1 ? "sale" : "sales"}{" "}
+              · {formatRupees(summary.thisMonthEarned)} earned
+            </p>
+          )}
+        </CardHeader>
+
+        <CardContent>
+          {isLoading ? (
+            <div className="space-y-3">
+              {[0, 1, 2].map((row) => (
+                <Skeleton key={row} className="h-10 w-full bg-muted" />
+              ))}
+            </div>
+          ) : sales.length === 0 ? (
+            !error && (
+              <div className="flex min-h-40 items-center justify-center rounded-lg border border-dashed">
+                <p className="text-sm text-muted-foreground">
+                  No sales yet. Share your referral code with drivers to start earning.
+                </p>
+              </div>
+            )
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Application No.</TableHead>
+                  <TableHead>Driver</TableHead>
+                  <TableHead>Plan</TableHead>
+                  {isOffRole && <TableHead>Sale of the month</TableHead>}
+                  <TableHead>Commission</TableHead>
+                  <TableHead>Transaction ID</TableHead>
+                  <TableHead className="text-right">Withdraw</TableHead>
+                </TableRow>
+              </TableHeader>
+
+              <TableBody>
+                {sales.map((sale) => (
+                  <TableRow key={sale.applicationId}>
+                    <TableCell className="text-muted-foreground">
+                      {formatDate(sale.soldAt)}
+                    </TableCell>
+                    <TableCell className="font-mono text-xs text-muted-foreground">
+                      {sale.applicationNumber}
+                    </TableCell>
+                    <TableCell className="font-medium">{sale.driverName}</TableCell>
+                    <TableCell className="text-muted-foreground">{sale.planName}</TableCell>
+                    {isOffRole && (
+                      <TableCell className="text-muted-foreground">
+                        #{sale.saleNumberInMonth} · {formatMonth(sale.month)}
+                      </TableCell>
+                    )}
+                    <TableCell className="font-semibold">{formatRupees(sale.commission)}</TableCell>
+                    <TableCell className="font-mono text-xs text-muted-foreground">
+                      {sale.withdrawal?.transactionId || "-"}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <WithdrawCell
+                        sale={sale}
+                        isBusy={busyId === sale.applicationId}
+                        onRequest={(item) => void handleRequest(item)}
+                      />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

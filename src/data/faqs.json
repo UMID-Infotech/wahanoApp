@@ -1,0 +1,46 @@
+{
+  "label": "FAQs",
+  "heading": "Questions Before You Ride?",
+  "items": [
+    {
+      "id": "local-cab",
+      "question": "Do you provide local cab services in Saharanpur?",
+      "answer": "Yes. You can submit an enquiry for local point-to-point travel and hourly cab requirements within Saharanpur."
+    },
+    {
+      "id": "outstation",
+      "question": "Can I book an outstation cab?",
+      "answer": "Yes. Wahano accepts one-way and round-trip outstation enquiries. Availability and fare will be confirmed on WhatsApp."
+    },
+    {
+      "id": "airport",
+      "question": "Do you provide airport pickup and drop services?",
+      "answer": "Yes. Submit your pickup location, airport, travel date and passenger details through the booking form."
+    },
+    {
+      "id": "how-to-book",
+      "question": "How can I book a cab?",
+      "answer": "Click Book My Ride, complete the journey details and send the prepared enquiry directly to Wahano on WhatsApp."
+    },
+    {
+      "id": "fare",
+      "question": "Is the fare displayed on the website?",
+      "answer": "No. The final fare depends on the route, date, vehicle category and journey requirements."
+    },
+    {
+      "id": "multiple-passengers",
+      "question": "Can I book a cab for multiple passengers?",
+      "answer": "Yes. Enter the number of travellers so that the Wahano team can recommend a suitable vehicle."
+    },
+    {
+      "id": "events",
+      "question": "Can I book vehicles for weddings or corporate events?",
+      "answer": "Yes. Wahano accepts enquiries for weddings, events, guest transportation and corporate travel."
+    },
+    {
+      "id": "confirmation",
+      "question": "Is my booking confirmed after submitting the enquiry?",
+      "answer": "No. Submitting the form sends a booking enquiry. The ride is confirmed only after the Wahano team verifies availability and provides confirmation."
+    }
+  ]
+}

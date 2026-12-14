@@ -1,0 +1,352 @@
+// wahano-insurance/server/server.ts
+//
+// One Node app that serves BOTH:
+//   /api/*  -> this Express API
+//   /*      -> the website (TanStack Start / Nitro build in .output/server/_ssr/ssr.mjs)
+//
+// Hosts such as Hostinger run ONE Node process per domain, so this file loads the built
+// website and serves it from the same process.
+//
+// Deploys: when a new .output build is uploaded, this process loads it IN PLACE (hot reload).
+// It never exits or restarts itself, so nothing needs to be restarted after `npm run build`.
+import fs from "node:fs";
+import path from "node:path";
+import { Readable } from "node:stream";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+import cookieParser from "cookie-parser";
+import cors from "cors";
+import express from "express";
+
+import connectDB from "./config/db.js";
+import { env } from "./config/env.js";
+import aboutRoutes from "./routes/aboutRoutes.js";
+import adminRoutes from "./routes/adminRoutes.js";
+import agentPanelRoutes from "./routes/agentPanelRoutes.js";
+import agentRoutes from "./routes/agentRoutes.js";
+import authRoutes from "./routes/authRoutes.js";
+import driverRoutes from "./routes/driverRoutes.js";
+import educationRoutes from "./routes/educationRoutes.js";
+import enquiryRoutes from "./routes/enquiryRoutes.js";
+import faqRoutes from "./routes/faqRoutes.js";
+import insuranceApplicationRoutes from "./routes/insuranceApplicationRoutes.js";
+import insuranceFaqRoutes from "./routes/insuranceFaqRoutes.js";
+import insurancePlanRoutes from "./routes/insurancePlanRoutes.js";
+import { startLawyeredRetryWorker } from "./services/lawyeredService.js";
+
+const app = express();
+
+// Behind Hostinger / nginx / Cloudflare: needed so secure cookies and req.ip work.
+app.set("trust proxy", 1);
+
+// CLIENT_URL may hold several origins separated by commas, e.g. the insurance site and the
+// ride-booking site (which still reads the public FAQ list from /api/faqs).
+const allowedOrigins = env.CLIENT_URL.split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+app.use(
+  cors({
+    origin: allowedOrigins,
+    credentials: true,
+  }),
+);
+
+// Parse JSON only for the API. The website handler reads its own request bodies.
+app.use("/api", express.json());
+app.use(cookieParser());
+
+app.get("/api/health", (_req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "Wahano API is running.",
+  });
+});
+
+app.use("/api/auth", authRoutes);
+app.use("/api/admin", adminRoutes);
+app.use("/api/driver", driverRoutes);
+app.use("/api/faqs", faqRoutes);
+app.use("/api/insurance-faqs", insuranceFaqRoutes);
+app.use("/api/about", aboutRoutes);
+app.use("/api/education", educationRoutes);
+app.use("/api/enquiries", enquiryRoutes);
+app.use("/api/agents", agentRoutes);
+app.use("/api/agent", agentPanelRoutes);
+app.use("/api/insurance-plans", insurancePlanRoutes);
+app.use("/api/insurance-applications", insuranceApplicationRoutes);
+
+// ---------------------------------------------------------------------------
+// Website (frontend) -> the built TanStack Start app, run INSIDE this same process.
+// ---------------------------------------------------------------------------
+const currentDir = path.dirname(fileURLToPath(import.meta.url));
+
+// Works from both server/server.ts (tsx) and server/dist/server.js (compiled).
+const findOutputDir = (): string | null => {
+  const candidates = [
+    path.resolve(process.cwd(), ".output"),
+    path.resolve(currentDir, "../.output"),
+    path.resolve(currentDir, "../../.output"),
+  ];
+
+  return (
+    candidates.find((dir) => fs.existsSync(path.join(dir, "server", "_ssr", "ssr.mjs"))) ?? null
+  );
+};
+
+type WebHandler = { fetch: (request: Request) => Promise<Response> | Response };
+
+const outputDir = findOutputDir();
+
+const describe = (error: unknown): string =>
+  error instanceof Error ? (error.stack ?? `${error.name}: ${error.message}`) : String(error);
+
+// TanStack Start needs Node 22.12+. On an older Node the API still works but pages fail.
+const nodeVersionOk = (): boolean => {
+  const [major = 0, minor = 0] = process.versions.node.split(".").map(Number);
+  return major > 22 || (major === 22 && minor >= 12);
+};
+
+if (!nodeVersionOk()) {
+  console.error(
+    `[wahano] WARNING: Node ${process.versions.node} is too old for the website build. ` +
+      "Set the Node.js version to 22.12 or newer in the hosting panel.",
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Hot reload of the website build (no process restart, no process.exit).
+//
+// Every chunk in .output/server/_ssr has a content-hashed file name, so a new build brings NEW
+// file names that Node has never loaded. Only the entry (ssr.mjs) keeps its name, and Node
+// caches it by URL. So the entry is imported as ssr.mjs?v=<signature>: a new signature is a
+// new URL, which makes Node load the fresh entry and, through it, the fresh chunks.
+// ---------------------------------------------------------------------------
+const ssrEntryFile = (dir: string): string => path.join(dir, "server", "_ssr", "ssr.mjs");
+
+const buildSignature = (dir: string): string =>
+  [ssrEntryFile(dir), path.join(dir, "nitro.json")]
+    .map((file) => {
+      try {
+        const stats = fs.statSync(file);
+        return `${stats.mtimeMs}-${stats.size}`;
+      } catch {
+        return "missing";
+      }
+    })
+    .join("_");
+
+let websiteHandlerPromise: Promise<WebHandler> | undefined;
+let loadedSignature = "";
+let pendingSignature = "";
+let lastSignatureCheck = 0;
+let lastForcedReload = 0;
+
+const loadWebsiteHandler = (dir: string, signature: string): Promise<WebHandler> => {
+  const entry = `${pathToFileURL(ssrEntryFile(dir)).href}?v=${encodeURIComponent(signature)}`;
+
+  return import(entry)
+    .then((mod) => {
+      loadedSignature = signature;
+      console.log("[wahano] Website build loaded.");
+      return (mod.default ?? mod) as WebHandler;
+    })
+    .catch((error: unknown) => {
+      // Do not keep a failed load; the next request tries again.
+      websiteHandlerPromise = undefined;
+      throw error;
+    });
+};
+
+const getWebsiteHandler = (dir: string): Promise<WebHandler> => {
+  const now = Date.now();
+
+  // Compare with the build on disk at most every 2 seconds.
+  if (websiteHandlerPromise && now - lastSignatureCheck > 2000) {
+    lastSignatureCheck = now;
+    const current = buildSignature(dir);
+
+    if (current !== loadedSignature && !current.includes("missing")) {
+      // The new build must be unchanged for one more check, so a half-uploaded build is
+      // never loaded.
+      if (pendingSignature === current) {
+        console.log("[wahano] New website build detected - loading it without a restart.");
+        pendingSignature = "";
+        websiteHandlerPromise = loadWebsiteHandler(dir, current);
+      } else {
+        pendingSignature = current;
+      }
+    } else {
+      pendingSignature = "";
+    }
+  }
+
+  if (!websiteHandlerPromise) {
+    websiteHandlerPromise = loadWebsiteHandler(dir, buildSignature(dir));
+  }
+
+  return websiteHandlerPromise;
+};
+
+// A missing build file in an error means the build on disk changed under the running copy.
+// Drop the loaded build so the next request loads a fresh one (at most once every 5 seconds).
+const reloadWebsiteBuild = (reason: string): void => {
+  const now = Date.now();
+
+  if (now - lastForcedReload < 5000) return;
+
+  lastForcedReload = now;
+  loadedSignature = "";
+  pendingSignature = "";
+  websiteHandlerPromise = undefined;
+  console.error(`[wahano] ${reason} - reloading the website build on the next request.`);
+};
+
+if (outputDir) {
+  // The website framework catches a missing-chunk error itself and only LOGS it, so a
+  // try/catch never sees it. Watch the log line instead.
+  const originalConsoleError = console.error.bind(console);
+
+  console.error = (...args: unknown[]): void => {
+    originalConsoleError(...args);
+
+    const text = args.map((arg) => (arg instanceof Error ? describe(arg) : String(arg))).join(" ");
+
+    if (/ERR_MODULE_NOT_FOUND|Cannot find module/.test(text) && text.includes(".output")) {
+      reloadWebsiteBuild("A website build file was not found");
+    }
+  };
+}
+
+// Hop-by-hop headers must not be copied from the website response onto the Express response.
+const HOP_BY_HOP = new Set(["connection", "keep-alive", "transfer-encoding", "upgrade", "set-cookie"]);
+
+const toWebRequest = (req: express.Request): Request => {
+  const headers = new Headers();
+
+  for (const [key, value] of Object.entries(req.headers)) {
+    if (value === undefined) continue;
+    if (Array.isArray(value)) value.forEach((v) => headers.append(key, v));
+    else headers.set(key, value);
+  }
+
+  const hasBody = req.method !== "GET" && req.method !== "HEAD";
+  const init: RequestInit & { duplex?: "half" } = { method: req.method, headers };
+
+  if (hasBody) {
+    init.body = Readable.toWeb(req) as unknown as ReadableStream;
+    init.duplex = "half";
+  }
+
+  const url = `${req.protocol}://${req.get("host") ?? "localhost"}${req.originalUrl}`;
+
+  return new Request(url, init);
+};
+
+// Unknown API route -> clear JSON message instead of Express's default HTML 404
+app.use("/api", (req, res) => {
+  res.status(404).json({
+    success: false,
+    message: `Route not found: ${req.method} ${req.originalUrl}`,
+  });
+});
+
+if (outputDir) {
+  // 1) Static files: JS/CSS bundles, images, fonts, favicon...
+  app.use(
+    express.static(path.join(outputDir, "public"), {
+      index: false,
+      redirect: false, // /insurance is a page AND a folder in public/: never redirect to /insurance/
+      setHeaders: (res, filePath) => {
+        if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+          res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+        }
+      },
+    }),
+  );
+
+  // 2) Every other page -> server-side rendered by the website build.
+  app.use(async (req, res) => {
+    try {
+      const handler = await getWebsiteHandler(outputDir);
+      const response = await handler.fetch(toWebRequest(req));
+
+      res.status(response.status);
+      response.headers.forEach((value, key) => {
+        if (!HOP_BY_HOP.has(key.toLowerCase())) res.setHeader(key, value);
+      });
+
+      const cookies = response.headers.getSetCookie?.() ?? [];
+      if (cookies.length > 0) res.setHeader("Set-Cookie", cookies);
+
+      if (response.status >= 500) {
+        console.error(`[wahano] Website answered ${response.status} for ${req.method} ${req.originalUrl}`);
+      }
+
+      if (!response.body) {
+        res.end();
+        return;
+      }
+
+      const stream = Readable.fromWeb(response.body as never);
+      stream.on("error", (streamError) => {
+        console.error("[wahano] Website stream failed:", describe(streamError));
+        res.destroy();
+      });
+      stream.pipe(res);
+    } catch (error) {
+      console.error(`[wahano] Website render failed for ${req.method} ${req.originalUrl}:\n${describe(error)}`);
+
+      if (!res.headersSent) {
+        res.status(500).type("text/plain").send("Something went wrong while loading the website.");
+      } else {
+        res.end();
+      }
+    }
+  });
+} else {
+  console.warn(
+    "Frontend build not found (.output/server/_ssr/ssr.mjs). Run `npm run build` and upload " +
+      "the .output folder. Only /api/* will work until then.",
+  );
+
+  app.get("/", (_req, res) => {
+    res
+      .status(503)
+      .send("Wahano API is running, but the website build (.output) is missing on the server.");
+  });
+}
+
+// Log (with stack) instead of dying silently.
+process.on("unhandledRejection", (reason) => {
+  console.error("[wahano] Unhandled rejection:", describe(reason));
+});
+
+// After startup, render the login page once and log the result, so the host's log shows
+// right away whether the website works (and the real error if it does not).
+const selfTestWebsite = async (): Promise<void> => {
+  if (!outputDir) return;
+
+  try {
+    const handler = await getWebsiteHandler(outputDir);
+    const response = await handler.fetch(new Request("https://localhost/wahano-safar-suraksha/login"));
+    await response.arrayBuffer();
+    console.log(`[wahano] Self-test GET /wahano-safar-suraksha/login -> ${response.status}`);
+  } catch (error) {
+    console.error(`[wahano] Self-test GET /wahano-safar-suraksha/login FAILED:\n${describe(error)}`);
+  }
+};
+
+const startServer = async (): Promise<void> => {
+  await connectDB();
+
+  app.listen(env.PORT, () => {
+    console.log(`Wahano API running on port ${env.PORT}`);
+    console.log(outputDir ? `Website served from ${outputDir}` : "Website build not found.");
+    console.log(`Node ${process.versions.node}`);
+    void selfTestWebsite();
+    startLawyeredRetryWorker();
+  });
+};
+
+void startServer();

@@ -1,0 +1,47 @@
+import jwt from "jsonwebtoken";
+import { env } from "../config/env.js";
+import { USER_STATUS } from "../constants/roles.js";
+import User from "../models/User.js";
+export const AUTH_COOKIE_NAME = "token";
+// Verifies the JWT cookie and attaches the user to req.user
+export const protect = async (req, res, next) => {
+    try {
+        const token = req.cookies?.[AUTH_COOKIE_NAME];
+        if (typeof token !== "string" || !token) {
+            res.status(401).json({
+                success: false,
+                message: "Authentication required.",
+            });
+            return;
+        }
+        const decoded = jwt.verify(token, env.JWT_SECRET);
+        const user = await User.findById(decoded.userId);
+        if (!user || user.status !== USER_STATUS.ACTIVE) {
+            res.status(401).json({
+                success: false,
+                message: "Account not available.",
+            });
+            return;
+        }
+        req.user = user;
+        next();
+    }
+    catch {
+        res.status(401).json({
+            success: false,
+            message: "Invalid or expired session.",
+        });
+    }
+};
+// Use AFTER protect:  router.get("/x", protect, authorizeRoles(ROLES.ADMIN), handler)
+export const authorizeRoles = (...allowedRoles) => (req, res, next) => {
+    if (!req.user || !allowedRoles.includes(req.user.role)) {
+        res.status(403).json({
+            success: false,
+            message: "You do not have permission to access this resource.",
+        });
+        return;
+    }
+    next();
+};
+//# sourceMappingURL=authMiddleware.js.map

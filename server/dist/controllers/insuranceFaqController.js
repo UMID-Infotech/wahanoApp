@@ -1,0 +1,236 @@
+import mongoose from "mongoose";
+import InsuranceFaq, { INSURANCE_FAQ_ID_PATTERN, INSURANCE_FAQ_LIMITS, INSURANCE_FAQ_LANGUAGES, } from "../models/insuranceFaqs.js";
+const LANGUAGE_LABELS = {
+    en: "English",
+    hi: "Hindi",
+    hinglish: "Hinglish",
+};
+const slugify = (text) => text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60)
+    .replace(/-+$/g, "");
+// Builds a slug that is not used yet: "how-to-claim", "how-to-claim-2", ...
+const generateUniqueId = async (question) => {
+    const base = slugify(question) || "faq";
+    let candidate = base;
+    let counter = 2;
+    while (await InsuranceFaq.exists({ id: candidate })) {
+        candidate = `${base}-${counter}`;
+        counter += 1;
+    }
+    return candidate;
+};
+const isDuplicateKeyError = (error) => typeof error === "object" && error !== null && error.code === 11000;
+// Reads { en, hi, hinglish } from the request body and validates the length of each one.
+const readLocalizedText = (raw, label, min, max) => {
+    const source = (typeof raw === "object" && raw !== null ? raw : {});
+    const result = {};
+    for (const language of INSURANCE_FAQ_LANGUAGES) {
+        const text = typeof source[language] === "string" ? source[language].trim() : "";
+        if (text.length < min || text.length > max) {
+            return {
+                error: `${label} (${LANGUAGE_LABELS[language]}) must be between ${min} and ${max} characters.`,
+            };
+        }
+        result[language] = text;
+    }
+    return { value: result };
+};
+const readFaqBody = (body) => {
+    const question = readLocalizedText(body["question"], "Question", INSURANCE_FAQ_LIMITS.QUESTION_MIN, INSURANCE_FAQ_LIMITS.QUESTION_MAX);
+    if (question.error !== undefined)
+        return { error: question.error };
+    const answer = readLocalizedText(body["answer"], "Answer", INSURANCE_FAQ_LIMITS.ANSWER_MIN, INSURANCE_FAQ_LIMITS.ANSWER_MAX);
+    if (answer.error !== undefined)
+        return { error: answer.error };
+    const providedId = typeof body["id"] === "string" ? body["id"].trim().toLowerCase() : "";
+    if (providedId &&
+        (providedId.length > INSURANCE_FAQ_LIMITS.ID_MAX || !INSURANCE_FAQ_ID_PATTERN.test(providedId))) {
+        return { error: "FAQ id may only contain lowercase letters, numbers and hyphens." };
+    }
+    return { value: { question: question.value, answer: answer.value, providedId } };
+};
+// GET /api/insurance-faqs        (public — website FAQ section)
+// GET /api/admin/insurance-faqs  (admin — admin table)
+export const getInsuranceFaqs = async (_req, res) => {
+    try {
+        const faqs = await InsuranceFaq.find().sort({ order: 1, createdAt: 1 });
+        res.status(200).json({
+            success: true,
+            faqs,
+        });
+    }
+    catch (error) {
+        console.error("Get insurance FAQs error:", error);
+        res.status(500).json({
+            success: false,
+            message: "Internal server error.",
+        });
+    }
+};
+// POST /api/admin/insurance-faqs
+export const createInsuranceFaq = async (req, res) => {
+    try {
+        const parsed = readFaqBody((req.body ?? {}));
+        if (parsed.error !== undefined) {
+            res.status(400).json({ success: false, message: parsed.error });
+            return;
+        }
+        const { question, answer, providedId } = parsed.value;
+        if (providedId && (await InsuranceFaq.exists({ id: providedId }))) {
+            res.status(409).json({
+                success: false,
+                message: "A FAQ with this id already exists.",
+            });
+            return;
+        }
+        const id = providedId || (await generateUniqueId(question.en));
+        // Put the new FAQ at the end of the list
+        const last = await InsuranceFaq.findOne().sort({ order: -1 }).select("order");
+        const order = (last?.order ?? -1) + 1;
+        const faq = await InsuranceFaq.create({ id, question, answer, order });
+        res.status(201).json({
+            success: true,
+            message: "FAQ created successfully.",
+            faq,
+        });
+    }
+    catch (error) {
+        if (isDuplicateKeyError(error)) {
+            res.status(409).json({
+                success: false,
+                message: "A FAQ with this id already exists.",
+            });
+            return;
+        }
+        if (error instanceof mongoose.Error.ValidationError) {
+            res.status(400).json({
+                success: false,
+                message: Object.values(error.errors)[0]?.message ?? "Invalid FAQ data.",
+            });
+            return;
+        }
+        console.error("Create insurance FAQ error:", error);
+        res.status(500).json({
+            success: false,
+            message: "Internal server error.",
+        });
+    }
+};
+// GET /api/admin/insurance-faqs/:id   (:id is the MongoDB _id — pre-fills the edit form)
+export const getInsuranceFaqById = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!id || !mongoose.isValidObjectId(id)) {
+            res.status(400).json({ success: false, message: "Invalid FAQ id." });
+            return;
+        }
+        const faq = await InsuranceFaq.findById(id);
+        if (!faq) {
+            res.status(404).json({ success: false, message: "FAQ not found." });
+            return;
+        }
+        res.status(200).json({
+            success: true,
+            faq,
+        });
+    }
+    catch (error) {
+        console.error("Get insurance FAQ error:", error);
+        res.status(500).json({
+            success: false,
+            message: "Internal server error.",
+        });
+    }
+};
+// PUT /api/admin/insurance-faqs/:id   (:id is the MongoDB _id)
+// body: { question: {en,hi,hinglish}, answer: {en,hi,hinglish}, id? } — a blank `id` keeps the current one
+export const updateInsuranceFaq = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!id || !mongoose.isValidObjectId(id)) {
+            res.status(400).json({ success: false, message: "Invalid FAQ id." });
+            return;
+        }
+        const faq = await InsuranceFaq.findById(id);
+        if (!faq) {
+            res.status(404).json({ success: false, message: "FAQ not found." });
+            return;
+        }
+        const parsed = readFaqBody((req.body ?? {}));
+        if (parsed.error !== undefined) {
+            res.status(400).json({ success: false, message: parsed.error });
+            return;
+        }
+        const { question, answer, providedId } = parsed.value;
+        const newId = providedId || faq.id;
+        // A changed id must not be used by another FAQ
+        if (newId !== faq.id &&
+            (await InsuranceFaq.exists({ id: newId, _id: { $ne: faq._id } }))) {
+            res.status(409).json({
+                success: false,
+                message: "A FAQ with this id already exists.",
+            });
+            return;
+        }
+        faq.id = newId;
+        faq.question = question;
+        faq.answer = answer;
+        await faq.save();
+        res.status(200).json({
+            success: true,
+            message: "FAQ updated successfully.",
+            faq,
+        });
+    }
+    catch (error) {
+        if (isDuplicateKeyError(error)) {
+            res.status(409).json({
+                success: false,
+                message: "A FAQ with this id already exists.",
+            });
+            return;
+        }
+        if (error instanceof mongoose.Error.ValidationError) {
+            res.status(400).json({
+                success: false,
+                message: Object.values(error.errors)[0]?.message ?? "Invalid FAQ data.",
+            });
+            return;
+        }
+        console.error("Update insurance FAQ error:", error);
+        res.status(500).json({
+            success: false,
+            message: "Internal server error.",
+        });
+    }
+};
+// DELETE /api/admin/insurance-faqs/:id   (:id is the MongoDB _id)
+export const deleteInsuranceFaq = async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!id || !mongoose.isValidObjectId(id)) {
+            res.status(400).json({ success: false, message: "Invalid FAQ id." });
+            return;
+        }
+        const deleted = await InsuranceFaq.findByIdAndDelete(id);
+        if (!deleted) {
+            res.status(404).json({ success: false, message: "FAQ not found." });
+            return;
+        }
+        res.status(200).json({
+            success: true,
+            message: "FAQ deleted successfully.",
+        });
+    }
+    catch (error) {
+        console.error("Delete insurance FAQ error:", error);
+        res.status(500).json({
+            success: false,
+            message: "Internal server error.",
+        });
+    }
+};
+//# sourceMappingURL=insuranceFaqController.js.map

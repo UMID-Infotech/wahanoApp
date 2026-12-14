@@ -1,0 +1,97 @@
+// wahano-insurance/src/routes/admin.insurance-plans.$id.edit.tsx
+//
+// /admin/insurance-plans/:id/edit — same form as "Add Insurance Plan", pre-filled with the
+// values of the plan that was clicked in the table. `:id` is the plan's MongoDB _id.
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { ArrowLeft, CircleAlert } from "lucide-react";
+import { useEffect, useState } from "react";
+
+import { InsurancePlanForm } from "@/components/admin/InsurancePlanForm";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  getAdminInsurancePlanById,
+  updateInsurancePlan,
+  type InsurancePlan,
+} from "@/services/insurancePlanService";
+
+export const Route = createFileRoute("/admin/wahano-safar-suraksha-plans/$id/edit")({
+  component: EditInsurancePlanPage,
+});
+
+function EditInsurancePlanPage() {
+  const { id } = Route.useParams();
+  const navigate = useNavigate();
+
+  const [plan, setPlan] = useState<InsurancePlan | null>(null);
+  const [loadError, setLoadError] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    setIsLoading(true);
+    setLoadError("");
+
+    getAdminInsurancePlanById(id)
+      .then((data) => {
+        if (!cancelled) setPlan(data);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setLoadError(err instanceof Error ? err.message : "Failed to load the plan.");
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <div className="space-y-3">
+        <Button asChild variant="ghost" size="sm" className="-ml-3 text-muted-foreground">
+          <Link to="/admin/wahano-safar-suraksha-plans">
+            <ArrowLeft />
+            Back to plans
+          </Link>
+        </Button>
+
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Edit Wahano Safar Suraksha Plan</h1>
+          <p className="mt-1 text-muted-foreground">
+            Update the plan details. Changes appear on the Wahano Safar Suraksha page right after saving.
+          </p>
+        </div>
+      </div>
+
+      {isLoading ? (
+        <div className="space-y-4">
+          {[0, 1, 2].map((row) => (
+            <Skeleton key={row} className="h-40 w-full bg-muted" />
+          ))}
+        </div>
+      ) : loadError || !plan ? (
+        <Alert variant="destructive">
+          <CircleAlert />
+          <AlertDescription>{loadError || "Plan not found."}</AlertDescription>
+        </Alert>
+      ) : (
+        <InsurancePlanForm
+          key={plan._id}
+          mode="edit"
+          initialPlan={plan}
+          onSubmit={async (payload, cardFile, heroFile) => {
+            await updateInsurancePlan(plan._id, payload, cardFile, heroFile);
+            await navigate({ to: "/admin/wahano-safar-suraksha-plans" });
+          }}
+        />
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,206 @@
+// wahano-insurance/src/routes/admin.drivers.index.tsx
+//
+// /admin/drivers — every driver registered through "Get insured", with the coupon code
+// that was used ("-" when no coupon was used). The last column ("Upload/View") lets the admin
+// upload / re-upload / view a document for each entry; the driver sees it under "View Doc".
+import { Link, createFileRoute } from "@tanstack/react-router";
+import { CircleAlert } from "lucide-react";
+import { useEffect, useState } from "react";
+
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  getDriverRegistrations,
+  type DriverRegistration,
+  type DriverRegistrationsData,
+} from "@/services/driverRegistrationService";
+
+export const Route = createFileRoute("/admin/drivers/")({
+  component: AdminDriversPage,
+});
+
+const STATUS_BADGE_CLASS: Record<DriverRegistration["status"], string> = {
+  pending: "border-amber-300 bg-amber-50 text-amber-800",
+  confirmed: "border-emerald-300 bg-emerald-50 text-emerald-800",
+  cancelled: "border-red-300 bg-red-50 text-red-800",
+};
+
+const formatRupees = (amount: number | null | undefined): string =>
+  `₹${(amount ?? 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+
+const formatDate = (iso: string): string =>
+  new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+
+function AdminDriversPage() {
+  const [data, setData] = useState<DriverRegistrationsData | null>(null);
+  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+
+    getDriverRegistrations()
+      .then((result) => active && setData(result))
+      .catch(
+        (err: unknown) =>
+          active && setError(err instanceof Error ? err.message : "Failed to load drivers."),
+      )
+      .finally(() => active && setIsLoading(false));
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const registrations = data?.registrations ?? [];
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight">Purchases</h1>
+      </div>
+
+      {error && (
+        <Alert variant="destructive">
+          <CircleAlert />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            Registered drivers{" "}
+            {!isLoading && data && (
+              <span className="font-normal text-muted-foreground">
+                ({data.stats.total}) · {data.stats.withCoupon} with coupon
+              </span>
+            )}
+          </CardTitle>
+        </CardHeader>
+
+        <CardContent>
+          {isLoading ? (
+            <div className="space-y-3">
+              {[0, 1, 2, 3].map((row) => (
+                <Skeleton key={row} className="h-12 w-full bg-muted" />
+              ))}
+            </div>
+          ) : registrations.length === 0 ? (
+            <div className="flex min-h-40 items-center justify-center rounded-lg border border-dashed">
+              <p className="text-sm text-muted-foreground">No drivers have registered yet.</p>
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-12">#</TableHead>
+                  <TableHead>Registered</TableHead>
+                  <TableHead>Application</TableHead>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Contact number</TableHead>
+                  <TableHead>Plan</TableHead>
+                  <TableHead>Coupon code</TableHead>
+                  <TableHead className="text-right">Discount</TableHead>
+                  <TableHead className="text-right">Paid</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Upload/View</TableHead>
+                </TableRow>
+              </TableHeader>
+
+              <TableBody>
+                {registrations.map((driver, index) => (
+                  <TableRow key={driver._id}>
+                    <TableCell className="text-muted-foreground">{index + 1}</TableCell>
+
+                    <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
+                      {formatDate(driver.createdAt)}
+                    </TableCell>
+
+                    <TableCell className="whitespace-nowrap font-mono text-xs">
+                      {driver.applicationNumber}
+                    </TableCell>
+
+                    <TableCell className="min-w-36 font-medium">{driver.name}</TableCell>
+
+                    <TableCell>
+                      <a
+                        href={`mailto:${driver.email}`}
+                        className="text-sm underline-offset-4 hover:underline"
+                      >
+                        {driver.email}
+                      </a>
+                    </TableCell>
+
+                    <TableCell className="whitespace-nowrap">
+                      <a
+                        href={`tel:+91${driver.phone}`}
+                        className="text-sm underline-offset-4 hover:underline"
+                      >
+                        +91 {driver.phone}
+                      </a>
+                    </TableCell>
+
+                    <TableCell className="min-w-36">{driver.planName}</TableCell>
+
+                    <TableCell className="whitespace-nowrap font-mono font-semibold">
+                      {driver.couponCode ?? "-"}
+                    </TableCell>
+
+                    <TableCell className="whitespace-nowrap text-right">
+                      {driver.couponCode ? formatRupees(driver.discountAmount) : "-"}
+                    </TableCell>
+
+                    <TableCell className="whitespace-nowrap text-right font-semibold">
+                      {formatRupees(driver.totalAmount)}
+                    </TableCell>
+
+                    <TableCell>
+                      <Badge
+                        variant="outline"
+                        className={`capitalize ${STATUS_BADGE_CLASS[driver.status]}`}
+                      >
+                        {driver.status}
+                      </Badge>
+                    </TableCell>
+
+                    <TableCell>
+                      <div className="flex items-center justify-end gap-2 whitespace-nowrap">
+                        {driver.document ? (
+                          <>
+                            <Button asChild size="sm" variant="outline">
+                              <Link to="/admin/drivers/$id/upload" params={{ id: driver._id }}>
+                                Re-upload
+                              </Link>
+                            </Button>
+
+                            <Button asChild size="sm">
+                              <Link to="/admin/drivers/$id/view" params={{ id: driver._id }}>
+                                View
+                              </Link>
+                            </Button>
+                          </>
+                        ) : (
+                          <Button asChild size="sm">
+                            <Link to="/admin/drivers/$id/upload" params={{ id: driver._id }}>
+                              Upload Document
+                            </Link>
+                          </Button>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

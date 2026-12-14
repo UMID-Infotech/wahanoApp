@@ -1,0 +1,102 @@
+// wahano-insurance/server/controllers/adminController.ts
+import type { RequestHandler } from "express";
+
+import { ROLES, USER_STATUS, type Role } from "../constants/roles.js";
+import InsuranceApplication from "../models/InsuranceApplication.js";
+import User from "../models/User.js";
+import { getPlanExpiry } from "../utils/planExpiry.js";
+
+interface RoleCount {
+  _id: Role;
+  count: number;
+}
+
+interface PurchasedPlan {
+  createdAt: Date;
+  plan: { pricePeriod: string };
+  totalAmount: number;
+}
+
+// Insurance numbers for the dashboard. Only confirmed (paid / free) orders count as purchased;
+// pending and cancelled ones are ignored.
+//   activeInsurance  -> purchased plans that have not expired
+//   upcomingRenewals -> of those, the ones with 30 days or fewer left
+//   totalRevenue     -> total amount of every purchased plan (rupees)
+const getInsuranceStats = async () => {
+  const purchases = await InsuranceApplication.find({ status: "confirmed" })
+    .select("createdAt plan.pricePeriod totalAmount")
+    .lean<PurchasedPlan[]>();
+
+  const now = new Date();
+
+  let activeInsurance = 0;
+  let upcomingRenewals = 0;
+  let totalRevenue = 0;
+
+  for (const purchase of purchases) {
+    const { isActive, isExpiringSoon } = getPlanExpiry(
+      purchase.createdAt,
+      purchase.plan.pricePeriod,
+      now,
+    );
+
+    if (isActive) activeInsurance += 1;
+    if (isExpiringSoon) upcomingRenewals += 1;
+
+    totalRevenue += purchase.totalAmount;
+  }
+
+  return {
+    activeInsurance,
+    upcomingRenewals,
+    totalRevenue: Math.round(totalRevenue * 100) / 100,
+  };
+};
+
+// GET /api/admin/dashboard
+export const getDashboardStats: RequestHandler = async (_req, res) => {
+  try {
+    const [
+      roleCounts,
+      activeUsers,
+      recentUsers,
+      driverRegistrations,
+      couponRegistrations,
+      insuranceStats,
+    ] = await Promise.all([
+      User.aggregate<RoleCount>([{ $group: { _id: "$role", count: { $sum: 1 } } }]),
+      User.countDocuments({ status: USER_STATUS.ACTIVE }),
+      User.find().sort({ createdAt: -1 }).limit(5).select("name email role status createdAt"),
+      InsuranceApplication.countDocuments(),
+      InsuranceApplication.countDocuments({ coupon: { $ne: null } }),
+      getInsuranceStats(),
+    ]);
+
+    const byRole = new Map<Role, number>(roleCounts.map((item) => [item._id, item.count]));
+
+    res.status(200).json({
+      success: true,
+      stats: {
+        totalUsers: roleCounts.reduce((sum, item) => sum + item.count, 0),
+        activeUsers,
+        admins: byRole.get(ROLES.ADMIN) ?? 0,
+        onRoleAgents: byRole.get(ROLES.ON_ROLE_AGENT) ?? 0,
+        offRoleAgents: byRole.get(ROLES.OFF_ROLE_AGENT) ?? 0,
+        drivers: byRole.get(ROLES.DRIVER) ?? 0,
+        driverRegistrations,
+        couponRegistrations,
+        activeInsurance: insuranceStats.activeInsurance,
+        upcomingRenewals: insuranceStats.upcomingRenewals,
+        totalRevenue: insuranceStats.totalRevenue,
+      },
+      recentUsers,
+    });
+  } catch (error) {
+    console.error("Dashboard stats error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Internal server error.",
+    });
+  }
+};

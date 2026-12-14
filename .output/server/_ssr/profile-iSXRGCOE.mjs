@@ -1,0 +1,107 @@
+import { N as require_jsx_runtime } from "../_libs/@radix-ui/react-alert-dialog+[...].mjs";
+import { Tt as ArrowRight, st as CircleQuestionMark, u as UserRound, x as ShieldCheck } from "../_libs/lucide-react.mjs";
+import { a as useInsuranceText, n as InsuranceLanguageProvider, t as InsuranceBottomNav } from "./InsuranceBottomNav-B-N1ylBJ.mjs";
+import { n as site_default, t as InsuranceHeader } from "./InsuranceHeader-D-PNE-G_.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/profile-iSXRGCOE.js
+var import_jsx_runtime = require_jsx_runtime();
+function ProfileRoute() {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(InsuranceLanguageProvider, { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ProfilePage, {}) });
+}
+function ProfilePage() {
+	const { getText } = useInsuranceText();
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "min-h-screen bg-[#f8fbf9] text-slate-950",
+		style: { colorScheme: "light" },
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(InsuranceHeader, {}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("main", {
+				className: "mx-auto max-w-2xl px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-8 sm:px-6 sm:pt-14 lg:pb-20",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "rounded-[28px] border border-slate-200 bg-white p-5 shadow-sm sm:p-8",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserRound, { className: "h-8 w-8" })
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "mt-6 text-sm font-black uppercase tracking-[0.12em] text-emerald-700",
+							children: getText({
+								hinglish: "My Profile",
+								hi: "मेरी प्रोफ़ाइल",
+								en: "My Profile"
+							})
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
+							className: "mt-2 text-[2rem] font-black leading-[1.1] tracking-[-0.04em] sm:text-4xl",
+							children: getText({
+								hinglish: "Wahano mein welcome",
+								hi: "वाहनो में आपका स्वागत है",
+								en: "Welcome to Wahano"
+							})
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "mt-3 text-sm leading-6 text-slate-600 sm:text-base",
+							children: getText({
+								hinglish: "Login karne ke liye apna role chunein.",
+								hi: "लॉगिन करने के लिए अपनी भूमिका चुनें।",
+								en: "Choose how you want to log in."
+							})
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "mt-6 grid gap-3",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("a", {
+								href: site_default.routes.externalLogin,
+								className: "flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 text-base font-black text-white shadow-md shadow-emerald-600/15 transition hover:bg-emerald-700",
+								children: [getText({
+									hinglish: "Driver Login",
+									hi: "ड्राइवर लॉगिन",
+									en: "Driver Login"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowRight, {
+									className: "h-5 w-5",
+									"aria-hidden": "true"
+								})]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("a", {
+								href: site_default.routes.agentLogin,
+								className: "flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-emerald-600 bg-white px-5 text-base font-black text-emerald-700 transition hover:bg-emerald-50",
+								children: [getText({
+									hinglish: "Agent Login",
+									hi: "एजेंट लॉगिन",
+									en: "Agent Login"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowRight, {
+									className: "h-5 w-5",
+									"aria-hidden": "true"
+								})]
+							})]
+						})
+					]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "mt-4 grid grid-cols-2 gap-3",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "rounded-2xl border border-slate-200 bg-white p-4",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ShieldCheck, { className: "h-6 w-6 text-emerald-700" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "mt-3 text-sm font-bold text-slate-900",
+							children: getText({
+								hinglish: "My Protection",
+								hi: "मेरी सुरक्षा",
+								en: "My Protection"
+							})
+						})]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "rounded-2xl border border-slate-200 bg-white p-4",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleQuestionMark, { className: "h-6 w-6 text-emerald-700" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "mt-3 text-sm font-bold text-slate-900",
+							children: getText({
+								hinglish: "Help & Support",
+								hi: "सहायता",
+								en: "Help & Support"
+							})
+						})]
+					})]
+				})]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(InsuranceBottomNav, {})
+		]
+	});
+}
+//#endregion
+export { ProfileRoute as component };

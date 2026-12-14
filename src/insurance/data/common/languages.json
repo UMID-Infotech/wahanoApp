@@ -1,0 +1,25 @@
+{
+  "defaultLanguage": "hinglish",
+  "storageKey": "wahano-insurance-language",
+
+  "languages": [
+    {
+      "code": "hinglish",
+      "label": "Hinglish",
+      "nativeLabel": "Hinglish",
+      "shortLabel": "HIN"
+    },
+    {
+      "code": "hi",
+      "label": "Hindi",
+      "nativeLabel": "हिन्दी",
+      "shortLabel": "HI"
+    },
+    {
+      "code": "en",
+      "label": "English",
+      "nativeLabel": "English",
+      "shortLabel": "EN"
+    }
+  ]
+}

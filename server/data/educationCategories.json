@@ -1,0 +1,36 @@
+{
+  "categories": [
+    {
+      "id": "protection",
+      "label": {
+        "hinglish": "Protection",
+        "hi": "सुरक्षा",
+        "en": "Protection"
+      }
+    },
+    {
+      "id": "benefits",
+      "label": {
+        "hinglish": "Benefits",
+        "hi": "लाभ",
+        "en": "Benefits"
+      }
+    },
+    {
+      "id": "claim-process",
+      "label": {
+        "hinglish": "Claim Process",
+        "hi": "क्लेम प्रक्रिया",
+        "en": "Claim Process"
+      }
+    },
+    {
+      "id": "real-stories",
+      "label": {
+        "hinglish": "Real Stories",
+        "hi": "असली कहानियां",
+        "en": "Real Stories"
+      }
+    }
+  ]
+}
