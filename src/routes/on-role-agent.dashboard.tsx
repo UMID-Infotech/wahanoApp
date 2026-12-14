@@ -1,4 +1,3 @@
-// wahano-insurance/src/routes/on-role-agent.dashboard.tsx
 import { createFileRoute } from "@tanstack/react-router";
 
 import { AgentDashboardContent } from "@/components/agent/AgentDashboardContent";

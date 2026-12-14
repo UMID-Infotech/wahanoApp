@@ -1,6 +1,6 @@
 // src/components/agent/AgentEnquiriesContent.tsx
 //
-// "Enquiry" page body for on-role and off-role agents: leads from the Contact form on /insurance.
+// "Enquiry" page body for on-role and off-role agents: leads from the Contact form on /wahano-safar-suraksha.
 // Any agent can call a lead and save a follow-up (call status + remark). Agents only see the
 // latest follow-up of each lead — the full history is visible to the admin only.
 import { EnquiriesContent } from "@/components/enquiry/EnquiriesContent";

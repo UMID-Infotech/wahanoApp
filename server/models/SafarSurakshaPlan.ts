@@ -1,0 +1,373 @@
+import { collections } from "../config/safarSurakshaCollections.js";
+//
+// One document per protection plan shown in the /wahano-safar-suraksha "Protection Plans" section
+// and on the plan detail page (/safar-suraksha/:slug). Stored in the "safar_suraksha_plans" collection.
+//
+// The fields mirror the objects inside "plans" in
+// src/safar-suraksha/data/plans.json:
+//
+//   slug, status, featured, provider.name,
+//   name / tagline / audience / summary   -> { hinglish, hi, en }
+//   image { card, hero }, price { amount, gstPercent, totalAmount, currency, period, isPlaceholder },
+//   highlights [{ icon, text }], benefits [{ id, title }],
+//   ctas { explore.label, purchase.label }
+//
+// `image.cardFileId` / `image.heroFileId` are ImageKit file ids, kept so the images can be
+// deleted from ImageKit when a plan added from the admin panel is deleted. Plans imported
+// from the JSON file keep their local image paths and have no file ids.
+//
+// `price.amount` is the price WITHOUT GST. `price.gstPercent` is the GST rate (0-100) and
+// `price.totalAmount` is amount + GST. totalAmount is always recalculated on save
+// (see the pre-validate hook below), so it can never go out of sync with the other two.
+//
+// NOTE: the section-level texts (eyebrow, title, description, notes) are not stored per plan.
+
+import mongoose, { type HydratedDocument, type Model } from "mongoose";
+
+export const PLAN_STATUSES = ["active", "inactive"] as const;
+export type PlanStatus = (typeof PLAN_STATUSES)[number];
+
+// Must match the icons handled by PlanIcon in the frontend
+export const PLAN_ICONS = [
+  "shield",
+  "medical",
+  "disability",
+  "family",
+] as const;
+export type PlanIcon = (typeof PLAN_ICONS)[number];
+
+export const PRICE_PERIODS = ["month", "quarter", "year"] as const;
+export type PricePeriod = (typeof PRICE_PERIODS)[number];
+
+// Rounds a rupee value to 2 decimals (avoids 0.1 + 0.2 style float noise)
+export const roundMoney = (value: number): number =>
+  Math.round((value + Number.EPSILON) * 100) / 100;
+
+// GST in rupees for a (taxable) amount and a GST percentage
+export const calculateGstAmount = (
+  amount: number,
+  gstPercent: number,
+): number => roundMoney((amount * gstPercent) / 100);
+
+// amount + GST
+export const calculateTotalWithGst = (
+  amount: number,
+  gstPercent: number,
+): number => roundMoney(amount + calculateGstAmount(amount, gstPercent));
+
+export interface ILocalizedText {
+  hinglish: string;
+  hi: string;
+  en: string;
+}
+
+export interface IPlanHighlight {
+  icon: PlanIcon;
+  text: ILocalizedText;
+}
+
+export interface IPlanBenefit {
+  id: string;
+  title: ILocalizedText;
+}
+
+export interface ISafarSurakshaPlan {
+  slug: string; // URL-safe, unique — used in /safar-suraksha/:slug
+  status: PlanStatus;
+  featured: boolean;
+  provider: { name: string };
+  name: ILocalizedText;
+  tagline: ILocalizedText;
+  audience: ILocalizedText;
+  summary: ILocalizedText;
+  image: {
+    card: string;
+    hero?: string;
+    cardFileId?: string;
+    heroFileId?: string;
+  };
+  price: {
+    amount: number; // price before GST
+    gstPercent: number; // GST rate in percent, e.g. 18
+    totalAmount: number; // amount + GST (recalculated on every save)
+    currency: "INR";
+    period: PricePeriod;
+    isPlaceholder: boolean;
+  };
+  highlights: IPlanHighlight[];
+  benefits: IPlanBenefit[];
+  ctas: {
+    explore: { label: ILocalizedText };
+    purchase: { label: ILocalizedText };
+  };
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export type SafarSurakshaPlanModel = Model<ISafarSurakshaPlan>;
+
+export type SafarSurakshaPlanDocument = HydratedDocument<ISafarSurakshaPlan>;
+
+export const PLAN_LIMITS = Object.freeze({
+  SLUG_MAX: 80,
+  PROVIDER_MAX: 80,
+  NAME_MAX: 100,
+  TAGLINE_MAX: 150,
+  AUDIENCE_MAX: 80,
+  SUMMARY_MAX: 500,
+  HIGHLIGHT_TEXT_MAX: 80,
+  HIGHLIGHTS_MIN: 1,
+  HIGHLIGHTS_MAX: 6,
+  BENEFIT_TITLE_MAX: 100,
+  BENEFITS_MAX: 20,
+  CTA_LABEL_MAX: 40,
+  PRICE_MAX: 10_000_000,
+  GST_MIN: 0,
+  GST_MAX: 100,
+});
+
+export const PLAN_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+// /safar-suraksha/<slug> must not hide the fixed pages that already live under /wahano-safar-suraksha
+export const RESERVED_PLAN_SLUGS: readonly string[] = [
+  "become-agent",
+  "profile",
+  "login",
+  "agent-login",
+  "apply",
+];
+
+const localizedTextSchema = (label: string, maxlength: number) =>
+  new mongoose.Schema<ILocalizedText>(
+    {
+      hinglish: {
+        type: String,
+        required: [true, `${label} (Hinglish) is required.`],
+        trim: true,
+        maxlength,
+      },
+      hi: {
+        type: String,
+        required: [true, `${label} (Hindi) is required.`],
+        trim: true,
+        maxlength,
+      },
+      en: {
+        type: String,
+        required: [true, `${label} (English) is required.`],
+        trim: true,
+        maxlength,
+      },
+    },
+    { _id: false },
+  );
+
+const highlightSchema = new mongoose.Schema<IPlanHighlight>(
+  {
+    icon: {
+      type: String,
+      enum: { values: PLAN_ICONS, message: "Invalid highlight icon." },
+      default: "shield",
+    },
+    text: {
+      type: localizedTextSchema("Highlight", PLAN_LIMITS.HIGHLIGHT_TEXT_MAX),
+      required: true,
+    },
+  },
+  { _id: false },
+);
+
+const benefitSchema = new mongoose.Schema<IPlanBenefit>(
+  {
+    id: {
+      type: String,
+      required: [true, "Benefit id is required."],
+      trim: true,
+      lowercase: true,
+    },
+    title: {
+      type: localizedTextSchema("Benefit title", PLAN_LIMITS.BENEFIT_TITLE_MAX),
+      required: true,
+    },
+  },
+  // `id: false` stops Mongoose adding its own virtual `id`, so our `id` field is used as-is
+  { _id: false, id: false },
+);
+
+const safarSurakshaPlanSchema = new mongoose.Schema<
+  ISafarSurakshaPlan,
+  SafarSurakshaPlanModel
+>(
+  {
+    slug: {
+      type: String,
+      required: [true, "Slug is required."],
+      unique: true,
+      trim: true,
+      lowercase: true,
+      maxlength: PLAN_LIMITS.SLUG_MAX,
+      match: [
+        PLAN_SLUG_PATTERN,
+        "Slug may only contain lowercase letters, numbers and hyphens.",
+      ],
+    },
+
+    status: {
+      type: String,
+      enum: { values: PLAN_STATUSES, message: "Invalid status." },
+      default: "active",
+      index: true,
+    },
+
+    featured: { type: Boolean, default: false },
+
+    provider: {
+      name: {
+        type: String,
+        required: [true, "Provider name is required."],
+        trim: true,
+        maxlength: PLAN_LIMITS.PROVIDER_MAX,
+      },
+    },
+
+    name: {
+      type: localizedTextSchema("Name", PLAN_LIMITS.NAME_MAX),
+      required: true,
+    },
+    tagline: {
+      type: localizedTextSchema("Tagline", PLAN_LIMITS.TAGLINE_MAX),
+      required: true,
+    },
+    audience: {
+      type: localizedTextSchema("Audience", PLAN_LIMITS.AUDIENCE_MAX),
+      required: true,
+    },
+    summary: {
+      type: localizedTextSchema("Summary", PLAN_LIMITS.SUMMARY_MAX),
+      required: true,
+    },
+
+    image: {
+      card: {
+        type: String,
+        required: [true, "Card image is required."],
+        trim: true,
+      },
+      hero: { type: String, trim: true, default: "" },
+      cardFileId: { type: String, trim: true },
+      heroFileId: { type: String, trim: true },
+    },
+
+    price: {
+      amount: {
+        type: Number,
+        required: [true, "Price is required."],
+        min: [0, "Price cannot be negative."],
+        max: [PLAN_LIMITS.PRICE_MAX, "Price is too high."],
+      },
+      gstPercent: {
+        type: Number,
+        default: 0,
+        min: [PLAN_LIMITS.GST_MIN, "GST cannot be negative."],
+        max: [PLAN_LIMITS.GST_MAX, "GST cannot be more than 100%."],
+      },
+      // Price + GST. Filled in automatically by the pre-validate hook below.
+      totalAmount: {
+        type: Number,
+        default: 0,
+        min: [0, "Total cannot be negative."],
+      },
+      currency: { type: String, enum: ["INR"], default: "INR" },
+      period: {
+        type: String,
+        enum: { values: PRICE_PERIODS, message: "Invalid price period." },
+        default: "year",
+      },
+      isPlaceholder: { type: Boolean, default: false },
+    },
+
+    highlights: {
+      type: [highlightSchema],
+      validate: {
+        validator: (value: unknown[]) =>
+          value.length >= PLAN_LIMITS.HIGHLIGHTS_MIN &&
+          value.length <= PLAN_LIMITS.HIGHLIGHTS_MAX,
+        message: `A plan needs ${PLAN_LIMITS.HIGHLIGHTS_MIN} to ${PLAN_LIMITS.HIGHLIGHTS_MAX} highlights.`,
+      },
+    },
+
+    benefits: {
+      type: [benefitSchema],
+      default: [],
+      validate: {
+        validator: (value: unknown[]) =>
+          value.length <= PLAN_LIMITS.BENEFITS_MAX,
+        message: `A plan can have at most ${PLAN_LIMITS.BENEFITS_MAX} benefits.`,
+      },
+    },
+
+    ctas: {
+      explore: {
+        label: {
+          type: localizedTextSchema(
+            "Explore button label",
+            PLAN_LIMITS.CTA_LABEL_MAX,
+          ),
+          required: true,
+        },
+      },
+      purchase: {
+        label: {
+          type: localizedTextSchema(
+            "Purchase button label",
+            PLAN_LIMITS.CTA_LABEL_MAX,
+          ),
+          required: true,
+        },
+      },
+    },
+  },
+  {
+    timestamps: true,
+    collection: collections.plans,
+  },
+);
+
+// Keeps price.totalAmount = price.amount + GST whenever a plan is created or saved
+safarSurakshaPlanSchema.pre("validate", function () {
+  const amount = Number(this.price?.amount);
+  const gstPercent = Number(this.price?.gstPercent ?? 0);
+
+  if (Number.isFinite(amount) && Number.isFinite(gstPercent)) {
+    this.set("price.totalAmount", calculateTotalWithGst(amount, gstPercent));
+  }
+});
+
+safarSurakshaPlanSchema.set("toJSON", {
+  transform: (_doc, ret) => {
+    const { __v: _version, ...safePlan } = ret as unknown as Record<
+      string,
+      unknown
+    >;
+    const image = safePlan["image"] as Record<string, unknown> | undefined;
+
+    if (image) {
+      // ImageKit file ids are internal — never sent to the browser
+      const {
+        cardFileId: _cardFileId,
+        heroFileId: _heroFileId,
+        ...safeImage
+      } = image;
+      safePlan["image"] = safeImage;
+    }
+
+    return safePlan;
+  },
+});
+
+const SafarSurakshaPlan = mongoose.model<
+  ISafarSurakshaPlan,
+  SafarSurakshaPlanModel
+>("SafarSurakshaPlan", safarSurakshaPlanSchema);
+
+export default SafarSurakshaPlan;

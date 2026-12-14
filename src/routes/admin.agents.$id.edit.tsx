@@ -1,4 +1,3 @@
-// wahano-insurance/src/routes/admin.agents.$id.edit.tsx
 //
 // /admin/agents/:id/edit — same form as "Add Agent", pre-filled with the values of the agent
 // that was clicked in the table. `:id` is the agent's User _id.

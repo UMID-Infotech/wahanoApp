@@ -1,32 +1,31 @@
-// wahano-insurance/src/routes/admin.insurance-plans.$id.edit.tsx
 //
-// /admin/insurance-plans/:id/edit — same form as "Add Insurance Plan", pre-filled with the
+// /admin/safar-suraksha/plans/:id/edit — same form as "Add SafarSuraksha Plan", pre-filled with the
 // values of the plan that was clicked in the table. `:id` is the plan's MongoDB _id.
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, CircleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { InsurancePlanForm } from "@/components/admin/InsurancePlanForm";
+import { SafarSurakshaPlanForm } from "@/components/admin/SafarSurakshaPlanForm";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  getAdminInsurancePlanById,
-  updateInsurancePlan,
-  type InsurancePlan,
-} from "@/services/insurancePlanService";
+  getAdminSafarSurakshaPlanById,
+  updateSafarSurakshaPlan,
+  type SafarSurakshaPlan,
+} from "@/services/safarSurakshaPlanService";
 
 export const Route = createFileRoute(
   "/admin/wahano-safar-suraksha-plans/$id/edit",
 )({
-  component: EditInsurancePlanPage,
+  component: EditSafarSurakshaPlanPage,
 });
 
-function EditInsurancePlanPage() {
+function EditSafarSurakshaPlanPage() {
   const { id } = Route.useParams();
   const navigate = useNavigate();
 
-  const [plan, setPlan] = useState<InsurancePlan | null>(null);
+  const [plan, setPlan] = useState<SafarSurakshaPlan | null>(null);
   const [loadError, setLoadError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
 
@@ -36,7 +35,7 @@ function EditInsurancePlanPage() {
     setIsLoading(true);
     setLoadError("");
 
-    getAdminInsurancePlanById(id)
+    getAdminSafarSurakshaPlanById(id)
       .then((data) => {
         if (!cancelled) setPlan(data);
       })
@@ -94,12 +93,17 @@ function EditInsurancePlanPage() {
           <AlertDescription>{loadError || "Plan not found."}</AlertDescription>
         </Alert>
       ) : (
-        <InsurancePlanForm
+        <SafarSurakshaPlanForm
           key={plan._id}
           mode="edit"
           initialPlan={plan}
           onSubmit={async (payload, cardFile, heroFile) => {
-            await updateInsurancePlan(plan._id, payload, cardFile, heroFile);
+            await updateSafarSurakshaPlan(
+              plan._id,
+              payload,
+              cardFile,
+              heroFile,
+            );
             await navigate({ to: "/admin/wahano-safar-suraksha-plans" });
           }}
         />

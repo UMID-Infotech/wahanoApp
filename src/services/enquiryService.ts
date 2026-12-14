@@ -1,6 +1,5 @@
-// wahano-insurance/src/services/enquiryService.ts
 //
-// Contact-form enquiries ("Need help? We'll call you" on /insurance) and their follow-ups.
+// Contact-form enquiries ("Need help? We'll call you" on /wahano-safar-suraksha) and their follow-ups.
 import type { Role } from "@/types/auth";
 
 import { apiRequest } from "./api";
@@ -89,7 +88,7 @@ interface EnquiryResponse {
   enquiry: Enquiry;
 }
 
-// Public — the Contact form on /insurance
+// Public — the Contact form on /wahano-safar-suraksha
 export const submitEnquiry = async (
   input: SubmitEnquiryInput,
 ): Promise<void> => {

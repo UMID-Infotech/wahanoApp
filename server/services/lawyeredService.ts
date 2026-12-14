@@ -1,4 +1,3 @@
-// wahano-insurance/server/services/lawyeredService.ts
 //
 // Lawyered platform integration (REST API, no extra npm package needed).
 // After a driver has paid, the driver is registered there as a "subscriber":
@@ -15,10 +14,10 @@
 import type { QueryFilter, Types } from "mongoose";
 
 import { env } from "../config/env.js";
-import InsuranceApplication, {
-  type IInsuranceApplication,
-  type InsuranceApplicationDocument,
-} from "../models/InsuranceApplication.js";
+import SafarSurakshaApplication, {
+  type ISafarSurakshaApplication,
+  type SafarSurakshaApplicationDocument,
+} from "../models/SafarSurakshaApplication.js";
 
 const REQUEST_TIMEOUT_MS = 15_000;
 
@@ -37,14 +36,14 @@ export const isLawyeredConfigured = (): boolean =>
   );
 // Last-resort Lawyered planId, used when a Wahano plan slug is neither in LAWYERED_PLAN_MAP nor
 // covered by LAWYERED_DEFAULT_PLAN_ID. With this fallback every paid driver is always sent.
-export const INSURANCE_MANUAL_PLAN_ID = 157;
+export const SAFAR_SURAKSHA_MANUAL_PLAN_ID = 157;
 
 // Wahano plan slug -> Lawyered planId (LAWYERED_PLAN_MAP),
-// else LAWYERED_DEFAULT_PLAN_ID, else INSURANCE_MANUAL_PLAN_ID.
+// else LAWYERED_DEFAULT_PLAN_ID, else SAFAR_SURAKSHA_MANUAL_PLAN_ID.
 export const resolveLawyeredPlanId = (planSlug: string): number =>
   env.LAWYERED_PLAN_MAP[planSlug] ??
   env.LAWYERED_DEFAULT_PLAN_ID ??
-  INSURANCE_MANUAL_PLAN_ID;
+  SAFAR_SURAKSHA_MANUAL_PLAN_ID;
 
 // What the server currently sees of the Lawyered settings (never includes the secret itself).
 // Shown by GET /api/admin/lawyered and printed to the log at start-up.
@@ -70,7 +69,7 @@ export const getLawyeredConfigStatus = (): LawyeredConfigStatus => {
     baseUrl: env.LAWYERED_BASE_URL,
     planMap: env.LAWYERED_PLAN_MAP,
     defaultPlanId: env.LAWYERED_DEFAULT_PLAN_ID,
-    fallbackPlanId: INSURANCE_MANUAL_PLAN_ID,
+    fallbackPlanId: SAFAR_SURAKSHA_MANUAL_PLAN_ID,
   };
 };
 
@@ -300,8 +299,8 @@ export const syncApplicationToLawyered = async (
   applicationId: Types.ObjectId,
 ): Promise<LawyeredSyncResult> => {
   // Claim the application: not synced yet, and not being synced right now
-  const claimed: InsuranceApplicationDocument | null =
-    await InsuranceApplication.findOneAndUpdate(
+  const claimed: SafarSurakshaApplicationDocument | null =
+    await SafarSurakshaApplication.findOneAndUpdate(
       {
         _id: applicationId,
         "lawyered.status": { $ne: "synced" },
@@ -327,7 +326,10 @@ export const syncApplicationToLawyered = async (
   if (!claimed) return "ignored"; // already synced, or another request is handling it
 
   const finish = async (set: Record<string, unknown>): Promise<void> => {
-    await InsuranceApplication.updateOne({ _id: claimed._id }, { $set: set });
+    await SafarSurakshaApplication.updateOne(
+      { _id: claimed._id },
+      { $set: set },
+    );
   };
 
   if (!isLawyeredConfigured()) {
@@ -436,7 +438,7 @@ export const retryLawyeredSyncs = async (options: {
 }): Promise<LawyeredRetryResult> => {
   const now = Date.now();
 
-  const filter: QueryFilter<IInsuranceApplication> = {
+  const filter: QueryFilter<ISafarSurakshaApplication> = {
     status: "confirmed",
     $and: [
       {
@@ -473,7 +475,7 @@ export const retryLawyeredSyncs = async (options: {
     options.limit ??
     (options.automatic ? AUTO_RETRY_BATCH : MANUAL_RETRY_BATCH);
 
-  const applications = await InsuranceApplication.find(filter)
+  const applications = await SafarSurakshaApplication.find(filter)
     .sort({ createdAt: 1 })
     .limit(limit);
 
@@ -495,7 +497,7 @@ export const retryLawyeredSyncs = async (options: {
     const saved =
       result === "synced"
         ? null
-        : await InsuranceApplication.findById(application._id)
+        : await SafarSurakshaApplication.findById(application._id)
             .select("lawyered.error")
             .lean();
 

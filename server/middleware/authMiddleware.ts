@@ -1,4 +1,3 @@
-// wahano-insurance/server/middleware/authMiddleware.ts
 import type { RequestHandler } from "express";
 import jwt from "jsonwebtoken";
 

@@ -1,4 +1,3 @@
-// wahano-insurance/src/services/agentPanelService.ts
 //
 // API for the logged-in on-role / off-role agent: sales made with their referral code,
 // the commission earned for each, and withdrawal requests.

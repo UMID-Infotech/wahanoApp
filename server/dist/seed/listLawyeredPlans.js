@@ -1,4 +1,3 @@
-// wahano-insurance/server/seed/listLawyeredPlans.ts
 //
 // Helper script (NOT run by server.ts). Logs in to Lawyered with the keys in .env and prints
 //   1. the subscription plans available to your account (use one of these ids in LAWYERED_PLAN_MAP)

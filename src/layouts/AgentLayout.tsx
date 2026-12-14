@@ -1,4 +1,3 @@
-// wahano-insurance/src/layouts/AgentLayout.tsx
 //
 // Sidebar + header layout shared by the on-role and off-role agent dashboards
 // (same structure as AdminLayout, but pages are passed as children because each

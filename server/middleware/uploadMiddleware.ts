@@ -1,4 +1,3 @@
-// wahano-insurance/server/middleware/uploadMiddleware.ts
 //
 // Reads a single image from a multipart/form-data request (field name: "thumbnail")
 // into memory, so it can be forwarded to ImageKit. Nothing is written to disk.

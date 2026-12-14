@@ -1,4 +1,3 @@
-// wahano-insurance/server/routes/agentPanelRoutes.ts
 //
 // Mounted at /api/agent — only logged-in on-role and off-role agents can use these.
 // (The public "Become an agent" form is in agentRoutes.ts under /api/agents.)
@@ -14,7 +13,7 @@ router.get("/referral-codes", getMyReferralCodes);
 router.get("/earnings", getMyEarnings);
 router.get("/sold-plans", getMySoldPlans);
 router.post("/withdrawals", requestWithdrawal);
-// Contact-form enquiries from /insurance — every agent can call a lead and add a follow-up.
+// Contact-form enquiries from /wahano-safar-suraksha — every agent can call a lead and add a follow-up.
 // Agents only receive the LATEST follow-up of each lead (the full history is admin-only).
 router.get("/enquiries", getEnquiries);
 router.post("/enquiries/:id/follow-ups", addFollowUp);

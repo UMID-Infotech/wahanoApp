@@ -1,6 +1,5 @@
-// wahano-insurance/src/routes/admin.about.tsx
 //
-// /admin/about — edit the About section shown on the insurance website (/insurance).
+// /admin/about — edit the About section shown on the Safar Suraksha website (/wahano-safar-suraksha).
 // There is only one About section: the first save creates it, later saves edit it.
 // The form itself lives in src/components/admin/AboutForm.tsx.
 import { useQueryClient } from "@tanstack/react-query";
@@ -58,7 +57,7 @@ function AdminAboutPage() {
   const handleSubmit = async (payload: AboutInput): Promise<About> => {
     const saved = await saveAbout(payload);
 
-    // The /insurance page picks up the new content straight away
+    // The /wahano-safar-suraksha page picks up the new content straight away
     queryClient.setQueryData(ABOUT_QUERY_KEY, saved);
 
     return saved;

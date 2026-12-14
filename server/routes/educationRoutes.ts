@@ -1,6 +1,5 @@
-// wahano-insurance/server/routes/educationRoutes.ts
 //
-// Public education routes (no login needed) — used by the /insurance page.
+// Public education routes (no login needed) — used by the /wahano-safar-suraksha page.
 // Admin add / delete routes live in adminRoutes.ts.
 import express from "express";
 

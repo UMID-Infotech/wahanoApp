@@ -1,4 +1,3 @@
-// wahano-insurance/server/config/env.ts
 //
 // Loads .env and exposes typed, validated environment variables.
 // Import `env` from here instead of reading process.env directly.

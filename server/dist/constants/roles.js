@@ -1,4 +1,3 @@
-// wahano-insurance/server/constants/roles.ts
 //
 // Single source of truth for role + status enums on the backend.
 // The frontend mirrors the ROLES values in src/types/auth.ts — keep them in sync.

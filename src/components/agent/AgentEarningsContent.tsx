@@ -1,6 +1,6 @@
 // src/components/agent/AgentEarningsContent.tsx
 //
-// "Earnings" page body for on-role and off-role agents: every insurance plan a driver bought with
+// "Earnings" page body for on-role and off-role agents: every Safar Suraksha plan a driver bought with
 // the agent's referral code, the commission earned for it, and a "Request Withdraw" button in
 // the last column.
 //   On-role  : Rs 100 per sale.

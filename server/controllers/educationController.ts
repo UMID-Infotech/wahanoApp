@@ -1,4 +1,3 @@
-// wahano-insurance/server/controllers/educationController.ts
 import type { RequestHandler } from "express";
 import mongoose from "mongoose";
 
@@ -18,7 +17,7 @@ import {
   uploadImage,
 } from "../services/imagekitService.js";
 
-const IMAGEKIT_FOLDER = "/vahano/insurance/education";
+const IMAGEKIT_FOLDER = "/vahano/safar-suraksha/education";
 
 class ValidationError extends Error {}
 
@@ -91,7 +90,7 @@ const readLocalized = (
   return result;
 };
 
-// GET /api/education        (public — used by the /insurance Education section)
+// GET /api/education        (public — used by the /wahano-safar-suraksha Education section)
 // GET /api/admin/education  (admin — used by the admin table)
 export const getEducationVideos: RequestHandler = async (_req, res) => {
   try {

@@ -1,4 +1,3 @@
-// wahano-insurance/src/components/documents/DocumentViewer.tsx
 //
 // Shows a document (PDF or image). Two ways to use it:
 //   <DocumentViewer file={file} />                                   -> a File the user just picked

@@ -1,6 +1,5 @@
-// wahano-insurance/server/controllers/educationCategoryController.ts
 //
-// GET /api/education/categories         (public — /insurance Education tabs + admin video form)
+// GET /api/education/categories         (public — /wahano-safar-suraksha Education tabs + admin video form)
 // GET /api/admin/education-categories   (admin — the Category page)
 // PUT /api/admin/education-categories   (admin — save the edited names)
 //

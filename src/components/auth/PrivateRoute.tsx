@@ -1,4 +1,3 @@
-// wahano-insurance/src/components/auth/PrivateRoute.tsx
 import { Navigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 

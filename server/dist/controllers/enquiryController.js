@@ -68,7 +68,7 @@ const sendError = (res, error, label) => {
         message: "Internal server error.",
     });
 };
-// POST /api/enquiries   (public — Contact section on /insurance)
+// POST /api/enquiries   (public — Contact section on /wahano-safar-suraksha)
 // body: { name, phone, website }   — `website` is a hidden anti-spam field, always "" for real visitors
 export const createEnquiry = async (req, res) => {
     try {

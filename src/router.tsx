@@ -1,9 +1,8 @@
-// wahano-insurance/src/router.tsx
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 
-// Keep the insurance landing route at the site root, and expose the admin sign-in under the brand.
+// Keep the Safar Suraksha landing route at the site root, and expose the admin sign-in under the brand.
 const PUBLIC_LOGIN_PATH = "/wahano-safar-suraksha/login";
 const INTERNAL_LOGIN_PATH = "/login";
 

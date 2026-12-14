@@ -1,6 +1,5 @@
-// wahano-insurance/src/routes/admin.enquiries.tsx
 //
-// /admin/enquiries — "Enquiry" tab of the admin panel: leads from the Contact form on /insurance,
+// /admin/enquiries — "Enquiry" tab of the admin panel: leads from the Contact form on /wahano-safar-suraksha,
 // with the full call history (who called, which role, status and remark) of every lead.
 // Filters: status + "Called by" (admin / on-role agent / off-role agent). Row buttons: Follow up, Call, WhatsApp.
 import { createFileRoute } from "@tanstack/react-router";

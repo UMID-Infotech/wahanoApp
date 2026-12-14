@@ -1,4 +1,3 @@
-// wahano-insurance/src/services/userService.ts
 //
 // Admin "Users" tab — every user of every role.
 import type { Role, UserStatus } from "@/types/auth";

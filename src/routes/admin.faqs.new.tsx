@@ -1,4 +1,3 @@
-// wahano-insurance/src/routes/admin.faqs.new.tsx
 //
 // /admin/faqs/new — form to add a new FAQ. The form itself lives in
 // src/components/admin/FaqForm.tsx (shared with the edit page).
@@ -14,7 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { createInsuranceFaq } from "@/services/insuranceFaqService";
+import { createSafarSurakshaFaq } from "@/services/safarSurakshaFaqService";
 
 export const Route = createFileRoute("/admin/faqs/new")({
   component: AddFaqPage,
@@ -58,7 +57,7 @@ function AddFaqPage() {
           <FaqForm
             mode="create"
             onSubmit={async (payload) => {
-              await createInsuranceFaq(payload);
+              await createSafarSurakshaFaq(payload);
               await navigate({ to: "/admin/faqs" });
             }}
           />

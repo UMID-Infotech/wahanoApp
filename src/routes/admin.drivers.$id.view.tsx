@@ -1,4 +1,3 @@
-// wahano-insurance/src/routes/admin.drivers.$id.view.tsx
 //
 // /admin/drivers/:id/view — shows the document (stored in ImageKit) uploaded for one driver
 // registration.

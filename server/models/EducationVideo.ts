@@ -1,8 +1,7 @@
-// wahano-insurance/server/models/EducationVideo.ts
 //
-// One document per video in the /insurance "Learn / Education" section.
+// One document per video in the /wahano-safar-suraksha "Learn / Education" section.
 // The fields mirror the objects inside "videos" in
-// src/insurance/data/home/education.json:
+// src/safar-suraksha/data/home/education.json:
 //
 //   id, category, episode, duration,
 //   title / description / meta  -> { hinglish, hi, en }
@@ -17,7 +16,7 @@
 
 import mongoose, { type HydratedDocument, type Model } from "mongoose";
 
-// Keep in sync with the category ids in src/insurance/data/home/education.json
+// Keep in sync with the category ids in src/safar-suraksha/data/home/education.json
 // (everything except "all").
 export const EDUCATION_CATEGORY_IDS = [
   "protection",

@@ -1,9 +1,8 @@
-// wahano-insurance/server/models/DriverDocument.ts
 //
-// The document an admin uploads for one driver registration (one "Get insured" application).
+// The document an admin uploads for one driver registration (one "Buy Plan" application).
 // Stored in the "driverdocuments" collection.
 //
-//   application -> the InsuranceApplication row in /admin/drivers (one document per application;
+//   application -> the SafarSurakshaApplication row in /admin/drivers (one document per application;
 //                  uploading again replaces it)
 //   url         -> where the file lives in ImageKit (the file itself is NOT stored in MongoDB)
 //   fileId      -> the ImageKit file id, used to delete the old file when it is re-uploaded
@@ -46,7 +45,7 @@ const driverDocumentSchema = new mongoose.Schema<
   {
     application: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "InsuranceApplication",
+      ref: "SafarSurakshaApplication",
       required: true,
       unique: true,
     },

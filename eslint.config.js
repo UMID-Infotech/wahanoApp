@@ -1,4 +1,3 @@
-// wahano-insurance/eslint.config.js
 // eslint.config.js
 import js from "@eslint/js";
 import eslintPluginPrettier from "eslint-plugin-prettier/recommended";

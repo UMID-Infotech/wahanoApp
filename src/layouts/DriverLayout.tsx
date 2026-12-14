@@ -1,4 +1,3 @@
-// wahano-insurance/src/layouts/DriverLayout.tsx
 //
 // Sidebar + header layout for the driver panel (same structure as AdminLayout / AgentLayout).
 // Pages are passed as children because each driver page is its own route.

@@ -1,6 +1,5 @@
-// wahano-insurance/src/services/driverRegistrationService.ts
 //
-// Admin API for drivers registered through "Get insured" and for coupon usage.
+// Admin API for drivers registered through "Buy Plan" and for coupon usage.
 import type { DriverDocumentInfo } from "./driverDocumentService";
 import type { Role } from "@/types/auth";
 

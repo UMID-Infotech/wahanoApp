@@ -1,4 +1,3 @@
-// wahano-insurance/src/routes/on-role-agent.accounts.tsx
 //
 // /on-role-agent/accounts — "Accounts" tab of the On-Role agent panel (bank / UPI accounts).
 import { createFileRoute } from "@tanstack/react-router";

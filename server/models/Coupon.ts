@@ -1,9 +1,8 @@
-// wahano-insurance/server/models/Coupon.ts
 //
 // Agent referral coupons. Stored in the "coupons" collection.
 //
 // An admin creates a coupon for one agent (on-role or off-role) and sets the amount that
-// agent earns. When a driver enters the code on the "Get insured" checkout and places the
+// agent earns. When a driver enters the code on the "Buy Plan" checkout and places the
 // order, that amount is recorded on the application as the agent's commission.
 //
 //   code              unique, upper-case (what the driver types)

@@ -1,6 +1,5 @@
-// wahano-insurance/src/routes/$slug_.apply.tsx
 //
-// /:slug/apply — opened by the "Get Insured" button on every plan card
+// /:slug/apply — opened by the "Buy Plan" button on every plan card
 // (and on the plan detail page). A 3-step form: driver details -> review + plan -> checkout.
 //
 // The trailing underscore in "$slug_" keeps this page separate from /$slug
@@ -8,41 +7,41 @@
 
 import { createFileRoute } from "@tanstack/react-router";
 
-import { GetInsuredFlow } from "@/insurance/get-insured/GetInsuredFlow";
-import { InsuranceBottomNav } from "@/insurance/components/InsuranceBottomNav";
-import { InsuranceFooter } from "@/insurance/components/InsuranceFooter";
-import { InsuranceHeader } from "@/insurance/components/InsuranceHeader";
-import { InsuranceLanguageProvider } from "@/insurance/i18n/InsuranceLanguageProvider";
+import { SafarSurakshaCheckout } from "@/safar-suraksha/checkout/SafarSurakshaCheckout";
+import { SafarSurakshaBottomNav } from "@/safar-suraksha/components/SafarSurakshaBottomNav";
+import { SafarSurakshaFooter } from "@/safar-suraksha/components/SafarSurakshaFooter";
+import { SafarSurakshaHeader } from "@/safar-suraksha/components/SafarSurakshaHeader";
+import { SafarSurakshaLanguageProvider } from "@/safar-suraksha/i18n/SafarSurakshaLanguageProvider";
 
 export const Route = createFileRoute("/$slug_/apply")({
-  component: GetInsuredRoute,
+  component: SafarSurakshaCheckoutRoute,
   head: () => ({
     meta: [
-      { title: "Get Insured | Wahano Safar Suraksha" },
+      { title: "Buy Plan | Wahano Safar Suraksha" },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
 });
 
-function GetInsuredRoute() {
+function SafarSurakshaCheckoutRoute() {
   const { slug } = Route.useParams();
 
   return (
-    <InsuranceLanguageProvider>
+    <SafarSurakshaLanguageProvider>
       <div
         className="min-h-screen bg-[#f8fbf9] text-slate-950"
         style={{ colorScheme: "light" }}
       >
-        <InsuranceHeader />
+        <SafarSurakshaHeader />
 
         <main className="pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
-          <GetInsuredFlow slug={slug} />
+          <SafarSurakshaCheckout slug={slug} />
 
-          <InsuranceFooter />
+          <SafarSurakshaFooter />
         </main>
 
-        <InsuranceBottomNav />
+        <SafarSurakshaBottomNav />
       </div>
-    </InsuranceLanguageProvider>
+    </SafarSurakshaLanguageProvider>
   );
 }

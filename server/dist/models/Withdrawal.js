@@ -1,10 +1,9 @@
-// wahano-insurance/server/models/Withdrawal.ts
 //
-// An agent's request to withdraw the commission of ONE sale (one insurance plan bought with the
+// An agent's request to withdraw the commission of ONE sale (one Safar Suraksha plan bought with the
 // agent's referral code). Stored in the "withdrawals" collection.
 //
 //   agent        the agent (User) asking for the money
-//   application  the sale (InsuranceApplication) the commission is for — one request per sale
+//   application  the sale (SafarSurakshaApplication) the commission is for — one request per sale
 //   amount       the commission at the time of the request (rupees)
 //   account      a copy of the agent's active payment account at the time of the request, so the
 //                admin pays the account the agent chose even if it is changed or deleted later
@@ -26,7 +25,7 @@ const withdrawalSchema = new mongoose.Schema({
     },
     application: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: "InsuranceApplication",
+        ref: "SafarSurakshaApplication",
         required: true,
         unique: true,
     },

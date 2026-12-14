@@ -1,6 +1,5 @@
-// wahano-insurance/src/routes/index.tsx
 //
-// wahano-insurance has no ride-booking home page, so "/" sends visitors to the insurance page.
+// wahano-safar-suraksha has no ride-booking home page, so "/" sends visitors to the Safar Suraksha page.
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/")({

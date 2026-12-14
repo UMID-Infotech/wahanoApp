@@ -1,4 +1,3 @@
-// wahano-insurance/server/controllers/agentController.ts
 import type { RequestHandler } from "express";
 import mongoose from "mongoose";
 
@@ -286,7 +285,7 @@ const sendError = (
   });
 };
 
-// POST /api/agents/register   (public — "Become an agent" form on /insurance/become-agent)
+// POST /api/agents/register   (public — "Become an agent" form on /safar-suraksha/become-agent)
 // Creates a User (status "inactive") + an Agent document with the extra details.
 export const registerAgent: RequestHandler = async (req, res) => {
   try {

@@ -1,6 +1,5 @@
-// wahano-insurance/src/routes/admin.drivers.index.tsx
 //
-// /admin/drivers — every driver registered through "Get insured", with the coupon code
+// /admin/drivers — every driver registered through "Buy Plan", with the coupon code
 // that was used ("-" when no coupon was used). The last column ("Upload/View") lets the admin
 // upload / re-upload / view a document for each entry; the driver sees it under "View Doc".
 import { Link, createFileRoute } from "@tanstack/react-router";

@@ -1,4 +1,3 @@
-// wahano-insurance/src/routes/on-role-agent.sold-plans.tsx
 //
 // /on-role-agent/sold-plans — "Sold Plans" tab of the On-Role agent panel.
 import { createFileRoute } from "@tanstack/react-router";

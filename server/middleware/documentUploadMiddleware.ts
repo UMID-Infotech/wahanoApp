@@ -1,4 +1,3 @@
-// wahano-insurance/server/middleware/documentUploadMiddleware.ts
 //
 // Reads a single document (field name: "document") from a multipart/form-data request into
 // memory. Allowed: PDF, JPG, PNG, WebP up to 5 MB. Nothing is written to disk.

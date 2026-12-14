@@ -1,6 +1,6 @@
 // src/components/driver/RenewButton.tsx
 //
-// "Renew" button: opens the plan's "Get insured" page again so the driver can buy it for another
+// "Renew" button: opens the plan's "Buy Plan" page again so the driver can buy it for another
 // period. Used on the driver dashboard and on the Plans page.
 import { Link } from "@tanstack/react-router";
 

@@ -1,4 +1,3 @@
-// wahano-insurance/server/controllers/lawyeredAdminController.ts
 //
 // Admin-only endpoints to see (and fix) why a driver is not on Lawyered. They exist because the
 // server host gives no shell/database access, so the reason a sync did not work must be readable
@@ -12,7 +11,7 @@
 // Open the GET address in the browser while logged in as admin (the login cookie is used).
 import type { RequestHandler } from "express";
 
-import InsuranceApplication from "../models/InsuranceApplication.js";
+import SafarSurakshaApplication from "../models/SafarSurakshaApplication.js";
 import {
   checkLawyeredLogin,
   getLawyeredConfigStatus,
@@ -28,11 +27,13 @@ export const getLawyeredStatus: RequestHandler = async (req, res) => {
     const config = getLawyeredConfigStatus();
 
     const [counts, recent] = await Promise.all([
-      InsuranceApplication.aggregate<{ _id: string | null; count: number }>([
-        { $match: { status: "confirmed" } },
-        { $group: { _id: "$lawyered.status", count: { $sum: 1 } } },
-      ]),
-      InsuranceApplication.find()
+      SafarSurakshaApplication.aggregate<{ _id: string | null; count: number }>(
+        [
+          { $match: { status: "confirmed" } },
+          { $group: { _id: "$lawyered.status", count: { $sum: 1 } } },
+        ],
+      ),
+      SafarSurakshaApplication.find()
         .sort({ createdAt: -1 })
         .limit(RECENT_LIMIT)
         .select(

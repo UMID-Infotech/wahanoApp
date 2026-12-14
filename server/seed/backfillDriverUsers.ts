@@ -1,4 +1,3 @@
-// wahano-insurance/server/seed/backfillDriverUsers.ts
 //
 // ONE-TIME script: creates a user account (role "driver") for every driver who got insured
 // BEFORE accounts were created automatically, and links their applications to that account.
@@ -24,9 +23,9 @@ import mongoose from "mongoose";
 
 import connectDB from "../config/db.js";
 import { ROLES, USER_STATUS } from "../constants/roles.js";
-import InsuranceApplication, {
-  type InsuranceApplicationDocument,
-} from "../models/InsuranceApplication.js";
+import SafarSurakshaApplication, {
+  type SafarSurakshaApplicationDocument,
+} from "../models/SafarSurakshaApplication.js";
 import User from "../models/User.js";
 
 const DRY_RUN = process.argv.includes("--dry-run");
@@ -65,13 +64,13 @@ const backfill = async (): Promise<void> => {
 
   console.log(DRY_RUN ? "\n*** DRY RUN: nothing will be changed ***\n" : "");
 
-  const applications = await InsuranceApplication.find({
+  const applications = await SafarSurakshaApplication.find({
     status: { $ne: "cancelled" },
     $or: [{ user: null }, { user: { $exists: false } }],
   }).sort({ createdAt: 1 });
 
   // One account per email; the newest application provides the details
-  const byEmail = new Map<string, InsuranceApplicationDocument[]>();
+  const byEmail = new Map<string, SafarSurakshaApplicationDocument[]>();
 
   for (const application of applications) {
     const key = application.driver.email.toLowerCase();
@@ -86,7 +85,7 @@ const backfill = async (): Promise<void> => {
   let skipped = 0;
 
   for (const [email, group] of byEmail) {
-    const latest = group[group.length - 1] as InsuranceApplicationDocument;
+    const latest = group[group.length - 1] as SafarSurakshaApplicationDocument;
     const { name, phone, licenseNumber } = latest.driver;
     const ids = group.map((application) => application._id);
 
@@ -102,7 +101,7 @@ const backfill = async (): Promise<void> => {
       same.phone === phone
     ) {
       if (!DRY_RUN) {
-        await InsuranceApplication.updateMany(
+        await SafarSurakshaApplication.updateMany(
           { _id: { $in: ids } },
           { user: same._id },
         );
@@ -142,7 +141,7 @@ const backfill = async (): Promise<void> => {
         driverProfile: { licenseNumber },
       });
 
-      await InsuranceApplication.updateMany(
+      await SafarSurakshaApplication.updateMany(
         { _id: { $in: ids } },
         { user: user._id },
       );

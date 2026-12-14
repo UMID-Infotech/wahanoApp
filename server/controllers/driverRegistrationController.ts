@@ -1,6 +1,5 @@
-// wahano-insurance/server/controllers/driverRegistrationController.ts
 //
-// Admin endpoints built on the "Get insured" applications:
+// Admin endpoints built on the "Buy Plan" applications:
 //   GET /api/admin/driver-registrations  -> every driver registered, with the coupon used ("-" in the UI if none)
 //                                          and whether an admin document was uploaded for the entry
 //   GET /api/admin/coupon-usage          -> per coupon: how many driver registrations used it
@@ -9,13 +8,13 @@ import mongoose from "mongoose";
 
 import Coupon from "../models/Coupon.js";
 import DriverDocument from "../models/DriverDocument.js";
-import InsuranceApplication from "../models/InsuranceApplication.js";
+import SafarSurakshaApplication from "../models/SafarSurakshaApplication.js";
 import User from "../models/User.js";
 
 // GET /api/admin/driver-registrations   (newest first)
 export const getDriverRegistrations: RequestHandler = async (_req, res) => {
   try {
-    const applications = await InsuranceApplication.find().sort({
+    const applications = await SafarSurakshaApplication.find().sort({
       createdAt: -1,
     });
 
@@ -85,7 +84,7 @@ export const getCouponUsage: RequestHandler = async (_req, res) => {
       agents.map((agent) => [agent._id.toString(), agent]),
     );
 
-    const applications = await InsuranceApplication.find({
+    const applications = await SafarSurakshaApplication.find({
       "coupon.couponId": { $in: coupons.map((coupon) => coupon._id) },
       status: { $ne: "cancelled" },
     }).sort({ createdAt: -1 });

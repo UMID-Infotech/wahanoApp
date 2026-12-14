@@ -1,4 +1,3 @@
-// wahano-insurance/src/services/withdrawalService.ts
 //
 // Admin API for the withdrawal requests agents make (admin panel -> Withdraw Requests).
 import type { Role } from "@/types/auth";

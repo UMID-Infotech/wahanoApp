@@ -1,6 +1,5 @@
-// wahano-insurance/server/models/AgentRequestEnquiry.ts
 //
-// One document per "Become an agent" enquiry submitted from /insurance/become-agent.
+// One document per "Become an agent" enquiry submitted from /safar-suraksha/become-agent.
 // Stored in the "agentrequestenquiries" collection.
 //
 // Form fields:      name, email, phone, message

@@ -1,4 +1,3 @@
-// wahano-insurance/server/services/educationCategoryStore.ts
 //
 // The education video categories (Protection, Benefits, Claim Process, Real Stories).
 //
@@ -23,7 +22,7 @@ export interface EducationCategory {
   label: ILocalizedText;
 }
 
-// Same names as the categories in src/insurance/data/home/education.json
+// Same names as the categories in src/safar-suraksha/data/home/education.json
 export const DEFAULT_EDUCATION_CATEGORIES: readonly EducationCategory[] = [
   {
     id: "protection",

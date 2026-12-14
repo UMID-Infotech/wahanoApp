@@ -1,4 +1,3 @@
-// wahano-insurance/server/server.ts
 //
 // One Node app that serves BOTH:
 //   /api/*  -> this Express API
@@ -29,9 +28,9 @@ import driverRoutes from "./routes/driverRoutes.js";
 import educationRoutes from "./routes/educationRoutes.js";
 import enquiryRoutes from "./routes/enquiryRoutes.js";
 import faqRoutes from "./routes/faqRoutes.js";
-import insuranceApplicationRoutes from "./routes/insuranceApplicationRoutes.js";
-import insuranceFaqRoutes from "./routes/insuranceFaqRoutes.js";
-import insurancePlanRoutes from "./routes/insurancePlanRoutes.js";
+import safarSurakshaApplicationRoutes from "./routes/safarSurakshaApplicationRoutes.js";
+import safarSurakshaFaqRoutes from "./routes/safarSurakshaFaqRoutes.js";
+import safarSurakshaPlanRoutes from "./routes/safarSurakshaPlanRoutes.js";
 import { startLawyeredRetryWorker } from "./services/lawyeredService.js";
 
 const app = express();
@@ -39,7 +38,7 @@ const app = express();
 // Behind Hostinger / nginx / Cloudflare: needed so secure cookies and req.ip work.
 app.set("trust proxy", 1);
 
-// CLIENT_URL may hold several origins separated by commas, e.g. the insurance site and the
+// CLIENT_URL may hold several origins separated by commas, e.g. the Safar Suraksha site and the
 // ride-booking site (which still reads the public FAQ list from /api/faqs).
 const allowedOrigins = env.CLIENT_URL.split(",")
   .map((origin) => origin.trim())
@@ -51,6 +50,21 @@ app.use(
     credentials: true,
   }),
 );
+
+// Keep requests from cached web clients on the same handlers, including POST bodies.
+app.use((req, _res, next) => {
+  req.url = req.url
+    .replace(
+      /^\/api\/(admin\/)?insurance-(plans|faqs|applications)(?=[/?]|$)/,
+      "/api/$1safar-suraksha/$2",
+    )
+    .replace(
+      /^\/api\/driver\/insurance(?=[/?]|$)/,
+      "/api/driver/safar-suraksha",
+    )
+    .replace(/^\/insurance\/images\//, "/safar-suraksha/images/");
+  next();
+});
 
 // Parse JSON only for the API. The website handler reads its own request bodies.
 app.use("/api", express.json());
@@ -67,14 +81,14 @@ app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/driver", driverRoutes);
 app.use("/api/faqs", faqRoutes);
-app.use("/api/insurance-faqs", insuranceFaqRoutes);
+app.use("/api/safar-suraksha/faqs", safarSurakshaFaqRoutes);
 app.use("/api/about", aboutRoutes);
 app.use("/api/education", educationRoutes);
 app.use("/api/enquiries", enquiryRoutes);
 app.use("/api/agents", agentRoutes);
 app.use("/api/agent", agentPanelRoutes);
-app.use("/api/insurance-plans", insurancePlanRoutes);
-app.use("/api/insurance-applications", insuranceApplicationRoutes);
+app.use("/api/safar-suraksha/plans", safarSurakshaPlanRoutes);
+app.use("/api/safar-suraksha/applications", safarSurakshaApplicationRoutes);
 
 // ---------------------------------------------------------------------------
 // Website (frontend) -> the built TanStack Start app, run INSIDE this same process.
@@ -282,7 +296,7 @@ if (outputDir) {
   app.use(
     express.static(path.join(outputDir, "public"), {
       index: false,
-      redirect: false, // /insurance is a page AND a folder in public/: never redirect to /insurance/
+      redirect: false, // /wahano-safar-suraksha is a page AND a folder in public/: never redirect to /safar-suraksha/
       setHeaders: (res, filePath) => {
         if (filePath.includes(`${path.sep}assets${path.sep}`)) {
           res.setHeader("Cache-Control", "public, max-age=31536000, immutable");

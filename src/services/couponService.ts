@@ -1,4 +1,3 @@
-// wahano-insurance/src/services/couponService.ts
 //
 // Admin API for agent referral coupons (admin panel -> Coupons).
 import type { Role } from "@/types/auth";

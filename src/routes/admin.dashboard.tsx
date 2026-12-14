@@ -1,4 +1,3 @@
-// wahano-insurance/src/routes/admin.dashboard.tsx
 import { createFileRoute } from "@tanstack/react-router";
 import {
   BriefcaseBusiness,
@@ -88,7 +87,7 @@ function AdminDashboard() {
     },
     {
       title: "Active Wahano Safar Suraksha Plans",
-      value: data?.stats.activeInsurance ?? 0,
+      value: data?.stats.activeSafarSuraksha ?? 0,
       icon: ShieldCheck,
     },
     {

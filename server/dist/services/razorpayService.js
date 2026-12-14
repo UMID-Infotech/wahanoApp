@@ -1,4 +1,3 @@
-// wahano-insurance/server/services/razorpayService.ts
 //
 // Thin Razorpay wrapper (REST API + HMAC signature check). No extra npm package needed.
 // Keys come from the server .env only — the secret never goes to the browser.

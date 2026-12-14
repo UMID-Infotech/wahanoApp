@@ -1,30 +1,30 @@
 import { ROLES, USER_STATUS } from "../constants/roles.js";
-import InsuranceApplication from "../models/InsuranceApplication.js";
+import SafarSurakshaApplication from "../models/SafarSurakshaApplication.js";
 import User from "../models/User.js";
 import { getPlanExpiry } from "../utils/planExpiry.js";
-// Insurance numbers for the dashboard. Only confirmed (paid / free) orders count as purchased;
+// SafarSuraksha numbers for the dashboard. Only confirmed (paid / free) orders count as purchased;
 // pending and cancelled ones are ignored.
-//   activeInsurance  -> purchased plans that have not expired
+//   activeSafarSuraksha  -> purchased plans that have not expired
 //   upcomingRenewals -> of those, the ones with 30 days or fewer left
 //   totalRevenue     -> total amount of every purchased plan (rupees)
-const getInsuranceStats = async () => {
-    const purchases = await InsuranceApplication.find({ status: "confirmed" })
+const getSafarSurakshaStats = async () => {
+    const purchases = await SafarSurakshaApplication.find({ status: "confirmed" })
         .select("createdAt plan.pricePeriod totalAmount")
         .lean();
     const now = new Date();
-    let activeInsurance = 0;
+    let activeSafarSuraksha = 0;
     let upcomingRenewals = 0;
     let totalRevenue = 0;
     for (const purchase of purchases) {
         const { isActive, isExpiringSoon } = getPlanExpiry(purchase.createdAt, purchase.plan.pricePeriod, now);
         if (isActive)
-            activeInsurance += 1;
+            activeSafarSuraksha += 1;
         if (isExpiringSoon)
             upcomingRenewals += 1;
         totalRevenue += purchase.totalAmount;
     }
     return {
-        activeInsurance,
+        activeSafarSuraksha,
         upcomingRenewals,
         totalRevenue: Math.round(totalRevenue * 100) / 100,
     };
@@ -32,7 +32,7 @@ const getInsuranceStats = async () => {
 // GET /api/admin/dashboard
 export const getDashboardStats = async (_req, res) => {
     try {
-        const [roleCounts, activeUsers, recentUsers, driverRegistrations, couponRegistrations, insuranceStats,] = await Promise.all([
+        const [roleCounts, activeUsers, recentUsers, driverRegistrations, couponRegistrations, safarSurakshaStats,] = await Promise.all([
             User.aggregate([
                 { $group: { _id: "$role", count: { $sum: 1 } } },
             ]),
@@ -41,9 +41,9 @@ export const getDashboardStats = async (_req, res) => {
                 .sort({ createdAt: -1 })
                 .limit(5)
                 .select("name email role status createdAt"),
-            InsuranceApplication.countDocuments(),
-            InsuranceApplication.countDocuments({ coupon: { $ne: null } }),
-            getInsuranceStats(),
+            SafarSurakshaApplication.countDocuments(),
+            SafarSurakshaApplication.countDocuments({ coupon: { $ne: null } }),
+            getSafarSurakshaStats(),
         ]);
         const byRole = new Map(roleCounts.map((item) => [item._id, item.count]));
         res.status(200).json({
@@ -57,9 +57,11 @@ export const getDashboardStats = async (_req, res) => {
                 drivers: byRole.get(ROLES.DRIVER) ?? 0,
                 driverRegistrations,
                 couponRegistrations,
-                activeInsurance: insuranceStats.activeInsurance,
-                upcomingRenewals: insuranceStats.upcomingRenewals,
-                totalRevenue: insuranceStats.totalRevenue,
+                activeSafarSuraksha: safarSurakshaStats.activeSafarSuraksha,
+                // Cached dashboard bundles still read this field.
+                activeInsurance: safarSurakshaStats.activeSafarSuraksha,
+                upcomingRenewals: safarSurakshaStats.upcomingRenewals,
+                totalRevenue: safarSurakshaStats.totalRevenue,
             },
             recentUsers,
         });

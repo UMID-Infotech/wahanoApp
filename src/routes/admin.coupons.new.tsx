@@ -1,4 +1,3 @@
-// wahano-insurance/src/routes/admin.coupons.new.tsx
 //
 // /admin/coupons/new — add a coupon. The form itself lives in
 // src/components/admin/CouponForm.tsx (shared with the edit page).
@@ -35,7 +34,8 @@ function AddCouponPage() {
           <h1 className="text-3xl font-bold tracking-tight">Add Coupon</h1>
           <p className="mt-1 text-muted-foreground">
             Create an admin coupon, or a referral coupon for an agent. The
-            amount is taken off the driver&apos;s total when they get insured.
+            amount is taken off the driver&apos;s total when they purchase a
+            plan.
           </p>
         </div>
       </div>

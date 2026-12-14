@@ -1,4 +1,3 @@
-// wahano-insurance/src/routes/admin.agents.new.tsx
 //
 // /admin/agents/new — admin form to add an agent. The form itself lives in
 // src/components/admin/AgentForm.tsx (shared with the edit page).

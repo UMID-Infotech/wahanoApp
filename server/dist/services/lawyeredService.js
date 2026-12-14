@@ -1,5 +1,5 @@
 import { env } from "../config/env.js";
-import InsuranceApplication from "../models/InsuranceApplication.js";
+import SafarSurakshaApplication from "../models/SafarSurakshaApplication.js";
 const REQUEST_TIMEOUT_MS = 15_000;
 // An "in_progress" sync older than this is assumed to have crashed and may be picked up again
 const STALE_IN_PROGRESS_MS = 5 * 60 * 1000;
@@ -10,12 +10,12 @@ export const isLawyeredConfigured = () => Boolean(env.LAWYERED_BASE_URL &&
     env.LAWYERED_CLIENT_SECRET);
 // Last-resort Lawyered planId, used when a Wahano plan slug is neither in LAWYERED_PLAN_MAP nor
 // covered by LAWYERED_DEFAULT_PLAN_ID. With this fallback every paid driver is always sent.
-export const INSURANCE_MANUAL_PLAN_ID = 157;
+export const SAFAR_SURAKSHA_MANUAL_PLAN_ID = 157;
 // Wahano plan slug -> Lawyered planId (LAWYERED_PLAN_MAP),
-// else LAWYERED_DEFAULT_PLAN_ID, else INSURANCE_MANUAL_PLAN_ID.
+// else LAWYERED_DEFAULT_PLAN_ID, else SAFAR_SURAKSHA_MANUAL_PLAN_ID.
 export const resolveLawyeredPlanId = (planSlug) => env.LAWYERED_PLAN_MAP[planSlug] ??
     env.LAWYERED_DEFAULT_PLAN_ID ??
-    INSURANCE_MANUAL_PLAN_ID;
+    SAFAR_SURAKSHA_MANUAL_PLAN_ID;
 export const getLawyeredConfigStatus = () => {
     const missing = [];
     if (!env.LAWYERED_BASE_URL)
@@ -30,7 +30,7 @@ export const getLawyeredConfigStatus = () => {
         baseUrl: env.LAWYERED_BASE_URL,
         planMap: env.LAWYERED_PLAN_MAP,
         defaultPlanId: env.LAWYERED_DEFAULT_PLAN_ID,
-        fallbackPlanId: INSURANCE_MANUAL_PLAN_ID,
+        fallbackPlanId: SAFAR_SURAKSHA_MANUAL_PLAN_ID,
     };
 };
 // "Rahul Kumar Sharma" -> { firstName: "Rahul", lastName: "Kumar Sharma" }
@@ -166,7 +166,7 @@ const registerSubscriber = async (payload, isRetry = false) => {
 //   application. It only throws if the database itself fails.
 export const syncApplicationToLawyered = async (applicationId) => {
     // Claim the application: not synced yet, and not being synced right now
-    const claimed = await InsuranceApplication.findOneAndUpdate({
+    const claimed = await SafarSurakshaApplication.findOneAndUpdate({
         _id: applicationId,
         "lawyered.status": { $ne: "synced" },
         $or: [
@@ -187,7 +187,7 @@ export const syncApplicationToLawyered = async (applicationId) => {
     if (!claimed)
         return "ignored"; // already synced, or another request is handling it
     const finish = async (set) => {
-        await InsuranceApplication.updateOne({ _id: claimed._id }, { $set: set });
+        await SafarSurakshaApplication.updateOne({ _id: claimed._id }, { $set: set });
     };
     if (!isLawyeredConfigured()) {
         await finish({
@@ -288,7 +288,7 @@ export const retryLawyeredSyncs = async (options) => {
     };
     const limit = options.limit ??
         (options.automatic ? AUTO_RETRY_BATCH : MANUAL_RETRY_BATCH);
-    const applications = await InsuranceApplication.find(filter)
+    const applications = await SafarSurakshaApplication.find(filter)
         .sort({ createdAt: 1 })
         .limit(limit);
     const outcome = {
@@ -305,7 +305,7 @@ export const retryLawyeredSyncs = async (options) => {
         // Read back the reason that was saved, so the caller can see WHY a driver was not accepted
         const saved = result === "synced"
             ? null
-            : await InsuranceApplication.findById(application._id)
+            : await SafarSurakshaApplication.findById(application._id)
                 .select("lawyered.error")
                 .lean();
         outcome.details.push({

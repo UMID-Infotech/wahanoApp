@@ -1,4 +1,3 @@
-// wahano-insurance/src/layouts/AdminLayout.tsx
 import { Outlet } from "@tanstack/react-router";
 import { useState } from "react";
 

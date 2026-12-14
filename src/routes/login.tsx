@@ -1,4 +1,3 @@
-// wahano-insurance/src/routes/login.tsx
 import { Navigate, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { CircleAlert, Eye, EyeOff } from "lucide-react";
 import { useState, type FormEvent } from "react";

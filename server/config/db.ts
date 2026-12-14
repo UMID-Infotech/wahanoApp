@@ -1,9 +1,9 @@
-// wahano-insurance/server/config/db.ts
 import mongoose from "mongoose";
 
 import { env } from "./env.js";
 
 const connectDB = async (): Promise<void> => {
+  if (mongoose.connection.readyState === 1) return;
   try {
     const connection = await mongoose.connect(env.MONGODB_URI);
 

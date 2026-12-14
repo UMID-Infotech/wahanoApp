@@ -1,4 +1,3 @@
-// wahano-insurance/src/routes/off-role-agent.enquiries.tsx
 //
 // /off-role-agent/enquiries — "Enquiry" tab of the Off-Role agent panel.
 import { createFileRoute } from "@tanstack/react-router";

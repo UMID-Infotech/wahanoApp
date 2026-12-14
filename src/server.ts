@@ -1,4 +1,3 @@
-// wahano-insurance/src/server.ts
 import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
@@ -62,7 +61,13 @@ export default {
       const url = new URL(request.url);
       const path = url.pathname.replace(/\/+$/, "");
       let destination: string | undefined;
-      if (path === "/insurance") destination = "/";
+      // Redirect older bookmarks and keep query strings intact.
+      if (path === "/insurance" || path === "/safar-suraksha")
+        destination = "/";
+      const oldPlan = path.match(
+        /^\/insurance\/([a-z0-9][a-z0-9-]*)(\/apply)?$/i,
+      );
+      if (oldPlan) destination = "/" + oldPlan[1] + (oldPlan[2] ?? "");
       if (
         /^\/insurance\/(profile|login|agent-login|driver-login|become-agent)$/.test(
           path,

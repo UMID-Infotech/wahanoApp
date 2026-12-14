@@ -1,8 +1,7 @@
-// wahano-insurance/src/routes/admin.agents.index.tsx
 //
 // /admin/agents — every agent (on-role + off-role) with an "Add agent" button and a "Filter"
 // button above the table. Filters can be combined: status + role + state + city (all optional).
-// Agents who registered from /insurance/become-agent start as "inactive"; the Action column
+// Agents who registered from /safar-suraksha/become-agent start as "inactive"; the Action column
 // lets the admin switch each agent between Active and Inactive, or Edit the agent
 // (opens /admin/agents/:id/edit).
 import { Link, createFileRoute } from "@tanstack/react-router";

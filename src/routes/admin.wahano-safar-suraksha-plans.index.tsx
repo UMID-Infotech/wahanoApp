@@ -1,8 +1,7 @@
-// wahano-insurance/src/routes/admin.insurance-plans.index.tsx
 //
-// /admin/insurance-plans — table of all protection plans with an "Add Plan" button above it,
+// /admin/safar-suraksha/plans — table of all protection plans with an "Add Plan" button above it,
 // a status toggle (Active / Inactive), a Delete button (with confirmation) and an Edit button
-// (opens /admin/insurance-plans/:id/edit) per plan.
+// (opens /admin/safar-suraksha/plans/:id/edit) per plan.
 import { Link, createFileRoute } from "@tanstack/react-router";
 import {
   CircleAlert,
@@ -38,18 +37,18 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
-  deleteInsurancePlan,
-  getAdminInsurancePlans,
-  updateInsurancePlanStatus,
-  type InsurancePlan,
-} from "@/services/insurancePlanService";
+  deleteSafarSurakshaPlan,
+  getAdminSafarSurakshaPlans,
+  updateSafarSurakshaPlanStatus,
+  type SafarSurakshaPlan,
+} from "@/services/safarSurakshaPlanService";
 
 export const Route = createFileRoute("/admin/wahano-safar-suraksha-plans/")({
-  component: AdminInsurancePlansPage,
+  component: AdminSafarSurakshaPlansPage,
 });
 
-function AdminInsurancePlansPage() {
-  const [plans, setPlans] = useState<InsurancePlan[]>([]);
+function AdminSafarSurakshaPlansPage() {
+  const [plans, setPlans] = useState<SafarSurakshaPlan[]>([]);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
 
@@ -57,12 +56,14 @@ function AdminInsurancePlansPage() {
   const [statusUpdatingId, setStatusUpdatingId] = useState<string | null>(null);
 
   // Plan waiting for the admin's confirmation (null = dialog closed)
-  const [planToDelete, setPlanToDelete] = useState<InsurancePlan | null>(null);
+  const [planToDelete, setPlanToDelete] = useState<SafarSurakshaPlan | null>(
+    null,
+  );
   const [isDeleting, setIsDeleting] = useState(false);
 
   const loadPlans = useCallback(async () => {
     try {
-      setPlans(await getAdminInsurancePlans());
+      setPlans(await getAdminSafarSurakshaPlans());
       setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load plans.");
@@ -75,11 +76,11 @@ function AdminInsurancePlansPage() {
     void loadPlans();
   }, [loadPlans]);
 
-  const handleToggleStatus = async (plan: InsurancePlan) => {
+  const handleToggleStatus = async (plan: SafarSurakshaPlan) => {
     setStatusUpdatingId(plan._id);
 
     try {
-      const updated = await updateInsurancePlanStatus(
+      const updated = await updateSafarSurakshaPlanStatus(
         plan._id,
         plan.status === "active" ? "inactive" : "active",
       );
@@ -101,7 +102,7 @@ function AdminInsurancePlansPage() {
     setIsDeleting(true);
 
     try {
-      await deleteInsurancePlan(planToDelete._id);
+      await deleteSafarSurakshaPlan(planToDelete._id);
       setPlans((current) =>
         current.filter((plan) => plan._id !== planToDelete._id),
       );

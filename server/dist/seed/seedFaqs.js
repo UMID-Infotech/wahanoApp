@@ -1,4 +1,3 @@
-// wahano-insurance/server/seed/seedFaqs.ts
 //
 // Standalone script that imports src/data/faqs.json into the "faqs" collection.
 // It is NOT run by server.ts — run it manually from the project root:

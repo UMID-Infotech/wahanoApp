@@ -1,4 +1,3 @@
-// wahano-insurance/server/models/AgentAccount.ts
 //
 // Payment accounts an agent (on-role / off-role) adds so the admin knows where to send the
 // commission. Stored in the "agentaccounts" collection.

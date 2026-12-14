@@ -1,11 +1,11 @@
 import Coupon from "../models/Coupon.js";
 import DriverDocument from "../models/DriverDocument.js";
-import InsuranceApplication from "../models/InsuranceApplication.js";
+import SafarSurakshaApplication from "../models/SafarSurakshaApplication.js";
 import User from "../models/User.js";
 // GET /api/admin/driver-registrations   (newest first)
 export const getDriverRegistrations = async (_req, res) => {
     try {
-        const applications = await InsuranceApplication.find().sort({
+        const applications = await SafarSurakshaApplication.find().sort({
             createdAt: -1,
         });
         // Which registrations already have a document (the files themselves live in ImageKit)
@@ -61,7 +61,7 @@ export const getCouponUsage = async (_req, res) => {
         const agentIds = coupons.map((coupon) => coupon.agent).filter(Boolean);
         const agents = agentIds.length > 0 ? await User.find({ _id: { $in: agentIds } }) : [];
         const agentById = new Map(agents.map((agent) => [agent._id.toString(), agent]));
-        const applications = await InsuranceApplication.find({
+        const applications = await SafarSurakshaApplication.find({
             "coupon.couponId": { $in: coupons.map((coupon) => coupon._id) },
             status: { $ne: "cancelled" },
         }).sort({ createdAt: -1 });

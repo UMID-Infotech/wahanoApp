@@ -1,7 +1,6 @@
-// wahano-insurance/server/seed/seedEducation.ts
 //
 // Standalone script that imports the videos from
-// src/insurance/data/home/education.json into the "educationvideos" collection.
+// src/safar-suraksha/data/home/education.json into the "educationvideos" collection.
 // It is NOT run by server.ts — run it manually from the project root:
 //
 //   npm run seed:education
@@ -44,7 +43,7 @@ interface EducationJson {
 
 const EDUCATION_JSON_PATH = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  "../../src/insurance/data/home/education.json",
+  "../../src/safar-suraksha/data/home/education.json",
 );
 
 const readEducationJson = (): EducationJson => {

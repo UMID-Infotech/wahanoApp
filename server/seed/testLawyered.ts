@@ -1,4 +1,3 @@
-// wahano-insurance/server/seed/testLawyered.ts
 //
 // Diagnostic script: checks that the Lawyered keys in .env work. It is NOT run by server.ts.
 // Run it from the project root:

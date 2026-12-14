@@ -1,4 +1,4 @@
-import InsuranceApplication from "../models/InsuranceApplication.js";
+import SafarSurakshaApplication from "../models/SafarSurakshaApplication.js";
 // Day boundaries are counted in Indian time, so "today" matches what the driver sees
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -57,8 +57,8 @@ const withRenewal = (plans) => plans.map((plan) => {
         needsRenewal: !isRenewed && plan.daysLeft <= RENEWAL_WINDOW_DAYS,
     };
 });
-// GET /api/driver/insurance
-export const getMyInsurance = async (req, res) => {
+// GET /api/driver/safar-suraksha
+export const getMySafarSuraksha = async (req, res) => {
     try {
         const user = req.user;
         if (!user) {
@@ -75,7 +75,7 @@ export const getMyInsurance = async (req, res) => {
         if (user.phone)
             matchers.push({ "driver.phone": user.phone });
         // Cancelled orders never count; confirmed = paid (or free) orders
-        const applications = await InsuranceApplication.find({
+        const applications = await SafarSurakshaApplication.find({
             $or: matchers,
             status: "confirmed",
         }).sort({ createdAt: -1 });
@@ -97,7 +97,7 @@ export const getMyInsurance = async (req, res) => {
         });
     }
     catch (error) {
-        console.error("Get driver insurance error:", error);
+        console.error("Get driver Safar Suraksha error:", error);
         res.status(500).json({ success: false, message: "Internal server error." });
     }
 };

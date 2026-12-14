@@ -1,4 +1,3 @@
-// wahano-insurance/src/services/educationService.ts
 import { apiRequest } from "./api";
 
 // Same shape as { hinglish, hi, en } in education.json
@@ -8,7 +7,7 @@ export interface LocalizedInput {
   en: string;
 }
 
-// Same keys as a video in src/insurance/data/home/education.json, plus what MongoDB adds.
+// Same keys as a video in src/safar-suraksha/data/home/education.json, plus what MongoDB adds.
 export interface EducationVideo {
   _id: string;
   id: string;
@@ -49,7 +48,7 @@ interface EducationResponse {
   video: EducationVideo;
 }
 
-// Public — used by the /insurance Education section
+// Public — used by the /wahano-safar-suraksha Education section
 export const getEducationVideos = async (): Promise<EducationVideo[]> => {
   const data = await apiRequest<EducationListResponse>("/api/education");
 

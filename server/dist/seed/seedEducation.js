@@ -1,7 +1,6 @@
-// wahano-insurance/server/seed/seedEducation.ts
 //
 // Standalone script that imports the videos from
-// src/insurance/data/home/education.json into the "educationvideos" collection.
+// src/safar-suraksha/data/home/education.json into the "educationvideos" collection.
 // It is NOT run by server.ts — run it manually from the project root:
 //
 //   npm run seed:education
@@ -19,7 +18,7 @@ import { fileURLToPath } from "node:url";
 import mongoose from "mongoose";
 import connectDB from "../config/db.js";
 import EducationVideo from "../models/EducationVideo.js";
-const EDUCATION_JSON_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../src/insurance/data/home/education.json");
+const EDUCATION_JSON_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../src/safar-suraksha/data/home/education.json");
 const readEducationJson = () => {
     const parsed = JSON.parse(readFileSync(EDUCATION_JSON_PATH, "utf-8"));
     if (!Array.isArray(parsed.videos)) {

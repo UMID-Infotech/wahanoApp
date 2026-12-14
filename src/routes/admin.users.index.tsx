@@ -1,4 +1,3 @@
-// wahano-insurance/src/routes/admin.users.index.tsx
 //
 // /admin/users — every user of every role (admin, on-role agent, off-role agent, driver) with a
 // "Filter" button above the table (same panel as /admin/agents). Filters can be combined:

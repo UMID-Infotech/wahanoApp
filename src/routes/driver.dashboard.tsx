@@ -1,4 +1,3 @@
-// wahano-insurance/src/routes/driver.dashboard.tsx
 import { createFileRoute } from "@tanstack/react-router";
 
 import { PrivateRoute } from "@/components/auth/PrivateRoute";

@@ -1,6 +1,5 @@
-// wahano-insurance/server/controllers/driverDocumentController.ts
 //
-// Documents uploaded by the admin for a driver registration (an InsuranceApplication).
+// Documents uploaded by the admin for a driver registration (an SafarSurakshaApplication).
 // The files are stored in ImageKit; MongoDB only keeps the ImageKit url + file id.
 //
 // Admin (mounted under /api/admin, admin role only):
@@ -16,7 +15,7 @@ import DriverDocument, {
   DOCUMENT_ALLOWED_TYPES,
   DOCUMENT_MAX_SIZE_BYTES,
 } from "../models/DriverDocument.js";
-import InsuranceApplication from "../models/InsuranceApplication.js";
+import SafarSurakshaApplication from "../models/SafarSurakshaApplication.js";
 import {
   ImageKitConfigError,
   deleteImage,
@@ -108,7 +107,7 @@ export const uploadDriverDocument: RequestHandler = async (req, res) => {
       throw new ImageKitConfigError();
     }
 
-    const application = await InsuranceApplication.exists({
+    const application = await SafarSurakshaApplication.exists({
       _id: applicationId,
     });
 
@@ -226,7 +225,7 @@ export const getDriverDocument: RequestHandler = async (req, res) => {
 
 // GET /api/driver/documents
 // The driver's applications: linked to the account, or (for older applications) made with the
-// same email / mobile number. Same rule as GET /api/driver/insurance. Cancelled ones are skipped.
+// same email / mobile number. Same rule as GET /api/driver/safar-suraksha. Cancelled ones are skipped.
 export const getMyDocuments: RequestHandler = async (req, res) => {
   try {
     const user = req.user;
@@ -245,7 +244,7 @@ export const getMyDocuments: RequestHandler = async (req, res) => {
 
     if (user.phone) matchers.push({ "driver.phone": user.phone });
 
-    const applications = await InsuranceApplication.find({
+    const applications = await SafarSurakshaApplication.find({
       $or: matchers,
       status: { $ne: "cancelled" },
     }).sort({ createdAt: -1 });

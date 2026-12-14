@@ -1,4 +1,3 @@
-// wahano-insurance/src/routes/admin.withdraw-requests.tsx
 //
 // /admin/withdraw-requests — every withdrawal request made by on-role and off-role agents.
 // New requests are "Pending". After paying the agent (manually or any other way) the admin

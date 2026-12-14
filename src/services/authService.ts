@@ -1,4 +1,3 @@
-// wahano-insurance/src/services/authService.ts
 import type { AuthUser } from "@/types/auth";
 
 import { apiRequest } from "./api";

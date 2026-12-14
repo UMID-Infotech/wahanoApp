@@ -1,17 +1,16 @@
-// wahano-insurance/src/routes/insurance/index.tsx
 import { createFileRoute } from "@tanstack/react-router";
 
-import { InsuranceLandingPage } from "@/insurance/InsuranceLandingPage";
-import { InsuranceLanguageProvider } from "@/insurance/i18n/InsuranceLanguageProvider";
+import { SafarSurakshaLandingPage } from "@/safar-suraksha/SafarSurakshaLandingPage";
+import { SafarSurakshaLanguageProvider } from "@/safar-suraksha/i18n/SafarSurakshaLanguageProvider";
 
 export const Route = createFileRoute("/wahano-safar-suraksha/")({
-  component: InsurancePage,
+  component: SafarSurakshaPage,
 });
 
-function InsurancePage() {
+function SafarSurakshaPage() {
   return (
-    <InsuranceLanguageProvider>
-      <InsuranceLandingPage />
-    </InsuranceLanguageProvider>
+    <SafarSurakshaLanguageProvider>
+      <SafarSurakshaLandingPage />
+    </SafarSurakshaLanguageProvider>
   );
 }

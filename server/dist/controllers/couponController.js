@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import { ROLES, USER_STATUS } from "../constants/roles.js";
 import Coupon, { COUPON_CODE_PATTERN, COUPON_LIMITS, COUPON_STATUSES, } from "../models/Coupon.js";
-import InsuranceApplication from "../models/InsuranceApplication.js";
+import SafarSurakshaApplication from "../models/SafarSurakshaApplication.js";
 import User from "../models/User.js";
 const AGENT_ROLES = [ROLES.ON_ROLE_AGENT, ROLES.OFF_ROLE_AGENT];
 class ValidationError extends Error {
@@ -49,7 +49,7 @@ const loadRelated = async (coupons) => {
     // Cancelled orders do not count towards earnings.
     const couponIds = coupons.map((coupon) => coupon._id);
     const usage = couponIds.length > 0
-        ? await InsuranceApplication.aggregate([
+        ? await SafarSurakshaApplication.aggregate([
             {
                 $match: {
                     "coupon.couponId": { $in: couponIds },

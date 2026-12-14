@@ -1,4 +1,3 @@
-// wahano-insurance/server/controllers/agentAccountController.ts
 //
 // The logged-in agent's payment accounts (bank accounts and UPI ids). Mounted under /api/agent.
 //

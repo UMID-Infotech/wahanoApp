@@ -1,4 +1,3 @@
-// wahano-insurance/src/lib/lovable-error-reporting.ts
 type LovableErrorOptions = {
   mechanism?:
     | "manual"

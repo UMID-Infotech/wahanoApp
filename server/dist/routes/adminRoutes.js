@@ -1,4 +1,3 @@
-// wahano-insurance/server/routes/adminRoutes.ts
 import { getAgentRequests, updateAgentRequestFollowUp, } from "../controllers/agentRequestController.js";
 import express from "express";
 import { getAbout, saveAbout } from "../controllers/aboutController.js";
@@ -12,8 +11,8 @@ import { getEducationCategories, updateEducationCategories, } from "../controlle
 import { createEducationVideo, deleteEducationVideo, getEducationVideoById, getEducationVideos, updateEducationVideo, } from "../controllers/educationController.js";
 import { addFollowUp, getEnquiries } from "../controllers/enquiryController.js";
 import { getLawyeredStatus, retryLawyered, } from "../controllers/lawyeredAdminController.js";
-import { createInsuranceFaq, deleteInsuranceFaq, getInsuranceFaqById, getInsuranceFaqs, updateInsuranceFaq, } from "../controllers/insuranceFaqController.js";
-import { createInsurancePlan, deleteInsurancePlan, getAdminInsurancePlanById, getAdminInsurancePlans, updateInsurancePlan, updateInsurancePlanStatus, } from "../controllers/insurancePlanController.js";
+import { createSafarSurakshaFaq, deleteSafarSurakshaFaq, getSafarSurakshaFaqById, getSafarSurakshaFaqs, updateSafarSurakshaFaq, } from "../controllers/safarSurakshaFaqController.js";
+import { createSafarSurakshaPlan, deleteSafarSurakshaPlan, getAdminSafarSurakshaPlanById, getAdminSafarSurakshaPlans, updateSafarSurakshaPlan, updateSafarSurakshaPlanStatus, } from "../controllers/safarSurakshaPlanController.js";
 import { deleteUserByAdmin, getUserById, getUsers, updateUserByAdmin, } from "../controllers/userController.js";
 import { ROLES } from "../constants/roles.js";
 import { authorizeRoles, protect } from "../middleware/authMiddleware.js";
@@ -26,19 +25,19 @@ router.use(protect, authorizeRoles(ROLES.ADMIN));
 router.get("/agent-requests", getAgentRequests);
 router.patch("/agent-requests/:id/follow-up", updateAgentRequestFollowUp);
 router.get("/dashboard", getDashboardStats);
-// About section of the insurance website (English + Hindi + Hinglish) — read and save.
+// About section of the Safar Suraksha website (English + Hindi + Hinglish) — read and save.
 // There is only one About section: the first save creates it, later saves edit it.
 // Managed from /admin/about and shown in the website's About section.
 router.get("/about", getAbout);
 router.put("/about", saveAbout);
-// Insurance FAQs (English + Hindi + Hinglish) — list, add, edit, delete.
-// Managed from /admin/faqs and shown in the website's insurance FAQ section.
-router.get("/insurance-faqs", getInsuranceFaqs);
-router.post("/insurance-faqs", createInsuranceFaq);
-router.get("/insurance-faqs/:id", getInsuranceFaqById);
-router.put("/insurance-faqs/:id", updateInsuranceFaq);
-router.delete("/insurance-faqs/:id", deleteInsuranceFaq);
-// Insurance education videos — list, add, edit, delete (featured image is uploaded to ImageKit)
+// SafarSuraksha FAQs (English + Hindi + Hinglish) — list, add, edit, delete.
+// Managed from /admin/faqs and shown in the website's Safar Suraksha FAQ section.
+router.get("/safar-suraksha/faqs", getSafarSurakshaFaqs);
+router.post("/safar-suraksha/faqs", createSafarSurakshaFaq);
+router.get("/safar-suraksha/faqs/:id", getSafarSurakshaFaqById);
+router.put("/safar-suraksha/faqs/:id", updateSafarSurakshaFaq);
+router.delete("/safar-suraksha/faqs/:id", deleteSafarSurakshaFaq);
+// SafarSuraksha education videos — list, add, edit, delete (featured image is uploaded to ImageKit)
 router.get("/education", getEducationVideos);
 router.post("/education", uploadThumbnail, createEducationVideo);
 router.get("/education/:id", getEducationVideoById);
@@ -64,25 +63,25 @@ router.post("/coupons", createCoupon);
 router.get("/coupons/:id", getCouponById);
 router.put("/coupons/:id", updateCoupon);
 router.patch("/coupons/:id/status", updateCouponStatus);
-// Drivers registered through "Get insured" (with the coupon used, if any) + coupon usage report
+// Drivers registered through "Buy Plan" (with the coupon used, if any) + coupon usage report
 router.get("/driver-registrations", getDriverRegistrations);
 router.get("/coupon-usage", getCouponUsage);
 // Document uploaded by the admin for a driver registration (stored in ImageKit; re-upload replaces it)
 router.post("/driver-registrations/:id/document", uploadDocument, uploadDriverDocument);
 router.get("/driver-registrations/:id/document", getDriverDocument);
-// Contact-form enquiries from /insurance — list (with the FULL follow-up history) + add a follow-up
+// Contact-form enquiries from /wahano-safar-suraksha — list (with the FULL follow-up history) + add a follow-up
 router.get("/enquiries", getEnquiries);
 router.post("/enquiries/:id/follow-ups", addFollowUp);
 // Agent withdrawal requests — list, and mark as paid
 router.get("/withdrawals", getWithdrawals);
 router.patch("/withdrawals/:id/status", updateWithdrawalStatus);
-// Insurance protection plans — list, add, edit (card + hero images are uploaded to ImageKit)
-router.get("/insurance-plans", getAdminInsurancePlans);
-router.post("/insurance-plans", uploadPlanImages, createInsurancePlan);
-router.get("/insurance-plans/:id", getAdminInsurancePlanById);
-router.put("/insurance-plans/:id", uploadPlanImages, updateInsurancePlan);
-router.patch("/insurance-plans/:id/status", updateInsurancePlanStatus);
-router.delete("/insurance-plans/:id", deleteInsurancePlan);
+// SafarSuraksha protection plans — list, add, edit (card + hero images are uploaded to ImageKit)
+router.get("/safar-suraksha/plans", getAdminSafarSurakshaPlans);
+router.post("/safar-suraksha/plans", uploadPlanImages, createSafarSurakshaPlan);
+router.get("/safar-suraksha/plans/:id", getAdminSafarSurakshaPlanById);
+router.put("/safar-suraksha/plans/:id", uploadPlanImages, updateSafarSurakshaPlan);
+router.patch("/safar-suraksha/plans/:id/status", updateSafarSurakshaPlanStatus);
+router.delete("/safar-suraksha/plans/:id", deleteSafarSurakshaPlan);
 // Lawyered sync: see why a driver is not on Lawyered (GET), and send the missing ones now (POST)
 router.get("/lawyered", getLawyeredStatus);
 router.post("/lawyered/retry", retryLawyered);

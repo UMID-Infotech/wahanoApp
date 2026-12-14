@@ -1,4 +1,3 @@
-// wahano-insurance/src/routes/on-role-agent.earnings.tsx
 //
 // /on-role-agent/earnings — "Earnings" tab of the On-Role agent panel.
 import { createFileRoute } from "@tanstack/react-router";

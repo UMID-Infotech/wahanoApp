@@ -1,6 +1,5 @@
-// wahano-insurance/server/routes/enquiryRoutes.ts
 //
-// Public enquiry route (no login needed) — the "Request a call back" form on /insurance.
+// Public enquiry route (no login needed) — the "Request a call back" form on /wahano-safar-suraksha.
 //
 //   POST /api/enquiries
 //

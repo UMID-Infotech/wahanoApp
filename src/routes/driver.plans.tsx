@@ -1,4 +1,3 @@
-// wahano-insurance/src/routes/driver.plans.tsx
 //
 // /driver/plans — "Plans" tab of the driver panel: all the plans the driver purchased.
 import { createFileRoute } from "@tanstack/react-router";

@@ -1,4 +1,3 @@
-// wahano-insurance/src/routes/admin.tsx
 //
 // Layout route for everything under /admin/*.
 // Only the admin role gets past PrivateRoute.

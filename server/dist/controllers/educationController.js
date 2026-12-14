@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import EducationVideo, { EDUCATION_CATEGORY_IDS, EDUCATION_DURATION_PATTERN, EDUCATION_ID_PATTERN, EDUCATION_LIMITS, isYouTubeUrl, } from "../models/EducationVideo.js";
 import { ImageKitConfigError, deleteImage, isImageKitConfigured, uploadImage, } from "../services/imagekitService.js";
-const IMAGEKIT_FOLDER = "/vahano/insurance/education";
+const IMAGEKIT_FOLDER = "/vahano/safar-suraksha/education";
 class ValidationError extends Error {
 }
 const slugify = (text) => text
@@ -50,7 +50,7 @@ const readLocalized = (value, label, max) => {
     }
     return result;
 };
-// GET /api/education        (public — used by the /insurance Education section)
+// GET /api/education        (public — used by the /wahano-safar-suraksha Education section)
 // GET /api/admin/education  (admin — used by the admin table)
 export const getEducationVideos = async (_req, res) => {
     try {

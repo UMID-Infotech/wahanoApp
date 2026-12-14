@@ -1,4 +1,3 @@
-// wahano-insurance/server/controllers/authController.ts
 import type { CookieOptions, RequestHandler } from "express";
 import jwt, { type SignOptions } from "jsonwebtoken";
 import type { Types } from "mongoose";

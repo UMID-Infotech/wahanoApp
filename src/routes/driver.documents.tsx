@@ -1,4 +1,3 @@
-// wahano-insurance/src/routes/driver.documents.tsx
 //
 // /driver/documents — "View Doc" tab of the driver panel.
 import { createFileRoute } from "@tanstack/react-router";

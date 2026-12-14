@@ -1,4 +1,3 @@
-// wahano-insurance/src/services/driverService.ts
 //
 // API for the logged-in driver's own panel.
 import { apiRequest } from "./api";
@@ -18,15 +17,15 @@ export interface DriverPlan {
   needsRenewal: boolean; // about to expire (or expired) and not renewed yet -> red row + Renew button
 }
 
-export interface DriverInsurance {
+export interface DriverSafarSuraksha {
   plans: DriverPlan[]; // every plan the driver purchased, newest first
   activePlan: DriverPlan | null;
   lastExpiredPlan: DriverPlan | null; // only set when there is no active plan
 }
 
-export const getMyInsurance = async (): Promise<DriverInsurance> => {
-  const data = await apiRequest<DriverInsurance & { success: boolean }>(
-    "/api/driver/insurance",
+export const getMySafarSuraksha = async (): Promise<DriverSafarSuraksha> => {
+  const data = await apiRequest<DriverSafarSuraksha & { success: boolean }>(
+    "/api/driver/safar-suraksha",
   );
 
   return {

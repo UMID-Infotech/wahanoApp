@@ -1,4 +1,3 @@
-// wahano-insurance/src/routes/$slug.tsx
 //
 // /:slug — the page opened by "Explore More" on a plan card.
 // Shows everything stored for the plan: provider, tagline, summary, price, highlights,
@@ -14,17 +13,17 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
-import { InsuranceBottomNav } from "@/insurance/components/InsuranceBottomNav";
-import { InsuranceFooter } from "@/insurance/components/InsuranceFooter";
-import { InsuranceHeader } from "@/insurance/components/InsuranceHeader";
-import { PlanIcon } from "@/insurance/components/PlanIcon";
-import { InsuranceLanguageProvider } from "@/insurance/i18n/InsuranceLanguageProvider";
-import { useInsuranceText } from "@/insurance/i18n/useInsuranceText";
+import { SafarSurakshaBottomNav } from "@/safar-suraksha/components/SafarSurakshaBottomNav";
+import { SafarSurakshaFooter } from "@/safar-suraksha/components/SafarSurakshaFooter";
+import { SafarSurakshaHeader } from "@/safar-suraksha/components/SafarSurakshaHeader";
+import { PlanIcon } from "@/safar-suraksha/components/PlanIcon";
+import { SafarSurakshaLanguageProvider } from "@/safar-suraksha/i18n/SafarSurakshaLanguageProvider";
+import { useSafarSurakshaText } from "@/safar-suraksha/i18n/useSafarSurakshaText";
 import { ApiError } from "@/services/api";
 import {
-  getInsurancePlanBySlug,
-  type InsurancePlan,
-} from "@/services/insurancePlanService";
+  getSafarSurakshaPlanBySlug,
+  type SafarSurakshaPlan,
+} from "@/services/safarSurakshaPlanService";
 
 export const Route = createFileRoute("/$slug")({
   component: PlanDetailRoute,
@@ -80,15 +79,15 @@ const TEXT = {
 
 function PlanDetailRoute() {
   return (
-    <InsuranceLanguageProvider>
+    <SafarSurakshaLanguageProvider>
       <PlanDetailPage />
-    </InsuranceLanguageProvider>
+    </SafarSurakshaLanguageProvider>
   );
 }
 
 function PlanDetailPage() {
   const { slug } = Route.useParams();
-  const { getText } = useInsuranceText();
+  const { getText } = useSafarSurakshaText();
 
   const {
     data: plan,
@@ -96,8 +95,8 @@ function PlanDetailPage() {
     isError,
     error,
   } = useQuery({
-    queryKey: ["insurance-plan", slug],
-    queryFn: () => getInsurancePlanBySlug(slug),
+    queryKey: ["safar-suraksha-plan", slug],
+    queryFn: () => getSafarSurakshaPlanBySlug(slug),
     // A missing plan (404) will not appear on retry, so show "not found" straight away
     retry: (failureCount, err) =>
       !(err instanceof ApiError && err.status === 404) && failureCount < 2,
@@ -111,7 +110,7 @@ function PlanDetailPage() {
       className="min-h-screen bg-[#f8fbf9] text-slate-950"
       style={{ colorScheme: "light" }}
     >
-      <InsuranceHeader />
+      <SafarSurakshaHeader />
 
       <main className="pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
         <div className="mx-auto max-w-6xl px-4 pb-10 pt-5 sm:px-6 sm:pt-8 lg:px-8 lg:pb-20">
@@ -145,10 +144,10 @@ function PlanDetailPage() {
           )}
         </div>
 
-        <InsuranceFooter />
+        <SafarSurakshaFooter />
       </main>
 
-      <InsuranceBottomNav />
+      <SafarSurakshaBottomNav />
     </div>
   );
 }
@@ -169,7 +168,13 @@ function PlanSkeleton() {
   );
 }
 
-function PlanHeroImage({ plan, alt }: { plan: InsurancePlan; alt: string }) {
+function PlanHeroImage({
+  plan,
+  alt,
+}: {
+  plan: SafarSurakshaPlan;
+  alt: string;
+}) {
   // Prefer the large hero image; fall back to the card image, then to an icon.
   const sources = [plan.image.hero, plan.image.card].filter(
     (src): src is string => Boolean(src),
@@ -195,8 +200,8 @@ function PlanHeroImage({ plan, alt }: { plan: InsurancePlan; alt: string }) {
   );
 }
 
-function PlanDetail({ plan }: { plan: InsurancePlan }) {
-  const { getText } = useInsuranceText();
+function PlanDetail({ plan }: { plan: SafarSurakshaPlan }) {
+  const { getText } = useSafarSurakshaText();
   const name = getText(plan.name);
 
   return (

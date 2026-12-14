@@ -1,4 +1,4 @@
-import InsuranceApplication from "../models/InsuranceApplication.js";
+import SafarSurakshaApplication from "../models/SafarSurakshaApplication.js";
 import { checkLawyeredLogin, getLawyeredConfigStatus, isLawyeredConfigured, retryLawyeredSyncs, } from "../services/lawyeredService.js";
 const RECENT_LIMIT = 25;
 // GET /api/admin/lawyered
@@ -6,11 +6,11 @@ export const getLawyeredStatus = async (req, res) => {
     try {
         const config = getLawyeredConfigStatus();
         const [counts, recent] = await Promise.all([
-            InsuranceApplication.aggregate([
+            SafarSurakshaApplication.aggregate([
                 { $match: { status: "confirmed" } },
                 { $group: { _id: "$lawyered.status", count: { $sum: 1 } } },
             ]),
-            InsuranceApplication.find()
+            SafarSurakshaApplication.find()
                 .sort({ createdAt: -1 })
                 .limit(RECENT_LIMIT)
                 .select("applicationNumber status plan.slug driver.name driver.email driver.phone totalAmount payment.provider createdAt lawyered")

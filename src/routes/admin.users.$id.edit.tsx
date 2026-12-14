@@ -1,4 +1,3 @@
-// wahano-insurance/src/routes/admin.users.$id.edit.tsx
 //
 // /admin/users/:id/edit — edit one user (any role), pre-filled with the values of the user
 // that was clicked in the table. The admin can also set a new password here. `:id` is the

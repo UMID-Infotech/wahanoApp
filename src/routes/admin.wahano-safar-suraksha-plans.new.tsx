@@ -1,19 +1,18 @@
-// wahano-insurance/src/routes/admin.insurance-plans.new.tsx
 //
-// /admin/insurance-plans/new — form to add a new protection plan.
-// The form itself lives in src/components/admin/InsurancePlanForm.tsx (shared with the edit page).
+// /admin/safar-suraksha/plans/new — form to add a new protection plan.
+// The form itself lives in src/components/admin/SafarSurakshaPlanForm.tsx (shared with the edit page).
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 
-import { InsurancePlanForm } from "@/components/admin/InsurancePlanForm";
+import { SafarSurakshaPlanForm } from "@/components/admin/SafarSurakshaPlanForm";
 import { Button } from "@/components/ui/button";
-import { createInsurancePlan } from "@/services/insurancePlanService";
+import { createSafarSurakshaPlan } from "@/services/safarSurakshaPlanService";
 
 export const Route = createFileRoute("/admin/wahano-safar-suraksha-plans/new")({
-  component: AddInsurancePlanPage,
+  component: AddSafarSurakshaPlanPage,
 });
 
-function AddInsurancePlanPage() {
+function AddSafarSurakshaPlanPage() {
   const navigate = useNavigate();
 
   return (
@@ -42,12 +41,12 @@ function AddInsurancePlanPage() {
         </div>
       </div>
 
-      <InsurancePlanForm
+      <SafarSurakshaPlanForm
         mode="create"
         onSubmit={async (payload, cardFile, heroFile) => {
           if (!cardFile) throw new Error("Please choose a card image.");
 
-          await createInsurancePlan(payload, cardFile, heroFile);
+          await createSafarSurakshaPlan(payload, cardFile, heroFile);
           await navigate({ to: "/admin/wahano-safar-suraksha-plans" });
         }}
       />

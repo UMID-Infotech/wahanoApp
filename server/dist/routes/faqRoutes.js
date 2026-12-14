@@ -1,4 +1,3 @@
-// wahano-insurance/server/routes/faqRoutes.ts
 //
 // Public FAQ routes (no login needed) — used by the website FAQ section.
 // Admin add / delete routes live in adminRoutes.ts.

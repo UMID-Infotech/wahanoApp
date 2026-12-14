@@ -1,6 +1,5 @@
-// wahano-insurance/server/utils/agentCommission.ts
 //
-// How much an agent earns for each insurance plan a driver bought with the agent's referral code.
+// How much an agent earns for each Safar Suraksha plan a driver bought with the agent's referral code.
 //
 //   On-role agent   Rs 100 for every sale, always.
 //   Off-role agent  Rs 200 for each sale of a month, up to the 100th sale.

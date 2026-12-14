@@ -1,6 +1,5 @@
-// wahano-insurance/server/models/CallbackEnquiry.ts
 //
-// Leads from the "Need help? We'll call you" form in the Contact section of /insurance.
+// Leads from the "Need help? We'll call you" form in the Contact section of /wahano-safar-suraksha.
 // Stored in the "callbackenquiries" collection.
 //
 //   name, phone        what the visitor typed in the form

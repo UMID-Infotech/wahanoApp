@@ -1,4 +1,3 @@
-// wahano-insurance/src/routes/admin.faqs.index.tsx
 //
 // /admin/faqs — table of all FAQs with an "Add FAQ" button above it and a
 // Delete button (with confirmation) and an Edit button (opens /admin/faqs/:id/edit)
@@ -29,27 +28,27 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
-  deleteInsuranceFaq,
-  getAdminInsuranceFaqs,
-  type InsuranceFaq,
-} from "@/services/insuranceFaqService";
+  deleteSafarSurakshaFaq,
+  getAdminSafarSurakshaFaqs,
+  type SafarSurakshaFaq,
+} from "@/services/safarSurakshaFaqService";
 
 export const Route = createFileRoute("/admin/faqs/")({
   component: AdminFaqsPage,
 });
 
 function AdminFaqsPage() {
-  const [faqs, setFaqs] = useState<InsuranceFaq[]>([]);
+  const [faqs, setFaqs] = useState<SafarSurakshaFaq[]>([]);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
 
   // FAQ waiting for the admin's confirmation (null = dialog closed)
-  const [faqToDelete, setFaqToDelete] = useState<InsuranceFaq | null>(null);
+  const [faqToDelete, setFaqToDelete] = useState<SafarSurakshaFaq | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
   const loadFaqs = useCallback(async () => {
     try {
-      setFaqs(await getAdminInsuranceFaqs());
+      setFaqs(await getAdminSafarSurakshaFaqs());
       setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load FAQs.");
@@ -68,7 +67,7 @@ function AdminFaqsPage() {
     setIsDeleting(true);
 
     try {
-      await deleteInsuranceFaq(faqToDelete._id);
+      await deleteSafarSurakshaFaq(faqToDelete._id);
       setFaqs((current) =>
         current.filter((faq) => faq._id !== faqToDelete._id),
       );

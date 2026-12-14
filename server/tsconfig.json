@@ -1,4 +1,3 @@
-// wahano-insurance/server/tsconfig.json
 //
 // Backend-only TypeScript config (Node.js). The root tsconfig.json only covers src/ (frontend).
 //   npm run typecheck:server   -> type-check only

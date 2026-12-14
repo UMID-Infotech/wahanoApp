@@ -1,4 +1,3 @@
-// wahano-insurance/server/seed/retryLawyeredSync.ts
 //
 // Manual script: sends to Lawyered the paid applications whose automatic sync did not succeed
 // (Lawyered was down, the keys were wrong, a plan was not mapped yet, ...). It is NOT run by
@@ -14,9 +13,9 @@
 import mongoose from "mongoose";
 
 import connectDB from "../config/db.js";
-import InsuranceApplication, {
+import SafarSurakshaApplication, {
   type LawyeredSyncStatus,
-} from "../models/InsuranceApplication.js";
+} from "../models/SafarSurakshaApplication.js";
 import { syncApplicationToLawyered } from "../services/lawyeredService.js";
 
 const DRY_RUN = process.argv.includes("--dry-run");
@@ -27,7 +26,7 @@ const run = async (): Promise<void> => {
 
   const statuses: LawyeredSyncStatus[] = ["failed", "pending", "skipped"];
 
-  const applications = await InsuranceApplication.find({
+  const applications = await SafarSurakshaApplication.find({
     status: "confirmed",
     $or: [
       { "lawyered.status": { $in: statuses } },

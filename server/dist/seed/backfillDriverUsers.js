@@ -1,4 +1,3 @@
-// wahano-insurance/server/seed/backfillDriverUsers.ts
 //
 // ONE-TIME script: creates a user account (role "driver") for every driver who got insured
 // BEFORE accounts were created automatically, and links their applications to that account.
@@ -21,7 +20,7 @@ import { resolve } from "node:path";
 import mongoose from "mongoose";
 import connectDB from "../config/db.js";
 import { ROLES, USER_STATUS } from "../constants/roles.js";
-import InsuranceApplication from "../models/InsuranceApplication.js";
+import SafarSurakshaApplication from "../models/SafarSurakshaApplication.js";
 import User from "../models/User.js";
 const DRY_RUN = process.argv.includes("--dry-run");
 const SHARED_PASSWORD = process.env["TEMP_PASSWORD"]?.trim() ?? "";
@@ -44,7 +43,7 @@ const backfill = async () => {
     }
     await connectDB();
     console.log(DRY_RUN ? "\n*** DRY RUN: nothing will be changed ***\n" : "");
-    const applications = await InsuranceApplication.find({
+    const applications = await SafarSurakshaApplication.find({
         status: { $ne: "cancelled" },
         $or: [{ user: null }, { user: { $exists: false } }],
     }).sort({ createdAt: 1 });
@@ -71,7 +70,7 @@ const backfill = async () => {
             same.email === email &&
             same.phone === phone) {
             if (!DRY_RUN) {
-                await InsuranceApplication.updateMany({ _id: { $in: ids } }, { user: same._id });
+                await SafarSurakshaApplication.updateMany({ _id: { $in: ids } }, { user: same._id });
             }
             linked += group.length;
             console.log(`Linked to existing account: ${email} (${group.length} application(s))`);
@@ -99,7 +98,7 @@ const backfill = async () => {
                 status: USER_STATUS.ACTIVE,
                 driverProfile: { licenseNumber },
             });
-            await InsuranceApplication.updateMany({ _id: { $in: ids } }, { user: user._id });
+            await SafarSurakshaApplication.updateMany({ _id: { $in: ids } }, { user: user._id });
             credentials.push({ name, email, phone, password });
             linked += group.length;
             console.log(`Created driver account: ${email}`);

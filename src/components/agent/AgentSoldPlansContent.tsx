@@ -1,6 +1,6 @@
 // src/components/agent/AgentSoldPlansContent.tsx
 //
-// "Sold Plans" page body for on-role and off-role agents: every insurance plan a driver bought
+// "Sold Plans" page body for on-role and off-role agents: every Safar Suraksha plan a driver bought
 // with the agent's referral coupon code — date of purchase, driver name, plan and expiry date.
 import { CircleAlert } from "lucide-react";
 import { useEffect, useState } from "react";

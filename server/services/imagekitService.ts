@@ -1,4 +1,3 @@
-// wahano-insurance/server/services/imagekitService.ts
 //
 // Thin wrapper around the official ImageKit Node SDK (@imagekit/nodejs).
 // Uploads happen on the server so the private key never reaches the browser.

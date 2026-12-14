@@ -1,4 +1,3 @@
-// wahano-insurance/src/services/agentService.ts
 import type { Role, UserStatus } from "@/types/auth";
 
 import { apiRequest } from "./api";
@@ -74,7 +73,7 @@ interface AgentResponse {
   agent: AdminAgent;
 }
 
-// Public — used by the form on /insurance/become-agent (creates an inactive agent)
+// Public — used by the form on /safar-suraksha/become-agent (creates an inactive agent)
 export const registerAgent = async (
   input: RegisterAgentInput,
 ): Promise<void> => {

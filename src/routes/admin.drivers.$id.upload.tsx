@@ -1,4 +1,3 @@
-// wahano-insurance/src/routes/admin.drivers.$id.upload.tsx
 //
 // /admin/drivers/:id/upload — choose a document for one driver registration, preview it and
 // submit. When a document already exists this page is the "re-upload" page: submitting replaces

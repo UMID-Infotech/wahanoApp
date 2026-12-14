@@ -1,7 +1,6 @@
-// wahano-insurance/src/components/admin/AboutForm.tsx
 //
-// The form of /admin/about. It edits the About section shown on the insurance website
-// (src/insurance/sections/AboutSection.tsx).
+// The form of /admin/about. It edits the About section shown on the Safar Suraksha website
+// (src/safar-suraksha/sections/AboutSection.tsx).
 //
 // There is only ONE About section: the first save creates it, every later save edits it.
 // Every text needs an English, Hindi and Hinglish version.
@@ -51,14 +50,14 @@ const LIMITS = {
   statsMax: 8,
 };
 
-// Sections of /insurance the button can scroll to. Keep in sync with ABOUT_CTA_TARGETS in
+// Sections of /wahano-safar-suraksha the button can scroll to. Keep in sync with ABOUT_CTA_TARGETS in
 // server/models/AboutSection.ts (and the `id` attributes of the sections).
 const CTA_TARGETS: { id: string; label: string }[] = [
-  { id: "insurance-plans", label: "Wahano Safar Suraksha Plans" },
-  { id: "insurance-education", label: "Education videos" },
-  { id: "insurance-home", label: "Top of the page (hero)" },
-  { id: "insurance-about", label: "About (this section)" },
-  { id: "insurance-faq", label: "FAQs" },
+  { id: "wahano-safar-suraksha-plans", label: "Wahano Safar Suraksha Plans" },
+  { id: "wahano-safar-suraksha-education", label: "Education videos" },
+  { id: "wahano-safar-suraksha-home", label: "Top of the page (hero)" },
+  { id: "wahano-safar-suraksha-about", label: "About (this section)" },
+  { id: "wahano-safar-suraksha-faq", label: "FAQs" },
   { id: "callback-request", label: "Callback request form" },
 ];
 
@@ -214,7 +213,7 @@ export function AboutForm({ initialAbout, onSubmit }: AboutFormProps) {
     copyText(initialAbout?.cta.label),
   );
   const [ctaTarget, setCtaTarget] = useState(
-    initialAbout?.cta.targetSection ?? "insurance-plans",
+    initialAbout?.cta.targetSection ?? "wahano-safar-suraksha-plans",
   );
 
   const [quote, setQuote] = useState<AboutText>(copyText(initialAbout?.quote));

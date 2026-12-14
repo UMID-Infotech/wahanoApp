@@ -53,7 +53,9 @@ const readAboutBody = (body) => {
     if (ctaLabel.error !== undefined)
         return { error: ctaLabel.error };
     const targetSection = typeof rawCta["targetSection"] === "string"
-        ? rawCta["targetSection"].trim()
+        ? rawCta["targetSection"]
+            .trim()
+            .replace(/^insurance-/, "wahano-safar-suraksha-")
         : "";
     if (!ABOUT_CTA_TARGETS.includes(targetSection)) {
         return { error: "Choose a valid section for the button to scroll to." };
@@ -107,6 +109,9 @@ const isDuplicateKeyError = (error) => typeof error === "object" &&
 export const getAbout = async (_req, res) => {
     try {
         const about = await AboutSection.findOne({ key: ABOUT_SECTION_KEY });
+        if (about?.cta?.targetSection) {
+            about.cta.targetSection = about.cta.targetSection.replace(/^insurance-/, "wahano-safar-suraksha-");
+        }
         // Never cache: edits made in the admin panel must show up on the website straight away
         res.set("Cache-Control", "no-store");
         res.status(200).json({

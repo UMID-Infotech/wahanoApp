@@ -1,12 +1,11 @@
-// wahano-insurance/src/routes/insurance/profile.tsx
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowRight, CircleHelp, ShieldCheck, UserRound } from "lucide-react";
 
-import { InsuranceBottomNav } from "@/insurance/components/InsuranceBottomNav";
-import { InsuranceHeader } from "@/insurance/components/InsuranceHeader";
-import siteData from "@/insurance/data/common/site.json";
-import { InsuranceLanguageProvider } from "@/insurance/i18n/InsuranceLanguageProvider";
-import { useInsuranceText } from "@/insurance/i18n/useInsuranceText";
+import { SafarSurakshaBottomNav } from "@/safar-suraksha/components/SafarSurakshaBottomNav";
+import { SafarSurakshaHeader } from "@/safar-suraksha/components/SafarSurakshaHeader";
+import siteData from "@/safar-suraksha/data/common/site.json";
+import { SafarSurakshaLanguageProvider } from "@/safar-suraksha/i18n/SafarSurakshaLanguageProvider";
+import { useSafarSurakshaText } from "@/safar-suraksha/i18n/useSafarSurakshaText";
 
 export const Route = createFileRoute("/wahano-safar-suraksha/profile")({
   component: ProfileRoute,
@@ -14,21 +13,21 @@ export const Route = createFileRoute("/wahano-safar-suraksha/profile")({
 
 function ProfileRoute() {
   return (
-    <InsuranceLanguageProvider>
+    <SafarSurakshaLanguageProvider>
       <ProfilePage />
-    </InsuranceLanguageProvider>
+    </SafarSurakshaLanguageProvider>
   );
 }
 
 function ProfilePage() {
-  const { getText } = useInsuranceText();
+  const { getText } = useSafarSurakshaText();
 
   return (
     <div
       className="min-h-screen bg-[#f8fbf9] text-slate-950"
       style={{ colorScheme: "light" }}
     >
-      <InsuranceHeader />
+      <SafarSurakshaHeader />
 
       <main className="mx-auto max-w-2xl px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-8 sm:px-6 sm:pt-14 lg:pb-20">
         <div className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
@@ -111,7 +110,7 @@ function ProfilePage() {
         </div>
       </main>
 
-      <InsuranceBottomNav />
+      <SafarSurakshaBottomNav />
     </div>
   );
 }

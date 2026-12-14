@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { InsuranceBottomNav } from "@/insurance/components/InsuranceBottomNav";
-import { InsuranceLanguageProvider } from "@/insurance/i18n/InsuranceLanguageProvider";
+import { SafarSurakshaBottomNav } from "@/safar-suraksha/components/SafarSurakshaBottomNav";
+import { SafarSurakshaLanguageProvider } from "@/safar-suraksha/i18n/SafarSurakshaLanguageProvider";
 
 export const Route = createFileRoute("/privacy-policy")({
   head: () => ({ meta: [{ title: "Privacy Policy | Wahano Safar Suraksha" }] }),
@@ -9,7 +9,7 @@ export const Route = createFileRoute("/privacy-policy")({
 
 function PrivacyPolicyPage() {
   return (
-    <InsuranceLanguageProvider>
+    <SafarSurakshaLanguageProvider>
       <div
         className="min-h-screen bg-white text-slate-800"
         style={{ colorScheme: "light" }}
@@ -743,8 +743,8 @@ function PrivacyPolicyPage() {
             </p>
           </article>
         </main>
-        <InsuranceBottomNav />
+        <SafarSurakshaBottomNav />
       </div>
-    </InsuranceLanguageProvider>
+    </SafarSurakshaLanguageProvider>
   );
 }

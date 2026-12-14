@@ -1,4 +1,3 @@
-// wahano-insurance/src/hooks/useAbout.ts
 //
 // Loads the About section content the admin saved in /admin/about.
 //   - `isLoading`  : true until the first answer (or failure) arrives.
@@ -9,7 +8,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 
-import aboutData from "@/insurance/data/home/about.json";
+import aboutData from "@/safar-suraksha/data/home/about.json";
 import { getAbout, type AboutInput } from "@/services/aboutService";
 
 export const ABOUT_QUERY_KEY = ["about"] as const;

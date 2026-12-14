@@ -1,8 +1,7 @@
-// wahano-insurance/src/components/enquiry/EnquiriesContent.tsx
 //
 // "Enquiry" page body shared by the admin panel and the on-role / off-role agent panels.
 //
-// Table of the leads from the Contact form on /insurance. Anybody with access can press
+// Table of the leads from the Contact form on /wahano-safar-suraksha. Anybody with access can press
 // "Follow up", choose the call status (connected, not connected, ...) and write a remark.
 // The name and role of whoever saved it are stored automatically and shown as "Called by".
 //

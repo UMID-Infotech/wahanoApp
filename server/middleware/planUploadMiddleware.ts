@@ -1,4 +1,3 @@
-// wahano-insurance/server/middleware/planUploadMiddleware.ts
 //
 // Reads the plan images from a multipart/form-data request into memory, so they can be
 // forwarded to ImageKit. Nothing is written to disk.

@@ -1,4 +1,3 @@
-// wahano-insurance/src/routes/__root.tsx
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import {
@@ -120,7 +119,7 @@ export const Route = createRootRouteWithContext<{
       /*
        * Default fallback title.
        *
-       * Individual routes like /insurance
+       * Individual routes like /wahano-safar-suraksha
        * can override this.
        */
       {

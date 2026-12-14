@@ -1,8 +1,7 @@
-// wahano-insurance/server/controllers/enquiryController.ts
 //
-// Contact-form leads ("Need help? We'll call you" on /insurance) and their follow-ups.
+// Contact-form leads ("Need help? We'll call you" on /wahano-safar-suraksha) and their follow-ups.
 //
-//   POST /api/enquiries                           public  — the form on /insurance
+//   POST /api/enquiries                           public  — the form on /wahano-safar-suraksha
 //   GET  /api/admin/enquiries                     admin   — every lead + the FULL follow-up history
 //   POST /api/admin/enquiries/:id/follow-ups      admin   — add a follow-up
 //   GET  /api/agent/enquiries                     agents  — every lead + ONLY the latest follow-up
@@ -112,7 +111,7 @@ const sendError = (
   });
 };
 
-// POST /api/enquiries   (public — Contact section on /insurance)
+// POST /api/enquiries   (public — Contact section on /wahano-safar-suraksha)
 // body: { name, phone, website }   — `website` is a hidden anti-spam field, always "" for real visitors
 export const createEnquiry: RequestHandler = async (req, res) => {
   try {

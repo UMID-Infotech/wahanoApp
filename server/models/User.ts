@@ -1,4 +1,3 @@
-// wahano-insurance/server/models/User.ts
 //
 // One collection for all four roles (admin, on_role_agent, off_role_agent, driver).
 // Shared fields live at the top level; role-specific data lives in small nested
@@ -133,7 +132,7 @@ const userSchema = new mongoose.Schema<IUser, UserModel, IUserMethods>(
         trim: true,
         uppercase: true,
         // Not required: a driver account is created when the payment is made, and the licence
-        // number is added in the last step of "Get insured" right after the payment.
+        // number is added in the last step of "Buy Plan" right after the payment.
         default: undefined,
       },
       licenseExpiry: {
@@ -143,7 +142,7 @@ const userSchema = new mongoose.Schema<IUser, UserModel, IUserMethods>(
       vehicleType: {
         type: String,
         enum: VEHICLE_TYPE_VALUES,
-        // Not collected on the "Get insured" form; the driver can add it later
+        // Not collected on the "Buy Plan" form; the driver can add it later
         default: undefined,
       },
       vehicleNumber: {

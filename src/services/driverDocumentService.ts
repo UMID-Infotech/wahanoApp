@@ -1,4 +1,3 @@
-// wahano-insurance/src/services/driverDocumentService.ts
 //
 // Documents the admin uploads for a driver registration, and the driver's own view of them.
 // The files are stored in ImageKit; the API returns each document's ImageKit url.

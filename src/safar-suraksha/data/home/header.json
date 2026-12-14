@@ -1,0 +1,71 @@
+{
+  "navigation": [
+    {
+      "key": "home",
+      "sectionId": "wahano-safar-suraksha-home",
+
+      "label": {
+        "hinglish": "Home",
+        "hi": "होम",
+        "en": "Home"
+      }
+    },
+
+    {
+      "key": "about",
+      "sectionId": "wahano-safar-suraksha-about",
+
+      "label": {
+        "hinglish": "About",
+        "hi": "हमारे बारे में",
+        "en": "About"
+      }
+    },
+
+    {
+      "key": "safar-suraksha",
+      "sectionId": "wahano-safar-suraksha-plans",
+
+      "label": {
+        "hinglish": "Sarathi",
+        "hi": "सारथी",
+        "en": "Sarathi"
+      }
+    },
+
+    {
+      "key": "contact",
+      "sectionId": "callback-request",
+
+      "label": {
+        "hinglish": "Contact",
+        "hi": "संपर्क",
+        "en": "Contact"
+      }
+    }
+  ],
+
+  "login": {
+    "label": {
+      "hinglish": "Login",
+      "hi": "लॉगिन",
+      "en": "Login"
+    }
+  },
+
+  "primaryCta": {
+    "label": {
+      "hinglish": "Abhi Kharide",
+      "hi": "अभी खरीदें",
+      "en": "Purchase"
+    }
+  },
+
+  "languageDropdown": {
+    "title": {
+      "hinglish": "Language Select Karein",
+      "hi": "भाषा चुनें",
+      "en": "Select Language"
+    }
+  }
+}

@@ -1,4 +1,3 @@
-// wahano-insurance/server/seed/checkDriverOnLawyered.ts
 //
 // Diagnostic script (NOT run by server.ts). Takes a REAL driver's application, builds the exact
 // Register Subscriber body the website sends for that driver, prints it, sends it, and prints
@@ -16,7 +15,7 @@ import mongoose from "mongoose";
 
 import connectDB from "../config/db.js";
 import { env } from "../config/env.js";
-import InsuranceApplication from "../models/InsuranceApplication.js";
+import SafarSurakshaApplication from "../models/SafarSurakshaApplication.js";
 import {
   buildSubscriberPayload,
   resolveLawyeredPlanId,
@@ -45,7 +44,9 @@ const run = async (): Promise<void> => {
 
   await connectDB();
 
-  const application = await InsuranceApplication.findOne({ applicationNumber });
+  const application = await SafarSurakshaApplication.findOne({
+    applicationNumber,
+  });
 
   if (!application) {
     console.error(`No application found with number ${applicationNumber}`);

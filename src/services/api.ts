@@ -1,4 +1,3 @@
-// wahano-insurance/src/services/api.ts
 //
 // Small fetch wrapper used by every service. Sends the httpOnly auth cookie
 // (credentials: "include") and turns API errors into a normal Error with the

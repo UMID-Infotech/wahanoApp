@@ -1,4 +1,3 @@
-// wahano-insurance/server/models/Faq.ts
 //
 // One document per FAQ item. The fields mirror the objects inside the
 // "items" array of src/data/faqs.json:

@@ -1,4 +1,3 @@
-// wahano-insurance/src/start.ts
 import {
   createStart,
   createCsrfMiddleware,

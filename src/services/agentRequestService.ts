@@ -1,4 +1,3 @@
-// wahano-insurance/src/services/agentRequestService.ts
 import { apiRequest } from "./api";
 
 export type FollowUpStatus = "pending" | "connected" | "not_connected";

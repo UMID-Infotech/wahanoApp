@@ -1,6 +1,6 @@
 // src/components/driver/DriverPlansContent.tsx
 //
-// "Plans" page body for drivers: every insurance plan the driver purchased.
+// "Plans" page body for drivers: every Safar Suraksha plan the driver purchased.
 // A plan that is about to expire (30 days or fewer left) or has expired is shown in red with a
 // Renew button in the last column.
 import { Link } from "@tanstack/react-router";
@@ -21,7 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { getMyInsurance, type DriverPlan } from "@/services/driverService";
+import { getMySafarSuraksha, type DriverPlan } from "@/services/driverService";
 
 const formatDate = (iso: string): string =>
   new Date(iso).toLocaleDateString("en-IN", {
@@ -41,7 +41,7 @@ export function DriverPlansContent() {
   useEffect(() => {
     let active = true;
 
-    getMyInsurance()
+    getMySafarSuraksha()
       .then((result) => active && setPlans(result.plans))
       .catch(
         (err: unknown) =>
@@ -92,7 +92,7 @@ export function DriverPlansContent() {
                   You have not purchased any plan yet.
                 </p>
                 <Button asChild size="sm">
-                  <Link to="/wahano-safar-suraksha">Get insured</Link>
+                  <Link to="/wahano-safar-suraksha">View plans</Link>
                 </Button>
               </div>
             )

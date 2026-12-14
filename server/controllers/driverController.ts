@@ -1,16 +1,15 @@
-// wahano-insurance/server/controllers/driverController.ts
 //
 // Endpoints for the logged-in driver's own panel.
-//   GET /api/driver/insurance  -> every plan the driver purchased (with days left until renewal),
+//   GET /api/driver/safar-suraksha  -> every plan the driver purchased (with days left until renewal),
 //                                 plus the active plan / last expired plan used by the stat cards
 //
-// A driver's insurance applications are matched to their account by the user link saved on the
+// A driver's Safar Suraksha applications are matched to their account by the user link saved on the
 // application (or, for older applications, the email / mobile number they used).
 import type { RequestHandler } from "express";
 
-import InsuranceApplication, {
-  type InsuranceApplicationDocument,
-} from "../models/InsuranceApplication.js";
+import SafarSurakshaApplication, {
+  type SafarSurakshaApplicationDocument,
+} from "../models/SafarSurakshaApplication.js";
 
 // Day boundaries are counted in Indian time, so "today" matches what the driver sees
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
@@ -52,7 +51,7 @@ const addMonths = (start: Date, months: number): Date => {
 
 type PlanSummary = ReturnType<typeof describe>;
 
-const describe = (application: InsuranceApplicationDocument, now: Date) => {
+const describe = (application: SafarSurakshaApplicationDocument, now: Date) => {
   const months = PERIOD_MONTHS[application.plan.pricePeriod] ?? 12;
 
   const startDate = fromIstDayNumber(istDayNumber(application.createdAt));
@@ -97,8 +96,8 @@ const withRenewal = (plans: PlanSummary[]) =>
     };
   });
 
-// GET /api/driver/insurance
-export const getMyInsurance: RequestHandler = async (req, res) => {
+// GET /api/driver/safar-suraksha
+export const getMySafarSuraksha: RequestHandler = async (req, res) => {
   try {
     const user = req.user;
 
@@ -118,7 +117,7 @@ export const getMyInsurance: RequestHandler = async (req, res) => {
     if (user.phone) matchers.push({ "driver.phone": user.phone });
 
     // Cancelled orders never count; confirmed = paid (or free) orders
-    const applications = await InsuranceApplication.find({
+    const applications = await SafarSurakshaApplication.find({
       $or: matchers,
       status: "confirmed",
     }).sort({ createdAt: -1 });
@@ -146,7 +145,7 @@ export const getMyInsurance: RequestHandler = async (req, res) => {
       lastExpiredPlan: lastExpired,
     });
   } catch (error) {
-    console.error("Get driver insurance error:", error);
+    console.error("Get driver Safar Suraksha error:", error);
 
     res.status(500).json({ success: false, message: "Internal server error." });
   }

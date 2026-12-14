@@ -1,8 +1,7 @@
-// wahano-insurance/src/routes/admin.categories.tsx
 //
 // /admin/categories — edit the names of the education video categories.
 // The names are shown in the category dropdown of /admin/education/new (and the edit page),
-// and as the tabs of the Learn / Education section on /insurance.
+// and as the tabs of the Learn / Education section on /wahano-safar-suraksha.
 // The categories themselves are fixed (they cannot be added or removed here).
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
@@ -140,7 +139,7 @@ function AdminCategoriesPage() {
       );
 
       setCategories(saved);
-      // The video form and the /insurance page pick up the new names straight away
+      // The video form and the /wahano-safar-suraksha page pick up the new names straight away
       queryClient.setQueryData(EDUCATION_CATEGORIES_QUERY_KEY, saved);
       setSuccess("Category names saved.");
     } catch (err) {

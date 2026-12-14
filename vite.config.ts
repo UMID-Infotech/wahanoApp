@@ -1,5 +1,3 @@
-/* File: F:/Wahano_Insurance/vite.config.ts */
-
 // @lovable.dev/vite-tanstack-config already includes the required plugins:
 // TanStack devtools, TanStack Start, React, Tailwind CSS, TypeScript path aliases,
 // Nitro, VITE_* environment injection, React/TanStack deduplication,

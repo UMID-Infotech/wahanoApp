@@ -1,4 +1,3 @@
-// wahano-insurance/src/routes/admin.education.index.tsx
 //
 // /admin/education — table of all education videos with an "Add Video" button above it
 // a Delete button (with confirmation) and an Edit button (opens /admin/education/:id/edit)

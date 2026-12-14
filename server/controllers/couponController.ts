@@ -1,4 +1,3 @@
-// wahano-insurance/server/controllers/couponController.ts
 //
 // Admin endpoints for agent referral coupons (admin panel -> Coupons).
 import type { RequestHandler } from "express";
@@ -12,7 +11,7 @@ import Coupon, {
   type CouponDocument,
   type CouponStatus,
 } from "../models/Coupon.js";
-import InsuranceApplication from "../models/InsuranceApplication.js";
+import SafarSurakshaApplication from "../models/SafarSurakshaApplication.js";
 import User, { type UserDocument } from "../models/User.js";
 
 const AGENT_ROLES: Role[] = [ROLES.ON_ROLE_AGENT, ROLES.OFF_ROLE_AGENT];
@@ -94,7 +93,7 @@ const loadRelated = async (coupons: CouponDocument[]) => {
 
   const usage =
     couponIds.length > 0
-      ? await InsuranceApplication.aggregate<{
+      ? await SafarSurakshaApplication.aggregate<{
           _id: mongoose.Types.ObjectId;
           uses: number;
           totalEarned: number;

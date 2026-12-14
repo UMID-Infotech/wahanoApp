@@ -1,4 +1,3 @@
-// wahano-insurance/server/seed/seedUsers.ts
 //
 // Standalone script that seeds one demo user for each role.
 // It is NOT run by server.ts — run it manually from the project root:

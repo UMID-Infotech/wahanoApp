@@ -1,0 +1,31 @@
+{
+  "brand": {
+    "name": "WAHANO",
+
+    "moduleName": {
+      "hinglish": "Driver Protection",
+      "hi": "ड्राइवर सुरक्षा",
+      "en": "Driver Protection"
+    }
+  },
+
+  "routes": {
+    "safarSurakshaHome": "/",
+    "login": "/wahano-safar-suraksha/login",
+    "externalLogin": "https://staging-dashboard.lots247.in/login/wahano",
+    "agentLogin": "/wahano-safar-suraksha/agent-login",
+    "defaultPlan": "/orzulife-family-shield",
+    "defaultPurchase": "/orzulife-family-shield/apply"
+  },
+
+  "support": {
+    "phone": "+91-9403891081",
+    "whatsapp": "+91-9403891081",
+    "email": "support@wahano.in"
+  },
+
+  "contact": {
+    "businessName": "WAHANO",
+    "address": "6/121 ,Pratap Ganj ,Behat Road , Saharanpur-247001"
+  }
+}

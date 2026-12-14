@@ -176,7 +176,7 @@ const sendError = (res, error, label) => {
         message: "Internal server error.",
     });
 };
-// POST /api/agents/register   (public — "Become an agent" form on /insurance/become-agent)
+// POST /api/agents/register   (public — "Become an agent" form on /safar-suraksha/become-agent)
 // Creates a User (status "inactive") + an Agent document with the extra details.
 export const registerAgent = async (req, res) => {
     try {

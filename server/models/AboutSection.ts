@@ -1,19 +1,18 @@
-// wahano-insurance/server/models/AboutSection.ts
 //
-// The "About Wahano Protection" section of the insurance website
-// (src/insurance/sections/AboutSection.tsx), managed from /admin/about.
+// The "About Wahano Protection" section of the Safar Suraksha website
+// (src/safar-suraksha/sections/AboutSection.tsx), managed from /admin/about.
 //
 // There is only ONE About section on the page, so this collection holds a single document
 // (identified by the fixed `key` "home"). The admin edits that document; it is created the first
 // time it is saved (or by `npm run seed:about`).
 //
-// The shape mirrors the old static file src/insurance/data/home/about.json:
+// The shape mirrors the old static file src/safar-suraksha/data/home/about.json:
 //
 //   {
 //     "eyebrow":     { "en": "...", "hi": "...", "hinglish": "..." },
 //     "title":       { "en": "...", "hi": "...", "hinglish": "..." },
 //     "description": [ { "en": "...", "hi": "...", "hinglish": "..." }, ... ],
-//     "cta":         { "label": { ... }, "targetSection": "insurance-plans" },
+//     "cta":         { "label": { ... }, "targetSection": "wahano-safar-suraksha-plans" },
 //     "quote":       { "en": "...", "hi": "...", "hinglish": "..." },
 //     "stats":       [ { "value": "24×7", "label": { ... } }, ... ]
 //   }
@@ -34,7 +33,7 @@ export interface IAboutText {
 
 export interface IAboutCta {
   label: IAboutText;
-  targetSection: string; // id of the page section the button scrolls to, e.g. "insurance-plans"
+  targetSection: string; // id of the page section the button scrolls to, e.g. "wahano-safar-suraksha-plans"
 }
 
 export interface IAboutStat {
@@ -61,14 +60,14 @@ export type AboutSectionDocument = HydratedDocument<IAboutSection>;
 // The one and only About document
 export const ABOUT_SECTION_KEY = "home";
 
-// Sections of /insurance the About button can scroll to. Keep in sync with the dropdown in
+// Sections of /wahano-safar-suraksha the About button can scroll to. Keep in sync with the dropdown in
 // src/components/admin/AboutForm.tsx (and the `id` attributes of the sections).
 export const ABOUT_CTA_TARGETS = [
-  "insurance-plans",
-  "insurance-education",
-  "insurance-home",
-  "insurance-about",
-  "insurance-faq",
+  "wahano-safar-suraksha-plans",
+  "wahano-safar-suraksha-education",
+  "wahano-safar-suraksha-home",
+  "wahano-safar-suraksha-about",
+  "wahano-safar-suraksha-faq",
   "callback-request",
 ] as const;
 
@@ -140,7 +139,7 @@ const ctaSchema = new mongoose.Schema<IAboutCta>(
         values: [...ABOUT_CTA_TARGETS],
         message: "Button target section is not valid.",
       },
-      default: "insurance-plans",
+      default: "wahano-safar-suraksha-plans",
     },
   },
   { _id: false },

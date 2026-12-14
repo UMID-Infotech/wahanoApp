@@ -1,4 +1,3 @@
-// wahano-insurance/server/controllers/userController.ts
 //
 // Admin "Users" tab: every user of every role (admin, on-role agent, off-role agent, driver).
 //   GET    /api/admin/users        list all users (the page filters by role + name)

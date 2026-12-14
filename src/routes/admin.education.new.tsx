@@ -1,4 +1,3 @@
-// wahano-insurance/src/routes/admin.education.new.tsx
 //
 // /admin/education/new — form to add a new education video. The form itself lives in
 // src/components/admin/EducationVideoForm.tsx (shared with the edit page).

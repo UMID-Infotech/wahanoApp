@@ -1,7 +1,6 @@
-// wahano-insurance/src/routes/admin.coupons.index.tsx
 //
 // /admin/coupons — agent referral coupons. A driver who enters a coupon code on the
-// "Get insured" checkout earns the coupon's amount for the agent it belongs to.
+// "Buy Plan" checkout earns the coupon's amount for the agent it belongs to.
 // The Action column switches a coupon Active / Inactive, or opens the Edit page
 // (/admin/coupons/:id/edit).
 import { Link, createFileRoute } from "@tanstack/react-router";

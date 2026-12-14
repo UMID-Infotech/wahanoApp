@@ -1,4 +1,3 @@
-// wahano-insurance/server/seed/registerTestSubscriber.ts
 //
 // Diagnostic script (NOT run by server.ts). Registers ONE test subscriber on Lawyered exactly the
 // way the website does (login -> Register Subscriber) and prints Lawyered's full raw answer.

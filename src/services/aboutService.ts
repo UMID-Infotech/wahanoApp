@@ -1,6 +1,5 @@
-// wahano-insurance/src/services/aboutService.ts
 //
-// The About section of the insurance website. Every text is stored in
+// The About section of the Safar Suraksha website. Every text is stored in
 // English (en), Hindi (hi) and Hinglish (hinglish).
 import { apiRequest } from "./api";
 
@@ -12,7 +11,7 @@ export interface AboutText {
 
 export interface AboutCta {
   label: AboutText;
-  // id of the page section the button scrolls to, e.g. "insurance-plans"
+  // id of the page section the button scrolls to, e.g. "safar-suraksha-plans"
   targetSection: string;
 }
 
@@ -46,7 +45,7 @@ interface AboutResponse {
   about: About | null;
 }
 
-// Public — used by the website About section (src/insurance/sections/AboutSection.tsx).
+// Public — used by the website About section (src/safar-suraksha/sections/AboutSection.tsx).
 // Resolves to null when the admin has not saved any About content yet.
 export const getAbout = async (): Promise<About | null> => {
   const data = await apiRequest<AboutResponse>("/api/about");

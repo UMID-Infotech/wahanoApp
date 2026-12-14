@@ -1,16 +1,15 @@
-// wahano-insurance/src/routes/insurance/agent-login.tsx
 //
-// /insurance/agent-login — login page for AGENTS and DRIVERS (mobile number + password).
+// /safar-suraksha/agent-login — login page for AGENTS and DRIVERS (mobile number + password).
 // The admin login page (src/routes/login.tsx) is separate and unchanged.
 import { Navigate, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { CircleAlert, Eye, EyeOff, LogIn, ShieldCheck } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import { useAuth } from "@/context/AuthContext";
-import { InsuranceBottomNav } from "@/insurance/components/InsuranceBottomNav";
-import { InsuranceHeader } from "@/insurance/components/InsuranceHeader";
-import { InsuranceLanguageProvider } from "@/insurance/i18n/InsuranceLanguageProvider";
-import { useInsuranceText } from "@/insurance/i18n/useInsuranceText";
+import { SafarSurakshaBottomNav } from "@/safar-suraksha/components/SafarSurakshaBottomNav";
+import { SafarSurakshaHeader } from "@/safar-suraksha/components/SafarSurakshaHeader";
+import { SafarSurakshaLanguageProvider } from "@/safar-suraksha/i18n/SafarSurakshaLanguageProvider";
+import { useSafarSurakshaText } from "@/safar-suraksha/i18n/useSafarSurakshaText";
 import { ROLES, ROLE_HOME } from "@/types/auth";
 
 export const Route = createFileRoute("/wahano-safar-suraksha/agent-login")({
@@ -25,14 +24,14 @@ export const Route = createFileRoute("/wahano-safar-suraksha/agent-login")({
 
 function AgentLoginRoute() {
   return (
-    <InsuranceLanguageProvider>
+    <SafarSurakshaLanguageProvider>
       <AgentLoginPage />
-    </InsuranceLanguageProvider>
+    </SafarSurakshaLanguageProvider>
   );
 }
 
 function AgentLoginPage() {
-  const { getText } = useInsuranceText();
+  const { getText } = useSafarSurakshaText();
   const { user, loginWithMobile } = useAuth();
   const navigate = useNavigate();
 
@@ -83,7 +82,7 @@ function AgentLoginPage() {
       className="min-h-screen bg-[#f8fbf9] text-slate-950"
       style={{ colorScheme: "light" }}
     >
-      <InsuranceHeader />
+      <SafarSurakshaHeader />
 
       <main className="mx-auto max-w-md px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-8 sm:px-6 sm:pt-14 lg:pb-20">
         <div className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
@@ -238,7 +237,7 @@ function AgentLoginPage() {
         </div>
       </main>
 
-      <InsuranceBottomNav />
+      <SafarSurakshaBottomNav />
     </div>
   );
 }

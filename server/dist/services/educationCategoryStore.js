@@ -1,4 +1,3 @@
-// wahano-insurance/server/services/educationCategoryStore.ts
 //
 // The education video categories (Protection, Benefits, Claim Process, Real Stories).
 //
@@ -12,7 +11,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { EDUCATION_CATEGORY_IDS, } from "../models/EducationVideo.js";
-// Same names as the categories in src/insurance/data/home/education.json
+// Same names as the categories in src/safar-suraksha/data/home/education.json
 export const DEFAULT_EDUCATION_CATEGORIES = [
     {
         id: "protection",

@@ -1,4 +1,3 @@
-// wahano-insurance/src/routes/admin.coupon-usage.tsx
 //
 // /admin/coupon-usage — for every coupon: how many driver registrations used it.
 // Click a row's "View drivers" button to see which drivers used that coupon.

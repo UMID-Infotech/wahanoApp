@@ -1,4 +1,3 @@
-// wahano-insurance/src/routes/admin.coupons.$id.edit.tsx
 //
 // /admin/coupons/:id/edit — same form as "Add Coupon", pre-filled with the values of the coupon
 // that was clicked in the table. `:id` is the coupon's MongoDB _id.

@@ -1,4 +1,3 @@
-// wahano-insurance/src/routes/admin.education.$id.edit.tsx
 //
 // /admin/education/:id/edit — same form as "Add Education Video", pre-filled with the values
 // of the video that was clicked in the table. `:id` is the video's MongoDB _id.

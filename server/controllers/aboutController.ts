@@ -1,6 +1,5 @@
-// wahano-insurance/server/controllers/aboutController.ts
 //
-// The "About" section of the insurance website (English + Hindi + Hinglish).
+// The "About" section of the Safar Suraksha website (English + Hindi + Hinglish).
 // There is only one About section, so there is no list / delete — just read and save.
 //   Public: GET /api/about          -> getAbout        (website About section)
 //   Admin : GET /api/admin/about    -> getAbout        (pre-fills the admin form)
@@ -126,7 +125,9 @@ const readAboutBody = (
 
   const targetSection =
     typeof rawCta["targetSection"] === "string"
-      ? rawCta["targetSection"].trim()
+      ? rawCta["targetSection"]
+          .trim()
+          .replace(/^insurance-/, "wahano-safar-suraksha-")
       : "";
 
   if (!(ABOUT_CTA_TARGETS as readonly string[]).includes(targetSection)) {
@@ -207,6 +208,12 @@ export const getAbout: RequestHandler = async (_req, res) => {
   try {
     const about = await AboutSection.findOne({ key: ABOUT_SECTION_KEY });
 
+    if (about?.cta?.targetSection) {
+      about.cta.targetSection = about.cta.targetSection.replace(
+        /^insurance-/,
+        "wahano-safar-suraksha-",
+      );
+    }
     // Never cache: edits made in the admin panel must show up on the website straight away
     res.set("Cache-Control", "no-store");
 

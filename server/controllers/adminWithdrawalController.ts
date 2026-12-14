@@ -1,4 +1,3 @@
-// wahano-insurance/server/controllers/adminWithdrawalController.ts
 //
 // Withdrawal requests made by agents (on-role and off-role). Mounted under /api/admin.
 //

@@ -1,6 +1,5 @@
-// wahano-insurance/server/seed/seedAbout.ts
 //
-// Standalone script that puts the content of src/insurance/data/home/about.json (English, Hindi
+// Standalone script that puts the content of src/safar-suraksha/data/home/about.json (English, Hindi
 // and Hinglish) into the "aboutsections" collection. It is NOT run by server.ts. Run it manually
 // from the project root:
 //
@@ -14,7 +13,7 @@
 import mongoose from "mongoose";
 import connectDB from "../config/db.js";
 import AboutSection, { ABOUT_SECTION_KEY, } from "../models/AboutSection.js";
-// Copied from src/insurance/data/home/about.json
+// Copied from src/safar-suraksha/data/home/about.json
 const ABOUT = {
     eyebrow: {
         en: "ABOUT WAHANO PROTECTION",
@@ -44,7 +43,7 @@ const ABOUT = {
             hi: "सुरक्षा प्लान देखें",
             hinglish: "Protection Plans Explore Karein",
         },
-        targetSection: "insurance-plans",
+        targetSection: "wahano-safar-suraksha-plans",
     },
     quote: {
         en: "You take care of the journey. Wahano helps you stay financially prepared for the unexpected.",

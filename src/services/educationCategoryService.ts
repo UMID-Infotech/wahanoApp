@@ -1,4 +1,3 @@
-// wahano-insurance/src/services/educationCategoryService.ts
 //
 // Education video categories. The ids are fixed (each video stores one); the admin can only
 // edit the names, in the three site languages.
@@ -21,7 +20,7 @@ interface CategoriesResponse {
   categories: EducationCategory[];
 }
 
-// Public — the tabs on the /insurance Education section and the category dropdown in the admin form
+// Public — the tabs on the /wahano-safar-suraksha Education section and the category dropdown in the admin form
 export const getEducationCategories = async (): Promise<
   EducationCategory[]
 > => {

@@ -1,8 +1,7 @@
-// wahano-insurance/server/services/couponService.ts
 //
 // Looks up an agent referral coupon. Used by:
-//   - POST /api/insurance-applications/validate-coupon  (the "Apply coupon" button)
-//   - POST /api/insurance-applications                  (checked again when the order is placed)
+//   - POST /api/safar-suraksha/applications/validate-coupon  (the "Apply coupon" button)
+//   - POST /api/safar-suraksha/applications                  (checked again when the order is placed)
 import { ROLES, USER_STATUS } from "../constants/roles.js";
 import Coupon from "../models/Coupon.js";
 import User from "../models/User.js";

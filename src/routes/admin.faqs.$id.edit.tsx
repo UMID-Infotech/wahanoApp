@@ -1,4 +1,3 @@
-// wahano-insurance/src/routes/admin.faqs.$id.edit.tsx
 //
 // /admin/faqs/:id/edit — same form as "Add FAQ", pre-filled with the values of the FAQ that
 // was clicked in the table. `:id` is the FAQ's MongoDB _id.
@@ -18,10 +17,10 @@ import {
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  getAdminInsuranceFaqById,
-  updateInsuranceFaq,
-  type InsuranceFaq,
-} from "@/services/insuranceFaqService";
+  getAdminSafarSurakshaFaqById,
+  updateSafarSurakshaFaq,
+  type SafarSurakshaFaq,
+} from "@/services/safarSurakshaFaqService";
 
 export const Route = createFileRoute("/admin/faqs/$id/edit")({
   component: EditFaqPage,
@@ -31,7 +30,7 @@ function EditFaqPage() {
   const { id } = Route.useParams();
   const navigate = useNavigate();
 
-  const [faq, setFaq] = useState<InsuranceFaq | null>(null);
+  const [faq, setFaq] = useState<SafarSurakshaFaq | null>(null);
   const [loadError, setLoadError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
 
@@ -41,7 +40,7 @@ function EditFaqPage() {
     setIsLoading(true);
     setLoadError("");
 
-    getAdminInsuranceFaqById(id)
+    getAdminSafarSurakshaFaqById(id)
       .then((data) => {
         if (!cancelled) setFaq(data);
       })
@@ -113,7 +112,7 @@ function EditFaqPage() {
               mode="edit"
               initialFaq={faq}
               onSubmit={async (payload) => {
-                await updateInsuranceFaq(faq._id, payload);
+                await updateSafarSurakshaFaq(faq._id, payload);
                 await navigate({ to: "/admin/faqs" });
               }}
             />

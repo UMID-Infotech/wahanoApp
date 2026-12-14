@@ -1,4 +1,3 @@
-// wahano-insurance/src/routes/insurance/become-agent.tsx
 import { createFileRoute } from "@tanstack/react-router";
 import {
   ArrowRight,
@@ -8,11 +7,11 @@ import {
   UserRoundPlus,
 } from "lucide-react";
 
-import { AgentRequestForm } from "@/insurance/components/AgentRequestForm";
-import { InsuranceBottomNav } from "@/insurance/components/InsuranceBottomNav";
-import { InsuranceHeader } from "@/insurance/components/InsuranceHeader";
-import { InsuranceLanguageProvider } from "@/insurance/i18n/InsuranceLanguageProvider";
-import { useInsuranceText } from "@/insurance/i18n/useInsuranceText";
+import { AgentRequestForm } from "@/safar-suraksha/components/AgentRequestForm";
+import { SafarSurakshaBottomNav } from "@/safar-suraksha/components/SafarSurakshaBottomNav";
+import { SafarSurakshaHeader } from "@/safar-suraksha/components/SafarSurakshaHeader";
+import { SafarSurakshaLanguageProvider } from "@/safar-suraksha/i18n/SafarSurakshaLanguageProvider";
+import { useSafarSurakshaText } from "@/safar-suraksha/i18n/useSafarSurakshaText";
 
 export const Route = createFileRoute("/wahano-safar-suraksha/become-agent")({
   component: BecomeAgentRoute,
@@ -20,14 +19,14 @@ export const Route = createFileRoute("/wahano-safar-suraksha/become-agent")({
 
 function BecomeAgentRoute() {
   return (
-    <InsuranceLanguageProvider>
+    <SafarSurakshaLanguageProvider>
       <BecomeAgentPage />
-    </InsuranceLanguageProvider>
+    </SafarSurakshaLanguageProvider>
   );
 }
 
 function BecomeAgentPage() {
-  const { getText } = useInsuranceText();
+  const { getText } = useSafarSurakshaText();
 
   const steps = [
     {
@@ -76,7 +75,7 @@ function BecomeAgentPage() {
       className="min-h-screen bg-[#f8fbf9] text-slate-950"
       style={{ colorScheme: "light" }}
     >
-      <InsuranceHeader />
+      <SafarSurakshaHeader />
 
       <main className="mx-auto max-w-6xl px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-7 sm:px-6 sm:pt-12 lg:px-8 lg:pb-20">
         <div className="mx-auto max-w-2xl">
@@ -166,7 +165,7 @@ function BecomeAgentPage() {
         </div>
       </main>
 
-      <InsuranceBottomNav />
+      <SafarSurakshaBottomNav />
     </div>
   );
 }

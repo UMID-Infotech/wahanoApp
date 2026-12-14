@@ -1,6 +1,6 @@
 // src/components/admin/FaqForm.tsx
 //
-// The insurance FAQ form used by BOTH
+// The Safar Suraksha FAQ form used by BOTH
 //   /admin/faqs/new          (mode="create")
 //   /admin/faqs/:id/edit     (mode="edit", pre-filled from `initialFaq`)
 //
@@ -15,12 +15,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type {
-  InsuranceFaq,
-  InsuranceFaqInput,
-  InsuranceFaqText,
-} from "@/services/insuranceFaqService";
+  SafarSurakshaFaq,
+  SafarSurakshaFaqInput,
+  SafarSurakshaFaqText,
+} from "@/services/safarSurakshaFaqService";
 
-// Keep in sync with INSURANCE_FAQ_LIMITS in server/models/insuranceFaqs.ts
+// Keep in sync with SAFAR_SURAKSHA_FAQ_LIMITS in server/models/SafarSurakshaFaq.ts
 const LIMITS = {
   idMax: 80,
   questionMin: 5,
@@ -31,7 +31,7 @@ const LIMITS = {
 
 const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-type Language = keyof InsuranceFaqText;
+type Language = keyof SafarSurakshaFaqText;
 
 const LANGUAGES: {
   key: Language;
@@ -59,24 +59,28 @@ const LANGUAGES: {
   },
 ];
 
-const emptyText = (): InsuranceFaqText => ({ en: "", hi: "", hinglish: "" });
+const emptyText = (): SafarSurakshaFaqText => ({
+  en: "",
+  hi: "",
+  hinglish: "",
+});
 
 interface FaqFormProps {
   mode: "create" | "edit";
   // Required for mode="edit": the FAQ whose values pre-fill the form
-  initialFaq?: InsuranceFaq;
+  initialFaq?: SafarSurakshaFaq;
   // Called with the cleaned-up values. Throw (or reject) to show the error in the form;
   // when it resolves the parent page is responsible for navigating away.
-  onSubmit: (payload: InsuranceFaqInput) => Promise<void>;
+  onSubmit: (payload: SafarSurakshaFaqInput) => Promise<void>;
 }
 
 export function FaqForm({ mode, initialFaq, onSubmit }: FaqFormProps) {
   const isEdit = mode === "edit";
 
-  const [question, setQuestion] = useState<InsuranceFaqText>(
+  const [question, setQuestion] = useState<SafarSurakshaFaqText>(
     initialFaq?.question ?? emptyText(),
   );
-  const [answer, setAnswer] = useState<InsuranceFaqText>(
+  const [answer, setAnswer] = useState<SafarSurakshaFaqText>(
     initialFaq?.answer ?? emptyText(),
   );
   const [faqId, setFaqId] = useState(initialFaq?.id ?? "");
@@ -121,7 +125,7 @@ export function FaqForm({ mode, initialFaq, onSubmit }: FaqFormProps) {
     setError("");
     setIsSaving(true);
 
-    const payload: InsuranceFaqInput = {
+    const payload: SafarSurakshaFaqInput = {
       question: {
         en: question.en.trim(),
         hi: question.hi.trim(),

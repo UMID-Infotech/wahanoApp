@@ -1,4 +1,3 @@
-// wahano-insurance/server/controllers/agentPanelController.ts
 //
 // The logged-in agent's own panel (on-role and off-role agents). Mounted under /api/agent.
 //
@@ -6,12 +5,12 @@
 //                                             so the agent can copy and share it with clients
 //   GET  /api/agent/earnings               -> every sale made with the agent's referral code, the
 //                                             commission earned for each, and the totals
-//   GET  /api/agent/sold-plans             -> the insurance plans drivers bought with the agent's
+//   GET  /api/agent/sold-plans             -> the Safar Suraksha plans drivers bought with the agent's
 //                                             referral code: purchase date, driver, plan, expiry
 //   POST /api/agent/withdrawals            -> request the withdrawal of one sale's commission
 //                                             body: { applicationId }
 //
-// A "sale" is a confirmed (paid / free) insurance order whose coupon belongs to this agent.
+// A "sale" is a confirmed (paid / free) Safar Suraksha order whose coupon belongs to this agent.
 // The commission follows the rules in utils/agentCommission.ts.
 import type { RequestHandler } from "express";
 import mongoose from "mongoose";
@@ -19,7 +18,7 @@ import mongoose from "mongoose";
 import { ROLES } from "../constants/roles.js";
 import AgentAccount from "../models/AgentAccount.js";
 import Coupon from "../models/Coupon.js";
-import InsuranceApplication from "../models/InsuranceApplication.js";
+import SafarSurakshaApplication from "../models/SafarSurakshaApplication.js";
 import Withdrawal from "../models/Withdrawal.js";
 import { calculateCommissions, getMonthKey } from "../utils/agentCommission.js";
 import { getPlanExpiry } from "../utils/planExpiry.js";
@@ -37,7 +36,10 @@ const isAgentRole = (role: string): boolean =>
 
 // Confirmed sales made with this agent's coupons
 const findSales = (agentId: mongoose.Types.ObjectId) =>
-  InsuranceApplication.find({ "coupon.agent": agentId, status: "confirmed" })
+  SafarSurakshaApplication.find({
+    "coupon.agent": agentId,
+    status: "confirmed",
+  })
     .select("applicationNumber createdAt driver.name plan.name")
     .sort({ createdAt: -1 })
     .lean<SaleRecord[]>();
@@ -90,7 +92,7 @@ export const getMySoldPlans: RequestHandler = async (req, res) => {
       return;
     }
 
-    const sales = await InsuranceApplication.find({
+    const sales = await SafarSurakshaApplication.find({
       "coupon.agent": user._id,
       status: "confirmed",
     })

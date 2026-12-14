@@ -1,4 +1,3 @@
-// wahano-insurance/src/types/auth.ts
 //
 // Mirrors server/constants/roles.js — keep both in sync.
 

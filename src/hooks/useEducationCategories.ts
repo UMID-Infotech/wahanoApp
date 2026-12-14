@@ -1,4 +1,3 @@
-// wahano-insurance/src/hooks/useEducationCategories.ts
 //
 // Loads the education categories (with the names the admin edited). While loading, or if the
 // request fails, the names from education.json are used, so the UI never shows an empty list.
@@ -8,7 +7,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 
-import educationData from "@/insurance/data/home/education.json";
+import educationData from "@/safar-suraksha/data/home/education.json";
 import {
   getEducationCategories,
   type EducationCategory,

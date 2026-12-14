@@ -1,4 +1,3 @@
-// wahano-insurance/server/controllers/faqController.ts
 import type { RequestHandler } from "express";
 import mongoose from "mongoose";
 

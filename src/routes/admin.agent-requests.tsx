@@ -1,7 +1,6 @@
-// wahano-insurance/src/routes/admin.agent-requests.tsx
 //
 // /admin/agent-requests — all "Become an agent" enquiries submitted from
-// /insurance/become-agent, with a follow-up panel (Connected / Not connected + message).
+// /safar-suraksha/become-agent, with a follow-up panel (Connected / Not connected + message).
 import { createFileRoute } from "@tanstack/react-router";
 import { CircleAlert, ClipboardCheck, Mail, Phone } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";

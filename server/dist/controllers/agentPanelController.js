@@ -2,13 +2,16 @@ import mongoose from "mongoose";
 import { ROLES } from "../constants/roles.js";
 import AgentAccount from "../models/AgentAccount.js";
 import Coupon from "../models/Coupon.js";
-import InsuranceApplication from "../models/InsuranceApplication.js";
+import SafarSurakshaApplication from "../models/SafarSurakshaApplication.js";
 import Withdrawal from "../models/Withdrawal.js";
 import { calculateCommissions, getMonthKey } from "../utils/agentCommission.js";
 import { getPlanExpiry } from "../utils/planExpiry.js";
 const isAgentRole = (role) => role === ROLES.ON_ROLE_AGENT || role === ROLES.OFF_ROLE_AGENT;
 // Confirmed sales made with this agent's coupons
-const findSales = (agentId) => InsuranceApplication.find({ "coupon.agent": agentId, status: "confirmed" })
+const findSales = (agentId) => SafarSurakshaApplication.find({
+    "coupon.agent": agentId,
+    status: "confirmed",
+})
     .select("applicationNumber createdAt driver.name plan.name")
     .sort({ createdAt: -1 })
     .lean();
@@ -43,7 +46,7 @@ export const getMySoldPlans = async (req, res) => {
             res.status(403).json({ success: false, message: "Access denied." });
             return;
         }
-        const sales = await InsuranceApplication.find({
+        const sales = await SafarSurakshaApplication.find({
             "coupon.agent": user._id,
             status: "confirmed",
         })

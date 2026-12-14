@@ -1,4 +1,3 @@
-// wahano-insurance/server/models/Agent.ts
 //
 // Extra data for agents that does NOT live on the User model.
 //
@@ -7,7 +6,7 @@
 // document. This collection only keeps what the "Become an agent" form collects
 // beyond that (currently: the message), linked 1-to-1 with the user.
 //
-// Flow on /insurance/become-agent:
+// Flow on /safar-suraksha/become-agent:
 //   1. A User is created with status "inactive".
 //   2. An Agent document is created pointing to that user.
 //   3. An admin switches the user's status to "active" from the admin panel.

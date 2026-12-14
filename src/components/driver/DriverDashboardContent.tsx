@@ -21,7 +21,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
-import { getMyInsurance, type DriverInsurance } from "@/services/driverService";
+import {
+  getMySafarSuraksha,
+  type DriverSafarSuraksha,
+} from "@/services/driverService";
 
 const formatDate = (iso: string): string =>
   new Date(iso).toLocaleDateString("en-IN", {
@@ -36,15 +39,16 @@ const formatDays = (days: number): string =>
 export function DriverDashboardContent() {
   const { user } = useAuth();
 
-  const [insurance, setInsurance] = useState<DriverInsurance | null>(null);
+  const [safarSuraksha, setSafarSuraksha] =
+    useState<DriverSafarSuraksha | null>(null);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
 
-    getMyInsurance()
-      .then((result) => active && setInsurance(result))
+    getMySafarSuraksha()
+      .then((result) => active && setSafarSuraksha(result))
       .catch(
         (err: unknown) =>
           active &&
@@ -61,9 +65,9 @@ export function DriverDashboardContent() {
 
   if (!user) return null;
 
-  const plan = insurance?.activePlan ?? null;
-  const expiredPlan = insurance?.lastExpiredPlan ?? null;
-  const plans = insurance?.plans ?? [];
+  const plan = safarSuraksha?.activePlan ?? null;
+  const expiredPlan = safarSuraksha?.lastExpiredPlan ?? null;
+  const plans = safarSuraksha?.plans ?? [];
 
   // Plans that are still running but have 30 days or fewer left (soonest first)
   const expiringPlans = plans
@@ -149,7 +153,7 @@ export function DriverDashboardContent() {
                   No active plan
                 </div>
                 <Button asChild size="sm" className="mt-3">
-                  <Link to="/wahano-safar-suraksha">Get insured</Link>
+                  <Link to="/wahano-safar-suraksha">View plans</Link>
                 </Button>
               </>
             )}
