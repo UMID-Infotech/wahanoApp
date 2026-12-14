@@ -1,7 +1,19 @@
+import Service from "../models/Service.js";
 import type { RequestHandler } from "express";
 import mongoose from "mongoose";
 
-import Faq, { FAQ_ID_PATTERN, FAQ_LIMITS } from "../models/Faq.js";
+import Faq, {
+  FAQ_ID_PATTERN,
+  FAQ_LIMITS,
+  FAQ_LANGUAGES,
+  type ILocalizedText,
+} from "../models/Faq.js";
+
+const LANGUAGE_LABELS: Record<(typeof FAQ_LANGUAGES)[number], string> = {
+  en: "English",
+  hi: "Hindi",
+  hinglish: "Hinglish",
+};
 
 const slugify = (text: string): string =>
   text
@@ -11,13 +23,16 @@ const slugify = (text: string): string =>
     .slice(0, 60)
     .replace(/-+$/g, "");
 
-// Builds a slug that is not used yet: "how-to-book", "how-to-book-2", ...
-const generateUniqueId = async (question: string): Promise<string> => {
+// Builds a slug that is not used yet: "how-to-claim", "how-to-claim-2", ...
+const generateUniqueId = async (
+  question: string,
+  serviceId: mongoose.Types.ObjectId | null,
+): Promise<string> => {
   const base = slugify(question) || "faq";
   let candidate = base;
   let counter = 2;
 
-  while (await Faq.exists({ id: candidate })) {
+  while (await Faq.exists({ serviceId, id: candidate })) {
     candidate = `${base}-${counter}`;
     counter += 1;
   }
@@ -30,88 +45,212 @@ const isDuplicateKeyError = (error: unknown): boolean =>
   error !== null &&
   (error as { code?: number }).code === 11000;
 
-// GET /api/faqs  (public — used by the website FAQ section)
-// GET /api/admin/faqs  (admin — used by the admin table)
-export const getFaqs: RequestHandler = async (_req, res) => {
-  try {
-    const faqs = await Faq.find().sort({ order: 1, createdAt: 1 });
+type ParseResult<T> =
+  | { value: T; error?: undefined }
+  | { value?: undefined; error: string };
 
-    res.status(200).json({
-      success: true,
-      faqs,
-    });
-  } catch (error) {
-    console.error("Get FAQs error:", error);
+// Reads { en, hi, hinglish } from the request body and validates the length of each one.
+const readLocalizedText = (
+  raw: unknown,
+  label: "Question" | "Answer",
+  min: number,
+  max: number,
+): ParseResult<ILocalizedText> => {
+  const source = (typeof raw === "object" && raw !== null ? raw : {}) as Record<
+    string,
+    unknown
+  >;
+  const result: Partial<ILocalizedText> = {};
 
-    res.status(500).json({
-      success: false,
-      message: "Internal server error.",
-    });
+  for (const language of FAQ_LANGUAGES) {
+    const text =
+      typeof source[language] === "string" ? source[language].trim() : "";
+
+    if (text.length < min || text.length > max) {
+      return {
+        error: `${label} (${LANGUAGE_LABELS[language]}) must be between ${min} and ${max} characters.`,
+      };
+    }
+
+    result[language] = text;
   }
+
+  return { value: result as ILocalizedText };
 };
 
+const readFaqBody = (
+  body: Record<string, unknown>,
+): ParseResult<{
+  question: ILocalizedText;
+  answer: ILocalizedText;
+  providedId: string;
+}> => {
+  const question = readLocalizedText(
+    body["question"],
+    "Question",
+    FAQ_LIMITS.QUESTION_MIN,
+    FAQ_LIMITS.QUESTION_MAX,
+  );
+
+  if (question.error !== undefined) return { error: question.error };
+
+  const answer = readLocalizedText(
+    body["answer"],
+    "Answer",
+    FAQ_LIMITS.ANSWER_MIN,
+    FAQ_LIMITS.ANSWER_MAX,
+  );
+
+  if (answer.error !== undefined) return { error: answer.error };
+
+  const providedId =
+    typeof body["id"] === "string" ? body["id"].trim().toLowerCase() : "";
+
+  if (
+    providedId &&
+    (providedId.length > FAQ_LIMITS.ID_MAX || !FAQ_ID_PATTERN.test(providedId))
+  ) {
+    return {
+      error: "FAQ id may only contain lowercase letters, numbers and hyphens.",
+    };
+  }
+
+  return {
+    value: { question: question.value, answer: answer.value, providedId },
+  };
+};
+
+const scoped = (base: string) => base.endsWith("/safar-suraksha/faqs");
+export const listFaqs =
+  (admin = false): RequestHandler =>
+  async (req, res) => {
+    const legacy = scoped(req.baseUrl);
+    const code = legacy ? "SAFAR_SURAKSHA" : req.query["service"];
+    let serviceId: mongoose.Types.ObjectId | null = null;
+    if (code !== undefined) {
+      if (typeof code !== "string" || !code) {
+        res
+          .status(400)
+          .json({ success: false, message: "Invalid service code." });
+        return;
+      }
+      const service = await Service.findOne(
+        admin ? { code } : { code, isActive: true },
+      );
+      if (!service) {
+        res.json({ success: true, faqs: [] });
+        return;
+      }
+      serviceId = service._id;
+    }
+    const faqs = await Faq.find(
+      admin ? (code ? { serviceId } : {}) : { serviceId, isActive: true },
+    ).sort({ order: 1, createdAt: 1, _id: 1 });
+    // Keep the general website's plain-text response for older clients.
+    const plain = !admin && !code && req.query["localized"] !== "true";
+    res.json({
+      success: true,
+      faqs: plain
+        ? faqs.map((f) => ({
+            ...f.toJSON(),
+            question: f.question.en,
+            answer: f.answer.en,
+          }))
+        : faqs,
+    });
+  };
+export const getFaqs = listFaqs();
+async function scope(
+  body: Record<string, unknown>,
+  legacy: boolean,
+  current?: {
+    serviceId: mongoose.Types.ObjectId | null;
+    isActive: boolean;
+    order: number;
+  },
+) {
+  let serviceId: unknown =
+    body["serviceId"] === undefined
+      ? (current?.serviceId ?? null)
+      : body["serviceId"];
+  if (legacy)
+    serviceId = (await Service.findOne({ code: "SAFAR_SURAKSHA" }))?._id;
+  if (
+    serviceId !== null &&
+    (!mongoose.isObjectIdOrHexString(serviceId) ||
+      !(await Service.exists({ _id: serviceId })))
+  )
+    return null;
+  const isActive =
+    body["isActive"] === undefined
+      ? (current?.isActive ?? true)
+      : body["isActive"];
+  const order = body["order"] === undefined ? current?.order : body["order"];
+  if (
+    typeof isActive !== "boolean" ||
+    (order !== undefined &&
+      (typeof order !== "number" || !Number.isSafeInteger(order) || order < 0))
+  )
+    return null;
+  return {
+    serviceId:
+      serviceId === null
+        ? null
+        : new mongoose.Types.ObjectId(String(serviceId)),
+    isActive,
+    order,
+  };
+}
+async function byId(id: unknown, legacy: boolean) {
+  if (!legacy) return { _id: id };
+  const service = await Service.findOne({ code: "SAFAR_SURAKSHA" });
+  return { _id: id, serviceId: service?._id ?? { $in: [] } };
+}
 // POST /api/admin/faqs
 export const createFaq: RequestHandler = async (req, res) => {
   try {
-    const body = (req.body ?? {}) as Record<string, unknown>;
+    const parsed = readFaqBody((req.body ?? {}) as Record<string, unknown>);
 
-    const question =
-      typeof body["question"] === "string" ? body["question"].trim() : "";
-    const answer =
-      typeof body["answer"] === "string" ? body["answer"].trim() : "";
-    const providedId =
-      typeof body["id"] === "string" ? body["id"].trim().toLowerCase() : "";
-
-    if (
-      question.length < FAQ_LIMITS.QUESTION_MIN ||
-      question.length > FAQ_LIMITS.QUESTION_MAX
-    ) {
-      res.status(400).json({
-        success: false,
-        message: `Question must be between ${FAQ_LIMITS.QUESTION_MIN} and ${FAQ_LIMITS.QUESTION_MAX} characters.`,
-      });
+    if (parsed.error !== undefined) {
+      res.status(400).json({ success: false, message: parsed.error });
       return;
     }
 
-    if (
-      answer.length < FAQ_LIMITS.ANSWER_MIN ||
-      answer.length > FAQ_LIMITS.ANSWER_MAX
-    ) {
+    const { question, answer, providedId } = parsed.value;
+
+    const fields = await scope(req.body, scoped(req.baseUrl));
+    if (!fields) {
       res.status(400).json({
         success: false,
-        message: `Answer must be between ${FAQ_LIMITS.ANSWER_MIN} and ${FAQ_LIMITS.ANSWER_MAX} characters.`,
+        message: "Invalid service, visibility or order.",
       });
       return;
     }
-
-    if (
-      providedId &&
-      (providedId.length > FAQ_LIMITS.ID_MAX ||
-        !FAQ_ID_PATTERN.test(providedId))
-    ) {
-      res.status(400).json({
-        success: false,
-        message:
-          "FAQ id may only contain lowercase letters, numbers and hyphens.",
-      });
-      return;
-    }
-
-    if (providedId && (await Faq.exists({ id: providedId }))) {
+    const { serviceId, isActive } = fields;
+    if (providedId && (await Faq.exists({ serviceId, id: providedId }))) {
       res.status(409).json({
         success: false,
-        message: "A FAQ with this id already exists.",
+        message: "This FAQ ID already exists for the selected service.",
       });
       return;
     }
 
-    const id = providedId || (await generateUniqueId(question));
+    const id = providedId || (await generateUniqueId(question.en, serviceId));
 
     // Put the new FAQ at the end of the list
-    const last = await Faq.findOne().sort({ order: -1 }).select("order");
-    const order = (last?.order ?? -1) + 1;
+    const last = await Faq.findOne({ serviceId })
+      .sort({ order: -1 })
+      .select("order");
+    const order = fields.order ?? (last?.order ?? -1) + 1;
 
-    const faq = await Faq.create({ id, question, answer, order });
+    const faq = await Faq.create({
+      serviceId,
+      isActive,
+      id,
+      question,
+      answer,
+      order,
+    });
 
     res.status(201).json({
       success: true,
@@ -122,7 +261,7 @@ export const createFaq: RequestHandler = async (req, res) => {
     if (isDuplicateKeyError(error)) {
       res.status(409).json({
         success: false,
-        message: "A FAQ with this id already exists.",
+        message: "This FAQ ID already exists for the selected service.",
       });
       return;
     }
@@ -144,26 +283,20 @@ export const createFaq: RequestHandler = async (req, res) => {
   }
 };
 
-// GET /api/admin/faqs/:id   (admin — one FAQ, used to pre-fill the edit form; :id is the MongoDB _id)
+// GET /api/admin/faqs/:id   (:id is the MongoDB _id — pre-fills the edit form)
 export const getFaqById: RequestHandler = async (req, res) => {
   try {
     const { id } = req.params;
 
     if (!id || !mongoose.isValidObjectId(id)) {
-      res.status(400).json({
-        success: false,
-        message: "Invalid FAQ id.",
-      });
+      res.status(400).json({ success: false, message: "Invalid FAQ id." });
       return;
     }
 
-    const faq = await Faq.findById(id);
+    const faq = await Faq.findOne(await byId(id, scoped(req.baseUrl)));
 
     if (!faq) {
-      res.status(404).json({
-        success: false,
-        message: "FAQ not found.",
-      });
+      res.status(404).json({ success: false, message: "FAQ not found." });
       return;
     }
 
@@ -182,82 +315,42 @@ export const getFaqById: RequestHandler = async (req, res) => {
 };
 
 // PUT /api/admin/faqs/:id   (:id is the MongoDB _id)
-// body: { question, answer, id? }   — a blank / missing `id` keeps the current one
+// body: { question: {en,hi,hinglish}, answer: {en,hi,hinglish}, id? } — a blank `id` keeps the current one
 export const updateFaq: RequestHandler = async (req, res) => {
   try {
     const { id } = req.params;
 
     if (!id || !mongoose.isValidObjectId(id)) {
-      res.status(400).json({
-        success: false,
-        message: "Invalid FAQ id.",
-      });
+      res.status(400).json({ success: false, message: "Invalid FAQ id." });
       return;
     }
 
-    const faq = await Faq.findById(id);
+    const faq = await Faq.findOne(await byId(id, scoped(req.baseUrl)));
 
     if (!faq) {
-      res.status(404).json({
-        success: false,
-        message: "FAQ not found.",
-      });
+      res.status(404).json({ success: false, message: "FAQ not found." });
       return;
     }
 
-    const body = (req.body ?? {}) as Record<string, unknown>;
+    const parsed = readFaqBody((req.body ?? {}) as Record<string, unknown>);
 
-    const question =
-      typeof body["question"] === "string" ? body["question"].trim() : "";
-    const answer =
-      typeof body["answer"] === "string" ? body["answer"].trim() : "";
-    const providedId =
-      typeof body["id"] === "string" ? body["id"].trim().toLowerCase() : "";
-
-    if (
-      question.length < FAQ_LIMITS.QUESTION_MIN ||
-      question.length > FAQ_LIMITS.QUESTION_MAX
-    ) {
-      res.status(400).json({
-        success: false,
-        message: `Question must be between ${FAQ_LIMITS.QUESTION_MIN} and ${FAQ_LIMITS.QUESTION_MAX} characters.`,
-      });
+    if (parsed.error !== undefined) {
+      res.status(400).json({ success: false, message: parsed.error });
       return;
     }
 
-    if (
-      answer.length < FAQ_LIMITS.ANSWER_MIN ||
-      answer.length > FAQ_LIMITS.ANSWER_MAX
-    ) {
-      res.status(400).json({
-        success: false,
-        message: `Answer must be between ${FAQ_LIMITS.ANSWER_MIN} and ${FAQ_LIMITS.ANSWER_MAX} characters.`,
-      });
-      return;
-    }
-
+    const { question, answer, providedId } = parsed.value;
     const newId = providedId || faq.id;
 
-    // A changed id must be valid and not used by another FAQ
-    if (newId !== faq.id) {
-      if (newId.length > FAQ_LIMITS.ID_MAX || !FAQ_ID_PATTERN.test(newId)) {
-        res.status(400).json({
-          success: false,
-          message:
-            "FAQ id may only contain lowercase letters, numbers and hyphens.",
-        });
-        return;
-      }
-
-      if (await Faq.exists({ id: newId, _id: { $ne: faq._id } })) {
-        res.status(409).json({
-          success: false,
-          message: "A FAQ with this id already exists.",
-        });
-        return;
-      }
+    const fields = await scope(req.body, scoped(req.baseUrl), faq);
+    if (!fields) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid service, visibility or order.",
+      });
+      return;
     }
-
+    Object.assign(faq, fields);
     faq.id = newId;
     faq.question = question;
     faq.answer = answer;
@@ -273,7 +366,7 @@ export const updateFaq: RequestHandler = async (req, res) => {
     if (isDuplicateKeyError(error)) {
       res.status(409).json({
         success: false,
-        message: "A FAQ with this id already exists.",
+        message: "This FAQ ID already exists for the selected service.",
       });
       return;
     }
@@ -301,20 +394,16 @@ export const deleteFaq: RequestHandler = async (req, res) => {
     const { id } = req.params;
 
     if (!id || !mongoose.isValidObjectId(id)) {
-      res.status(400).json({
-        success: false,
-        message: "Invalid FAQ id.",
-      });
+      res.status(400).json({ success: false, message: "Invalid FAQ id." });
       return;
     }
 
-    const deleted = await Faq.findByIdAndDelete(id);
+    const deleted = await Faq.findOneAndDelete(
+      await byId(id, scoped(req.baseUrl)),
+    );
 
     if (!deleted) {
-      res.status(404).json({
-        success: false,
-        message: "FAQ not found.",
-      });
+      res.status(404).json({ success: false, message: "FAQ not found." });
       return;
     }
 

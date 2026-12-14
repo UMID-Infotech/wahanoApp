@@ -2,6 +2,9 @@
 // /admin/faqs — table of all FAQs with an "Add FAQ" button above it and a
 // Delete button (with confirmation) and an Edit button (opens /admin/faqs/:id/edit)
 // in the Action column.
+import { ServiceSelect } from "@/components/ServiceSelect";
+import { getServices, type Service } from "@/services/serviceMaster";
+import { ServiceManager } from "@/components/admin/ServiceManager";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { CircleAlert, Pencil, Plus, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -27,28 +30,34 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  deleteSafarSurakshaFaq,
-  getAdminSafarSurakshaFaqs,
-  type SafarSurakshaFaq,
-} from "@/services/safarSurakshaFaqService";
+import { deleteFaq, getAdminFaqs, type Faq } from "@/services/faqService";
 
 export const Route = createFileRoute("/admin/faqs/")({
   component: AdminFaqsPage,
 });
 
 function AdminFaqsPage() {
-  const [faqs, setFaqs] = useState<SafarSurakshaFaq[]>([]);
+  const [services, setServices] = useState<Service[]>([]);
+  const [filter, setFilter] = useState("*");
+  const [records, setFaqs] = useState<Faq[]>([]);
+  const faqs = records.filter(
+    (f) => filter === "*" || (f.serviceId ?? "") === filter,
+  );
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
 
   // FAQ waiting for the admin's confirmation (null = dialog closed)
-  const [faqToDelete, setFaqToDelete] = useState<SafarSurakshaFaq | null>(null);
+  const [faqToDelete, setFaqToDelete] = useState<Faq | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
   const loadFaqs = useCallback(async () => {
     try {
-      setFaqs(await getAdminSafarSurakshaFaqs());
+      const [items, options] = await Promise.all([
+        getAdminFaqs(),
+        getServices(true),
+      ]);
+      setFaqs(items);
+      setServices(options);
       setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load FAQs.");
@@ -67,7 +76,7 @@ function AdminFaqsPage() {
     setIsDeleting(true);
 
     try {
-      await deleteSafarSurakshaFaq(faqToDelete._id);
+      await deleteFaq(faqToDelete._id);
       setFaqs((current) =>
         current.filter((faq) => faq._id !== faqToDelete._id),
       );
@@ -86,8 +95,7 @@ function AdminFaqsPage() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">FAQs</h1>
         <p className="mt-1 text-muted-foreground">
-          Manage the questions shown in the Wahano Safar Suraksha FAQ section of
-          the website, in English, Hindi and Hinglish.
+          Manage general and service FAQs in English, Hindi and Hinglish.
         </p>
       </div>
 
@@ -98,10 +106,27 @@ function AdminFaqsPage() {
         </Alert>
       )}
 
+      <ServiceManager
+        services={services}
+        onSave={(saved) =>
+          setServices((old) =>
+            [...old.filter((s) => s._id !== saved._id), saved].sort(
+              (a, b) =>
+                a.displayOrder - b.displayOrder || a.name.localeCompare(b.name),
+            ),
+          )
+        }
+      />
+      <ServiceSelect
+        all
+        services={services}
+        value={filter}
+        onChange={setFilter}
+      />
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle>
-            All FAQs{" "}
+            FAQs{" "}
             {!isLoading && (
               <span className="font-normal text-muted-foreground">
                 ({faqs.length})
@@ -135,7 +160,9 @@ function AdminFaqsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-12">#</TableHead>
+                  <TableHead>Service</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Order</TableHead>
                   <TableHead>ID</TableHead>
                   <TableHead>Question (EN / HI / Hinglish)</TableHead>
                   <TableHead>Answer (English)</TableHead>
@@ -144,11 +171,25 @@ function AdminFaqsPage() {
               </TableHeader>
 
               <TableBody>
-                {faqs.map((faq, index) => (
+                {faqs.map((faq) => (
                   <TableRow key={faq._id}>
                     <TableCell className="text-muted-foreground">
-                      {index + 1}
+                      {faq.serviceId
+                        ? (services.find((s) => s._id === faq.serviceId)
+                            ?.name ?? "Unknown")
+                        : "General"}
                     </TableCell>
+                    <TableCell>
+                      {!faq.isActive
+                        ? "Inactive"
+                        : faq.serviceId &&
+                            !services.some(
+                              (s) => s._id === faq.serviceId && s.isActive,
+                            )
+                          ? "Service inactive"
+                          : "Active"}
+                    </TableCell>
+                    <TableCell>{faq.order}</TableCell>
                     <TableCell className="font-mono text-xs text-muted-foreground">
                       {faq.id}
                     </TableCell>

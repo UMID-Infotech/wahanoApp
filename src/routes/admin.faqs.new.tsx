@@ -13,7 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { createSafarSurakshaFaq } from "@/services/safarSurakshaFaqService";
+import { createFaq } from "@/services/faqService";
 
 export const Route = createFileRoute("/admin/faqs/new")({
   component: AddFaqPage,
@@ -40,7 +40,7 @@ function AddFaqPage() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Add FAQ</h1>
           <p className="mt-1 text-muted-foreground">
-            The new FAQ appears at the end of the list on the website.
+            Select a service or choose General for website FAQs.
           </p>
         </div>
       </div>
@@ -57,7 +57,7 @@ function AddFaqPage() {
           <FaqForm
             mode="create"
             onSubmit={async (payload) => {
-              await createSafarSurakshaFaq(payload);
+              await createFaq(payload);
               await navigate({ to: "/admin/faqs" });
             }}
           />

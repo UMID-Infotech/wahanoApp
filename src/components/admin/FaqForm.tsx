@@ -1,26 +1,24 @@
 // src/components/admin/FaqForm.tsx
 //
-// The Safar Suraksha FAQ form used by BOTH
+// The shared FAQ form used by BOTH
 //   /admin/faqs/new          (mode="create")
 //   /admin/faqs/:id/edit     (mode="edit", pre-filled from `initialFaq`)
 //
 // Every FAQ needs its question and answer in English, Hindi and Hinglish.
 import { Link } from "@tanstack/react-router";
 import { CircleAlert } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { ServiceSelect } from "@/components/ServiceSelect";
+import { getServices, type Service } from "@/services/serviceMaster";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import type {
-  SafarSurakshaFaq,
-  SafarSurakshaFaqInput,
-  SafarSurakshaFaqText,
-} from "@/services/safarSurakshaFaqService";
+import type { Faq, FaqInput, FaqText } from "@/services/faqService";
 
-// Keep in sync with SAFAR_SURAKSHA_FAQ_LIMITS in server/models/SafarSurakshaFaq.ts
+// Keep in sync with FAQ_LIMITS in server/models/Faq.ts
 const LIMITS = {
   idMax: 80,
   questionMin: 5,
@@ -31,7 +29,7 @@ const LIMITS = {
 
 const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-type Language = keyof SafarSurakshaFaqText;
+type Language = keyof FaqText;
 
 const LANGUAGES: {
   key: Language;
@@ -42,24 +40,24 @@ const LANGUAGES: {
   {
     key: "en",
     label: "English",
-    questionPlaceholder: "e.g. What is Safar Suraksha?",
+    questionPlaceholder: "e.g. How do I register?",
     answerPlaceholder: "Write the answer in English.",
   },
   {
     key: "hi",
     label: "Hindi (हिंदी)",
-    questionPlaceholder: "जैसे: सफर सुरक्षा क्या है?",
+    questionPlaceholder: "जैसे: रजिस्टर कैसे करें?",
     answerPlaceholder: "उत्तर हिंदी में लिखें।",
   },
   {
     key: "hinglish",
     label: "Hinglish",
-    questionPlaceholder: "e.g. Safar Suraksha kya hai?",
+    questionPlaceholder: "e.g. Register kaise karein?",
     answerPlaceholder: "Answer Hinglish (Roman Hindi) mein likhein.",
   },
 ];
 
-const emptyText = (): SafarSurakshaFaqText => ({
+const emptyText = (): FaqText => ({
   en: "",
   hi: "",
   hinglish: "",
@@ -68,19 +66,28 @@ const emptyText = (): SafarSurakshaFaqText => ({
 interface FaqFormProps {
   mode: "create" | "edit";
   // Required for mode="edit": the FAQ whose values pre-fill the form
-  initialFaq?: SafarSurakshaFaq;
+  initialFaq?: Faq;
   // Called with the cleaned-up values. Throw (or reject) to show the error in the form;
   // when it resolves the parent page is responsible for navigating away.
-  onSubmit: (payload: SafarSurakshaFaqInput) => Promise<void>;
+  onSubmit: (payload: FaqInput) => Promise<void>;
 }
 
 export function FaqForm({ mode, initialFaq, onSubmit }: FaqFormProps) {
+  const [services, setServices] = useState<Service[] | null>(null);
+  const [service, setService] = useState(initialFaq?.serviceId ?? "");
+  const [active, setActive] = useState(initialFaq?.isActive ?? true);
+  const [order, setOrder] = useState(String(initialFaq?.order ?? ""));
+  useEffect(() => {
+    getServices(true)
+      .then(setServices)
+      .catch(() => setError("Could not load services. Reload this page."));
+  }, []);
   const isEdit = mode === "edit";
 
-  const [question, setQuestion] = useState<SafarSurakshaFaqText>(
+  const [question, setQuestion] = useState<FaqText>(
     initialFaq?.question ?? emptyText(),
   );
-  const [answer, setAnswer] = useState<SafarSurakshaFaqText>(
+  const [answer, setAnswer] = useState<FaqText>(
     initialFaq?.answer ?? emptyText(),
   );
   const [faqId, setFaqId] = useState(initialFaq?.id ?? "");
@@ -104,7 +111,7 @@ export function FaqForm({ mode, initialFaq, onSubmit }: FaqFormProps) {
     const id = faqId.trim();
 
     if (id && (id.length > LIMITS.idMax || !ID_PATTERN.test(id))) {
-      return "ID may only contain lowercase letters, numbers and hyphens (e.g. what-is-safar-suraksha).";
+      return "ID may only contain lowercase letters, numbers and hyphens (e.g. how-to-register).";
     }
 
     return "";
@@ -115,6 +122,10 @@ export function FaqForm({ mode, initialFaq, onSubmit }: FaqFormProps) {
 
     if (isSaving) return;
 
+    if (!services || (service && !services.some((s) => s._id === service))) {
+      setError("Select a valid service.");
+      return;
+    }
     const validationError = validate();
 
     if (validationError) {
@@ -125,7 +136,10 @@ export function FaqForm({ mode, initialFaq, onSubmit }: FaqFormProps) {
     setError("");
     setIsSaving(true);
 
-    const payload: SafarSurakshaFaqInput = {
+    const payload: FaqInput = {
+      serviceId: service || null,
+      isActive: active,
+      ...(order ? { order: Number(order) } : {}),
       question: {
         en: question.en.trim(),
         hi: question.hi.trim(),
@@ -161,6 +175,37 @@ export function FaqForm({ mode, initialFaq, onSubmit }: FaqFormProps) {
         </Alert>
       )}
 
+      <fieldset
+        disabled={isSaving || !services}
+        className="grid gap-4 rounded-lg border p-4 sm:grid-cols-2"
+      >
+        <ServiceSelect
+          services={services ?? []}
+          value={service}
+          onChange={setService}
+        />
+        <label className="grid gap-2 text-sm font-medium">
+          Display order
+          <Input
+            placeholder="Append to end"
+            type="number"
+            min="0"
+            value={order}
+            onChange={(e) => setOrder(e.target.value)}
+          />
+        </label>
+        <label className="flex gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={active}
+            onChange={(e) => setActive(e.target.checked)}
+          />
+          Active FAQ
+        </label>
+        {services?.some((s) => s._id === service && !s.isActive) && (
+          <p className="text-sm">Hidden until this service is active.</p>
+        )}
+      </fieldset>
       {LANGUAGES.map((language) => (
         <fieldset
           key={language.key}
@@ -221,7 +266,7 @@ export function FaqForm({ mode, initialFaq, onSubmit }: FaqFormProps) {
           id="faq-id"
           value={faqId}
           onChange={(e) => setFaqId(e.target.value)}
-          placeholder="e.g. what-is-safar-suraksha"
+          placeholder="e.g. how-to-register"
           maxLength={LIMITS.idMax}
           disabled={isSaving}
           className="font-mono"

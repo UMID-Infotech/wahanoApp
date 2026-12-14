@@ -7,7 +7,7 @@ import {
   useSafarSurakshaText,
   type LocalizedText,
 } from "@/safar-suraksha/i18n/useSafarSurakshaText";
-import { getSafarSurakshaFaqs } from "@/services/safarSurakshaFaqService";
+import { getFaqs } from "@/services/faqService";
 
 // One FAQ as the section needs it. Same shape as the items of faq.json and of the database.
 interface FaqItem {
@@ -74,7 +74,7 @@ export function SafarSurakshaFaqSection() {
   useEffect(() => {
     let cancelled = false;
 
-    getSafarSurakshaFaqs()
+    getFaqs("SAFAR_SURAKSHA")
       .then((items) => {
         if (!cancelled) setFaqs(items);
       })

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite dev",
     "migrate:safar-suraksha": "node --import tsx server/migrations/safarSuraksha.ts",
+    "migrate:faqs": "node --import tsx server/migrations/faqs.ts",
     "server": "tsx server/server.ts --local",
     "dev:server": "tsx watch server/server.ts --local",
     "dev:all": "concurrently -n web,api -c yellow,cyan \"npm:dev\" \"npm:dev:server\"",

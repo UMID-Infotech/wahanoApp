@@ -2,7 +2,6 @@
 export const collectionNames = {
   plans: ["insuranceplans", "safar_suraksha_plans"],
   applications: ["insuranceapplications", "safar_suraksha_applications"],
-  faqs: ["insurancefaqs", "safar_suraksha_faqs"],
 } as const;
 
 export function resolveCollections(existing: Set<string>) {
@@ -17,6 +16,5 @@ export function resolveCollections(existing: Set<string>) {
   return {
     plans: resolve(collectionNames.plans),
     applications: resolve(collectionNames.applications),
-    faqs: resolve(collectionNames.faqs),
   };
 }

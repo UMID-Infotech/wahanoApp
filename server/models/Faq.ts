@@ -1,21 +1,21 @@
-//
-// One document per FAQ item. The fields mirror the objects inside the
-// "items" array of src/data/faqs.json:
-//
-//   { "id": "local-cab", "question": "...", "answer": "..." }
-//
-// `order` controls the display order on the public site, and the timestamps
-// (createdAt / updatedAt) are added automatically by Mongoose.
-//
-// NOTE: the section-level keys of faqs.json ("label" and "heading") are NOT
-// stored per FAQ — they belong to the section, so they stay in the JSON file.
-
 import mongoose, { type HydratedDocument, type Model } from "mongoose";
 
+export const FAQ_LANGUAGES = ["en", "hi", "hinglish"] as const;
+
+export type FaqLanguage = (typeof FAQ_LANGUAGES)[number];
+
+export interface ILocalizedText {
+  en: string;
+  hi: string;
+  hinglish: string;
+}
+
 export interface IFaq {
-  id: string; // URL-safe slug, e.g. "local-cab" (unique)
-  question: string;
-  answer: string;
+  serviceId: mongoose.Types.ObjectId | null;
+  isActive: boolean;
+  id: string; // URL-safe slug, e.g. "what-is-safar-suraksha" (unique per service)
+  question: ILocalizedText;
+  answer: ILocalizedText;
   order: number;
   createdAt: Date;
   updatedAt: Date;
@@ -35,14 +35,49 @@ export const FAQ_LIMITS = Object.freeze({
 
 export const FAQ_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+// Schema for one { en, hi, hinglish } text. Each language is required and length-checked.
+const createLocalizedSchema = (label: string, min: number, max: number) => {
+  const field = (language: string) => ({
+    type: String,
+    required: [true, `${label} (${language}) is required.`] as [
+      boolean,
+      string,
+    ],
+    trim: true,
+    minlength: [
+      min,
+      `${label} (${language}) must be at least ${min} characters.`,
+    ] as [number, string],
+    maxlength: [
+      max,
+      `${label} (${language}) must be at most ${max} characters.`,
+    ] as [number, string],
+  });
+
+  return new mongoose.Schema<ILocalizedText>(
+    {
+      en: field("English"),
+      hi: field("Hindi"),
+      hinglish: field("Hinglish"),
+    },
+    { _id: false },
+  );
+};
+
 const faqSchema = new mongoose.Schema<IFaq, FaqModel>(
   {
-    // Same key as faqs.json. Defining `id` here makes Mongoose use it as a
-    // normal field instead of its default virtual `id` (the _id as a string).
+    // Same key as faq.json. Defining `id` here makes Mongoose use it as a normal field
+    // instead of its default virtual `id` (the _id as a string).
+    serviceId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Service",
+      default: null,
+    },
+    isActive: { type: Boolean, default: true },
     id: {
       type: String,
       required: [true, "FAQ id is required."],
-      unique: true,
+
       trim: true,
       lowercase: true,
       maxlength: FAQ_LIMITS.ID_MAX,
@@ -53,32 +88,38 @@ const faqSchema = new mongoose.Schema<IFaq, FaqModel>(
     },
 
     question: {
-      type: String,
-      required: [true, "Question is required."],
-      trim: true,
-      minlength: FAQ_LIMITS.QUESTION_MIN,
-      maxlength: FAQ_LIMITS.QUESTION_MAX,
+      type: createLocalizedSchema(
+        "Question",
+        FAQ_LIMITS.QUESTION_MIN,
+        FAQ_LIMITS.QUESTION_MAX,
+      ),
+      required: true,
     },
 
     answer: {
-      type: String,
-      required: [true, "Answer is required."],
-      trim: true,
-      minlength: FAQ_LIMITS.ANSWER_MIN,
-      maxlength: FAQ_LIMITS.ANSWER_MAX,
+      type: createLocalizedSchema(
+        "Answer",
+        FAQ_LIMITS.ANSWER_MIN,
+        FAQ_LIMITS.ANSWER_MAX,
+      ),
+      required: true,
     },
 
     order: {
       type: Number,
       default: 0,
+      min: 0,
+      validate: Number.isSafeInteger,
       index: true,
     },
   },
   {
     timestamps: true,
+    collection: "faqs",
   },
 );
 
+faqSchema.index({ serviceId: 1, id: 1 }, { unique: true });
 faqSchema.set("toJSON", {
   transform: (_doc, ret) => {
     const { __v: _version, ...safeFaq } = ret;

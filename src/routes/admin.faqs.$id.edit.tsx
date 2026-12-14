@@ -16,11 +16,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  getAdminSafarSurakshaFaqById,
-  updateSafarSurakshaFaq,
-  type SafarSurakshaFaq,
-} from "@/services/safarSurakshaFaqService";
+import { getAdminFaqById, updateFaq, type Faq } from "@/services/faqService";
 
 export const Route = createFileRoute("/admin/faqs/$id/edit")({
   component: EditFaqPage,
@@ -30,7 +26,7 @@ function EditFaqPage() {
   const { id } = Route.useParams();
   const navigate = useNavigate();
 
-  const [faq, setFaq] = useState<SafarSurakshaFaq | null>(null);
+  const [faq, setFaq] = useState<Faq | null>(null);
   const [loadError, setLoadError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
 
@@ -40,7 +36,7 @@ function EditFaqPage() {
     setIsLoading(true);
     setLoadError("");
 
-    getAdminSafarSurakshaFaqById(id)
+    getAdminFaqById(id)
       .then((data) => {
         if (!cancelled) setFaq(data);
       })
@@ -112,7 +108,7 @@ function EditFaqPage() {
               mode="edit"
               initialFaq={faq}
               onSubmit={async (payload) => {
-                await updateSafarSurakshaFaq(faq._id, payload);
+                await updateFaq(faq._id, payload);
                 await navigate({ to: "/admin/faqs" });
               }}
             />

@@ -29,7 +29,8 @@ import educationRoutes from "./routes/educationRoutes.js";
 import enquiryRoutes from "./routes/enquiryRoutes.js";
 import faqRoutes from "./routes/faqRoutes.js";
 import safarSurakshaApplicationRoutes from "./routes/safarSurakshaApplicationRoutes.js";
-import safarSurakshaFaqRoutes from "./routes/safarSurakshaFaqRoutes.js";
+import { listServices } from "./controllers/serviceController.js";
+import { ensureServices } from "./models/Service.js";
 import safarSurakshaPlanRoutes from "./routes/safarSurakshaPlanRoutes.js";
 import { startLawyeredRetryWorker } from "./services/lawyeredService.js";
 
@@ -81,7 +82,8 @@ app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/driver", driverRoutes);
 app.use("/api/faqs", faqRoutes);
-app.use("/api/safar-suraksha/faqs", safarSurakshaFaqRoutes);
+app.use("/api/safar-suraksha/faqs", faqRoutes);
+app.get("/api/services", listServices());
 app.use("/api/about", aboutRoutes);
 app.use("/api/education", educationRoutes);
 app.use("/api/enquiries", enquiryRoutes);
@@ -394,6 +396,7 @@ const selfTestWebsite = async (): Promise<void> => {
 
 const startServer = async (): Promise<void> => {
   await connectDB();
+  await ensureServices();
 
   app.listen(env.PORT, () => {
     console.log(`Wahano API running on port ${env.PORT}`);

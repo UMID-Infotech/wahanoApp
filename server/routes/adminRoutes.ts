@@ -48,13 +48,9 @@ import {
   getLawyeredStatus,
   retryLawyered,
 } from "../controllers/lawyeredAdminController.js";
-import {
-  createSafarSurakshaFaq,
-  deleteSafarSurakshaFaq,
-  getSafarSurakshaFaqById,
-  getSafarSurakshaFaqs,
-  updateSafarSurakshaFaq,
-} from "../controllers/safarSurakshaFaqController.js";
+import { listServices, saveService } from "../controllers/serviceController.js";
+import { adminFaqs } from "./faqRoutes.js";
+
 import {
   createSafarSurakshaPlan,
   deleteSafarSurakshaPlan,
@@ -91,13 +87,11 @@ router.get("/dashboard", getDashboardStats);
 router.get("/about", getAbout);
 router.put("/about", saveAbout);
 
-// SafarSuraksha FAQs (English + Hindi + Hinglish) — list, add, edit, delete.
-// Managed from /admin/faqs and shown in the website's Safar Suraksha FAQ section.
-router.get("/safar-suraksha/faqs", getSafarSurakshaFaqs);
-router.post("/safar-suraksha/faqs", createSafarSurakshaFaq);
-router.get("/safar-suraksha/faqs/:id", getSafarSurakshaFaqById);
-router.put("/safar-suraksha/faqs/:id", updateSafarSurakshaFaq);
-router.delete("/safar-suraksha/faqs/:id", deleteSafarSurakshaFaq);
+router.get("/services", listServices(true));
+router.post("/services", saveService);
+router.put("/services/:id", saveService);
+router.use("/faqs", adminFaqs);
+router.use("/safar-suraksha/faqs", adminFaqs);
 
 // SafarSuraksha education videos — list, add, edit, delete (featured image is uploaded to ImageKit)
 router.get("/education", getEducationVideos);
