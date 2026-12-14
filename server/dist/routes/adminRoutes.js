@@ -1,4 +1,5 @@
 // wahano-insurance/server/routes/adminRoutes.ts
+import { getAgentRequests, updateAgentRequestFollowUp, } from "../controllers/agentRequestController.js";
 import express from "express";
 import { getAbout, saveAbout } from "../controllers/aboutController.js";
 import { getDashboardStats } from "../controllers/adminController.js";
@@ -10,7 +11,7 @@ import { createAgentByAdmin, getAgentById, getAgents, updateAgentByAdmin, update
 import { getEducationCategories, updateEducationCategories, } from "../controllers/educationCategoryController.js";
 import { createEducationVideo, deleteEducationVideo, getEducationVideoById, getEducationVideos, updateEducationVideo, } from "../controllers/educationController.js";
 import { addFollowUp, getEnquiries } from "../controllers/enquiryController.js";
-import { getLawyeredStatus, retryLawyered } from "../controllers/lawyeredAdminController.js";
+import { getLawyeredStatus, retryLawyered, } from "../controllers/lawyeredAdminController.js";
 import { createInsuranceFaq, deleteInsuranceFaq, getInsuranceFaqById, getInsuranceFaqs, updateInsuranceFaq, } from "../controllers/insuranceFaqController.js";
 import { createInsurancePlan, deleteInsurancePlan, getAdminInsurancePlanById, getAdminInsurancePlans, updateInsurancePlan, updateInsurancePlanStatus, } from "../controllers/insurancePlanController.js";
 import { deleteUserByAdmin, getUserById, getUsers, updateUserByAdmin, } from "../controllers/userController.js";
@@ -22,6 +23,8 @@ import { uploadThumbnail } from "../middleware/uploadMiddleware.js";
 const router = express.Router();
 // Every route below requires a logged-in admin
 router.use(protect, authorizeRoles(ROLES.ADMIN));
+router.get("/agent-requests", getAgentRequests);
+router.patch("/agent-requests/:id/follow-up", updateAgentRequestFollowUp);
 router.get("/dashboard", getDashboardStats);
 // About section of the insurance website (English + Hindi + Hinglish) — read and save.
 // There is only one About section: the first save creates it, later saves edit it.

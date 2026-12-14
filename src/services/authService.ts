@@ -9,7 +9,10 @@ interface AuthResponse {
   user: AuthUser;
 }
 
-export const loginRequest = async (email: string, password: string): Promise<AuthUser> => {
+export const loginRequest = async (
+  email: string,
+  password: string,
+): Promise<AuthUser> => {
   const data = await apiRequest<AuthResponse>("/api/auth/login", {
     method: "POST",
     body: { email, password },
@@ -18,7 +21,10 @@ export const loginRequest = async (email: string, password: string): Promise<Aut
   return data.user;
 };
 
-export const loginWithMobileRequest = async (phone: string, password: string): Promise<AuthUser> => {
+export const loginWithMobileRequest = async (
+  phone: string,
+  password: string,
+): Promise<AuthUser> => {
   const data = await apiRequest<AuthResponse>("/api/auth/login-mobile", {
     method: "POST",
     body: { phone, password },
@@ -34,5 +40,7 @@ export const getCurrentUser = async (): Promise<AuthUser> => {
 };
 
 export const logoutRequest = async (): Promise<void> => {
-  await apiRequest<{ success: boolean }>("/api/auth/logout", { method: "POST" });
+  await apiRequest<{ success: boolean }>("/api/auth/logout", {
+    method: "POST",
+  });
 };

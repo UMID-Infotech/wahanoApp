@@ -32,8 +32,14 @@ const createLocalizedSchema = (label, min, max) => {
         type: String,
         required: [true, `${label} (${language}) is required.`],
         trim: true,
-        minlength: [min, `${label} (${language}) must be at least ${min} characters.`],
-        maxlength: [max, `${label} (${language}) must be at most ${max} characters.`],
+        minlength: [
+            min,
+            `${label} (${language}) must be at least ${min} characters.`,
+        ],
+        maxlength: [
+            max,
+            `${label} (${language}) must be at most ${max} characters.`,
+        ],
     });
     return new mongoose.Schema({
         en: field("English"),

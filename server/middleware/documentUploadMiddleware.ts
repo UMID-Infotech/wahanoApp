@@ -5,7 +5,10 @@
 import type { RequestHandler } from "express";
 import multer from "multer";
 
-import { DOCUMENT_ALLOWED_TYPES, DOCUMENT_MAX_SIZE_BYTES } from "../models/DriverDocument.js";
+import {
+  DOCUMENT_ALLOWED_TYPES,
+  DOCUMENT_MAX_SIZE_BYTES,
+} from "../models/DriverDocument.js";
 
 const ALLOWED_TYPES = new Set<string>(DOCUMENT_ALLOWED_TYPES);
 
@@ -31,8 +34,13 @@ export const uploadDocument: RequestHandler = (req, res, next) => {
       return;
     }
 
-    if (error instanceof multer.MulterError && error.code === "LIMIT_FILE_SIZE") {
-      res.status(400).json({ success: false, message: "Document must be 5 MB or smaller." });
+    if (
+      error instanceof multer.MulterError &&
+      error.code === "LIMIT_FILE_SIZE"
+    ) {
+      res
+        .status(400)
+        .json({ success: false, message: "Document must be 5 MB or smaller." });
       return;
     }
 
@@ -46,6 +54,9 @@ export const uploadDocument: RequestHandler = (req, res, next) => {
 
     console.error("Document upload error:", error);
 
-    res.status(400).json({ success: false, message: "Could not read the uploaded document." });
+    res.status(400).json({
+      success: false,
+      message: "Could not read the uploaded document.",
+    });
   });
 };

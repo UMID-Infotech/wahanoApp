@@ -10,11 +10,18 @@ import type { PlacedApplication } from "@/services/insuranceApplicationService";
 import { COPY } from "./copy";
 import { DetailRow, formatRupees } from "./fields";
 
-export function OrderSuccess({ application }: { application: PlacedApplication }) {
+export function OrderSuccess({
+  application,
+}: {
+  application: PlacedApplication;
+}) {
   const { getText } = useInsuranceText();
 
   return (
-    <div className="flex flex-col items-center py-4 text-center sm:py-8" role="status">
+    <div
+      className="flex flex-col items-center py-4 text-center sm:py-8"
+      role="status"
+    >
       <div className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
         <CheckCircle2 className="h-7 w-7" />
       </div>
@@ -23,11 +30,19 @@ export function OrderSuccess({ application }: { application: PlacedApplication }
         {getText(COPY.success.title)}
       </h2>
 
-      <p className="mt-2 max-w-md text-sm leading-6 text-slate-600">{getText(COPY.success.text)}</p>
+      <p className="mt-2 max-w-md text-sm leading-6 text-slate-600">
+        {getText(COPY.success.text)}
+      </p>
 
       <dl className="mt-6 w-full max-w-md divide-y divide-slate-100 rounded-2xl border border-slate-200 px-4 text-left">
-        <DetailRow label={getText(COPY.success.number)} value={application.applicationNumber} />
-        <DetailRow label={getText(COPY.success.plan)} value={application.planName} />
+        <DetailRow
+          label={getText(COPY.success.number)}
+          value={application.applicationNumber}
+        />
+        <DetailRow
+          label={getText(COPY.success.plan)}
+          value={application.planName}
+        />
         {application.discountAmount > 0 && (
           <>
             <DetailRow
@@ -40,9 +55,15 @@ export function OrderSuccess({ application }: { application: PlacedApplication }
             />
           </>
         )}
-        <DetailRow label={getText(COPY.success.total)} value={formatRupees(application.totalAmount)} />
+        <DetailRow
+          label={getText(COPY.success.total)}
+          value={formatRupees(application.totalAmount)}
+        />
         {application.paymentId && (
-          <DetailRow label={getText(COPY.success.paymentId)} value={application.paymentId} />
+          <DetailRow
+            label={getText(COPY.success.paymentId)}
+            value={application.paymentId}
+          />
         )}
       </dl>
 

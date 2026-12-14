@@ -4,7 +4,6 @@ import { InsuranceHeader } from "@/insurance/components/InsuranceHeader";
 import { InsuranceBottomNav } from "@/insurance/components/InsuranceBottomNav";
 import { InsuranceFooter } from "@/insurance/components/InsuranceFooter";
 
-import { HeroSection } from "@/insurance/sections/HeroSection";
 import { AboutSection } from "@/insurance/sections/AboutSection";
 import { QuickBenefitsSection } from "@/insurance/sections/QuickBenefitsSection";
 import { InsurancePlansSection } from "@/insurance/sections/InsurancePlansSection";
@@ -17,7 +16,11 @@ export function InsuranceLandingPage() {
     const { hash, pathname, search } = window.location;
     if (/^#insurance-(home|about|plans|education|faq)$/.test(hash)) {
       const nextHash = hash.replace("#insurance-", "#wahano-safar-suraksha-");
-      window.history.replaceState(window.history.state, "", pathname + search + nextHash);
+      window.history.replaceState(
+        window.history.state,
+        "",
+        pathname + search + nextHash,
+      );
       document.getElementById(nextHash.slice(1))?.scrollIntoView();
     }
   }, []);
@@ -32,7 +35,6 @@ export function InsuranceLandingPage() {
       <main className="pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
         <InsurancePlansSection />
         <EducationSection />
-        {/* <HeroSection /> */}
         <AboutSection />
         <QuickBenefitsSection />
         <InsuranceFaqSection />

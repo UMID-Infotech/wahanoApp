@@ -13,7 +13,13 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -46,7 +52,13 @@ const LIMITS = {
   gstMax: 100,
 };
 
-const RESERVED_SLUGS = ["become-agent", "profile", "login", "agent-login", "apply"];
+const RESERVED_SLUGS = [
+  "become-agent",
+  "profile",
+  "login",
+  "agent-login",
+  "apply",
+];
 
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -82,7 +94,8 @@ const SELECT_CLASS =
   "flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm";
 
 // Price + GST, rounded to 2 decimals (same rule as the server)
-const roundMoney = (value: number): number => Math.round((value + Number.EPSILON) * 100) / 100;
+const roundMoney = (value: number): number =>
+  Math.round((value + Number.EPSILON) * 100) / 100;
 
 const calculateTotal = (amount: number, gstPercent: number): number =>
   roundMoney(amount + roundMoney((amount * gstPercent) / 100));
@@ -95,7 +108,10 @@ const trimLocalized = (value: LocalizedInput): LocalizedInput => ({
   en: value.en.trim(),
 });
 
-const emptyHighlight = (): PlanHighlight => ({ icon: "shield", text: emptyLocalized() });
+const emptyHighlight = (): PlanHighlight => ({
+  icon: "shield",
+  text: emptyLocalized(),
+});
 
 // Buttons shown on every plan card — pre-filled, admin can edit
 const defaultExploreLabel = (): LocalizedInput => ({
@@ -199,9 +215,15 @@ function ImagePicker({
         <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
       </div>
 
-      <div className={`w-full max-w-sm overflow-hidden rounded-lg border bg-muted ${aspectClass}`}>
+      <div
+        className={`w-full max-w-sm overflow-hidden rounded-lg border bg-muted ${aspectClass}`}
+      >
         {preview ? (
-          <img src={preview} alt={`${label} preview`} className="size-full object-cover" />
+          <img
+            src={preview}
+            alt={`${label} preview`}
+            className="size-full object-cover"
+          />
         ) : (
           <div className="flex size-full flex-col items-center justify-center gap-2 text-muted-foreground">
             <ImagePlus className="size-8" />
@@ -221,7 +243,13 @@ function ImagePicker({
         />
 
         {onClear && showClear && (
-          <Button type="button" variant="ghost" size="sm" onClick={onClear} disabled={disabled}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={onClear}
+            disabled={disabled}
+          >
             Remove
           </Button>
         )}
@@ -243,20 +271,32 @@ interface InsurancePlanFormProps {
   ) => Promise<void>;
 }
 
-export function InsurancePlanForm({ mode, initialPlan, onSubmit }: InsurancePlanFormProps) {
+export function InsurancePlanForm({
+  mode,
+  initialPlan,
+  onSubmit,
+}: InsurancePlanFormProps) {
   const isEdit = mode === "edit";
 
-  const [providerName, setProviderName] = useState(initialPlan?.provider.name ?? "");
+  const [providerName, setProviderName] = useState(
+    initialPlan?.provider.name ?? "",
+  );
   const [slug, setSlug] = useState(initialPlan?.slug ?? "");
-  const [status, setStatus] = useState<PlanStatus>(initialPlan?.status ?? "active");
+  const [status, setStatus] = useState<PlanStatus>(
+    initialPlan?.status ?? "active",
+  );
   const [featured, setFeatured] = useState(initialPlan?.featured ?? false);
 
   const [priceAmount, setPriceAmount] = useState(
     initialPlan ? String(initialPlan.price.amount) : "",
   );
   // GST in percent. New plans start at 0; edit mode shows the saved value.
-  const [gstPercent, setGstPercent] = useState(String(initialPlan?.price.gstPercent ?? 0));
-  const [pricePeriod, setPricePeriod] = useState<PricePeriod>(initialPlan?.price.period ?? "year");
+  const [gstPercent, setGstPercent] = useState(
+    String(initialPlan?.price.gstPercent ?? 0),
+  );
+  const [pricePeriod, setPricePeriod] = useState<PricePeriod>(
+    initialPlan?.price.period ?? "year",
+  );
   const [priceIsPlaceholder, setPriceIsPlaceholder] = useState(
     initialPlan?.price.isPlaceholder ?? false,
   );
@@ -276,7 +316,10 @@ export function InsurancePlanForm({ mode, initialPlan, onSubmit }: InsurancePlan
 
   const [highlights, setHighlights] = useState<PlanHighlight[]>(() =>
     initialPlan && initialPlan.highlights.length > 0
-      ? initialPlan.highlights.map((item) => ({ icon: item.icon, text: { ...item.text } }))
+      ? initialPlan.highlights.map((item) => ({
+          icon: item.icon,
+          text: { ...item.text },
+        }))
       : [emptyHighlight()],
   );
   const [benefits, setBenefits] = useState<LocalizedInput[]>(() =>
@@ -287,7 +330,9 @@ export function InsurancePlanForm({ mode, initialPlan, onSubmit }: InsurancePlan
     initialPlan ? { ...initialPlan.ctas.explore.label } : defaultExploreLabel(),
   );
   const [purchaseLabel, setPurchaseLabel] = useState<LocalizedInput>(() =>
-    initialPlan ? { ...initialPlan.ctas.purchase.label } : defaultPurchaseLabel(),
+    initialPlan
+      ? { ...initialPlan.ctas.purchase.label }
+      : defaultPurchaseLabel(),
   );
 
   // Images already saved on the plan (edit mode) + newly chosen files
@@ -314,8 +359,12 @@ export function InsurancePlanForm({ mode, initialPlan, onSubmit }: InsurancePlan
     priceNumber >= 0 &&
     gstNumber >= LIMITS.gstMin &&
     gstNumber <= LIMITS.gstMax;
-  const gstAmountPreview = hasValidTotal ? roundMoney((priceNumber * gstNumber) / 100) : 0;
-  const totalPreview = hasValidTotal ? calculateTotal(priceNumber, gstNumber) : null;
+  const gstAmountPreview = hasValidTotal
+    ? roundMoney((priceNumber * gstNumber) / 100)
+    : 0;
+  const totalPreview = hasValidTotal
+    ? calculateTotal(priceNumber, gstNumber)
+    : null;
 
   // Local previews of the chosen images (revoked when replaced / on leave)
   useEffect(() => {
@@ -391,19 +440,29 @@ export function InsurancePlanForm({ mode, initialPlan, onSubmit }: InsurancePlan
   // ---- Highlights (1–6) ----
   const updateHighlightIcon = (index: number, icon: PlanIconName) =>
     setHighlights((current) =>
-      current.map((item, itemIndex) => (itemIndex === index ? { ...item, icon } : item)),
+      current.map((item, itemIndex) =>
+        itemIndex === index ? { ...item, icon } : item,
+      ),
     );
 
-  const updateHighlightText = (index: number, language: keyof LocalizedInput, text: string) =>
+  const updateHighlightText = (
+    index: number,
+    language: keyof LocalizedInput,
+    text: string,
+  ) =>
     setHighlights((current) =>
       current.map((item, itemIndex) =>
-        itemIndex === index ? { ...item, text: { ...item.text, [language]: text } } : item,
+        itemIndex === index
+          ? { ...item, text: { ...item.text, [language]: text } }
+          : item,
       ),
     );
 
   const addHighlight = () =>
     setHighlights((current) =>
-      current.length >= LIMITS.highlightsMax ? current : [...current, emptyHighlight()],
+      current.length >= LIMITS.highlightsMax
+        ? current
+        : [...current, emptyHighlight()],
     );
 
   const removeHighlight = (index: number) =>
@@ -414,7 +473,11 @@ export function InsurancePlanForm({ mode, initialPlan, onSubmit }: InsurancePlan
     );
 
   // ---- Benefits (0–20) ----
-  const updateBenefit = (index: number, language: keyof LocalizedInput, text: string) =>
+  const updateBenefit = (
+    index: number,
+    language: keyof LocalizedInput,
+    text: string,
+  ) =>
     setBenefits((current) =>
       current.map((item, itemIndex) =>
         itemIndex === index ? { ...item, [language]: text } : item,
@@ -423,11 +486,15 @@ export function InsurancePlanForm({ mode, initialPlan, onSubmit }: InsurancePlan
 
   const addBenefit = () =>
     setBenefits((current) =>
-      current.length >= LIMITS.benefitsMax ? current : [...current, emptyLocalized()],
+      current.length >= LIMITS.benefitsMax
+        ? current
+        : [...current, emptyLocalized()],
     );
 
   const removeBenefit = (index: number) =>
-    setBenefits((current) => current.filter((_, itemIndex) => itemIndex !== index));
+    setBenefits((current) =>
+      current.filter((_, itemIndex) => itemIndex !== index),
+    );
 
   const validate = (): string => {
     const provider = providerName.trim();
@@ -469,7 +536,12 @@ export function InsurancePlanForm({ mode, initialPlan, onSubmit }: InsurancePlan
 
     const price = Number(amount);
 
-    if (!amount || !Number.isFinite(price) || price < 0 || price > LIMITS.priceMax) {
+    if (
+      !amount ||
+      !Number.isFinite(price) ||
+      price < 0 ||
+      price > LIMITS.priceMax
+    ) {
       return "Please enter a valid price.";
     }
 
@@ -484,13 +556,15 @@ export function InsurancePlanForm({ mode, initialPlan, onSubmit }: InsurancePlan
       return `Please enter GST as a percentage between ${LIMITS.gstMin} and ${LIMITS.gstMax}.`;
     }
 
-    if (highlights.length < LIMITS.highlightsMin) return "Please add at least one highlight.";
+    if (highlights.length < LIMITS.highlightsMin)
+      return "Please add at least one highlight.";
 
     for (const [index, highlight] of highlights.entries()) {
       for (const { code } of LANGUAGES) {
         const text = highlight.text[code].trim();
 
-        if (!text) return `Highlight ${index + 1} (${LANGUAGE_NAMES[code]}) is required.`;
+        if (!text)
+          return `Highlight ${index + 1} (${LANGUAGE_NAMES[code]}) is required.`;
         if (text.length > LIMITS.highlightTextMax) {
           return `Highlight ${index + 1} (${LANGUAGE_NAMES[code]}) must be ${LIMITS.highlightTextMax} characters or less.`;
         }
@@ -501,7 +575,8 @@ export function InsurancePlanForm({ mode, initialPlan, onSubmit }: InsurancePlan
       for (const { code } of LANGUAGES) {
         const text = benefit[code].trim();
 
-        if (!text) return `Benefit ${index + 1} (${LANGUAGE_NAMES[code]}) is required.`;
+        if (!text)
+          return `Benefit ${index + 1} (${LANGUAGE_NAMES[code]}) is required.`;
         if (text.length > LIMITS.benefitTitleMax) {
           return `Benefit ${index + 1} (${LANGUAGE_NAMES[code]}) must be ${LIMITS.benefitTitleMax} characters or less.`;
         }
@@ -574,470 +649,512 @@ export function InsurancePlanForm({ mode, initialPlan, onSubmit }: InsurancePlan
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-        {error && (
-          <Alert variant="destructive">
-            <CircleAlert />
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
+      {error && (
+        <Alert variant="destructive">
+          <CircleAlert />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Plan details</CardTitle>
-            <CardDescription>Provider, visibility and price.</CardDescription>
-          </CardHeader>
+      <Card>
+        <CardHeader>
+          <CardTitle>Plan details</CardTitle>
+          <CardDescription>Provider, visibility and price.</CardDescription>
+        </CardHeader>
 
-          <CardContent className="space-y-5">
-            <div className="grid gap-5 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="provider">Provider name</Label>
-                <Input
-                  id="provider"
-                  value={providerName}
-                  onChange={(event) => setProviderName(event.target.value)}
-                  placeholder="e.g. OrzuLife"
-                  maxLength={LIMITS.providerMax}
-                  disabled={isSaving}
-                  required
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="status">Status</Label>
-                <select
-                  id="status"
-                  value={status}
-                  onChange={(event) => setStatus(event.target.value as PlanStatus)}
-                  disabled={isSaving}
-                  className={SELECT_CLASS}
-                >
-                  <option value="active">Active (visible on the website)</option>
-                  <option value="inactive">Inactive (hidden)</option>
-                </select>
-              </div>
+        <CardContent className="space-y-5">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="provider">Provider name</Label>
+              <Input
+                id="provider"
+                value={providerName}
+                onChange={(event) => setProviderName(event.target.value)}
+                placeholder="e.g. OrzuLife"
+                maxLength={LIMITS.providerMax}
+                disabled={isSaving}
+                required
+              />
             </div>
 
-            <div className="grid gap-5 sm:grid-cols-3">
-              <div className="space-y-2">
-                <Label htmlFor="price-amount">Price (₹)</Label>
-                <Input
-                  id="price-amount"
-                  type="number"
-                  min={0}
-                  max={LIMITS.priceMax}
-                  step="any"
-                  value={priceAmount}
-                  onChange={(event) => setPriceAmount(event.target.value)}
-                  placeholder="e.g. 1500"
-                  disabled={isSaving}
-                  required
-                />
-              </div>
+            <div className="space-y-2">
+              <Label htmlFor="status">Status</Label>
+              <select
+                id="status"
+                value={status}
+                onChange={(event) =>
+                  setStatus(event.target.value as PlanStatus)
+                }
+                disabled={isSaving}
+                className={SELECT_CLASS}
+              >
+                <option value="active">Active (visible on the website)</option>
+                <option value="inactive">Inactive (hidden)</option>
+              </select>
+            </div>
+          </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="price-period">Billing period</Label>
-                <select
-                  id="price-period"
-                  value={pricePeriod}
-                  onChange={(event) => setPricePeriod(event.target.value as PricePeriod)}
-                  disabled={isSaving}
-                  className={SELECT_CLASS}
-                >
-                  {PERIOD_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="slug">
-                  Slug <span className="font-normal text-muted-foreground">(optional)</span>
-                </Label>
-                <Input
-                  id="slug"
-                  value={slug}
-                  onChange={(event) => setSlug(event.target.value)}
-                  placeholder="e.g. family-shield"
-                  maxLength={LIMITS.slugMax}
-                  disabled={isSaving}
-                  className="font-mono"
-                />
-              </div>
+          <div className="grid gap-5 sm:grid-cols-3">
+            <div className="space-y-2">
+              <Label htmlFor="price-amount">Price (₹)</Label>
+              <Input
+                id="price-amount"
+                type="number"
+                min={0}
+                max={LIMITS.priceMax}
+                step="any"
+                value={priceAmount}
+                onChange={(event) => setPriceAmount(event.target.value)}
+                placeholder="e.g. 1500"
+                disabled={isSaving}
+                required
+              />
             </div>
 
-            <div className="grid gap-5 sm:grid-cols-3">
-              <div className="space-y-2">
-                <Label htmlFor="gst-percent">GST (%)</Label>
-                <Input
-                  id="gst-percent"
-                  type="number"
-                  min={LIMITS.gstMin}
-                  max={LIMITS.gstMax}
-                  step="any"
-                  value={gstPercent}
-                  onChange={(event) => setGstPercent(event.target.value)}
-                  placeholder="e.g. 18"
-                  disabled={isSaving}
-                  required
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="price-total">Total (₹)</Label>
-                <Input
-                  id="price-total"
-                  value={totalPreview === null ? "" : totalPreview.toLocaleString("en-IN")}
-                  placeholder="Price + GST"
-                  readOnly
-                  tabIndex={-1}
-                  className="bg-muted font-semibold"
-                />
-              </div>
-
-              <p className="text-xs text-muted-foreground sm:pt-7">
-                {totalPreview === null
-                  ? "Total = price + GST. It is calculated automatically."
-                  : `₹${priceNumber.toLocaleString("en-IN")} + GST ₹${gstAmountPreview.toLocaleString("en-IN")} (${gstNumber}%)`}
-              </p>
+            <div className="space-y-2">
+              <Label htmlFor="price-period">Billing period</Label>
+              <select
+                id="price-period"
+                value={pricePeriod}
+                onChange={(event) =>
+                  setPricePeriod(event.target.value as PricePeriod)
+                }
+                disabled={isSaving}
+                className={SELECT_CLASS}
+              >
+                {PERIOD_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
             </div>
 
-            <p className="-mt-2 text-xs text-muted-foreground">
-              The slug is the page address: /<span className="font-mono">slug</span>.
-              Lowercase letters, numbers and hyphens only.{" "}
-              {isEdit
-                ? "Changing it changes the plan's page address."
-                : "Leave blank to generate it from the English name."}
+            <div className="space-y-2">
+              <Label htmlFor="slug">
+                Slug{" "}
+                <span className="font-normal text-muted-foreground">
+                  (optional)
+                </span>
+              </Label>
+              <Input
+                id="slug"
+                value={slug}
+                onChange={(event) => setSlug(event.target.value)}
+                placeholder="e.g. family-shield"
+                maxLength={LIMITS.slugMax}
+                disabled={isSaving}
+                className="font-mono"
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-5 sm:grid-cols-3">
+            <div className="space-y-2">
+              <Label htmlFor="gst-percent">GST (%)</Label>
+              <Input
+                id="gst-percent"
+                type="number"
+                min={LIMITS.gstMin}
+                max={LIMITS.gstMax}
+                step="any"
+                value={gstPercent}
+                onChange={(event) => setGstPercent(event.target.value)}
+                placeholder="e.g. 18"
+                disabled={isSaving}
+                required
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="price-total">Total (₹)</Label>
+              <Input
+                id="price-total"
+                value={
+                  totalPreview === null
+                    ? ""
+                    : totalPreview.toLocaleString("en-IN")
+                }
+                placeholder="Price + GST"
+                readOnly
+                tabIndex={-1}
+                className="bg-muted font-semibold"
+              />
+            </div>
+
+            <p className="text-xs text-muted-foreground sm:pt-7">
+              {totalPreview === null
+                ? "Total = price + GST. It is calculated automatically."
+                : `₹${priceNumber.toLocaleString("en-IN")} + GST ₹${gstAmountPreview.toLocaleString("en-IN")} (${gstNumber}%)`}
             </p>
+          </div>
 
-            <div className="space-y-3">
-              <label className="flex cursor-pointer items-start gap-3 text-sm">
-                <input
-                  type="checkbox"
-                  checked={priceIsPlaceholder}
-                  onChange={(event) => setPriceIsPlaceholder(event.target.checked)}
-                  disabled={isSaving}
-                  className="mt-0.5 size-4"
-                />
-                <span>
-                  <span className="font-medium">Indicative price</span>
-                  <span className="block text-xs text-muted-foreground">
-                    Shows a note that the final price is subject to the plan terms.
-                  </span>
+          <p className="-mt-2 text-xs text-muted-foreground">
+            The slug is the page address: /
+            <span className="font-mono">slug</span>. Lowercase letters, numbers
+            and hyphens only.{" "}
+            {isEdit
+              ? "Changing it changes the plan's page address."
+              : "Leave blank to generate it from the English name."}
+          </p>
+
+          <div className="space-y-3">
+            <label className="flex cursor-pointer items-start gap-3 text-sm">
+              <input
+                type="checkbox"
+                checked={priceIsPlaceholder}
+                onChange={(event) =>
+                  setPriceIsPlaceholder(event.target.checked)
+                }
+                disabled={isSaving}
+                className="mt-0.5 size-4"
+              />
+              <span>
+                <span className="font-medium">Indicative price</span>
+                <span className="block text-xs text-muted-foreground">
+                  Shows a note that the final price is subject to the plan
+                  terms.
                 </span>
-              </label>
-
-              <label className="flex cursor-pointer items-start gap-3 text-sm">
-                <input
-                  type="checkbox"
-                  checked={featured}
-                  onChange={(event) => setFeatured(event.target.checked)}
-                  disabled={isSaving}
-                  className="mt-0.5 size-4"
-                />
-                <span>
-                  <span className="font-medium">Featured plan</span>
-                  <span className="block text-xs text-muted-foreground">
-                    Featured plans are listed first and show the audience badge on the card.
-                  </span>
-                </span>
-              </label>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Images</CardTitle>
-            <CardDescription>
-              JPG, PNG or WebP, up to 5 MB each. They are uploaded to ImageKit.
-            </CardDescription>
-          </CardHeader>
-
-          <CardContent className="space-y-8">
-            <ImagePicker
-              id="card-image"
-              label={isEdit ? "Card image" : "Card image (required)"}
-              hint={
-                isEdit
-                  ? "Shown on the plan card on the Wahano Safar Suraksha page. Choose a new file only if you want to replace the current image."
-                  : "Shown on the plan card on the Wahano Safar Suraksha page. A wide image works best."
-              }
-              preview={cardPreview || existingCardUrl}
-              disabled={isSaving}
-              onChange={makeImageHandler(setCardFile, "Card image")}
-              aspectClass="aspect-[4/3]"
-            />
-
-            <ImagePicker
-              id="hero-image"
-              label="Hero image (optional)"
-              hint={
-                isEdit
-                  ? "Large image at the top of the plan detail page. Choose a new file to replace it, or remove it to use the card image instead."
-                  : "Large image at the top of the plan detail page. If skipped, the card image is used."
-              }
-              preview={heroPreview || (removeHero ? "" : existingHeroUrl)}
-              disabled={isSaving}
-              onChange={makeImageHandler(handleHeroFileChange, "Hero image")}
-              onClear={handleHeroClear}
-              showClear={Boolean(heroFile) || (Boolean(existingHeroUrl) && !removeHero)}
-              aspectClass="aspect-[4/3]"
-            />
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Content (3 languages)</CardTitle>
-            <CardDescription>
-              Every field is shown on the website in the language the visitor selects.
-            </CardDescription>
-          </CardHeader>
-
-          <CardContent className="space-y-5">
-            <LocalizedFields
-              legend="Plan name"
-              idPrefix="name"
-              value={name}
-              onChange={updateLocalized(setName)}
-              maxLength={LIMITS.nameMax}
-              disabled={isSaving}
-              placeholders={{
-                hinglish: "OrzuLife Family Shield",
-                hi: "OrzuLife Family Shield",
-                en: "OrzuLife Family Shield",
-              }}
-            />
-
-            <LocalizedFields
-              legend="Tagline"
-              idPrefix="tagline"
-              value={tagline}
-              onChange={updateLocalized(setTagline)}
-              maxLength={LIMITS.taglineMax}
-              disabled={isSaving}
-              placeholders={{
-                hinglish: "One Membership. Multiple Layers of Protection.",
-                hi: "एक सदस्यता। सुरक्षा की कई परतें।",
-                en: "One Membership. Multiple Layers of Protection.",
-              }}
-            />
-
-            <LocalizedFields
-              legend="Audience badge"
-              idPrefix="audience"
-              value={audience}
-              onChange={updateLocalized(setAudience)}
-              maxLength={LIMITS.audienceMax}
-              disabled={isSaving}
-              placeholders={{
-                hinglish: "Specially Designed for Drivers",
-                hi: "विशेष रूप से ड्राइवरों के लिए",
-                en: "Specially Designed for Drivers",
-              }}
-            />
-
-            <LocalizedFields
-              legend="Summary"
-              idPrefix="summary"
-              value={summary}
-              onChange={updateLocalized(setSummary)}
-              maxLength={LIMITS.summaryMax}
-              multiline
-              disabled={isSaving}
-              placeholders={{
-                hinglish: "Driver-focused protection membership jo ...",
-                hi: "ड्राइवर-केंद्रित सुरक्षा सदस्यता, जो ...",
-                en: "A driver-focused protection membership designed to ...",
-              }}
-            />
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              Highlights{" "}
-              <span className="font-normal text-muted-foreground">
-                ({highlights.length}/{LIMITS.highlightsMax})
               </span>
-            </CardTitle>
-            <CardDescription>
-              Short points with an icon, shown on the plan card and the detail page.
-            </CardDescription>
-          </CardHeader>
+            </label>
 
-          <CardContent className="space-y-5">
-            {highlights.map((highlight, index) => (
-              <div key={index} className="space-y-3 rounded-lg border bg-muted/20 p-4">
-                <div className="flex items-end justify-between gap-3">
-                  <div className="w-full max-w-xs space-y-1.5">
-                    <Label htmlFor={`highlight-${index}-icon`} className="text-xs">
-                      Highlight {index + 1} icon
-                    </Label>
-                    <select
-                      id={`highlight-${index}-icon`}
-                      value={highlight.icon}
-                      onChange={(event) =>
-                        updateHighlightIcon(index, event.target.value as PlanIconName)
-                      }
-                      disabled={isSaving}
-                      className={SELECT_CLASS}
-                    >
-                      {ICON_OPTIONS.map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+            <label className="flex cursor-pointer items-start gap-3 text-sm">
+              <input
+                type="checkbox"
+                checked={featured}
+                onChange={(event) => setFeatured(event.target.checked)}
+                disabled={isSaving}
+                className="mt-0.5 size-4"
+              />
+              <span>
+                <span className="font-medium">Featured plan</span>
+                <span className="block text-xs text-muted-foreground">
+                  Featured plans are listed first and show the audience badge on
+                  the card.
+                </span>
+              </span>
+            </label>
+          </div>
+        </CardContent>
+      </Card>
 
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => removeHighlight(index)}
-                    disabled={isSaving || highlights.length <= LIMITS.highlightsMin}
-                    aria-label={`Remove highlight ${index + 1}`}
-                  >
-                    <Trash2 />
-                    Remove
-                  </Button>
-                </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Images</CardTitle>
+          <CardDescription>
+            JPG, PNG or WebP, up to 5 MB each. They are uploaded to ImageKit.
+          </CardDescription>
+        </CardHeader>
 
-                <LocalizedFields
-                  legend={`Highlight ${index + 1} text`}
-                  idPrefix={`highlight-${index}`}
-                  value={highlight.text}
-                  onChange={(language, text) => updateHighlightText(index, language, text)}
-                  maxLength={LIMITS.highlightTextMax}
-                  disabled={isSaving}
-                  placeholders={{
-                    hinglish: "Personal Accident Protection",
-                    hi: "व्यक्तिगत दुर्घटना सुरक्षा",
-                    en: "Personal Accident Protection",
-                  }}
-                />
-              </div>
-            ))}
+        <CardContent className="space-y-8">
+          <ImagePicker
+            id="card-image"
+            label={isEdit ? "Card image" : "Card image (required)"}
+            hint={
+              isEdit
+                ? "Shown on the plan card on the Wahano Safar Suraksha page. Choose a new file only if you want to replace the current image."
+                : "Shown on the plan card on the Wahano Safar Suraksha page. A wide image works best."
+            }
+            preview={cardPreview || existingCardUrl}
+            disabled={isSaving}
+            onChange={makeImageHandler(setCardFile, "Card image")}
+            aspectClass="aspect-[4/3]"
+          />
 
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={addHighlight}
-              disabled={isSaving || highlights.length >= LIMITS.highlightsMax}
+          <ImagePicker
+            id="hero-image"
+            label="Hero image (optional)"
+            hint={
+              isEdit
+                ? "Large image at the top of the plan detail page. Choose a new file to replace it, or remove it to use the card image instead."
+                : "Large image at the top of the plan detail page. If skipped, the card image is used."
+            }
+            preview={heroPreview || (removeHero ? "" : existingHeroUrl)}
+            disabled={isSaving}
+            onChange={makeImageHandler(handleHeroFileChange, "Hero image")}
+            onClear={handleHeroClear}
+            showClear={
+              Boolean(heroFile) || (Boolean(existingHeroUrl) && !removeHero)
+            }
+            aspectClass="aspect-[4/3]"
+          />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Content (3 languages)</CardTitle>
+          <CardDescription>
+            Every field is shown on the website in the language the visitor
+            selects.
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent className="space-y-5">
+          <LocalizedFields
+            legend="Plan name"
+            idPrefix="name"
+            value={name}
+            onChange={updateLocalized(setName)}
+            maxLength={LIMITS.nameMax}
+            disabled={isSaving}
+            placeholders={{
+              hinglish: "OrzuLife Family Shield",
+              hi: "OrzuLife Family Shield",
+              en: "OrzuLife Family Shield",
+            }}
+          />
+
+          <LocalizedFields
+            legend="Tagline"
+            idPrefix="tagline"
+            value={tagline}
+            onChange={updateLocalized(setTagline)}
+            maxLength={LIMITS.taglineMax}
+            disabled={isSaving}
+            placeholders={{
+              hinglish: "One Membership. Multiple Layers of Protection.",
+              hi: "एक सदस्यता। सुरक्षा की कई परतें।",
+              en: "One Membership. Multiple Layers of Protection.",
+            }}
+          />
+
+          <LocalizedFields
+            legend="Audience badge"
+            idPrefix="audience"
+            value={audience}
+            onChange={updateLocalized(setAudience)}
+            maxLength={LIMITS.audienceMax}
+            disabled={isSaving}
+            placeholders={{
+              hinglish: "Specially Designed for Drivers",
+              hi: "विशेष रूप से ड्राइवरों के लिए",
+              en: "Specially Designed for Drivers",
+            }}
+          />
+
+          <LocalizedFields
+            legend="Summary"
+            idPrefix="summary"
+            value={summary}
+            onChange={updateLocalized(setSummary)}
+            maxLength={LIMITS.summaryMax}
+            multiline
+            disabled={isSaving}
+            placeholders={{
+              hinglish: "Driver-focused protection membership jo ...",
+              hi: "ड्राइवर-केंद्रित सुरक्षा सदस्यता, जो ...",
+              en: "A driver-focused protection membership designed to ...",
+            }}
+          />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            Highlights{" "}
+            <span className="font-normal text-muted-foreground">
+              ({highlights.length}/{LIMITS.highlightsMax})
+            </span>
+          </CardTitle>
+          <CardDescription>
+            Short points with an icon, shown on the plan card and the detail
+            page.
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent className="space-y-5">
+          {highlights.map((highlight, index) => (
+            <div
+              key={index}
+              className="space-y-3 rounded-lg border bg-muted/20 p-4"
             >
-              <Plus />
-              Add highlight
-            </Button>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              Covered benefits{" "}
-              <span className="font-normal text-muted-foreground">
-                ({benefits.length}/{LIMITS.benefitsMax})
-              </span>
-            </CardTitle>
-            <CardDescription>
-              The full list of benefits shown on the plan detail page (optional).
-            </CardDescription>
-          </CardHeader>
-
-          <CardContent className="space-y-5">
-            {benefits.length === 0 && (
-              <p className="text-sm text-muted-foreground">No benefits added yet.</p>
-            )}
-
-            {benefits.map((benefit, index) => (
-              <div key={index} className="space-y-3 rounded-lg border bg-muted/20 p-4">
-                <LocalizedFields
-                  legend={`Benefit ${index + 1}`}
-                  idPrefix={`benefit-${index}`}
-                  value={benefit}
-                  onChange={(language, text) => updateBenefit(index, language, text)}
-                  maxLength={LIMITS.benefitTitleMax}
-                  disabled={isSaving}
-                  placeholders={{
-                    hinglish: "Accidental Death",
-                    hi: "दुर्घटनात्मक मृत्यु",
-                    en: "Accidental Death",
-                  }}
-                />
+              <div className="flex items-end justify-between gap-3">
+                <div className="w-full max-w-xs space-y-1.5">
+                  <Label
+                    htmlFor={`highlight-${index}-icon`}
+                    className="text-xs"
+                  >
+                    Highlight {index + 1} icon
+                  </Label>
+                  <select
+                    id={`highlight-${index}-icon`}
+                    value={highlight.icon}
+                    onChange={(event) =>
+                      updateHighlightIcon(
+                        index,
+                        event.target.value as PlanIconName,
+                      )
+                    }
+                    disabled={isSaving}
+                    className={SELECT_CLASS}
+                  >
+                    {ICON_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
-                  onClick={() => removeBenefit(index)}
-                  disabled={isSaving}
+                  onClick={() => removeHighlight(index)}
+                  disabled={
+                    isSaving || highlights.length <= LIMITS.highlightsMin
+                  }
+                  aria-label={`Remove highlight ${index + 1}`}
                 >
                   <Trash2 />
-                  Remove benefit
+                  Remove
                 </Button>
               </div>
-            ))}
 
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={addBenefit}
-              disabled={isSaving || benefits.length >= LIMITS.benefitsMax}
+              <LocalizedFields
+                legend={`Highlight ${index + 1} text`}
+                idPrefix={`highlight-${index}`}
+                value={highlight.text}
+                onChange={(language, text) =>
+                  updateHighlightText(index, language, text)
+                }
+                maxLength={LIMITS.highlightTextMax}
+                disabled={isSaving}
+                placeholders={{
+                  hinglish: "Personal Accident Protection",
+                  hi: "व्यक्तिगत दुर्घटना सुरक्षा",
+                  en: "Personal Accident Protection",
+                }}
+              />
+            </div>
+          ))}
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={addHighlight}
+            disabled={isSaving || highlights.length >= LIMITS.highlightsMax}
+          >
+            <Plus />
+            Add highlight
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            Covered benefits{" "}
+            <span className="font-normal text-muted-foreground">
+              ({benefits.length}/{LIMITS.benefitsMax})
+            </span>
+          </CardTitle>
+          <CardDescription>
+            The full list of benefits shown on the plan detail page (optional).
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent className="space-y-5">
+          {benefits.length === 0 && (
+            <p className="text-sm text-muted-foreground">
+              No benefits added yet.
+            </p>
+          )}
+
+          {benefits.map((benefit, index) => (
+            <div
+              key={index}
+              className="space-y-3 rounded-lg border bg-muted/20 p-4"
             >
-              <Plus />
-              Add benefit
-            </Button>
-          </CardContent>
-        </Card>
+              <LocalizedFields
+                legend={`Benefit ${index + 1}`}
+                idPrefix={`benefit-${index}`}
+                value={benefit}
+                onChange={(language, text) =>
+                  updateBenefit(index, language, text)
+                }
+                maxLength={LIMITS.benefitTitleMax}
+                disabled={isSaving}
+                placeholders={{
+                  hinglish: "Accidental Death",
+                  hi: "दुर्घटनात्मक मृत्यु",
+                  en: "Accidental Death",
+                }}
+              />
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Button labels</CardTitle>
-            <CardDescription>Text of the two buttons on the plan card.</CardDescription>
-          </CardHeader>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => removeBenefit(index)}
+                disabled={isSaving}
+              >
+                <Trash2 />
+                Remove benefit
+              </Button>
+            </div>
+          ))}
 
-          <CardContent className="space-y-5">
-            <LocalizedFields
-              legend="“Explore” button"
-              idPrefix="cta-explore"
-              value={exploreLabel}
-              onChange={updateLocalized(setExploreLabel)}
-              maxLength={LIMITS.ctaLabelMax}
-              disabled={isSaving}
-            />
-
-            <LocalizedFields
-              legend="“Purchase” button"
-              idPrefix="cta-purchase"
-              value={purchaseLabel}
-              onChange={updateLocalized(setPurchaseLabel)}
-              maxLength={LIMITS.ctaLabelMax}
-              disabled={isSaving}
-            />
-          </CardContent>
-        </Card>
-
-        <div className="flex justify-end gap-3">
-          <Button asChild type="button" variant="outline" disabled={isSaving}>
-            <Link to="/admin/wahano-safar-suraksha-plans">Cancel</Link>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={addBenefit}
+            disabled={isSaving || benefits.length >= LIMITS.benefitsMax}
+          >
+            <Plus />
+            Add benefit
           </Button>
+        </CardContent>
+      </Card>
 
-          <Button type="submit" disabled={isSaving}>
-            {isSaving
-              ? isEdit
-                ? "Saving changes..."
-                : "Uploading & saving..."
-              : isEdit
-                ? "Update plan"
-                : "Save plan"}
-          </Button>
-        </div>
-      </form>
+      <Card>
+        <CardHeader>
+          <CardTitle>Button labels</CardTitle>
+          <CardDescription>
+            Text of the two buttons on the plan card.
+          </CardDescription>
+        </CardHeader>
+
+        <CardContent className="space-y-5">
+          <LocalizedFields
+            legend="“Explore” button"
+            idPrefix="cta-explore"
+            value={exploreLabel}
+            onChange={updateLocalized(setExploreLabel)}
+            maxLength={LIMITS.ctaLabelMax}
+            disabled={isSaving}
+          />
+
+          <LocalizedFields
+            legend="“Purchase” button"
+            idPrefix="cta-purchase"
+            value={purchaseLabel}
+            onChange={updateLocalized(setPurchaseLabel)}
+            maxLength={LIMITS.ctaLabelMax}
+            disabled={isSaving}
+          />
+        </CardContent>
+      </Card>
+
+      <div className="flex justify-end gap-3">
+        <Button asChild type="button" variant="outline" disabled={isSaving}>
+          <Link to="/admin/wahano-safar-suraksha-plans">Cancel</Link>
+        </Button>
+
+        <Button type="submit" disabled={isSaving}>
+          {isSaving
+            ? isEdit
+              ? "Saving changes..."
+              : "Uploading & saving..."
+            : isEdit
+              ? "Update plan"
+              : "Save plan"}
+        </Button>
+      </div>
+    </form>
   );
 }

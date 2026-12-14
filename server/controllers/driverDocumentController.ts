@@ -43,7 +43,9 @@ const toMetadata = (document: {
 });
 
 const invalidId = (res: Response): void => {
-  res.status(400).json({ success: false, message: "Invalid driver registration id." });
+  res
+    .status(400)
+    .json({ success: false, message: "Invalid driver registration id." });
 };
 
 // Only trust the real file signature, not just the type the browser claims
@@ -82,7 +84,10 @@ export const uploadDriverDocument: RequestHandler = async (req, res) => {
     const file = req.file;
 
     if (!file) {
-      res.status(400).json({ success: false, message: "Please choose a document to upload." });
+      res.status(400).json({
+        success: false,
+        message: "Please choose a document to upload.",
+      });
       return;
     }
 
@@ -93,7 +98,8 @@ export const uploadDriverDocument: RequestHandler = async (req, res) => {
     ) {
       res.status(400).json({
         success: false,
-        message: "Only valid PDF, JPG, PNG or WebP files up to 5 MB are allowed.",
+        message:
+          "Only valid PDF, JPG, PNG or WebP files up to 5 MB are allowed.",
       });
       return;
     }
@@ -102,21 +108,29 @@ export const uploadDriverDocument: RequestHandler = async (req, res) => {
       throw new ImageKitConfigError();
     }
 
-    const application = await InsuranceApplication.exists({ _id: applicationId });
+    const application = await InsuranceApplication.exists({
+      _id: applicationId,
+    });
 
     if (!application) {
-      res.status(404).json({ success: false, message: "Driver registration not found." });
+      res
+        .status(404)
+        .json({ success: false, message: "Driver registration not found." });
       return;
     }
 
     // Keep only a plain file name (no path); multer gives the client's original name
     const originalName =
-      (file.originalname.split(/[\\/]/).pop() ?? "document").slice(0, 255) || "document";
+      (file.originalname.split(/[\\/]/).pop() ?? "document").slice(0, 255) ||
+      "document";
 
     // ---- Upload the file to ImageKit ----
     const uploaded = await uploadImage({
       buffer: file.buffer,
-      fileName: `${applicationId}-${originalName}`.replace(/[^a-zA-Z0-9._-]/g, "-"),
+      fileName: `${applicationId}-${originalName}`.replace(
+        /[^a-zA-Z0-9._-]/g,
+        "-",
+      ),
       mimeType: file.mimetype,
       folder: IMAGEKIT_FOLDER,
     });
@@ -124,10 +138,13 @@ export const uploadDriverDocument: RequestHandler = async (req, res) => {
     uploadedFileId = uploaded.fileId;
 
     // ---- Save the url in MongoDB (one document per application: replace the old one) ----
-    const existing = await DriverDocument.findOne({ application: applicationId });
+    const existing = await DriverDocument.findOne({
+      application: applicationId,
+    });
     const previousFileId = existing?.fileId ?? "";
 
-    const document = existing ?? new DriverDocument({ application: applicationId });
+    const document =
+      existing ?? new DriverDocument({ application: applicationId });
 
     document.fileName = originalName;
     document.mimeType = file.mimetype;
@@ -143,7 +160,10 @@ export const uploadDriverDocument: RequestHandler = async (req, res) => {
     // Re-upload: remove the replaced file from ImageKit (the new one is already saved)
     if (previousFileId) {
       await deleteImage(previousFileId).catch((cleanupError: unknown) => {
-        console.error("Could not delete the old document from ImageKit:", cleanupError);
+        console.error(
+          "Could not delete the old document from ImageKit:",
+          cleanupError,
+        );
       });
     }
 
@@ -185,10 +205,14 @@ export const getDriverDocument: RequestHandler = async (req, res) => {
       return;
     }
 
-    const document = await DriverDocument.findOne({ application: applicationId });
+    const document = await DriverDocument.findOne({
+      application: applicationId,
+    });
 
     if (!document) {
-      res.status(404).json({ success: false, message: "No document uploaded yet." });
+      res
+        .status(404)
+        .json({ success: false, message: "No document uploaded yet." });
       return;
     }
 
@@ -208,7 +232,9 @@ export const getMyDocuments: RequestHandler = async (req, res) => {
     const user = req.user;
 
     if (!user) {
-      res.status(401).json({ success: false, message: "Authentication required." });
+      res
+        .status(401)
+        .json({ success: false, message: "Authentication required." });
       return;
     }
 
@@ -231,7 +257,9 @@ export const getMyDocuments: RequestHandler = async (req, res) => {
           })
         : [];
 
-    const byApplication = new Map(documents.map((item) => [item.application.toString(), item]));
+    const byApplication = new Map(
+      documents.map((item) => [item.application.toString(), item]),
+    );
 
     const rows = applications.flatMap((application) => {
       const document = byApplication.get(application._id.toString());

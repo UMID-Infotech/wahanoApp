@@ -5,7 +5,10 @@ import type { Types } from "mongoose";
 
 import { env } from "../config/env.js";
 import { ROLES, USER_STATUS, type Role } from "../constants/roles.js";
-import { AUTH_COOKIE_NAME, type AuthTokenPayload } from "../middleware/authMiddleware.js";
+import {
+  AUTH_COOKIE_NAME,
+  type AuthTokenPayload,
+} from "../middleware/authMiddleware.js";
 import User, { type UserDocument } from "../models/User.js";
 
 const COOKIE_MAX_AGE = 24 * 60 * 60 * 1000; // 1 day (keep in sync with JWT_EXPIRES_IN)
@@ -37,9 +40,17 @@ const formatUser = (user: UserDocument) => ({
 // POST /api/auth/login  (all roles)
 export const login: RequestHandler = async (req, res) => {
   try {
-    const { email, password } = (req.body ?? {}) as { email?: unknown; password?: unknown };
+    const { email, password } = (req.body ?? {}) as {
+      email?: unknown;
+      password?: unknown;
+    };
 
-    if (typeof email !== "string" || typeof password !== "string" || !email || !password) {
+    if (
+      typeof email !== "string" ||
+      typeof password !== "string" ||
+      !email ||
+      !password
+    ) {
       res.status(400).json({
         success: false,
         message: "Email and password are required.",
@@ -94,7 +105,11 @@ export const login: RequestHandler = async (req, res) => {
 };
 
 // Roles that may sign in with mobile number + password. Admin is NOT allowed here.
-const MOBILE_LOGIN_ROLES: Role[] = [ROLES.ON_ROLE_AGENT, ROLES.OFF_ROLE_AGENT, ROLES.DRIVER];
+const MOBILE_LOGIN_ROLES: Role[] = [
+  ROLES.ON_ROLE_AGENT,
+  ROLES.OFF_ROLE_AGENT,
+  ROLES.DRIVER,
+];
 
 // "+91 98765 43210", "09876543210", "9876543210" -> "9876543210"
 const normalizePhone = (value: string): string => {
@@ -111,9 +126,17 @@ const MOBILE_PATTERN = /^[6-9]\d{9}$/;
 // POST /api/auth/login-mobile  (agents + drivers only)
 export const loginWithMobile: RequestHandler = async (req, res) => {
   try {
-    const { phone, password } = (req.body ?? {}) as { phone?: unknown; password?: unknown };
+    const { phone, password } = (req.body ?? {}) as {
+      phone?: unknown;
+      password?: unknown;
+    };
 
-    if (typeof phone !== "string" || typeof password !== "string" || !phone || !password) {
+    if (
+      typeof phone !== "string" ||
+      typeof password !== "string" ||
+      !phone ||
+      !password
+    ) {
       res.status(400).json({
         success: false,
         message: "Mobile number and password are required.",
@@ -134,7 +157,11 @@ export const loginWithMobile: RequestHandler = async (req, res) => {
     const user = await User.findOne({ phone: mobile }).select("+password");
 
     // Same message for "no user", "wrong password" and "admin account" so nothing is leaked.
-    if (!user || !MOBILE_LOGIN_ROLES.includes(user.role) || !(await user.comparePassword(password))) {
+    if (
+      !user ||
+      !MOBILE_LOGIN_ROLES.includes(user.role) ||
+      !(await user.comparePassword(password))
+    ) {
       res.status(401).json({
         success: false,
         message: "Invalid mobile number or password.",

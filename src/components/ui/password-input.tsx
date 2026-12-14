@@ -32,7 +32,11 @@ const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputProps>(
           title={isVisible ? "Hide password" : "Show password"}
           className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
         >
-          {isVisible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+          {isVisible ? (
+            <EyeOff className="size-4" />
+          ) : (
+            <Eye className="size-4" />
+          )}
         </button>
       </div>
     );

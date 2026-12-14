@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { ROLES, USER_STATUS } from "../constants/roles.js";
+import { ROLES, USER_STATUS, } from "../constants/roles.js";
 import Agent, { AGENT_LIMITS, EMAIL_PATTERN, PHONE_PATTERN, } from "../models/Agent.js";
 import Coupon, { COUPON_CODE_PATTERN, COUPON_LIMITS, COUPON_STATUSES, } from "../models/Coupon.js";
 import User from "../models/User.js";
@@ -8,13 +8,18 @@ import User from "../models/User.js";
 const PUBLIC_SIGNUP_ROLE = ROLES.OFF_ROLE_AGENT;
 const AGENT_ROLES = [ROLES.ON_ROLE_AGENT, ROLES.OFF_ROLE_AGENT];
 // The only statuses an admin can switch an agent between
-const SETTABLE_STATUSES = [USER_STATUS.ACTIVE, USER_STATUS.INACTIVE];
+const SETTABLE_STATUSES = [
+    USER_STATUS.ACTIVE,
+    USER_STATUS.INACTIVE,
+];
 class ValidationError extends Error {
 }
-const asRecord = (value) => typeof value === "object" && value !== null ? value : {};
-const readString = (value) => (typeof value === "string" ? value.trim() : "");
+const asRecord = (value) => typeof value === "object" && value !== null
+    ? value
+    : {};
+const readString = (value) => typeof value === "string" ? value.trim() : "";
 // Passwords are kept exactly as typed (no trimming)
-const readRaw = (value) => (typeof value === "string" ? value : "");
+const readRaw = (value) => typeof value === "string" ? value : "";
 // "+91 98765 43210", "09876543210", "9876543210" -> "9876543210"
 const normalizePhone = (value) => {
     const digits = value.replace(/\D/g, "");
@@ -24,7 +29,9 @@ const normalizePhone = (value) => {
         return digits.slice(1);
     return digits;
 };
-const isDuplicateKeyError = (error) => typeof error === "object" && error !== null && error.code === 11000;
+const isDuplicateKeyError = (error) => typeof error === "object" &&
+    error !== null &&
+    error.code === 11000;
 const DUPLICATE_MESSAGE = "An account with this email or mobile number already exists.";
 // Shape sent to the admin panel: User fields + the Agent document + the agent's coupon
 const formatAgent = (user, agent, coupon) => ({
@@ -38,7 +45,11 @@ const formatAgent = (user, agent, coupon) => ({
     state: agent?.state ?? "",
     city: agent?.city ?? "",
     coupon: coupon
-        ? { code: coupon.code, discountAmount: coupon.commissionAmount, status: coupon.status }
+        ? {
+            code: coupon.code,
+            discountAmount: coupon.commissionAmount,
+            status: coupon.status,
+        }
         : null,
     lastLogin: user.lastLogin,
     createdAt: user.createdAt,
@@ -56,10 +67,12 @@ const readAgentFields = (body, passwordRequired = true) => {
     const message = readString(body["message"]);
     const state = readString(body["state"]);
     const city = readString(body["state"]) ? readString(body["city"]) : "";
-    if (state.length > AGENT_LIMITS.LOCATION_MAX || city.length > AGENT_LIMITS.LOCATION_MAX) {
+    if (state.length > AGENT_LIMITS.LOCATION_MAX ||
+        city.length > AGENT_LIMITS.LOCATION_MAX) {
         throw new ValidationError("Please choose a valid state and city.");
     }
-    if (name.length < AGENT_LIMITS.NAME_MIN || name.length > AGENT_LIMITS.NAME_MAX) {
+    if (name.length < AGENT_LIMITS.NAME_MIN ||
+        name.length > AGENT_LIMITS.NAME_MAX) {
         throw new ValidationError("Please enter the full name.");
     }
     if (!EMAIL_PATTERN.test(email) || email.length > AGENT_LIMITS.EMAIL_MAX) {
@@ -70,10 +83,12 @@ const readAgentFields = (body, passwordRequired = true) => {
     }
     const checkPassword = passwordRequired || password.length > 0;
     if (checkPassword &&
-        (password.length < AGENT_LIMITS.PASSWORD_MIN || password.length > AGENT_LIMITS.PASSWORD_MAX)) {
+        (password.length < AGENT_LIMITS.PASSWORD_MIN ||
+            password.length > AGENT_LIMITS.PASSWORD_MAX)) {
         throw new ValidationError(`Password must be between ${AGENT_LIMITS.PASSWORD_MIN} and ${AGENT_LIMITS.PASSWORD_MAX} characters.`);
     }
-    if (message.length < AGENT_LIMITS.MESSAGE_MIN || message.length > AGENT_LIMITS.MESSAGE_MAX) {
+    if (message.length < AGENT_LIMITS.MESSAGE_MIN ||
+        message.length > AGENT_LIMITS.MESSAGE_MAX) {
         throw new ValidationError(`Message must be between ${AGENT_LIMITS.MESSAGE_MIN} and ${AGENT_LIMITS.MESSAGE_MAX} characters.`);
     }
     return { name, email, phone, password, message, state, city };
@@ -85,8 +100,12 @@ const readCouponFields = (body) => {
         throw new ValidationError(`Coupon code must be ${COUPON_LIMITS.CODE_MIN}-${COUPON_LIMITS.CODE_MAX} characters: letters, numbers, - or _.`);
     }
     const rawDiscount = body["discountAmount"];
-    const discount = typeof rawDiscount === "number" ? rawDiscount : Number(readString(rawDiscount));
-    if (!Number.isFinite(discount) || discount <= 0 || discount > COUPON_LIMITS.COMMISSION_MAX) {
+    const discount = typeof rawDiscount === "number"
+        ? rawDiscount
+        : Number(readString(rawDiscount));
+    if (!Number.isFinite(discount) ||
+        discount <= 0 ||
+        discount > COUPON_LIMITS.COMMISSION_MAX) {
         throw new ValidationError("Please enter a valid discount greater than 0.");
     }
     const status = (readString(body["couponStatus"]) || "active");
@@ -238,15 +257,23 @@ export const createAgentByAdmin = async (req, res) => {
 // GET /api/admin/agents   (admin — every on-role + off-role agent, newest first)
 export const getAgents = async (_req, res) => {
     try {
-        const users = await User.find({ role: { $in: AGENT_ROLES } }).sort({ createdAt: -1 });
-        const profiles = await Agent.find({ user: { $in: users.map((user) => user._id) } });
+        const users = await User.find({ role: { $in: AGENT_ROLES } }).sort({
+            createdAt: -1,
+        });
+        const profiles = await Agent.find({
+            user: { $in: users.map((user) => user._id) },
+        });
         const profileByUser = new Map(profiles.map((profile) => [profile.user.toString(), profile]));
         // Newest coupon first, so an agent with several coupons shows the latest one
-        const coupons = await Coupon.find({ agent: { $in: users.map((user) => user._id) } }).sort({
+        const coupons = await Coupon.find({
+            agent: { $in: users.map((user) => user._id) },
+        }).sort({
             createdAt: -1,
         });
         const couponByUser = new Map();
         for (const coupon of coupons) {
+            if (!coupon.agent)
+                continue;
             const key = coupon.agent.toString();
             if (!couponByUser.has(key))
                 couponByUser.set(key, coupon);
@@ -283,7 +310,9 @@ export const getAgentById = async (req, res) => {
             return;
         }
         const profile = await Agent.findOne({ user: user._id });
-        const coupon = await Coupon.findOne({ agent: user._id }).sort({ createdAt: -1 });
+        const coupon = await Coupon.findOne({ agent: user._id }).sort({
+            createdAt: -1,
+        });
         res.status(200).json({
             success: true,
             agent: formatAgent(user, profile, coupon),
@@ -329,7 +358,9 @@ export const updateAgentByAdmin = async (req, res) => {
         if (duplicateUser)
             throw new ConflictError(DUPLICATE_MESSAGE);
         // The agent's latest coupon is the one shown in the table — that is the one that gets edited
-        const existingCoupon = await Coupon.findOne({ agent: user._id }).sort({ createdAt: -1 });
+        const existingCoupon = await Coupon.findOne({ agent: user._id }).sort({
+            createdAt: -1,
+        });
         const codeTaken = await Coupon.exists(existingCoupon
             ? { code: couponFields.code, _id: { $ne: existingCoupon._id } }
             : { code: couponFields.code });
@@ -412,7 +443,9 @@ export const updateAgentStatus = async (req, res) => {
             return;
         }
         const profile = await Agent.findOne({ user: user._id });
-        const coupon = await Coupon.findOne({ agent: user._id }).sort({ createdAt: -1 });
+        const coupon = await Coupon.findOne({ agent: user._id }).sort({
+            createdAt: -1,
+        });
         res.status(200).json({
             success: true,
             message: `Agent marked as ${status}.`,

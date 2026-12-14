@@ -47,14 +47,16 @@ export const FIELD_ORDER: DriverField[] = [
 ];
 
 // "Rahul" + "Sharma" -> "Rahul Sharma" (shown in the review / checkout summaries)
-export const fullName = (driver: Pick<DriverForm, "firstName" | "lastName">): string =>
-  `${driver.firstName.trim()} ${driver.lastName.trim()}`.trim();
+export const fullName = (
+  driver: Pick<DriverForm, "firstName" | "lastName">,
+): string => `${driver.firstName.trim()} ${driver.lastName.trim()}`.trim();
 
 export const validateDriver = (driver: DriverForm): DriverErrors => {
   const errors: DriverErrors = {};
 
   const firstName = driver.firstName.trim();
-  if (!firstName || firstName.length > LIMITS.partNameMax) errors.firstName = true;
+  if (!firstName || firstName.length > LIMITS.partNameMax)
+    errors.firstName = true;
 
   const lastName = driver.lastName.trim();
   if (!lastName || lastName.length > LIMITS.partNameMax) errors.lastName = true;
@@ -62,10 +64,14 @@ export const validateDriver = (driver: DriverForm): DriverErrors => {
   if (!PHONE_PATTERN.test(driver.phone)) errors.phone = true;
 
   const email = driver.email.trim();
-  if (!EMAIL_PATTERN.test(email) || email.length > LIMITS.emailMax) errors.email = true;
+  if (!EMAIL_PATTERN.test(email) || email.length > LIMITS.emailMax)
+    errors.email = true;
 
   const businessName = driver.businessName.trim();
-  if (businessName.length < LIMITS.businessNameMin || businessName.length > LIMITS.businessNameMax) {
+  if (
+    businessName.length < LIMITS.businessNameMin ||
+    businessName.length > LIMITS.businessNameMax
+  ) {
     errors.businessName = true;
   }
 

@@ -105,8 +105,12 @@ export const getInsurancePlans = async (): Promise<InsurancePlan[]> => {
 };
 
 // Public — one active plan for the detail page (/insurance/:slug)
-export const getInsurancePlanBySlug = async (slug: string): Promise<InsurancePlan> => {
-  const data = await apiRequest<PlanResponse>(`/api/insurance-plans/${encodeURIComponent(slug)}`);
+export const getInsurancePlanBySlug = async (
+  slug: string,
+): Promise<InsurancePlan> => {
+  const data = await apiRequest<PlanResponse>(
+    `/api/insurance-plans/${encodeURIComponent(slug)}`,
+  );
 
   return data.plan;
 };
@@ -119,8 +123,12 @@ export const getAdminInsurancePlans = async (): Promise<InsurancePlan[]> => {
 };
 
 // Admin — one plan (pre-fills the edit form). `_id` is the MongoDB document id.
-export const getAdminInsurancePlanById = async (_id: string): Promise<InsurancePlan> => {
-  const data = await apiRequest<PlanResponse>(`/api/admin/insurance-plans/${encodeURIComponent(_id)}`);
+export const getAdminInsurancePlanById = async (
+  _id: string,
+): Promise<InsurancePlan> => {
+  const data = await apiRequest<PlanResponse>(
+    `/api/admin/insurance-plans/${encodeURIComponent(_id)}`,
+  );
 
   return data.plan;
 };
@@ -170,10 +178,13 @@ export const updateInsurancePlan = async (
     formData.append("heroImage", heroImage);
   }
 
-  const data = await apiRequest<PlanResponse>(`/api/admin/insurance-plans/${encodeURIComponent(_id)}`, {
-    method: "PUT",
-    body: formData,
-  });
+  const data = await apiRequest<PlanResponse>(
+    `/api/admin/insurance-plans/${encodeURIComponent(_id)}`,
+    {
+      method: "PUT",
+      body: formData,
+    },
+  );
 
   return data.plan;
 };
@@ -183,10 +194,13 @@ export const updateInsurancePlanStatus = async (
   _id: string,
   status: PlanStatus,
 ): Promise<InsurancePlan> => {
-  const data = await apiRequest<PlanResponse>(`/api/admin/insurance-plans/${_id}/status`, {
-    method: "PATCH",
-    body: { status },
-  });
+  const data = await apiRequest<PlanResponse>(
+    `/api/admin/insurance-plans/${_id}/status`,
+    {
+      method: "PATCH",
+      body: { status },
+    },
+  );
 
   return data.plan;
 };

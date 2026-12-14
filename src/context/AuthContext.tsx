@@ -1,7 +1,20 @@
 // wahano-insurance/src/context/AuthContext.tsx
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 
-import { getCurrentUser, loginRequest, loginWithMobileRequest, logoutRequest } from "@/services/authService";
+import {
+  getCurrentUser,
+  loginRequest,
+  loginWithMobileRequest,
+  logoutRequest,
+} from "@/services/authService";
 import type { AuthUser } from "@/types/auth";
 
 type AuthStatus = "loading" | "authenticated" | "unauthenticated";
@@ -52,14 +65,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // Agents and drivers sign in with mobile number + password.
-  const loginWithMobile = useCallback(async (phone: string, password: string) => {
-    const loggedInUser = await loginWithMobileRequest(phone, password);
+  const loginWithMobile = useCallback(
+    async (phone: string, password: string) => {
+      const loggedInUser = await loginWithMobileRequest(phone, password);
 
-    setUser(loggedInUser);
-    setStatus("authenticated");
+      setUser(loggedInUser);
+      setStatus("authenticated");
 
-    return loggedInUser;
-  }, []);
+      return loggedInUser;
+    },
+    [],
+  );
 
   const logout = useCallback(async () => {
     try {

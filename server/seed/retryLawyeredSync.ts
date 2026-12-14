@@ -14,7 +14,9 @@
 import mongoose from "mongoose";
 
 import connectDB from "../config/db.js";
-import InsuranceApplication from "../models/InsuranceApplication.js";
+import InsuranceApplication, {
+  type LawyeredSyncStatus,
+} from "../models/InsuranceApplication.js";
 import { syncApplicationToLawyered } from "../services/lawyeredService.js";
 
 const DRY_RUN = process.argv.includes("--dry-run");
@@ -23,7 +25,7 @@ const INCLUDE_OLD = process.argv.includes("--all");
 const run = async (): Promise<void> => {
   await connectDB();
 
-  const statuses = ["failed", "pending", "skipped"];
+  const statuses: LawyeredSyncStatus[] = ["failed", "pending", "skipped"];
 
   const applications = await InsuranceApplication.find({
     status: "confirmed",
@@ -33,7 +35,9 @@ const run = async (): Promise<void> => {
     ],
   }).sort({ createdAt: 1 });
 
-  console.log(`${applications.length} application(s) to send to Lawyered.${DRY_RUN ? " (dry run)" : ""}`);
+  console.log(
+    `${applications.length} application(s) to send to Lawyered.${DRY_RUN ? " (dry run)" : ""}`,
+  );
 
   const totals = { synced: 0, failed: 0, skipped: 0, ignored: 0 };
 
@@ -41,7 +45,9 @@ const run = async (): Promise<void> => {
     const label = `${application.applicationNumber} (${application.driver.email})`;
 
     if (DRY_RUN) {
-      console.log(`Would send: ${label} — last status: ${application.lawyered?.status ?? "none"}`);
+      console.log(
+        `Would send: ${label} — last status: ${application.lawyered?.status ?? "none"}`,
+      );
       continue;
     }
 

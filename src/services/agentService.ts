@@ -75,7 +75,9 @@ interface AgentResponse {
 }
 
 // Public — used by the form on /insurance/become-agent (creates an inactive agent)
-export const registerAgent = async (input: RegisterAgentInput): Promise<void> => {
+export const registerAgent = async (
+  input: RegisterAgentInput,
+): Promise<void> => {
   await apiRequest<{ success: boolean }>("/api/agents/register", {
     method: "POST",
     body: input,
@@ -90,7 +92,9 @@ export const getAgents = async (): Promise<AdminAgent[]> => {
 };
 
 // Admin — add an agent with a chosen role and status
-export const createAgent = async (input: CreateAgentInput): Promise<AdminAgent> => {
+export const createAgent = async (
+  input: CreateAgentInput,
+): Promise<AdminAgent> => {
   const data = await apiRequest<AgentResponse>("/api/admin/agents", {
     method: "POST",
     body: input,
@@ -101,27 +105,41 @@ export const createAgent = async (input: CreateAgentInput): Promise<AdminAgent> 
 
 // Admin — one agent (pre-fills the edit form). `_id` is the agent's User id.
 export const getAgentById = async (_id: string): Promise<AdminAgent> => {
-  const data = await apiRequest<AgentResponse>(`/api/admin/agents/${encodeURIComponent(_id)}`);
+  const data = await apiRequest<AgentResponse>(
+    `/api/admin/agents/${encodeURIComponent(_id)}`,
+  );
 
   return data.agent;
 };
 
 // Admin — edit an agent (and their coupon). `_id` is the agent's User id.
-export const updateAgent = async (_id: string, input: UpdateAgentInput): Promise<AdminAgent> => {
-  const data = await apiRequest<AgentResponse>(`/api/admin/agents/${encodeURIComponent(_id)}`, {
-    method: "PUT",
-    body: input,
-  });
+export const updateAgent = async (
+  _id: string,
+  input: UpdateAgentInput,
+): Promise<AdminAgent> => {
+  const data = await apiRequest<AgentResponse>(
+    `/api/admin/agents/${encodeURIComponent(_id)}`,
+    {
+      method: "PUT",
+      body: input,
+    },
+  );
 
   return data.agent;
 };
 
 // Admin — activate / deactivate. `_id` is the agent's User id.
-export const updateAgentStatus = async (_id: string, status: AgentStatus): Promise<AdminAgent> => {
-  const data = await apiRequest<AgentResponse>(`/api/admin/agents/${_id}/status`, {
-    method: "PATCH",
-    body: { status },
-  });
+export const updateAgentStatus = async (
+  _id: string,
+  status: AgentStatus,
+): Promise<AdminAgent> => {
+  const data = await apiRequest<AgentResponse>(
+    `/api/admin/agents/${_id}/status`,
+    {
+      method: "PATCH",
+      body: { status },
+    },
+  );
 
   return data.agent;
 };

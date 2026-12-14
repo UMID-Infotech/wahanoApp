@@ -4,7 +4,13 @@
 // in the database (shield | medical | disability | family).
 import { HeartPulse, ShieldCheck, UsersRound, WalletCards } from "lucide-react";
 
-export function PlanIcon({ type, className = "h-4 w-4" }: { type: string; className?: string }) {
+export function PlanIcon({
+  type,
+  className = "h-4 w-4",
+}: {
+  type: string;
+  className?: string;
+}) {
   switch (type) {
     case "medical":
       return <HeartPulse className={className} />;

@@ -20,7 +20,11 @@ import {
 import { getMySoldPlans, type SoldPlan } from "@/services/agentPanelService";
 
 const formatDate = (iso: string): string =>
-  new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  new Date(iso).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 
 export function AgentSoldPlansContent() {
   const [soldPlans, setSoldPlans] = useState<SoldPlan[]>([]);
@@ -35,7 +39,11 @@ export function AgentSoldPlansContent() {
       .catch(
         (err: unknown) =>
           active &&
-          setError(err instanceof Error ? err.message : "Failed to load your sold plans."),
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Failed to load your sold plans.",
+          ),
       )
       .finally(() => active && setIsLoading(false));
 
@@ -49,7 +57,8 @@ export function AgentSoldPlansContent() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Sold Plans</h1>
         <p className="mt-1 text-muted-foreground">
-          Wahano Safar Suraksha plans that drivers bought using your referral code.
+          Wahano Safar Suraksha plans that drivers bought using your referral
+          code.
         </p>
       </div>
 
@@ -83,7 +92,8 @@ export function AgentSoldPlansContent() {
             !error && (
               <div className="flex min-h-40 items-center justify-center rounded-lg border border-dashed">
                 <p className="text-sm text-muted-foreground">
-                  No plans sold yet. Share your referral code with drivers to get started.
+                  No plans sold yet. Share your referral code with drivers to
+                  get started.
                 </p>
               </div>
             )
@@ -105,17 +115,22 @@ export function AgentSoldPlansContent() {
                       {formatDate(sold.purchasedAt)}
                     </TableCell>
 
-                    <TableCell className="font-medium">{sold.driverName}</TableCell>
+                    <TableCell className="font-medium">
+                      {sold.driverName}
+                    </TableCell>
 
                     <TableCell>{sold.planName}</TableCell>
 
                     <TableCell>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-muted-foreground">{formatDate(sold.expiryDate)}</span>
+                        <span className="text-muted-foreground">
+                          {formatDate(sold.expiryDate)}
+                        </span>
 
                         {sold.isActive ? (
                           <Badge variant="outline">
-                            {sold.daysLeft} {sold.daysLeft === 1 ? "day" : "days"} left
+                            {sold.daysLeft}{" "}
+                            {sold.daysLeft === 1 ? "day" : "days"} left
                           </Badge>
                         ) : (
                           <Badge variant="destructive">Expired</Badge>

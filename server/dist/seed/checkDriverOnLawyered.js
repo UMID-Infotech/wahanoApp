@@ -16,14 +16,16 @@ import mongoose from "mongoose";
 import connectDB from "../config/db.js";
 import { env } from "../config/env.js";
 import InsuranceApplication from "../models/InsuranceApplication.js";
-import { buildSubscriberPayload, resolveLawyeredPlanId } from "../services/lawyeredService.js";
+import { buildSubscriberPayload, resolveLawyeredPlanId, } from "../services/lawyeredService.js";
 const run = async () => {
     const applicationNumber = process.argv[2];
     if (!applicationNumber) {
         console.error("Usage: npx tsx server/seed/checkDriverOnLawyered.ts <applicationNumber>");
         process.exit(1);
     }
-    if (!env.LAWYERED_BASE_URL || !env.LAWYERED_CLIENT_ID || !env.LAWYERED_CLIENT_SECRET) {
+    if (!env.LAWYERED_BASE_URL ||
+        !env.LAWYERED_CLIENT_ID ||
+        !env.LAWYERED_CLIENT_SECRET) {
         console.error("LAWYERED_BASE_URL / LAWYERED_CLIENT_ID / LAWYERED_CLIENT_SECRET are not set in .env");
         process.exit(1);
     }
@@ -44,7 +46,10 @@ const run = async () => {
     const loginResponse = await fetch(`${env.LAWYERED_BASE_URL}/vendor-portal/vendors/auth/token`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ clientId: env.LAWYERED_CLIENT_ID, clientSecret: env.LAWYERED_CLIENT_SECRET }),
+        body: JSON.stringify({
+            clientId: env.LAWYERED_CLIENT_ID,
+            clientSecret: env.LAWYERED_CLIENT_SECRET,
+        }),
         signal: AbortSignal.timeout(15_000),
     });
     const login = (await loginResponse.json());

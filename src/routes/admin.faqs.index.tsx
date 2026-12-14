@@ -69,7 +69,9 @@ function AdminFaqsPage() {
 
     try {
       await deleteInsuranceFaq(faqToDelete._id);
-      setFaqs((current) => current.filter((faq) => faq._id !== faqToDelete._id));
+      setFaqs((current) =>
+        current.filter((faq) => faq._id !== faqToDelete._id),
+      );
       setError("");
       setFaqToDelete(null);
     } catch (err) {
@@ -85,7 +87,8 @@ function AdminFaqsPage() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">FAQs</h1>
         <p className="mt-1 text-muted-foreground">
-          Manage the questions shown in the Wahano Safar Suraksha FAQ section of the website, in English, Hindi and Hinglish.
+          Manage the questions shown in the Wahano Safar Suraksha FAQ section of
+          the website, in English, Hindi and Hinglish.
         </p>
       </div>
 
@@ -101,7 +104,9 @@ function AdminFaqsPage() {
           <CardTitle>
             All FAQs{" "}
             {!isLoading && (
-              <span className="font-normal text-muted-foreground">({faqs.length})</span>
+              <span className="font-normal text-muted-foreground">
+                ({faqs.length})
+              </span>
             )}
           </CardTitle>
 
@@ -142,14 +147,20 @@ function AdminFaqsPage() {
               <TableBody>
                 {faqs.map((faq, index) => (
                   <TableRow key={faq._id}>
-                    <TableCell className="text-muted-foreground">{index + 1}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {index + 1}
+                    </TableCell>
                     <TableCell className="font-mono text-xs text-muted-foreground">
                       {faq.id}
                     </TableCell>
                     <TableCell className="min-w-64 max-w-sm">
                       <p className="font-medium">{faq.question.en}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">{faq.question.hi}</p>
-                      <p className="text-xs text-muted-foreground">{faq.question.hinglish}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {faq.question.hi}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {faq.question.hinglish}
+                      </p>
                     </TableCell>
                     <TableCell className="min-w-72 max-w-md text-muted-foreground">
                       <span className="line-clamp-3" title={faq.answer.en}>
@@ -158,14 +169,21 @@ function AdminFaqsPage() {
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
-                        <Button variant="destructive" size="sm" onClick={() => setFaqToDelete(faq)}>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => setFaqToDelete(faq)}
+                        >
                           <Trash2 />
                           Delete
                         </Button>
 
                         {/* Edit: opens the pre-filled edit form for this FAQ */}
                         <Button asChild variant="outline" size="sm">
-                          <Link to="/admin/faqs/$id/edit" params={{ id: faq._id }}>
+                          <Link
+                            to="/admin/faqs/$id/edit"
+                            params={{ id: faq._id }}
+                          >
                             <Pencil />
                             Edit
                           </Link>
@@ -189,8 +207,8 @@ function AdminFaqsPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this FAQ?</AlertDialogTitle>
             <AlertDialogDescription>
-              “{faqToDelete?.question.en}” will be permanently removed from the website. This action
-              cannot be undone.
+              “{faqToDelete?.question.en}” will be permanently removed from the
+              website. This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
 

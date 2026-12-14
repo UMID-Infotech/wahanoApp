@@ -13,7 +13,10 @@ import InsuranceFaq, {
   type ILocalizedText,
 } from "../models/insuranceFaqs.js";
 
-const LANGUAGE_LABELS: Record<(typeof INSURANCE_FAQ_LANGUAGES)[number], string> = {
+const LANGUAGE_LABELS: Record<
+  (typeof INSURANCE_FAQ_LANGUAGES)[number],
+  string
+> = {
   en: "English",
   hi: "Hindi",
   hinglish: "Hinglish",
@@ -42,9 +45,13 @@ const generateUniqueId = async (question: string): Promise<string> => {
 };
 
 const isDuplicateKeyError = (error: unknown): boolean =>
-  typeof error === "object" && error !== null && (error as { code?: number }).code === 11000;
+  typeof error === "object" &&
+  error !== null &&
+  (error as { code?: number }).code === 11000;
 
-type ParseResult<T> = { value: T; error?: undefined } | { value?: undefined; error: string };
+type ParseResult<T> =
+  | { value: T; error?: undefined }
+  | { value?: undefined; error: string };
 
 // Reads { en, hi, hinglish } from the request body and validates the length of each one.
 const readLocalizedText = (
@@ -53,11 +60,15 @@ const readLocalizedText = (
   min: number,
   max: number,
 ): ParseResult<ILocalizedText> => {
-  const source = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
+  const source = (typeof raw === "object" && raw !== null ? raw : {}) as Record<
+    string,
+    unknown
+  >;
   const result: Partial<ILocalizedText> = {};
 
   for (const language of INSURANCE_FAQ_LANGUAGES) {
-    const text = typeof source[language] === "string" ? source[language].trim() : "";
+    const text =
+      typeof source[language] === "string" ? source[language].trim() : "";
 
     if (text.length < min || text.length > max) {
       return {
@@ -73,7 +84,11 @@ const readLocalizedText = (
 
 const readFaqBody = (
   body: Record<string, unknown>,
-): ParseResult<{ question: ILocalizedText; answer: ILocalizedText; providedId: string }> => {
+): ParseResult<{
+  question: ILocalizedText;
+  answer: ILocalizedText;
+  providedId: string;
+}> => {
   const question = readLocalizedText(
     body["question"],
     "Question",
@@ -92,16 +107,22 @@ const readFaqBody = (
 
   if (answer.error !== undefined) return { error: answer.error };
 
-  const providedId = typeof body["id"] === "string" ? body["id"].trim().toLowerCase() : "";
+  const providedId =
+    typeof body["id"] === "string" ? body["id"].trim().toLowerCase() : "";
 
   if (
     providedId &&
-    (providedId.length > INSURANCE_FAQ_LIMITS.ID_MAX || !INSURANCE_FAQ_ID_PATTERN.test(providedId))
+    (providedId.length > INSURANCE_FAQ_LIMITS.ID_MAX ||
+      !INSURANCE_FAQ_ID_PATTERN.test(providedId))
   ) {
-    return { error: "FAQ id may only contain lowercase letters, numbers and hyphens." };
+    return {
+      error: "FAQ id may only contain lowercase letters, numbers and hyphens.",
+    };
   }
 
-  return { value: { question: question.value, answer: answer.value, providedId } };
+  return {
+    value: { question: question.value, answer: answer.value, providedId },
+  };
 };
 
 // GET /api/insurance-faqs        (public — website FAQ section)
@@ -147,7 +168,9 @@ export const createInsuranceFaq: RequestHandler = async (req, res) => {
     const id = providedId || (await generateUniqueId(question.en));
 
     // Put the new FAQ at the end of the list
-    const last = await InsuranceFaq.findOne().sort({ order: -1 }).select("order");
+    const last = await InsuranceFaq.findOne()
+      .sort({ order: -1 })
+      .select("order");
     const order = (last?.order ?? -1) + 1;
 
     const faq = await InsuranceFaq.create({ id, question, answer, order });

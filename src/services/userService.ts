@@ -48,24 +48,35 @@ export const getUsers = async (): Promise<AdminUser[]> => {
 
 // Admin — one user (pre-fills the edit form)
 export const getUserById = async (_id: string): Promise<AdminUser> => {
-  const data = await apiRequest<UserResponse>(`/api/admin/users/${encodeURIComponent(_id)}`);
+  const data = await apiRequest<UserResponse>(
+    `/api/admin/users/${encodeURIComponent(_id)}`,
+  );
 
   return data.user;
 };
 
 // Admin — edit a user (and optionally set a new password)
-export const updateUser = async (_id: string, input: UpdateUserInput): Promise<AdminUser> => {
-  const data = await apiRequest<UserResponse>(`/api/admin/users/${encodeURIComponent(_id)}`, {
-    method: "PUT",
-    body: input,
-  });
+export const updateUser = async (
+  _id: string,
+  input: UpdateUserInput,
+): Promise<AdminUser> => {
+  const data = await apiRequest<UserResponse>(
+    `/api/admin/users/${encodeURIComponent(_id)}`,
+    {
+      method: "PUT",
+      body: input,
+    },
+  );
 
   return data.user;
 };
 
 // Admin — delete a user
 export const deleteUser = async (_id: string): Promise<void> => {
-  await apiRequest<{ success: boolean }>(`/api/admin/users/${encodeURIComponent(_id)}`, {
-    method: "DELETE",
-  });
+  await apiRequest<{ success: boolean }>(
+    `/api/admin/users/${encodeURIComponent(_id)}`,
+    {
+      method: "DELETE",
+    },
+  );
 };

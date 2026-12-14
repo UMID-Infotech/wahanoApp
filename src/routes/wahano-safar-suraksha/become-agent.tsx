@@ -96,7 +96,7 @@ function BecomeAgentPage() {
               en: "Become a Wahano Agent",
             })}
           </h1>
-            <AgentRequestForm />
+          <AgentRequestForm />
           <p className="mt-3 text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
             {getText({
               hinglish:
@@ -163,8 +163,6 @@ function BecomeAgentPage() {
               <ArrowRight className="h-4 w-4" />
             </a>
           </div>
-
-          
         </div>
       </main>
 

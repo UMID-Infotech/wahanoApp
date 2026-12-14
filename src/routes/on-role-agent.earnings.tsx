@@ -11,7 +11,10 @@ import { ROLES } from "@/types/auth";
 export const Route = createFileRoute("/on-role-agent/earnings")({
   component: OnRoleAgentEarnings,
   head: () => ({
-    meta: [{ title: "Earnings | Wahano Safar Suraksha" }, { name: "robots", content: "noindex, nofollow" }],
+    meta: [
+      { title: "Earnings | Wahano Safar Suraksha" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
   }),
 });
 

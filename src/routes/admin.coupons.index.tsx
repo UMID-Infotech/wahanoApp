@@ -47,7 +47,10 @@ const formatRupees = (amount: number | null | undefined): string =>
   `₹${(amount ?? 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
 const formatDate = (iso: string): string =>
-  new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+  new Date(iso).toLocaleString("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
 
 function AdminCouponsPage() {
   const [coupons, setCoupons] = useState<AdminCoupon[]>([]);
@@ -72,7 +75,10 @@ function AdminCouponsPage() {
     void loadCoupons();
   }, [loadCoupons]);
 
-  const handleStatusChange = async (coupon: AdminCoupon, status: CouponStatus) => {
+  const handleStatusChange = async (
+    coupon: AdminCoupon,
+    status: CouponStatus,
+  ) => {
     if (savingId || coupon.status === status) return;
 
     setSavingId(coupon._id);
@@ -81,7 +87,9 @@ function AdminCouponsPage() {
     try {
       const updated = await updateCouponStatus(coupon._id, status);
 
-      setCoupons((current) => current.map((item) => (item._id === updated._id ? updated : item)));
+      setCoupons((current) =>
+        current.map((item) => (item._id === updated._id ? updated : item)),
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to update status.");
     } finally {
@@ -108,7 +116,9 @@ function AdminCouponsPage() {
             <CardTitle>
               All coupons{" "}
               {!isLoading && (
-                <span className="font-normal text-muted-foreground">({coupons.length})</span>
+                <span className="font-normal text-muted-foreground">
+                  ({coupons.length})
+                </span>
               )}
             </CardTitle>
 
@@ -157,27 +167,37 @@ function AdminCouponsPage() {
 
                   return (
                     <TableRow key={coupon._id}>
-                      <TableCell className="text-muted-foreground">{index + 1}</TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {index + 1}
+                      </TableCell>
 
                       <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
                         {formatDate(coupon.createdAt)}
                       </TableCell>
 
-                      <TableCell className="font-mono font-semibold">{coupon.code}</TableCell>
+                      <TableCell className="font-mono font-semibold">
+                        {coupon.code}
+                      </TableCell>
 
                       <TableCell className="min-w-36 font-medium">
-                        {coupon.agent?.name ?? <span className="font-semibold">Admin</span>}
+                        {coupon.agent?.name ?? (
+                          <span className="font-semibold">Admin</span>
+                        )}
                       </TableCell>
 
                       <TableCell className="whitespace-nowrap">
-                        {coupon.agent ? ROLE_LABELS[coupon.agent.role] : "Admin"}
+                        {coupon.agent
+                          ? ROLE_LABELS[coupon.agent.role]
+                          : "Admin"}
                       </TableCell>
 
                       <TableCell className="whitespace-nowrap text-right">
                         {formatRupees(coupon.commissionAmount)}
                       </TableCell>
 
-                      <TableCell className="text-right">{coupon.uses}</TableCell>
+                      <TableCell className="text-right">
+                        {coupon.uses}
+                      </TableCell>
 
                       <TableCell className="whitespace-nowrap text-right font-semibold">
                         {formatRupees(coupon.totalEarned)}
@@ -204,10 +224,16 @@ function AdminCouponsPage() {
                                 key={option.value}
                                 type="button"
                                 size="sm"
-                                variant={coupon.status === option.value ? "default" : "outline"}
+                                variant={
+                                  coupon.status === option.value
+                                    ? "default"
+                                    : "outline"
+                                }
                                 aria-pressed={coupon.status === option.value}
                                 disabled={isSaving || savingId !== null}
-                                onClick={() => void handleStatusChange(coupon, option.value)}
+                                onClick={() =>
+                                  void handleStatusChange(coupon, option.value)
+                                }
                               >
                                 {option.label}
                               </Button>
@@ -216,7 +242,10 @@ function AdminCouponsPage() {
 
                           {/* Edit: opens the pre-filled edit form for this coupon */}
                           <Button asChild size="sm" variant="outline">
-                            <Link to="/admin/coupons/$id/edit" params={{ id: coupon._id }}>
+                            <Link
+                              to="/admin/coupons/$id/edit"
+                              params={{ id: coupon._id }}
+                            >
                               <Pencil />
                               Edit
                             </Link>

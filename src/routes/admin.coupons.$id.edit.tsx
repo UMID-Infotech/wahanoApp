@@ -10,7 +10,11 @@ import { CouponForm } from "@/components/admin/CouponForm";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getCouponById, updateCoupon, type AdminCoupon } from "@/services/couponService";
+import {
+  getCouponById,
+  updateCoupon,
+  type AdminCoupon,
+} from "@/services/couponService";
 
 export const Route = createFileRoute("/admin/coupons/$id/edit")({
   component: EditCouponPage,
@@ -36,7 +40,9 @@ function EditCouponPage() {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setLoadError(err instanceof Error ? err.message : "Failed to load the coupon.");
+          setLoadError(
+            err instanceof Error ? err.message : "Failed to load the coupon.",
+          );
         }
       })
       .finally(() => {
@@ -51,7 +57,12 @@ function EditCouponPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div className="space-y-3">
-        <Button asChild variant="ghost" size="sm" className="-ml-3 text-muted-foreground">
+        <Button
+          asChild
+          variant="ghost"
+          size="sm"
+          className="-ml-3 text-muted-foreground"
+        >
           <Link to="/admin/coupons">
             <ArrowLeft />
             Back to Coupons
@@ -61,8 +72,8 @@ function EditCouponPage() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Edit Coupon</h1>
           <p className="mt-1 text-muted-foreground">
-            Update the coupon. Orders that already used it keep the amount recorded at the time;
-            a new amount only applies to future orders.
+            Update the coupon. Orders that already used it keep the amount
+            recorded at the time; a new amount only applies to future orders.
           </p>
         </div>
       </div>
@@ -76,7 +87,9 @@ function EditCouponPage() {
       ) : loadError || !coupon ? (
         <Alert variant="destructive">
           <CircleAlert />
-          <AlertDescription>{loadError || "Coupon not found."}</AlertDescription>
+          <AlertDescription>
+            {loadError || "Coupon not found."}
+          </AlertDescription>
         </Alert>
       ) : (
         <CouponForm

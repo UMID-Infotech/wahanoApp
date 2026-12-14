@@ -5,7 +5,13 @@
 // every covered benefit and the call-to-action buttons.
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, BadgeCheck, CheckCircle2, ShieldCheck } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  BadgeCheck,
+  CheckCircle2,
+  ShieldCheck,
+} from "lucide-react";
 import { useState } from "react";
 
 import { InsuranceBottomNav } from "@/insurance/components/InsuranceBottomNav";
@@ -15,7 +21,10 @@ import { PlanIcon } from "@/insurance/components/PlanIcon";
 import { InsuranceLanguageProvider } from "@/insurance/i18n/InsuranceLanguageProvider";
 import { useInsuranceText } from "@/insurance/i18n/useInsuranceText";
 import { ApiError } from "@/services/api";
-import { getInsurancePlanBySlug, type InsurancePlan } from "@/services/insurancePlanService";
+import {
+  getInsurancePlanBySlug,
+  type InsurancePlan,
+} from "@/services/insurancePlanService";
 
 export const Route = createFileRoute("/$slug")({
   component: PlanDetailRoute,
@@ -41,7 +50,8 @@ const TEXT = {
     en: "Benefits Covered",
   },
   priceNote: {
-    hinglish: "*Indicative pricing. Final pricing applicable plan terms ke subject me hogi.",
+    hinglish:
+      "*Indicative pricing. Final pricing applicable plan terms ke subject me hogi.",
     hi: "*सांकेतिक कीमत। अंतिम कीमत लागू प्लान शर्तों के अधीन होगी।",
     en: "*Indicative pricing. Final pricing is subject to applicable plan terms.",
   },
@@ -93,10 +103,14 @@ function PlanDetailPage() {
       !(err instanceof ApiError && err.status === 404) && failureCount < 2,
   });
 
-  const isNotFound = isError && error instanceof ApiError && error.status === 404;
+  const isNotFound =
+    isError && error instanceof ApiError && error.status === 404;
 
   return (
-    <div className="min-h-screen bg-[#f8fbf9] text-slate-950" style={{ colorScheme: "light" }}>
+    <div
+      className="min-h-screen bg-[#f8fbf9] text-slate-950"
+      style={{ colorScheme: "light" }}
+    >
       <InsuranceHeader />
 
       <main className="pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
@@ -116,10 +130,14 @@ function PlanDetailPage() {
             <div className="mt-6 rounded-[24px] border border-slate-200 bg-white p-8 text-center shadow-sm">
               <ShieldCheck className="mx-auto h-12 w-12 text-emerald-200" />
               <h1 className="mt-4 text-2xl font-black tracking-tight">
-                {isNotFound ? getText(TEXT.notFoundTitle) : getText(TEXT.errorBody)}
+                {isNotFound
+                  ? getText(TEXT.notFoundTitle)
+                  : getText(TEXT.errorBody)}
               </h1>
               {isNotFound && (
-                <p className="mt-2 text-sm text-slate-600">{getText(TEXT.notFoundBody)}</p>
+                <p className="mt-2 text-sm text-slate-600">
+                  {getText(TEXT.notFoundBody)}
+                </p>
               )}
             </div>
           ) : (
@@ -137,7 +155,10 @@ function PlanDetailPage() {
 
 function PlanSkeleton() {
   return (
-    <div className="mt-6 grid gap-6 lg:grid-cols-[1.05fr_0.95fr]" aria-busy="true">
+    <div
+      className="mt-6 grid gap-6 lg:grid-cols-[1.05fr_0.95fr]"
+      aria-busy="true"
+    >
       <div className="h-64 animate-pulse rounded-[24px] bg-white lg:h-[420px]" />
       <div className="space-y-4">
         <div className="h-8 w-3/4 animate-pulse rounded-xl bg-white" />
@@ -150,7 +171,9 @@ function PlanSkeleton() {
 
 function PlanHeroImage({ plan, alt }: { plan: InsurancePlan; alt: string }) {
   // Prefer the large hero image; fall back to the card image, then to an icon.
-  const sources = [plan.image.hero, plan.image.card].filter((src): src is string => Boolean(src));
+  const sources = [plan.image.hero, plan.image.card].filter(
+    (src): src is string => Boolean(src),
+  );
   const [sourceIndex, setSourceIndex] = useState(0);
   const src = sources[sourceIndex];
 
@@ -218,7 +241,9 @@ function PlanDetail({ plan }: { plan: InsurancePlan }) {
 
           <div className="mt-6 border-t border-slate-100 pt-5">
             <div className="flex items-end gap-1">
-              <span className="pb-1 text-base font-black text-slate-700">₹</span>
+              <span className="pb-1 text-base font-black text-slate-700">
+                ₹
+              </span>
               <span className="text-4xl font-black leading-none tracking-[-0.045em] text-slate-950">
                 {plan.price.amount.toLocaleString("en-IN")}
               </span>
@@ -228,7 +253,9 @@ function PlanDetail({ plan }: { plan: InsurancePlan }) {
             </div>
 
             {plan.price.isPlaceholder && (
-              <p className="mt-1.5 text-xs leading-5 text-slate-500">{getText(TEXT.priceNote)}</p>
+              <p className="mt-1.5 text-xs leading-5 text-slate-500">
+                {getText(TEXT.priceNote)}
+              </p>
             )}
           </div>
 
@@ -246,7 +273,9 @@ function PlanDetail({ plan }: { plan: InsurancePlan }) {
       </div>
 
       <section className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
-        <h2 className="text-xl font-black tracking-tight sm:text-2xl">{getText(TEXT.highlights)}</h2>
+        <h2 className="text-xl font-black tracking-tight sm:text-2xl">
+          {getText(TEXT.highlights)}
+        </h2>
 
         <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {plan.highlights.map((item, index) => (
@@ -268,7 +297,9 @@ function PlanDetail({ plan }: { plan: InsurancePlan }) {
 
       {plan.benefits.length > 0 && (
         <section className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
-          <h2 className="text-xl font-black tracking-tight sm:text-2xl">{getText(TEXT.benefits)}</h2>
+          <h2 className="text-xl font-black tracking-tight sm:text-2xl">
+            {getText(TEXT.benefits)}
+          </h2>
 
           <ul className="mt-5 grid gap-3 sm:grid-cols-2">
             {plan.benefits.map((benefit) => (
@@ -286,7 +317,9 @@ function PlanDetail({ plan }: { plan: InsurancePlan }) {
 
           <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-emerald-100 bg-emerald-50 p-3.5">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-            <p className="text-xs leading-5 text-slate-600">{getText(TEXT.termsNote)}</p>
+            <p className="text-xs leading-5 text-slate-600">
+              {getText(TEXT.termsNote)}
+            </p>
           </div>
         </section>
       )}

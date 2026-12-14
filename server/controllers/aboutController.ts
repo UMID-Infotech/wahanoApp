@@ -24,7 +24,9 @@ const LANGUAGE_LABELS: Record<(typeof ABOUT_LANGUAGES)[number], string> = {
   hinglish: "Hinglish",
 };
 
-type ParseResult<T> = { value: T; error?: undefined } | { value?: undefined; error: string };
+type ParseResult<T> =
+  | { value: T; error?: undefined }
+  | { value?: undefined; error: string };
 
 const asRecord = (raw: unknown): Record<string, unknown> =>
   typeof raw === "object" && raw !== null && !Array.isArray(raw)
@@ -66,7 +68,9 @@ interface AboutBody {
   stats: IAboutStat[];
 }
 
-const readAboutBody = (body: Record<string, unknown>): ParseResult<AboutBody> => {
+const readAboutBody = (
+  body: Record<string, unknown>,
+): ParseResult<AboutBody> => {
   const eyebrow = readLocalizedText(
     body["eyebrow"],
     "Eyebrow",
@@ -121,7 +125,9 @@ const readAboutBody = (body: Record<string, unknown>): ParseResult<AboutBody> =>
   if (ctaLabel.error !== undefined) return { error: ctaLabel.error };
 
   const targetSection =
-    typeof rawCta["targetSection"] === "string" ? rawCta["targetSection"].trim() : "";
+    typeof rawCta["targetSection"] === "string"
+      ? rawCta["targetSection"].trim()
+      : "";
 
   if (!(ABOUT_CTA_TARGETS as readonly string[]).includes(targetSection)) {
     return { error: "Choose a valid section for the button to scroll to." };
@@ -153,9 +159,13 @@ const readAboutBody = (body: Record<string, unknown>): ParseResult<AboutBody> =>
 
   for (const [index, item] of rawStats.entries()) {
     const source = asRecord(item);
-    const value = typeof source["value"] === "string" ? source["value"].trim() : "";
+    const value =
+      typeof source["value"] === "string" ? source["value"].trim() : "";
 
-    if (value.length < ABOUT_LIMITS.STAT_VALUE_MIN || value.length > ABOUT_LIMITS.STAT_VALUE_MAX) {
+    if (
+      value.length < ABOUT_LIMITS.STAT_VALUE_MIN ||
+      value.length > ABOUT_LIMITS.STAT_VALUE_MAX
+    ) {
       return {
         error: `Stat ${index + 1} value must be between ${ABOUT_LIMITS.STAT_VALUE_MIN} and ${ABOUT_LIMITS.STAT_VALUE_MAX} characters.`,
       };
@@ -185,7 +195,9 @@ const readAboutBody = (body: Record<string, unknown>): ParseResult<AboutBody> =>
 };
 
 const isDuplicateKeyError = (error: unknown): boolean =>
-  typeof error === "object" && error !== null && (error as { code?: number }).code === 11000;
+  typeof error === "object" &&
+  error !== null &&
+  (error as { code?: number }).code === 11000;
 
 // GET /api/about        (public — website About section)
 // GET /api/admin/about  (admin — pre-fills the form)
@@ -235,14 +247,17 @@ export const saveAbout: RequestHandler = async (req, res) => {
 
     res.status(isNew ? 201 : 200).json({
       success: true,
-      message: isNew ? "About section created successfully." : "About section updated successfully.",
+      message: isNew
+        ? "About section created successfully."
+        : "About section updated successfully.",
       about,
     });
   } catch (error) {
     if (isDuplicateKeyError(error)) {
       res.status(409).json({
         success: false,
-        message: "The About section was just created by someone else. Reload the page and try again.",
+        message:
+          "The About section was just created by someone else. Reload the page and try again.",
       });
       return;
     }
@@ -250,7 +265,9 @@ export const saveAbout: RequestHandler = async (req, res) => {
     if (error instanceof mongoose.Error.ValidationError) {
       res.status(400).json({
         success: false,
-        message: Object.values(error.errors)[0]?.message ?? "Invalid About section data.",
+        message:
+          Object.values(error.errors)[0]?.message ??
+          "Invalid About section data.",
       });
       return;
     }

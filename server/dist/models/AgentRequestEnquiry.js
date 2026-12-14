@@ -8,7 +8,11 @@
 //                   followUpMessage (what was discussed — required when "connected"),
 //                   followUpUpdatedAt
 import mongoose from "mongoose";
-export const FOLLOW_UP_STATUSES = ["pending", "connected", "not_connected"];
+export const FOLLOW_UP_STATUSES = [
+    "pending",
+    "connected",
+    "not_connected",
+];
 export const AGENT_REQUEST_LIMITS = Object.freeze({
     NAME_MIN: 2,
     NAME_MAX: 100,

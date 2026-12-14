@@ -9,7 +9,10 @@ import { ROLES } from "@/types/auth";
 export const Route = createFileRoute("/on-role-agent/dashboard")({
   component: OnRoleAgentDashboard,
   head: () => ({
-    meta: [{ title: "On-Role Agent Dashboard | Wahano Safar Suraksha" }, { name: "robots", content: "noindex, nofollow" }],
+    meta: [
+      { title: "On-Role Agent Dashboard | Wahano Safar Suraksha" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
   }),
 });
 

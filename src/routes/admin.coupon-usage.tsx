@@ -11,8 +11,18 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { getCouponUsage, type CouponUsageData } from "@/services/driverRegistrationService";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  getCouponUsage,
+  type CouponUsageData,
+} from "@/services/driverRegistrationService";
 import { ROLE_LABELS } from "@/types/auth";
 
 export const Route = createFileRoute("/admin/coupon-usage")({
@@ -23,7 +33,10 @@ const formatRupees = (amount: number | null | undefined): string =>
   `₹${(amount ?? 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
 const formatDate = (iso: string): string =>
-  new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+  new Date(iso).toLocaleString("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
 
 function AdminCouponUsagePage() {
   const [data, setData] = useState<CouponUsageData | null>(null);
@@ -38,7 +51,10 @@ function AdminCouponUsagePage() {
       .then((result) => active && setData(result))
       .catch(
         (err: unknown) =>
-          active && setError(err instanceof Error ? err.message : "Failed to load coupon usage."),
+          active &&
+          setError(
+            err instanceof Error ? err.message : "Failed to load coupon usage.",
+          ),
       )
       .finally(() => active && setIsLoading(false));
 
@@ -54,8 +70,8 @@ function AdminCouponUsagePage() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Coupon Usage</h1>
         <p className="mt-1 text-muted-foreground">
-          How many driver registrations each agent coupon has been used in. Cancelled orders are not
-          counted.
+          How many driver registrations each agent coupon has been used in.
+          Cancelled orders are not counted.
         </p>
       </div>
 
@@ -88,7 +104,9 @@ function AdminCouponUsagePage() {
             </div>
           ) : coupons.length === 0 ? (
             <div className="flex min-h-40 items-center justify-center rounded-lg border border-dashed">
-              <p className="text-sm text-muted-foreground">No coupons created yet.</p>
+              <p className="text-sm text-muted-foreground">
+                No coupons created yet.
+              </p>
             </div>
           ) : (
             <Table>
@@ -99,8 +117,12 @@ function AdminCouponUsagePage() {
                   <TableHead>Agent</TableHead>
                   <TableHead>Role</TableHead>
                   <TableHead className="text-right">Amount</TableHead>
-                  <TableHead className="text-right">Driver registrations</TableHead>
-                  <TableHead className="text-right">Total discount given</TableHead>
+                  <TableHead className="text-right">
+                    Driver registrations
+                  </TableHead>
+                  <TableHead className="text-right">
+                    Total discount given
+                  </TableHead>
                   <TableHead className="text-right">Agent earned</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="w-40 text-right">Drivers</TableHead>
@@ -114,13 +136,21 @@ function AdminCouponUsagePage() {
                   return (
                     <Fragment key={coupon._id}>
                       <TableRow>
-                        <TableCell className="text-muted-foreground">{index + 1}</TableCell>
-                        <TableCell className="font-mono font-semibold">{coupon.code}</TableCell>
+                        <TableCell className="text-muted-foreground">
+                          {index + 1}
+                        </TableCell>
+                        <TableCell className="font-mono font-semibold">
+                          {coupon.code}
+                        </TableCell>
                         <TableCell className="min-w-36 font-medium">
-                          {coupon.agent?.name ?? <span className="font-semibold">Admin</span>}
+                          {coupon.agent?.name ?? (
+                            <span className="font-semibold">Admin</span>
+                          )}
                         </TableCell>
                         <TableCell className="whitespace-nowrap">
-                          {coupon.agent ? ROLE_LABELS[coupon.agent.role] : "Admin"}
+                          {coupon.agent
+                            ? ROLE_LABELS[coupon.agent.role]
+                            : "Admin"}
                         </TableCell>
                         <TableCell className="whitespace-nowrap text-right">
                           {formatRupees(coupon.couponAmount)}
@@ -153,7 +183,9 @@ function AdminCouponUsagePage() {
                             variant="outline"
                             disabled={coupon.registrations === 0}
                             aria-expanded={isOpen}
-                            onClick={() => setOpenId(isOpen ? null : coupon._id)}
+                            onClick={() =>
+                              setOpenId(isOpen ? null : coupon._id)
+                            }
                           >
                             {isOpen ? <ChevronUp /> : <ChevronDown />}
                             {isOpen ? "Hide" : "View drivers"}
@@ -173,7 +205,9 @@ function AdminCouponUsagePage() {
                                   <TableHead>Driver</TableHead>
                                   <TableHead>Contact number</TableHead>
                                   <TableHead>Plan</TableHead>
-                                  <TableHead className="text-right">Paid</TableHead>
+                                  <TableHead className="text-right">
+                                    Paid
+                                  </TableHead>
                                 </TableRow>
                               </TableHeader>
                               <TableBody>
@@ -185,7 +219,9 @@ function AdminCouponUsagePage() {
                                     <TableCell className="whitespace-nowrap font-mono text-xs">
                                       {driver.applicationNumber}
                                     </TableCell>
-                                    <TableCell className="font-medium">{driver.name}</TableCell>
+                                    <TableCell className="font-medium">
+                                      {driver.name}
+                                    </TableCell>
                                     <TableCell className="whitespace-nowrap">
                                       +91 {driver.phone}
                                     </TableCell>

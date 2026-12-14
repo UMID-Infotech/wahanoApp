@@ -67,7 +67,10 @@ const callbackEnquirySchema = new mongoose.Schema({
         type: String,
         required: [true, "Mobile number is required."],
         trim: true,
-        match: [ENQUIRY_PHONE_PATTERN, "Please enter a valid 10-digit mobile number."],
+        match: [
+            ENQUIRY_PHONE_PATTERN,
+            "Please enter a valid 10-digit mobile number.",
+        ],
         index: true,
     },
     status: {

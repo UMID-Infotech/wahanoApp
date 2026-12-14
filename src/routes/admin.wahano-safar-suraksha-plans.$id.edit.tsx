@@ -16,7 +16,9 @@ import {
   type InsurancePlan,
 } from "@/services/insurancePlanService";
 
-export const Route = createFileRoute("/admin/wahano-safar-suraksha-plans/$id/edit")({
+export const Route = createFileRoute(
+  "/admin/wahano-safar-suraksha-plans/$id/edit",
+)({
   component: EditInsurancePlanPage,
 });
 
@@ -40,7 +42,9 @@ function EditInsurancePlanPage() {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setLoadError(err instanceof Error ? err.message : "Failed to load the plan.");
+          setLoadError(
+            err instanceof Error ? err.message : "Failed to load the plan.",
+          );
         }
       })
       .finally(() => {
@@ -55,7 +59,12 @@ function EditInsurancePlanPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="space-y-3">
-        <Button asChild variant="ghost" size="sm" className="-ml-3 text-muted-foreground">
+        <Button
+          asChild
+          variant="ghost"
+          size="sm"
+          className="-ml-3 text-muted-foreground"
+        >
           <Link to="/admin/wahano-safar-suraksha-plans">
             <ArrowLeft />
             Back to plans
@@ -63,9 +72,12 @@ function EditInsurancePlanPage() {
         </Button>
 
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Edit Wahano Safar Suraksha Plan</h1>
+          <h1 className="text-3xl font-bold tracking-tight">
+            Edit Wahano Safar Suraksha Plan
+          </h1>
           <p className="mt-1 text-muted-foreground">
-            Update the plan details. Changes appear on the Wahano Safar Suraksha page right after saving.
+            Update the plan details. Changes appear on the Wahano Safar Suraksha
+            page right after saving.
           </p>
         </div>
       </div>

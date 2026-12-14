@@ -6,10 +6,13 @@
 // collections and can log in every role through the same endpoint.
 
 import bcrypt from "bcryptjs";
-import mongoose, { type HydratedDocument, type Model, type Types } from "mongoose";
+import mongoose, {
+  type HydratedDocument,
+  type Model,
+  type Types,
+} from "mongoose";
 
 import {
-  ROLES,
   ROLE_VALUES,
   USER_STATUS,
   USER_STATUS_VALUES,
@@ -175,9 +178,12 @@ userSchema.pre("save", async function () {
   this.password = await bcrypt.hash(this.password, 10);
 });
 
-userSchema.method("comparePassword", function (candidatePassword: string): Promise<boolean> {
-  return bcrypt.compare(candidatePassword, this.password);
-});
+userSchema.method(
+  "comparePassword",
+  function (candidatePassword: string): Promise<boolean> {
+    return bcrypt.compare(candidatePassword, this.password);
+  },
+);
 
 // Never leak sensitive / internal fields when a user is serialised.
 userSchema.set("toJSON", {

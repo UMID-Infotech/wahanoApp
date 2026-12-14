@@ -5,25 +5,26 @@
 // server's message.
 
 // Where the API lives:
-//  - VITE_API_URL set (e.g. "https://api.wahano.in")  -> use it.
+//  - Production VITE_API_URL set (e.g. "https://api.wahano.in")  -> use it.
 //  - VITE_API_URL empty / not set in PRODUCTION       -> same origin ("/api/...").
 //    This is the single-app setup where Express serves both the API and the website.
-//  - VITE_API_URL not set in development              -> http://localhost:5000
+//  - Development always uses the local API              -> http://localhost:5000
 const resolveBaseUrl = (): string => {
-  const configured = (import.meta.env["VITE_API_URL"] as string | undefined)?.trim();
+  if (import.meta.env.MODE === "development") return "http://localhost:5000";
+
+  const configured = (
+    import.meta.env["VITE_API_URL"] as string | undefined
+  )?.trim();
 
   if (configured) {
     return configured.replace(/\/+$/, "");
   }
 
-  if (import.meta.env.DEV) {
-    return "http://localhost:5000";
-  }
-
   // Production, same origin. In the browser a relative URL works. During server-side
   // rendering (Node) a relative URL is invalid, so call the Express API on loopback.
   if (typeof window === "undefined") {
-    const port = (typeof process !== "undefined" && process.env["PORT"]) || "5000";
+    const port =
+      (typeof process !== "undefined" && process.env["PORT"]) || "5000";
     return `http://127.0.0.1:${port}`;
   }
 
@@ -72,7 +73,9 @@ export async function apiRequest<T>(
     throw new ApiError("Unable to reach the server. Please try again.", 0);
   }
 
-  const data = (await response.json().catch(() => null)) as (T & { message?: string }) | null;
+  const data = (await response.json().catch(() => null)) as
+    | (T & { message?: string })
+    | null;
 
   if (!response.ok) {
     throw new ApiError(

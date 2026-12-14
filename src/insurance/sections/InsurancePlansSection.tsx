@@ -28,7 +28,7 @@ type GetText = (value: {
 function getBenefitAppearance(type: string) {
   switch (type) {
     case "shield":
-      return{
+      return {
         Icon: ReceiptIndianRupee,
         tile: "border-red-200 bg-red-50 hover:border-red-300",
         icon: "bg-red-600 shadow-red-600/20",

@@ -19,7 +19,9 @@ export function PrivateRoute({ allowedRoles, children }: PrivateRouteProps) {
       <div className="flex min-h-screen items-center justify-center bg-background">
         <div className="text-center">
           <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-border border-t-brand" />
-          <p className="mt-4 text-sm text-muted-foreground">Verifying your session...</p>
+          <p className="mt-4 text-sm text-muted-foreground">
+            Verifying your session...
+          </p>
         </div>
       </div>
     );

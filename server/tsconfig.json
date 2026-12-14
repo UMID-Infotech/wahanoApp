@@ -23,9 +23,7 @@
 
     "rootDir": ".",
     "outDir": "dist",
-    "sourceMap": true,
-
-    "noCheck": true
+    "sourceMap": true
   },
   "include": ["./**/*.ts"],
   "exclude": ["dist", "node_modules"]

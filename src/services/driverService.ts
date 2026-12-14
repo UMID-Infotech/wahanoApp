@@ -25,7 +25,9 @@ export interface DriverInsurance {
 }
 
 export const getMyInsurance = async (): Promise<DriverInsurance> => {
-  const data = await apiRequest<DriverInsurance & { success: boolean }>("/api/driver/insurance");
+  const data = await apiRequest<DriverInsurance & { success: boolean }>(
+    "/api/driver/insurance",
+  );
 
   return {
     plans: data.plans ?? [],

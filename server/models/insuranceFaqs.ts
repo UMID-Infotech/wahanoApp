@@ -56,10 +56,19 @@ export const INSURANCE_FAQ_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const createLocalizedSchema = (label: string, min: number, max: number) => {
   const field = (language: string) => ({
     type: String,
-    required: [true, `${label} (${language}) is required.`] as [boolean, string],
+    required: [true, `${label} (${language}) is required.`] as [
+      boolean,
+      string,
+    ],
     trim: true,
-    minlength: [min, `${label} (${language}) must be at least ${min} characters.`] as [number, string],
-    maxlength: [max, `${label} (${language}) must be at most ${max} characters.`] as [number, string],
+    minlength: [
+      min,
+      `${label} (${language}) must be at least ${min} characters.`,
+    ] as [number, string],
+    maxlength: [
+      max,
+      `${label} (${language}) must be at most ${max} characters.`,
+    ] as [number, string],
   });
 
   return new mongoose.Schema<ILocalizedText>(
@@ -72,7 +81,10 @@ const createLocalizedSchema = (label: string, min: number, max: number) => {
   );
 };
 
-const insuranceFaqSchema = new mongoose.Schema<IInsuranceFaq, InsuranceFaqModel>(
+const insuranceFaqSchema = new mongoose.Schema<
+  IInsuranceFaq,
+  InsuranceFaqModel
+>(
   {
     // Same key as faq.json. Defining `id` here makes Mongoose use it as a normal field
     // instead of its default virtual `id` (the _id as a string).

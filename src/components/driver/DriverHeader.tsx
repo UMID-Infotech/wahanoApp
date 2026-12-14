@@ -52,7 +52,9 @@ export function DriverHeader({ onMenuClick }: DriverHeaderProps) {
 
         <div>
           <h2 className="text-xl font-semibold">Driver</h2>
-          <p className="hidden text-sm text-muted-foreground sm:block">Wahano Driver Panel</p>
+          <p className="hidden text-sm text-muted-foreground sm:block">
+            Wahano Driver Panel
+          </p>
         </div>
       </div>
 
@@ -79,7 +81,9 @@ export function DriverHeader({ onMenuClick }: DriverHeaderProps) {
         <DropdownMenuContent align="end" className="w-56">
           <DropdownMenuLabel>
             <p className="text-sm font-medium">{user?.name}</p>
-            <p className="text-xs font-normal text-muted-foreground">{user?.email}</p>
+            <p className="text-xs font-normal text-muted-foreground">
+              {user?.email}
+            </p>
           </DropdownMenuLabel>
 
           <DropdownMenuSeparator />

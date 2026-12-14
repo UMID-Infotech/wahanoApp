@@ -1,6 +1,12 @@
 import { Link } from "@tanstack/react-router";
 // wahano-insurance/src/insurance/components/InsuranceFooter.tsx
-import { ArrowUpRight, Mail, Phone, PhoneCall, ShieldCheck } from "lucide-react";
+import {
+  ArrowUpRight,
+  Mail,
+  Phone,
+  PhoneCall,
+  ShieldCheck,
+} from "lucide-react";
 
 import { useEffect, useRef, useState } from "react";
 
@@ -23,7 +29,7 @@ export function InsuranceFooter() {
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) {
+        if (entry?.isIntersecting) {
           setIsVisible(true);
           observer.disconnect();
         }
@@ -57,7 +63,10 @@ export function InsuranceFooter() {
 
   const currentYear = new Date().getFullYear();
 
-  const copyright = getText(footerData.copyright).replace("{year}", String(currentYear));
+  const copyright = getText(footerData.copyright).replace(
+    "{year}",
+    String(currentYear),
+  );
 
   return (
     <footer ref={footerRef} className="overflow-hidden bg-slate-950 text-white">
@@ -86,7 +95,9 @@ export function InsuranceFooter() {
               </div>
 
               <div>
-                <div className="text-lg font-black tracking-[-0.025em] text-emerald-400">WAHANO</div>
+                <div className="text-lg font-black tracking-[-0.025em] text-emerald-400">
+                  WAHANO
+                </div>
 
                 <div className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
                   {getText(footerData.brand.name)}
@@ -94,7 +105,9 @@ export function InsuranceFooter() {
               </div>
             </div>
 
-            <p className="mt-5 max-w-sm text-sm leading-7 text-slate-400">{getText(footerData.brand.description)}</p>
+            <p className="mt-5 max-w-sm text-sm leading-7 text-slate-400">
+              {getText(footerData.brand.description)}
+            </p>
 
             {/* =============================
                 COMPANY DETAILS
@@ -119,7 +132,9 @@ export function InsuranceFooter() {
                 {footerData.company.phone}
               </a>
 
-              <p className="text-xs font-semibold tracking-wide text-slate-500">{footerData.company.cin}</p>
+              <p className="text-xs font-semibold tracking-wide text-slate-500">
+                {footerData.company.cin}
+              </p>
             </div>
           </div>
 
@@ -141,7 +156,9 @@ export function InsuranceFooter() {
                 transitionDelay: `${120 + columnIndex * 100}ms`,
               }}
             >
-              <h3 className="text-xs font-black uppercase tracking-[0.16em] text-white">{getText(column.title)}</h3>
+              <h3 className="text-xs font-black uppercase tracking-[0.16em] text-white">
+                {getText(column.title)}
+              </h3>
 
               <div className="mt-5 space-y-3">
                 {column.links.map((link) => (
@@ -179,9 +196,13 @@ export function InsuranceFooter() {
                 <PhoneCall className="h-5 w-5" />
               </div>
 
-              <h3 className="mt-4 text-sm font-black leading-6 text-white">{getText(footerData.callback.title)}</h3>
+              <h3 className="mt-4 text-sm font-black leading-6 text-white">
+                {getText(footerData.callback.title)}
+              </h3>
 
-              <p className="mt-2 text-xs leading-5 text-slate-400">{getText(footerData.callback.description)}</p>
+              <p className="mt-2 text-xs leading-5 text-slate-400">
+                {getText(footerData.callback.description)}
+              </p>
 
               <button
                 type="button"
@@ -221,7 +242,9 @@ export function InsuranceFooter() {
           <div className="flex items-start gap-3">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
 
-            <p className="text-[10px] leading-5 text-slate-500 sm:text-xs sm:leading-6">{getText(footerData.disclaimer)}</p>
+            <p className="text-[10px] leading-5 text-slate-500 sm:text-xs sm:leading-6">
+              {getText(footerData.disclaimer)}
+            </p>
           </div>
         </div>
       </div>
@@ -241,7 +264,11 @@ export function InsuranceFooter() {
               to="/privacy-policy"
               className="inline-flex min-h-11 w-fit items-center text-xs font-semibold text-slate-300 underline underline-offset-4 hover:text-emerald-300"
             >
-              {getText({ hinglish: "Privacy Policy", hi: "गोपनीयता नीति", en: "Privacy Policy" })}
+              {getText({
+                hinglish: "Privacy Policy",
+                hi: "गोपनीयता नीति",
+                en: "Privacy Policy",
+              })}
             </Link>
 
             {/* SEPARATOR */}
@@ -260,15 +287,6 @@ export function InsuranceFooter() {
               </a>
             </p>
           </div>
-
-          {/* BACK TO TOP */}
-          <button
-            type="button"
-            onClick={() => scrollToSection("#wahano-safar-suraksha-home")}
-            className="w-fit text-xs font-bold text-slate-500 transition-colors duration-300 hover:text-emerald-400"
-          >
-            {getText(footerData.backToTop)}
-          </button>
         </div>
       </div>
     </footer>

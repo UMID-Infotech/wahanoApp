@@ -23,13 +23,11 @@ import InsurancePlan, {
   type InsurancePlanDocument,
 } from "../models/InsurancePlan.js";
 import User, { type UserDocument } from "../models/User.js";
-import { CouponError, findUsableCoupon, normalizeCouponCode } from "../services/couponService.js";
 import {
-  createCashfreeOrder,
-  fetchCashfreeOrder,
-  fetchCashfreePayments,
-  isCashfreeConfigured,
-} from "../services/cashfreeService.js";
+  CouponError,
+  findUsableCoupon,
+  normalizeCouponCode,
+} from "../services/couponService.js";
 import {
   PaymentError,
   captureRazorpayPayment,
@@ -45,9 +43,12 @@ import { env } from "../config/env.js";
 class ValidationError extends Error {}
 
 const asRecord = (value: unknown): Record<string, unknown> =>
-  typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
+  typeof value === "object" && value !== null
+    ? (value as Record<string, unknown>)
+    : {};
 
-const readString = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
+const readString = (value: unknown): string =>
+  typeof value === "string" ? value.trim() : "";
 
 // "+91 98765 43210", "09876543210", "9876543210" -> "9876543210"
 const normalizePhone = (value: string): string => {
@@ -129,7 +130,9 @@ const PHONE_EXISTS_MESSAGE =
   "An account with this mobile number already exists. Please log in, or use a different mobile number.";
 
 // Finds the plan chosen in the dropdown. Only active plans can be bought.
-const findActivePlan = async (planId: unknown): Promise<InsurancePlanDocument> => {
+const findActivePlan = async (
+  planId: unknown,
+): Promise<InsurancePlanDocument> => {
   const id = readString(planId);
 
   if (!id || !mongoose.isValidObjectId(id)) {
@@ -159,9 +162,13 @@ interface PriceBreakdown {
 
 // Plan price -> coupon discount -> GST on the discounted price -> total payable.
 // Everything is worked out here from the database values; the browser only displays it.
-const calculatePriceBreakdown = (plan: InsurancePlanDocument, couponAmount: number): PriceBreakdown => {
+const calculatePriceBreakdown = (
+  plan: InsurancePlanDocument,
+  couponAmount: number,
+): PriceBreakdown => {
   const subtotalAmount = plan.price.amount;
-  const discountAmount = couponAmount > 0 ? calculateDiscount(subtotalAmount, couponAmount) : 0;
+  const discountAmount =
+    couponAmount > 0 ? calculateDiscount(subtotalAmount, couponAmount) : 0;
   const taxableAmount = roundMoney(subtotalAmount - discountAmount);
   const gstPercent = plan.price.gstPercent ?? 0;
   const gstAmount = calculateGstAmount(taxableAmount, gstPercent);
@@ -182,7 +189,11 @@ const makeApplicationNumber = (): string => {
   return `WAH-${date}-${randomBytes(3).toString("hex").toUpperCase()}`;
 };
 
-const sendError = (res: Parameters<RequestHandler>[1], error: unknown, label: string): void => {
+const sendError = (
+  res: Parameters<RequestHandler>[1],
+  error: unknown,
+  label: string,
+): void => {
   if (error instanceof ValidationError || error instanceof CouponError) {
     res.status(400).json({ success: false, message: error.message });
     return;
@@ -196,7 +207,8 @@ const sendError = (res: Parameters<RequestHandler>[1], error: unknown, label: st
   if (error instanceof mongoose.Error.ValidationError) {
     res.status(400).json({
       success: false,
-      message: Object.values(error.errors)[0]?.message ?? "Invalid request data.",
+      message:
+        Object.values(error.errors)[0]?.message ?? "Invalid request data.",
     });
     return;
   }
@@ -265,12 +277,16 @@ interface PreparedOrder {
 // Validates the driver, the plan and the coupon and works out the amount to pay.
 // The price and GST rate come from the database and the discount / commission from the coupon
 // — nothing money-related is taken from the browser. Total = (price - discount) + GST.
-const prepareOrder = async (body: Record<string, unknown>): Promise<PreparedOrder> => {
+const prepareOrder = async (
+  body: Record<string, unknown>,
+): Promise<PreparedOrder> => {
   const driver = readDriver(body["driver"]);
   const plan = await findActivePlan(body["planId"]);
 
   // A driver is also a user. Check for an existing account NOW (before any payment is taken).
-  const matches = await User.find({ $or: [{ email: driver.email }, { phone: driver.phone }] });
+  const matches = await User.find({
+    $or: [{ email: driver.email }, { phone: driver.phone }],
+  });
 
   let existingUser: UserDocument | null = null;
 
@@ -301,8 +317,10 @@ const prepareOrder = async (body: Record<string, unknown>): Promise<PreparedOrde
       );
 
       // Tell the person which detail is the problem (only the email, only the mobile, or both)
-      if (emailMatches && !phoneMatches) throw new ValidationError(EMAIL_EXISTS_MESSAGE);
-      if (phoneMatches && !emailMatches) throw new ValidationError(PHONE_EXISTS_MESSAGE);
+      if (emailMatches && !phoneMatches)
+        throw new ValidationError(EMAIL_EXISTS_MESSAGE);
+      if (phoneMatches && !emailMatches)
+        throw new ValidationError(PHONE_EXISTS_MESSAGE);
 
       throw new ValidationError(ACCOUNT_EXISTS_MESSAGE);
     }
@@ -319,7 +337,11 @@ const prepareOrder = async (body: Record<string, unknown>): Promise<PreparedOrde
     const { coupon, agent } = await findUsableCoupon(couponCode);
 
     // An agent cannot earn commission on their own registration (admin coupons have no agent)
-    if (agent && (agent.email === driver.email || (agent.phone && agent.phone === driver.phone))) {
+    if (
+      agent &&
+      (agent.email === driver.email ||
+        (agent.phone && agent.phone === driver.phone))
+    ) {
       throw new CouponError("You cannot use your own referral coupon.");
     }
 
@@ -331,7 +353,10 @@ const prepareOrder = async (body: Record<string, unknown>): Promise<PreparedOrde
       agent: coupon.agent,
       // Only agent coupons earn commission; an admin coupon is just a discount
       commissionAmount: agent ? coupon.commissionAmount : 0,
-      discountAmount: calculateDiscount(plan.price.amount, coupon.commissionAmount),
+      discountAmount: calculateDiscount(
+        plan.price.amount,
+        coupon.commissionAmount,
+      ),
     };
   }
 
@@ -366,7 +391,9 @@ const formatApplication = (application: InsuranceApplicationDocument) => ({
 // The driver is also a user: reuse their account, or create one with role "driver" so they can
 // log in. A paid order must never be lost, so a problem here is logged and the application is
 // still saved (without the link) instead of failing after the money was taken.
-const ensureDriverUser = async (order: PreparedOrder): Promise<UserDocument | null> => {
+const ensureDriverUser = async (
+  order: PreparedOrder,
+): Promise<UserDocument | null> => {
   if (order.existingUser) return order.existingUser;
 
   try {
@@ -404,13 +431,16 @@ const ensureDriverUser = async (order: PreparedOrder): Promise<UserDocument | nu
 // with: npx tsx server/seed/retryLawyeredSync.ts
 const queueLawyeredSync = (application: InsuranceApplicationDocument): void => {
   void syncApplicationToLawyered(application._id).catch((error: unknown) => {
-    console.error(`Lawyered sync error (${application.applicationNumber}):`, error);
+    console.error(
+      `Lawyered sync error (${application.applicationNumber}):`,
+      error,
+    );
   });
 };
 
 const saveApplication = async (
   order: PreparedOrder,
-  payment: { provider: "razorpay" | "cashfree"; orderId: string; paymentId: string } | null,
+  payment: { provider: "razorpay"; orderId: string; paymentId: string } | null,
 ): Promise<InsuranceApplicationDocument> => {
   const user = await ensureDriverUser(order);
 
@@ -453,8 +483,6 @@ const saveApplication = async (
 // body: { driver, planId, couponCode? }
 // -> { paymentRequired: false }                                   when the total is ₹0
 // -> { paymentRequired: true, payment: { gateway: "razorpay", keyId, orderId, amount, currency } }
-// -> { paymentRequired: true, payment: { gateway: "cashfree", orderId, paymentSessionId, mode } }
-// The gateway is chosen by PAYMENT_GATEWAY in .env (cashfree, otherwise razorpay).
 export const createPaymentOrder: RequestHandler = async (req, res) => {
   try {
     const order = await prepareOrder(asRecord(req.body));
@@ -470,39 +498,10 @@ export const createPaymentOrder: RequestHandler = async (req, res) => {
       ...(order.couponSnapshot ? { coupon: order.couponSnapshot.code } : {}),
     };
 
-    if (env.PAYMENT_GATEWAY === "cashfree") {
-      if (!isCashfreeConfigured()) {
-        throw new PaymentError(
-          "Online payment is not available right now. Please try again later.",
-        );
-      }
-
-      const cashfreeOrder = await createCashfreeOrder({
-        orderId: makeApplicationNumber(),
-        amountInRupees: order.totalAmount,
-        customer: {
-          name: order.driver.name,
-          email: order.driver.email,
-          phone: order.driver.phone,
-        },
-        note: `Plan: ${order.plan.slug}`,
-      });
-
-      res.status(200).json({
-        success: true,
-        paymentRequired: true,
-        payment: {
-          gateway: "cashfree",
-          orderId: cashfreeOrder.order_id,
-          paymentSessionId: cashfreeOrder.payment_session_id,
-          mode: env.CASHFREE_MODE,
-        },
-      });
-      return;
-    }
-
     if (!isRazorpayConfigured()) {
-      throw new PaymentError("Online payment is not available right now. Please try again later.");
+      throw new PaymentError(
+        "Online payment is not available right now. Please try again later.",
+      );
     }
 
     const razorpayOrder = await createRazorpayOrder({
@@ -543,7 +542,7 @@ const sendExisting = (
 const finishPayment = async (
   res: Parameters<RequestHandler>[1],
   order: PreparedOrder,
-  payment: { provider: "razorpay" | "cashfree"; orderId: string; paymentId: string },
+  payment: { provider: "razorpay"; orderId: string; paymentId: string },
 ): Promise<void> => {
   let application: InsuranceApplicationDocument;
 
@@ -551,7 +550,9 @@ const finishPayment = async (
     application = await saveApplication(order, payment);
   } catch (error) {
     if ((error as { code?: number }).code === 11000) {
-      const saved = await InsuranceApplication.findOne({ "payment.paymentId": payment.paymentId });
+      const saved = await InsuranceApplication.findOne({
+        "payment.paymentId": payment.paymentId,
+      });
 
       if (saved) {
         sendExisting(res, saved);
@@ -572,73 +573,16 @@ const finishPayment = async (
   queueLawyeredSync(application);
 };
 
-// Cashfree: nothing the browser sends is trusted. We ask Cashfree itself whether the order
-// is paid, for how much, and by whom, and only then save the application.
-const verifyCashfree = async (
-  body: Record<string, unknown>,
-  res: Parameters<RequestHandler>[1],
-): Promise<void> => {
-  const orderId = readString(body["cashfreeOrderId"]);
-
-  if (!orderId) throw new ValidationError("Payment details are missing.");
-
-  // Same order submitted twice -> return the application that already exists
-  const existing = await InsuranceApplication.findOne({ "payment.orderId": orderId });
-
-  if (existing) {
-    sendExisting(res, existing);
-    return;
-  }
-
-  const order = await prepareOrder(body);
-
-  const cashfreeOrder = await fetchCashfreeOrder(orderId);
-
-  if (
-    cashfreeOrder.order_status !== "PAID" ||
-    toPaise(Number(cashfreeOrder.order_amount)) !== toPaise(order.totalAmount) ||
-    (cashfreeOrder.customer_details?.customer_phone &&
-      cashfreeOrder.customer_details.customer_phone !== order.driver.phone)
-  ) {
-    throw new ValidationError(
-      cashfreeOrder.order_status === "PAID"
-        ? "Payment amount did not match the order. Please contact support."
-        : "Your payment was not completed. Please try again.",
-    );
-  }
-
-  const payments = await fetchCashfreePayments(orderId);
-  const successful = payments.find((payment) => payment.payment_status === "SUCCESS");
-
-  if (!successful) {
-    throw new ValidationError("Your payment was not completed. Please try again.");
-  }
-
-  const paymentId = String(successful.cf_payment_id);
-
-  const samePayment = await InsuranceApplication.findOne({ "payment.paymentId": paymentId });
-
-  if (samePayment) {
-    sendExisting(res, samePayment);
-    return;
-  }
-
-  await finishPayment(res, order, { provider: "cashfree", orderId, paymentId });
-};
-
 // POST /api/insurance-applications/verify-payment   (step 2 — after the popup reports success)
 // Razorpay body: { driver, planId, couponCode?, razorpayOrderId, razorpayPaymentId, razorpaySignature }
-// Cashfree body: { driver, planId, couponCode?, cashfreeOrderId }
 // The payment is checked with the gateway (so the amount really is what we expect) and only
 // then is the application saved.
-export const verifyPaymentAndCreateApplication: RequestHandler = async (req, res) => {
+export const verifyPaymentAndCreateApplication: RequestHandler = async (
+  req,
+  res,
+) => {
   try {
     const body = asRecord(req.body);
-
-    if (env.PAYMENT_GATEWAY === "cashfree") {
-      await verifyCashfree(body, res);
-      return;
-    }
 
     const orderId = readString(body["razorpayOrderId"]);
     const paymentId = readString(body["razorpayPaymentId"]);
@@ -649,7 +593,9 @@ export const verifyPaymentAndCreateApplication: RequestHandler = async (req, res
     }
 
     // Same payment submitted twice -> return the application that already exists
-    const existing = await InsuranceApplication.findOne({ "payment.paymentId": paymentId });
+    const existing = await InsuranceApplication.findOne({
+      "payment.paymentId": paymentId,
+    });
 
     if (existing) {
       sendExisting(res, existing);
@@ -657,7 +603,9 @@ export const verifyPaymentAndCreateApplication: RequestHandler = async (req, res
     }
 
     if (!isValidPaymentSignature(orderId, paymentId, signature)) {
-      throw new ValidationError("Payment verification failed. Please contact support.");
+      throw new ValidationError(
+        "Payment verification failed. Please contact support.",
+      );
     }
 
     const order = await prepareOrder(body);
@@ -666,7 +614,9 @@ export const verifyPaymentAndCreateApplication: RequestHandler = async (req, res
     let payment = await fetchRazorpayPayment(paymentId);
 
     if (payment.order_id !== orderId || payment.amount !== expectedPaise) {
-      throw new ValidationError("Payment amount did not match the order. Please contact support.");
+      throw new ValidationError(
+        "Payment amount did not match the order. Please contact support.",
+      );
     }
 
     if (payment.status === "authorized") {
@@ -674,10 +624,16 @@ export const verifyPaymentAndCreateApplication: RequestHandler = async (req, res
     }
 
     if (payment.status !== "captured") {
-      throw new ValidationError("Your payment was not completed. Please try again.");
+      throw new ValidationError(
+        "Your payment was not completed. Please try again.",
+      );
     }
 
-    await finishPayment(res, order, { provider: "razorpay", orderId, paymentId });
+    await finishPayment(res, order, {
+      provider: "razorpay",
+      orderId,
+      paymentId,
+    });
   } catch (error) {
     sendError(res, error, "Verify payment error");
   }

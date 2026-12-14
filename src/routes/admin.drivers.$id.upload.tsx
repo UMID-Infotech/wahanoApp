@@ -10,7 +10,13 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { DocumentViewer } from "@/components/documents/DocumentViewer";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -19,7 +25,10 @@ import {
   formatFileSize,
   uploadDriverDocument,
 } from "@/services/driverDocumentService";
-import { getDriverRegistrations, type DriverRegistration } from "@/services/driverRegistrationService";
+import {
+  getDriverRegistrations,
+  type DriverRegistration,
+} from "@/services/driverRegistrationService";
 
 export const Route = createFileRoute("/admin/drivers/$id/upload")({
   component: UploadDriverDocumentPage,
@@ -40,10 +49,17 @@ function UploadDriverDocumentPage() {
     let active = true;
 
     getDriverRegistrations()
-      .then((data) => active && setDriver(data.registrations.find((item) => item._id === id) ?? null))
+      .then(
+        (data) =>
+          active &&
+          setDriver(data.registrations.find((item) => item._id === id) ?? null),
+      )
       .catch(
         (err: unknown) =>
-          active && setError(err instanceof Error ? err.message : "Failed to load the driver."),
+          active &&
+          setError(
+            err instanceof Error ? err.message : "Failed to load the driver.",
+          ),
       )
       .finally(() => active && setIsLoading(false));
 
@@ -93,7 +109,9 @@ function UploadDriverDocumentPage() {
       await uploadDriverDocument(id, file);
       await navigate({ to: "/admin/drivers" });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to upload the document.");
+      setError(
+        err instanceof Error ? err.message : "Failed to upload the document.",
+      );
       setIsSaving(false);
     }
   };
@@ -103,7 +121,12 @@ function UploadDriverDocumentPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="space-y-3">
-        <Button asChild variant="ghost" size="sm" className="-ml-3 text-muted-foreground">
+        <Button
+          asChild
+          variant="ghost"
+          size="sm"
+          className="-ml-3 text-muted-foreground"
+        >
           <Link to="/admin/drivers">
             <ArrowLeft />
             Back to drivers
@@ -119,8 +142,12 @@ function UploadDriverDocumentPage() {
             <Skeleton className="mt-2 h-5 w-64 bg-muted" />
           ) : driver ? (
             <p className="mt-1 text-muted-foreground">
-              For <span className="font-medium text-foreground">{driver.name}</span> ·{" "}
-              <span className="font-mono text-xs">{driver.applicationNumber}</span>
+              For{" "}
+              <span className="font-medium text-foreground">{driver.name}</span>{" "}
+              ·{" "}
+              <span className="font-mono text-xs">
+                {driver.applicationNumber}
+              </span>
             </p>
           ) : null}
         </div>
@@ -129,7 +156,9 @@ function UploadDriverDocumentPage() {
       {!isLoading && !driver ? (
         <Alert variant="destructive">
           <CircleAlert />
-          <AlertDescription>{error || "Driver registration not found."}</AlertDescription>
+          <AlertDescription>
+            {error || "Driver registration not found."}
+          </AlertDescription>
         </Alert>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -143,8 +172,10 @@ function UploadDriverDocumentPage() {
           {isReupload && driver?.document && (
             <Alert>
               <AlertDescription>
-                Current document: <span className="font-medium">{driver.document.fileName}</span> (
-                {formatFileSize(driver.document.size)}). Submitting a new file replaces it.
+                Current document:{" "}
+                <span className="font-medium">{driver.document.fileName}</span>{" "}
+                ({formatFileSize(driver.document.size)}). Submitting a new file
+                replaces it.
               </AlertDescription>
             </Alert>
           )}
@@ -153,8 +184,8 @@ function UploadDriverDocumentPage() {
             <CardHeader>
               <CardTitle>Document</CardTitle>
               <CardDescription>
-                PDF, JPG, PNG or WebP, up to 5 MB. The driver will see it in their dashboard under
-                &ldquo;View Doc&rdquo;.
+                PDF, JPG, PNG or WebP, up to 5 MB. The driver will see it in
+                their dashboard under &ldquo;View Doc&rdquo;.
               </CardDescription>
             </CardHeader>
 

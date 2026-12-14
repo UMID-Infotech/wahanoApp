@@ -44,15 +44,24 @@ const generateUniqueId = async (title: string): Promise<string> => {
 };
 
 const isDuplicateKeyError = (error: unknown): boolean =>
-  typeof error === "object" && error !== null && (error as { code?: number }).code === 11000;
+  typeof error === "object" &&
+  error !== null &&
+  (error as { code?: number }).code === 11000;
 
 const asRecord = (value: unknown): Record<string, unknown> =>
-  typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
+  typeof value === "object" && value !== null
+    ? (value as Record<string, unknown>)
+    : {};
 
-const readString = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
+const readString = (value: unknown): string =>
+  typeof value === "string" ? value.trim() : "";
 
 // Reads { hinglish, hi, en } and makes sure all three are filled in.
-const readLocalized = (value: unknown, label: string, max: number): ILocalizedText => {
+const readLocalized = (
+  value: unknown,
+  label: string,
+  max: number,
+): ILocalizedText => {
   const record = asRecord(value);
 
   const result: ILocalizedText = {
@@ -73,7 +82,9 @@ const readLocalized = (value: unknown, label: string, max: number): ILocalizedTe
     }
 
     if (result[key].length > max) {
-      throw new ValidationError(`${label} (${languageName}) must be ${max} characters or less.`);
+      throw new ValidationError(
+        `${label} (${languageName}) must be ${max} characters or less.`,
+      );
     }
   }
 
@@ -84,7 +95,10 @@ const readLocalized = (value: unknown, label: string, max: number): ILocalizedTe
 // GET /api/admin/education  (admin — used by the admin table)
 export const getEducationVideos: RequestHandler = async (_req, res) => {
   try {
-    const videos = await EducationVideo.find().sort({ episode: 1, createdAt: 1 });
+    const videos = await EducationVideo.find().sort({
+      episode: 1,
+      createdAt: 1,
+    });
 
     res.status(200).json({
       success: true,
@@ -109,12 +123,18 @@ export const createEducationVideo: RequestHandler = async (req, res) => {
     let body: Record<string, unknown>;
 
     try {
-      body = asRecord(JSON.parse(readString((req.body as Record<string, unknown>)?.["data"])));
+      body = asRecord(
+        JSON.parse(readString((req.body as Record<string, unknown>)?.["data"])),
+      );
     } catch {
       throw new ValidationError("Invalid form data.");
     }
 
-    const title = readLocalized(body["title"], "Title", EDUCATION_LIMITS.TITLE_MAX);
+    const title = readLocalized(
+      body["title"],
+      "Title",
+      EDUCATION_LIMITS.TITLE_MAX,
+    );
     const description = readLocalized(
       body["description"],
       "Description",
@@ -154,9 +174,12 @@ export const createEducationVideo: RequestHandler = async (req, res) => {
 
     if (
       providedId &&
-      (providedId.length > EDUCATION_LIMITS.ID_MAX || !EDUCATION_ID_PATTERN.test(providedId))
+      (providedId.length > EDUCATION_LIMITS.ID_MAX ||
+        !EDUCATION_ID_PATTERN.test(providedId))
     ) {
-      throw new ValidationError("ID may only contain lowercase letters, numbers and hyphens.");
+      throw new ValidationError(
+        "ID may only contain lowercase letters, numbers and hyphens.",
+      );
     }
 
     const file = req.file;
@@ -242,7 +265,8 @@ export const createEducationVideo: RequestHandler = async (req, res) => {
     if (error instanceof mongoose.Error.ValidationError) {
       res.status(400).json({
         success: false,
-        message: Object.values(error.errors)[0]?.message ?? "Invalid video data.",
+        message:
+          Object.values(error.errors)[0]?.message ?? "Invalid video data.",
       });
       return;
     }
@@ -251,7 +275,9 @@ export const createEducationVideo: RequestHandler = async (req, res) => {
 
     res.status(500).json({
       success: false,
-      message: uploadedFileId ? "Internal server error." : "Image upload or save failed.",
+      message: uploadedFileId
+        ? "Internal server error."
+        : "Image upload or save failed.",
     });
   }
 };
@@ -321,12 +347,18 @@ export const updateEducationVideo: RequestHandler = async (req, res) => {
     let body: Record<string, unknown>;
 
     try {
-      body = asRecord(JSON.parse(readString((req.body as Record<string, unknown>)?.["data"])));
+      body = asRecord(
+        JSON.parse(readString((req.body as Record<string, unknown>)?.["data"])),
+      );
     } catch {
       throw new ValidationError("Invalid form data.");
     }
 
-    const title = readLocalized(body["title"], "Title", EDUCATION_LIMITS.TITLE_MAX);
+    const title = readLocalized(
+      body["title"],
+      "Title",
+      EDUCATION_LIMITS.TITLE_MAX,
+    );
     const description = readLocalized(
       body["description"],
       "Description",
@@ -367,8 +399,13 @@ export const updateEducationVideo: RequestHandler = async (req, res) => {
     const newId = providedId || video.id;
 
     if (newId !== video.id) {
-      if (newId.length > EDUCATION_LIMITS.ID_MAX || !EDUCATION_ID_PATTERN.test(newId)) {
-        throw new ValidationError("ID may only contain lowercase letters, numbers and hyphens.");
+      if (
+        newId.length > EDUCATION_LIMITS.ID_MAX ||
+        !EDUCATION_ID_PATTERN.test(newId)
+      ) {
+        throw new ValidationError(
+          "ID may only contain lowercase letters, numbers and hyphens.",
+        );
       }
 
       if (await EducationVideo.exists({ id: newId, _id: { $ne: video._id } })) {
@@ -393,7 +430,10 @@ export const updateEducationVideo: RequestHandler = async (req, res) => {
     if (file) {
       const uploaded = await uploadImage({
         buffer: file.buffer,
-        fileName: `${newId}-${file.originalname}`.replace(/[^a-zA-Z0-9._-]/g, "-"),
+        fileName: `${newId}-${file.originalname}`.replace(
+          /[^a-zA-Z0-9._-]/g,
+          "-",
+        ),
         mimeType: file.mimetype,
         folder: IMAGEKIT_FOLDER,
       });
@@ -424,7 +464,10 @@ export const updateEducationVideo: RequestHandler = async (req, res) => {
     // The old image is no longer used. A failure here should not undo the update.
     if (replacedFileId) {
       await deleteImage(replacedFileId).catch((cleanupError: unknown) => {
-        console.error("Could not delete replaced image from ImageKit:", cleanupError);
+        console.error(
+          "Could not delete replaced image from ImageKit:",
+          cleanupError,
+        );
       });
     }
 
@@ -466,7 +509,8 @@ export const updateEducationVideo: RequestHandler = async (req, res) => {
     if (error instanceof mongoose.Error.ValidationError) {
       res.status(400).json({
         success: false,
-        message: Object.values(error.errors)[0]?.message ?? "Invalid video data.",
+        message:
+          Object.values(error.errors)[0]?.message ?? "Invalid video data.",
       });
       return;
     }
@@ -506,9 +550,11 @@ export const deleteEducationVideo: RequestHandler = async (req, res) => {
     // Remove the image from ImageKit too (only images uploaded from the admin panel have a file id).
     // A failure here should not undo the delete, so it is only logged.
     if (deleted.thumbnailFileId) {
-      await deleteImage(deleted.thumbnailFileId).catch((cleanupError: unknown) => {
-        console.error("Could not delete image from ImageKit:", cleanupError);
-      });
+      await deleteImage(deleted.thumbnailFileId).catch(
+        (cleanupError: unknown) => {
+          console.error("Could not delete image from ImageKit:", cleanupError);
+        },
+      );
     }
 
     res.status(200).json({

@@ -73,14 +73,22 @@ const menuItems: MenuItem[] = [
       { title: "FAQs", path: "/admin/faqs", icon: CircleHelp },
       { title: "Education Videos", path: "/admin/education", icon: Video },
       { title: "Category", path: "/admin/categories", icon: Tags },
-      { title: "Wahano Safar Suraksha Plans", path: "/admin/wahano-safar-suraksha-plans", icon: ShieldCheck },
+      {
+        title: "Wahano Safar Suraksha Plans",
+        path: "/admin/wahano-safar-suraksha-plans",
+        icon: ShieldCheck,
+      },
       { title: "About Us", path: "/admin/about", icon: Info },
     ],
   },
   { title: "Agents", path: "/admin/agents", icon: UserCog },
   { title: "Coupons", path: "/admin/coupons", icon: Ticket },
   { title: "Coupon Usage", path: "/admin/coupon-usage", icon: BarChart3 },
-  { title: "Withdraw Requests", path: "/admin/withdraw-requests", icon: Banknote },
+  {
+    title: "Withdraw Requests",
+    path: "/admin/withdraw-requests",
+    icon: Banknote,
+  },
   { title: "Users", path: "/admin/users", icon: Users },
   { title: "Purchase", path: "/admin/drivers", icon: Car },
   { title: "Bookings", icon: CalendarCheck },
@@ -101,7 +109,9 @@ function SidebarGroup({
   const children = item.children ?? [];
   const contentId = `admin-sidebar-group-${item.title.toLowerCase().replace(/\s+/g, "-")}`;
 
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  });
 
   // The group holds the page that is open right now (also when it is a sub-page such as /admin/faqs/new)
   const isActive = children.some(
@@ -133,17 +143,28 @@ function SidebarGroup({
         {item.title}
         <ChevronDown
           aria-hidden="true"
-          className={cn("ml-auto transition-transform duration-200", isOpen && "rotate-180")}
+          className={cn(
+            "ml-auto transition-transform duration-200",
+            isOpen && "rotate-180",
+          )}
         />
       </Button>
 
       {isOpen && (
-        <div id={contentId} className="mt-1 ml-6 space-y-1 border-l border-border pl-2">
+        <div
+          id={contentId}
+          className="mt-1 ml-6 space-y-1 border-l border-border pl-2"
+        >
           {children.map((child) => {
             const ChildIcon = child.icon;
 
             return (
-              <Button key={child.title} asChild variant="ghost" className={linkClassName}>
+              <Button
+                key={child.title}
+                asChild
+                variant="ghost"
+                className={linkClassName}
+              >
                 <Link to={child.path} onClick={onNavigate}>
                   <ChildIcon />
                   {child.title}
@@ -161,7 +182,9 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-20 shrink-0 flex-col justify-center px-6">
-        <h1 className="font-display text-lg font-extrabold tracking-wide">WAHANO</h1>
+        <h1 className="font-display text-lg font-extrabold tracking-wide">
+          WAHANO
+        </h1>
         <p className="text-xs text-muted-foreground">Admin Panel</p>
       </div>
 
@@ -172,7 +195,13 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           const Icon = item.icon;
 
           if (item.children) {
-            return <SidebarGroup key={item.title} item={item} onNavigate={onNavigate} />;
+            return (
+              <SidebarGroup
+                key={item.title}
+                item={item}
+                onNavigate={onNavigate}
+              />
+            );
           }
 
           if (!item.path) {
@@ -185,7 +214,10 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
               >
                 <Icon />
                 {item.title}
-                <Badge variant="outline" className="ml-auto text-[10px] uppercase">
+                <Badge
+                  variant="outline"
+                  className="ml-auto text-[10px] uppercase"
+                >
                   Soon
                 </Badge>
               </Button>
@@ -193,7 +225,12 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           }
 
           return (
-            <Button key={item.title} asChild variant="ghost" className={linkClassName}>
+            <Button
+              key={item.title}
+              asChild
+              variant="ghost"
+              className={linkClassName}
+            >
               <Link to={item.path} onClick={onNavigate}>
                 <Icon />
                 {item.title}
@@ -221,7 +258,10 @@ export function AdminSidebar({ open, onOpenChange }: AdminSidebarProps) {
 
       {/* Mobile: slide-in drawer */}
       <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent side="left" className="w-64 gap-0 bg-surface p-0 sm:max-w-64">
+        <SheetContent
+          side="left"
+          className="w-64 gap-0 bg-surface p-0 sm:max-w-64"
+        >
           <SheetHeader className="sr-only">
             <SheetTitle>Navigation</SheetTitle>
             <SheetDescription>Admin navigation menu</SheetDescription>

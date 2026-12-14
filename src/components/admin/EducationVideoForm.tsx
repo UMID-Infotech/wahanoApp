@@ -13,7 +13,13 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -55,12 +61,19 @@ const emptyLocalized = (): LocalizedInput => ({ hinglish: "", hi: "", en: "" });
 const isYouTubeUrl = (value: string): boolean => {
   try {
     const url = new URL(value);
-    const hosts = ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"];
+    const hosts = [
+      "youtube.com",
+      "www.youtube.com",
+      "m.youtube.com",
+      "youtu.be",
+    ];
 
     if (!hosts.includes(url.hostname)) return false;
     if (url.hostname === "youtu.be") return url.pathname.length > 1;
 
-    return Boolean(url.searchParams.get("v")) || url.pathname.startsWith("/embed/");
+    return (
+      Boolean(url.searchParams.get("v")) || url.pathname.startsWith("/embed/")
+    );
   } catch {
     return false;
   }
@@ -132,17 +145,28 @@ interface EducationVideoFormProps {
   // Called with the cleaned-up values and the newly chosen image (null = keep the current one).
   // Throw (or reject) to show the error in the form; when it resolves the parent page is
   // responsible for navigating away.
-  onSubmit: (payload: CreateEducationVideoInput, imageFile: File | null) => Promise<void>;
+  onSubmit: (
+    payload: CreateEducationVideoInput,
+    imageFile: File | null,
+  ) => Promise<void>;
 }
 
-export function EducationVideoForm({ mode, initialVideo, onSubmit }: EducationVideoFormProps) {
+export function EducationVideoForm({
+  mode,
+  initialVideo,
+  onSubmit,
+}: EducationVideoFormProps) {
   const isEdit = mode === "edit";
 
   // Category names come from the admin "Category" page (falls back to education.json)
   const { categories: CATEGORY_OPTIONS } = useEducationCategories();
 
-  const [category, setCategory] = useState(initialVideo?.category ?? CATEGORY_OPTIONS[0]?.id ?? "");
-  const [episode, setEpisode] = useState(initialVideo ? String(initialVideo.episode) : "");
+  const [category, setCategory] = useState(
+    initialVideo?.category ?? CATEGORY_OPTIONS[0]?.id ?? "",
+  );
+  const [episode, setEpisode] = useState(
+    initialVideo ? String(initialVideo.episode) : "",
+  );
   const [duration, setDuration] = useState(initialVideo?.duration ?? "");
   const [youtubeUrl, setYoutubeUrl] = useState(initialVideo?.youtubeUrl ?? "");
   const [videoId, setVideoId] = useState(initialVideo?.id ?? "");
@@ -217,7 +241,9 @@ export function EducationVideoForm({ mode, initialVideo, onSubmit }: EducationVi
       episodeNumber < 1 ||
       !DURATION_PATTERN.test(duration.trim())
     ) {
-      setError("Enter a valid episode number and duration (mm:ss) first to auto-fill this field.");
+      setError(
+        "Enter a valid episode number and duration (mm:ss) first to auto-fill this field.",
+      );
       return;
     }
 
@@ -269,7 +295,8 @@ export function EducationVideoForm({ mode, initialVideo, onSubmit }: EducationVi
       return "ID may only contain lowercase letters, numbers and hyphens (e.g. what-is-wahano).";
     }
 
-    if (!imageFile && !existingThumbnail) return "Please choose a featured image.";
+    if (!imageFile && !existingThumbnail)
+      return "Please choose a featured image.";
 
     return "";
   };
@@ -321,220 +348,227 @@ export function EducationVideoForm({ mode, initialVideo, onSubmit }: EducationVi
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-        {error && (
-          <Alert variant="destructive">
-            <CircleAlert />
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
+      {error && (
+        <Alert variant="destructive">
+          <CircleAlert />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Video details</CardTitle>
-            <CardDescription>Category, episode, duration and the YouTube link.</CardDescription>
-          </CardHeader>
+      <Card>
+        <CardHeader>
+          <CardTitle>Video details</CardTitle>
+          <CardDescription>
+            Category, episode, duration and the YouTube link.
+          </CardDescription>
+        </CardHeader>
 
-          <CardContent className="space-y-5">
-            <div className="grid gap-5 sm:grid-cols-3">
-              <div className="space-y-2">
-                <Label htmlFor="category">Category</Label>
-                <select
-                  id="category"
-                  value={category}
-                  onChange={(event) => setCategory(event.target.value)}
-                  disabled={isSaving}
-                  className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
-                >
-                  {CATEGORY_OPTIONS.map((option) => (
-                    <option key={option.id} value={option.id}>
-                      {option.label.en}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="episode">Episode</Label>
-                <Input
-                  id="episode"
-                  type="number"
-                  min={1}
-                  step={1}
-                  value={episode}
-                  onChange={(event) => setEpisode(event.target.value)}
-                  placeholder="e.g. 5"
-                  disabled={isSaving}
-                  required
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="duration">Duration (mm:ss)</Label>
-                <Input
-                  id="duration"
-                  value={duration}
-                  onChange={(event) => setDuration(event.target.value)}
-                  placeholder="e.g. 02:15"
-                  maxLength={6}
-                  disabled={isSaving}
-                  required
-                />
-              </div>
+        <CardContent className="space-y-5">
+          <div className="grid gap-5 sm:grid-cols-3">
+            <div className="space-y-2">
+              <Label htmlFor="category">Category</Label>
+              <select
+                id="category"
+                value={category}
+                onChange={(event) => setCategory(event.target.value)}
+                disabled={isSaving}
+                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
+              >
+                {CATEGORY_OPTIONS.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.label.en}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="youtube-url">YouTube URL</Label>
+              <Label htmlFor="episode">Episode</Label>
               <Input
-                id="youtube-url"
-                type="url"
-                value={youtubeUrl}
-                onChange={(event) => setYoutubeUrl(event.target.value)}
-                placeholder="https://www.youtube.com/watch?v=..."
+                id="episode"
+                type="number"
+                min={1}
+                step={1}
+                value={episode}
+                onChange={(event) => setEpisode(event.target.value)}
+                placeholder="e.g. 5"
                 disabled={isSaving}
                 required
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="video-id">
-                ID <span className="font-normal text-muted-foreground">(optional)</span>
-              </Label>
+              <Label htmlFor="duration">Duration (mm:ss)</Label>
               <Input
-                id="video-id"
-                value={videoId}
-                onChange={(event) => setVideoId(event.target.value)}
-                placeholder="e.g. what-is-wahano"
-                maxLength={LIMITS.idMax}
+                id="duration"
+                value={duration}
+                onChange={(event) => setDuration(event.target.value)}
+                placeholder="e.g. 02:15"
+                maxLength={6}
                 disabled={isSaving}
-                className="font-mono"
+                required
               />
-              <p className="text-xs text-muted-foreground">
-                Lowercase letters, numbers and hyphens only.{" "}
-                {isEdit
-                  ? "Leave blank to keep the current ID."
-                  : "Leave blank to generate it from the English title."}
-              </p>
             </div>
-          </CardContent>
-        </Card>
+          </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Featured image</CardTitle>
-            <CardDescription>
-              Shown as the video thumbnail. JPG, PNG or WebP, up to 5 MB — 16:9 works best. It is
-              uploaded to ImageKit.
-              {isEdit && " Choose a new file only if you want to replace the current image."}
-            </CardDescription>
-          </CardHeader>
-
-          <CardContent className="space-y-4">
-            <div className="aspect-video w-full max-w-sm overflow-hidden rounded-lg border bg-muted">
-              {imagePreview || existingThumbnail ? (
-                <img
-                  src={imagePreview || existingThumbnail}
-                  alt="Featured image preview"
-                  className="size-full object-cover"
-                />
-              ) : (
-                <div className="flex size-full flex-col items-center justify-center gap-2 text-muted-foreground">
-                  <ImagePlus className="size-8" />
-                  <span className="text-xs">No image selected</span>
-                </div>
-              )}
-            </div>
-
+          <div className="space-y-2">
+            <Label htmlFor="youtube-url">YouTube URL</Label>
             <Input
-              id="thumbnail"
-              type="file"
-              accept={ALLOWED_IMAGE_TYPES.join(",")}
-              onChange={handleImageChange}
+              id="youtube-url"
+              type="url"
+              value={youtubeUrl}
+              onChange={(event) => setYoutubeUrl(event.target.value)}
+              placeholder="https://www.youtube.com/watch?v=..."
               disabled={isSaving}
-              aria-label="Featured image"
-              className="max-w-sm cursor-pointer"
+              required
             />
-          </CardContent>
-        </Card>
+          </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Content (3 languages)</CardTitle>
-            <CardDescription>
-              Every field is shown on the website in the language the visitor selects.
-            </CardDescription>
-          </CardHeader>
-
-          <CardContent className="space-y-5">
-            <LocalizedFields
-              legend="Title"
-              value={title}
-              onChange={updateLocalized(setTitle)}
-              maxLength={LIMITS.titleMax}
+          <div className="space-y-2">
+            <Label htmlFor="video-id">
+              ID{" "}
+              <span className="font-normal text-muted-foreground">
+                (optional)
+              </span>
+            </Label>
+            <Input
+              id="video-id"
+              value={videoId}
+              onChange={(event) => setVideoId(event.target.value)}
+              placeholder="e.g. what-is-wahano"
+              maxLength={LIMITS.idMax}
               disabled={isSaving}
-              placeholders={{
-                hinglish: "Wahano kaun hai?",
-                hi: "Wahano कौन है?",
-                en: "What is Wahano?",
-              }}
+              className="font-mono"
             />
+            <p className="text-xs text-muted-foreground">
+              Lowercase letters, numbers and hyphens only.{" "}
+              {isEdit
+                ? "Leave blank to keep the current ID."
+                : "Leave blank to generate it from the English title."}
+            </p>
+          </div>
+        </CardContent>
+      </Card>
 
-            <LocalizedFields
-              legend="Description"
-              value={description}
-              onChange={updateLocalized(setDescription)}
-              maxLength={LIMITS.descriptionMax}
-              multiline
-              disabled={isSaving}
-              placeholders={{
-                hinglish: "Aur drivers ke liye kyun bana hai?",
-                hi: "और यह ड्राइवरों के लिए क्यों बनाया गया है?",
-                en: "And why is it designed for drivers?",
-              }}
-            />
+      <Card>
+        <CardHeader>
+          <CardTitle>Featured image</CardTitle>
+          <CardDescription>
+            Shown as the video thumbnail. JPG, PNG or WebP, up to 5 MB — 16:9
+            works best. It is uploaded to ImageKit.
+            {isEdit &&
+              " Choose a new file only if you want to replace the current image."}
+          </CardDescription>
+        </CardHeader>
 
-            <div className="space-y-2">
-              <LocalizedFields
-                legend="Meta line"
-                value={meta}
-                onChange={updateLocalized(setMeta)}
-                maxLength={LIMITS.metaMax}
-                disabled={isSaving}
-                placeholders={{
-                  hinglish: "Episode 1 • 2 min",
-                  hi: "एपिसोड 1 • 2 मिनट",
-                  en: "Episode 1 • 2 min",
-                }}
+        <CardContent className="space-y-4">
+          <div className="aspect-video w-full max-w-sm overflow-hidden rounded-lg border bg-muted">
+            {imagePreview || existingThumbnail ? (
+              <img
+                src={imagePreview || existingThumbnail}
+                alt="Featured image preview"
+                className="size-full object-cover"
               />
+            ) : (
+              <div className="flex size-full flex-col items-center justify-center gap-2 text-muted-foreground">
+                <ImagePlus className="size-8" />
+                <span className="text-xs">No image selected</span>
+              </div>
+            )}
+          </div>
 
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleAutoFillMeta}
-                disabled={isSaving}
-              >
-                <Wand2 />
-                Auto-fill from episode &amp; duration
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+          <Input
+            id="thumbnail"
+            type="file"
+            accept={ALLOWED_IMAGE_TYPES.join(",")}
+            onChange={handleImageChange}
+            disabled={isSaving}
+            aria-label="Featured image"
+            className="max-w-sm cursor-pointer"
+          />
+        </CardContent>
+      </Card>
 
-        <div className="flex justify-end gap-3">
-          <Button asChild type="button" variant="outline" disabled={isSaving}>
-            <Link to="/admin/education">Cancel</Link>
-          </Button>
+      <Card>
+        <CardHeader>
+          <CardTitle>Content (3 languages)</CardTitle>
+          <CardDescription>
+            Every field is shown on the website in the language the visitor
+            selects.
+          </CardDescription>
+        </CardHeader>
 
-          <Button type="submit" disabled={isSaving}>
-            {isSaving
-              ? isEdit
-                ? "Saving changes..."
-                : "Uploading & saving..."
-              : isEdit
-                ? "Update video"
-                : "Save video"}
-          </Button>
-        </div>
-      </form>
+        <CardContent className="space-y-5">
+          <LocalizedFields
+            legend="Title"
+            value={title}
+            onChange={updateLocalized(setTitle)}
+            maxLength={LIMITS.titleMax}
+            disabled={isSaving}
+            placeholders={{
+              hinglish: "Wahano kaun hai?",
+              hi: "Wahano कौन है?",
+              en: "What is Wahano?",
+            }}
+          />
+
+          <LocalizedFields
+            legend="Description"
+            value={description}
+            onChange={updateLocalized(setDescription)}
+            maxLength={LIMITS.descriptionMax}
+            multiline
+            disabled={isSaving}
+            placeholders={{
+              hinglish: "Aur drivers ke liye kyun bana hai?",
+              hi: "और यह ड्राइवरों के लिए क्यों बनाया गया है?",
+              en: "And why is it designed for drivers?",
+            }}
+          />
+
+          <div className="space-y-2">
+            <LocalizedFields
+              legend="Meta line"
+              value={meta}
+              onChange={updateLocalized(setMeta)}
+              maxLength={LIMITS.metaMax}
+              disabled={isSaving}
+              placeholders={{
+                hinglish: "Episode 1 • 2 min",
+                hi: "एपिसोड 1 • 2 मिनट",
+                en: "Episode 1 • 2 min",
+              }}
+            />
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleAutoFillMeta}
+              disabled={isSaving}
+            >
+              <Wand2 />
+              Auto-fill from episode &amp; duration
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="flex justify-end gap-3">
+        <Button asChild type="button" variant="outline" disabled={isSaving}>
+          <Link to="/admin/education">Cancel</Link>
+        </Button>
+
+        <Button type="submit" disabled={isSaving}>
+          {isSaving
+            ? isEdit
+              ? "Saving changes..."
+              : "Uploading & saving..."
+            : isEdit
+              ? "Update video"
+              : "Save video"}
+        </Button>
+      </div>
+    </form>
   );
 }

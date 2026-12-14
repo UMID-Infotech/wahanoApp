@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import { ROLE_VALUES, ROLES, USER_STATUS, USER_STATUS_VALUES, } from "../constants/roles.js";
-import Agent, { AGENT_LIMITS, EMAIL_PATTERN, PHONE_PATTERN } from "../models/Agent.js";
+import Agent, { AGENT_LIMITS, EMAIL_PATTERN, PHONE_PATTERN, } from "../models/Agent.js";
 import Coupon from "../models/Coupon.js";
 import User from "../models/User.js";
 class ValidationError extends Error {
@@ -8,10 +8,12 @@ class ValidationError extends Error {
 class ConflictError extends Error {
 }
 const DUPLICATE_MESSAGE = "An account with this email or mobile number already exists.";
-const asRecord = (value) => typeof value === "object" && value !== null ? value : {};
-const readString = (value) => (typeof value === "string" ? value.trim() : "");
+const asRecord = (value) => typeof value === "object" && value !== null
+    ? value
+    : {};
+const readString = (value) => typeof value === "string" ? value.trim() : "";
 // Passwords are kept exactly as typed (no trimming)
-const readRaw = (value) => (typeof value === "string" ? value : "");
+const readRaw = (value) => typeof value === "string" ? value : "";
 // "+91 98765 43210", "09876543210", "9876543210" -> "9876543210"
 const normalizePhone = (value) => {
     const digits = value.replace(/\D/g, "");
@@ -21,7 +23,9 @@ const normalizePhone = (value) => {
         return digits.slice(1);
     return digits;
 };
-const isDuplicateKeyError = (error) => typeof error === "object" && error !== null && error.code === 11000;
+const isDuplicateKeyError = (error) => typeof error === "object" &&
+    error !== null &&
+    error.code === 11000;
 const formatUser = (user) => ({
     _id: user._id,
     name: user.name,
@@ -117,7 +121,8 @@ export const updateUserByAdmin = async (req, res) => {
         const password = readRaw(body["password"]);
         const role = readString(body["role"]);
         const status = (readString(body["status"]) || user.status);
-        if (name.length < AGENT_LIMITS.NAME_MIN || name.length > AGENT_LIMITS.NAME_MAX) {
+        if (name.length < AGENT_LIMITS.NAME_MIN ||
+            name.length > AGENT_LIMITS.NAME_MAX) {
             throw new ValidationError("Please enter the full name.");
         }
         if (!EMAIL_PATTERN.test(email) || email.length > AGENT_LIMITS.EMAIL_MAX) {
@@ -135,7 +140,8 @@ export const updateUserByAdmin = async (req, res) => {
             throw new ValidationError("Please choose a valid status.");
         }
         if (password.length > 0 &&
-            (password.length < AGENT_LIMITS.PASSWORD_MIN || password.length > AGENT_LIMITS.PASSWORD_MAX)) {
+            (password.length < AGENT_LIMITS.PASSWORD_MIN ||
+                password.length > AGENT_LIMITS.PASSWORD_MAX)) {
             throw new ValidationError(`Password must be between ${AGENT_LIMITS.PASSWORD_MIN} and ${AGENT_LIMITS.PASSWORD_MAX} characters.`);
         }
         // The admin must not lock themselves (or the last admin) out
@@ -195,12 +201,15 @@ export const deleteUserByAdmin = async (req, res) => {
         if (await isLastActiveAdmin(user)) {
             throw new ValidationError("At least one active admin must remain.");
         }
-        if (user.role === ROLES.ON_ROLE_AGENT || user.role === ROLES.OFF_ROLE_AGENT) {
+        if (user.role === ROLES.ON_ROLE_AGENT ||
+            user.role === ROLES.OFF_ROLE_AGENT) {
             await Agent.deleteOne({ user: user._id });
             await Coupon.updateMany({ agent: user._id }, { status: "inactive" });
         }
         await User.deleteOne({ _id: user._id });
-        res.status(200).json({ success: true, message: "User deleted successfully." });
+        res
+            .status(200)
+            .json({ success: true, message: "User deleted successfully." });
     }
     catch (error) {
         sendError(res, error, "Delete user (admin) error");

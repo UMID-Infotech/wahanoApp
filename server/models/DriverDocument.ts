@@ -8,7 +8,11 @@
 //   url         -> where the file lives in ImageKit (the file itself is NOT stored in MongoDB)
 //   fileId      -> the ImageKit file id, used to delete the old file when it is re-uploaded
 
-import mongoose, { type HydratedDocument, type Model, type Types } from "mongoose";
+import mongoose, {
+  type HydratedDocument,
+  type Model,
+  type Types,
+} from "mongoose";
 
 export const DOCUMENT_MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 
@@ -35,7 +39,10 @@ export type DriverDocumentModel = Model<IDriverDocument>;
 
 export type DriverDocumentDocument = HydratedDocument<IDriverDocument>;
 
-const driverDocumentSchema = new mongoose.Schema<IDriverDocument, DriverDocumentModel>(
+const driverDocumentSchema = new mongoose.Schema<
+  IDriverDocument,
+  DriverDocumentModel
+>(
   {
     application: {
       type: mongoose.Schema.Types.ObjectId,
@@ -49,16 +56,28 @@ const driverDocumentSchema = new mongoose.Schema<IDriverDocument, DriverDocument
     mimeType: {
       type: String,
       required: true,
-      enum: { values: DOCUMENT_ALLOWED_TYPES, message: "Unsupported file type." },
+      enum: {
+        values: DOCUMENT_ALLOWED_TYPES,
+        message: "Unsupported file type.",
+      },
     },
 
-    size: { type: Number, required: true, min: 1, max: DOCUMENT_MAX_SIZE_BYTES },
+    size: {
+      type: Number,
+      required: true,
+      min: 1,
+      max: DOCUMENT_MAX_SIZE_BYTES,
+    },
 
     url: { type: String, required: true, trim: true },
 
     fileId: { type: String, required: true, trim: true },
 
-    uploadedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    uploadedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
   },
   {
     timestamps: true,

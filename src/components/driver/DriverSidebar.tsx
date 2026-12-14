@@ -3,7 +3,12 @@
 // Sidebar of the driver panel: Dashboard, Plans and View Doc.
 // Add new pages to `menuItems` (and to the `path` type) as they are built.
 import { Link } from "@tanstack/react-router";
-import { FileText, LayoutDashboard, ShieldCheck, type LucideIcon } from "lucide-react";
+import {
+  FileText,
+  LayoutDashboard,
+  ShieldCheck,
+  type LucideIcon,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -31,7 +36,9 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-20 shrink-0 flex-col justify-center px-6">
-        <h1 className="font-display text-lg font-extrabold tracking-wide">WAHANO</h1>
+        <h1 className="font-display text-lg font-extrabold tracking-wide">
+          WAHANO
+        </h1>
         <p className="text-xs text-muted-foreground">Driver Panel</p>
       </div>
 
@@ -75,7 +82,10 @@ export function DriverSidebar({ open, onOpenChange }: DriverSidebarProps) {
 
       {/* Mobile: slide-in drawer */}
       <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent side="left" className="w-64 gap-0 bg-surface p-0 sm:max-w-64">
+        <SheetContent
+          side="left"
+          className="w-64 gap-0 bg-surface p-0 sm:max-w-64"
+        >
           <SheetHeader className="sr-only">
             <SheetTitle>Navigation</SheetTitle>
             <SheetDescription>Driver navigation menu</SheetDescription>

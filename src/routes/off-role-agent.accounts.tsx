@@ -11,7 +11,10 @@ import { ROLES } from "@/types/auth";
 export const Route = createFileRoute("/off-role-agent/accounts")({
   component: OffRoleAgentAccounts,
   head: () => ({
-    meta: [{ title: "Accounts | Wahano Safar Suraksha" }, { name: "robots", content: "noindex, nofollow" }],
+    meta: [
+      { title: "Accounts | Wahano Safar Suraksha" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
   }),
 });
 

@@ -6,9 +6,13 @@ import User from "../models/User.js";
 const AGENT_ROLES = [ROLES.ON_ROLE_AGENT, ROLES.OFF_ROLE_AGENT];
 class ValidationError extends Error {
 }
-const asRecord = (value) => typeof value === "object" && value !== null ? value : {};
-const readString = (value) => (typeof value === "string" ? value.trim() : "");
-const isDuplicateKeyError = (error) => typeof error === "object" && error !== null && error.code === 11000;
+const asRecord = (value) => typeof value === "object" && value !== null
+    ? value
+    : {};
+const readString = (value) => typeof value === "string" ? value.trim() : "";
+const isDuplicateKeyError = (error) => typeof error === "object" &&
+    error !== null &&
+    error.code === 11000;
 const DUPLICATE_MESSAGE = "A coupon with this code already exists.";
 // Shape sent to the admin panel
 const formatCoupon = (coupon, agent, stats) => ({
@@ -146,7 +150,12 @@ export const createCoupon = async (req, res) => {
             success: true,
             message: "Coupon created successfully.",
             coupon: formatCoupon(coupon, agent
-                ? { _id: agent._id.toString(), name: agent.name, role: agent.role, status: agent.status }
+                ? {
+                    _id: agent._id.toString(),
+                    name: agent.name,
+                    role: agent.role,
+                    status: agent.status,
+                }
                 : undefined, undefined),
         });
     }
@@ -249,12 +258,14 @@ export const updateCoupon = async (req, res) => {
         }
         // Keep rupees + at most 2 decimals
         const roundedAmount = Math.round(commissionAmount * 100) / 100;
-        const status = (readString(body["status"]) || coupon.status);
+        const status = (readString(body["status"]) ||
+            coupon.status);
         if (!COUPON_STATUSES.includes(status)) {
             throw new ValidationError("Please choose a valid status.");
         }
         // A changed code must not be used by another coupon
-        if (code !== coupon.code && (await Coupon.exists({ code, _id: { $ne: coupon._id } }))) {
+        if (code !== coupon.code &&
+            (await Coupon.exists({ code, _id: { $ne: coupon._id } }))) {
             res.status(409).json({ success: false, message: DUPLICATE_MESSAGE });
             return;
         }
@@ -304,7 +315,9 @@ export const updateCouponStatus = async (req, res) => {
         }
         const status = readString(asRecord(req.body)["status"]);
         if (!COUPON_STATUSES.includes(status)) {
-            res.status(400).json({ success: false, message: "Please choose a valid status." });
+            res
+                .status(400)
+                .json({ success: false, message: "Please choose a valid status." });
             return;
         }
         const coupon = await Coupon.findByIdAndUpdate(id, { status }, { new: true, runValidators: true });

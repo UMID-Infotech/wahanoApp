@@ -18,7 +18,12 @@ import mongoose from "mongoose";
 export const TRANSACTION_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._\-/]{2,99}$/;
 export const WITHDRAWAL_STATUSES = ["pending", "paid", "rejected"];
 const withdrawalSchema = new mongoose.Schema({
-    agent: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
+    agent: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        required: true,
+        index: true,
+    },
     application: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "InsuranceApplication",

@@ -64,7 +64,9 @@ const PLANS_JSON_PATH = path.resolve(
 );
 
 const readPlansJson = (): PlansJson => {
-  const parsed = JSON.parse(readFileSync(PLANS_JSON_PATH, "utf-8")) as Partial<PlansJson>;
+  const parsed = JSON.parse(
+    readFileSync(PLANS_JSON_PATH, "utf-8"),
+  ) as Partial<PlansJson>;
 
   if (!Array.isArray(parsed.plans)) {
     throw new Error(`"plans" array not found in ${PLANS_JSON_PATH}`);

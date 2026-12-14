@@ -5,7 +5,9 @@ import User from "../models/User.js";
 // GET /api/admin/driver-registrations   (newest first)
 export const getDriverRegistrations = async (_req, res) => {
     try {
-        const applications = await InsuranceApplication.find().sort({ createdAt: -1 });
+        const applications = await InsuranceApplication.find().sort({
+            createdAt: -1,
+        });
         // Which registrations already have a document (the files themselves live in ImageKit)
         const documents = await DriverDocument.find({
             application: { $in: applications.map((application) => application._id) },
@@ -69,14 +71,18 @@ export const getCouponUsage = async (_req, res) => {
             byCoupon.set(key, [...(byCoupon.get(key) ?? []), application]);
         }
         const rows = coupons.map((coupon) => {
-            const agent = coupon.agent ? agentById.get(coupon.agent.toString()) : undefined;
+            const agent = coupon.agent
+                ? agentById.get(coupon.agent.toString())
+                : undefined;
             const used = byCoupon.get(coupon._id.toString()) ?? [];
             return {
                 _id: coupon._id,
                 code: coupon.code,
                 status: coupon.status,
                 couponAmount: coupon.commissionAmount,
-                agent: agent ? { _id: agent._id.toString(), name: agent.name, role: agent.role } : null,
+                agent: agent
+                    ? { _id: agent._id.toString(), name: agent.name, role: agent.role }
+                    : null,
                 registrations: used.length,
                 totalDiscount: used.reduce((sum, item) => sum + (item.coupon?.discountAmount ?? 0), 0),
                 totalCommission: used.reduce((sum, item) => sum + (item.coupon?.commissionAmount ?? 0), 0),

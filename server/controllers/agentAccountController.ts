@@ -21,15 +21,19 @@ import AgentAccount, {
 class ValidationError extends Error {}
 
 const asRecord = (value: unknown): Record<string, unknown> =>
-  typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
+  typeof value === "object" && value !== null
+    ? (value as Record<string, unknown>)
+    : {};
 
-const readString = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
+const readString = (value: unknown): string =>
+  typeof value === "string" ? value.trim() : "";
 
 const isAgentRole = (role: string): boolean =>
   role === ROLES.ON_ROLE_AGENT || role === ROLES.OFF_ROLE_AGENT;
 
 // "123456789012" -> "••••9012" (the full number is only shown to the admin who pays it)
-const maskNumber = (value: string): string => (value ? `••••${value.slice(-4)}` : "");
+const maskNumber = (value: string): string =>
+  value ? `••••${value.slice(-4)}` : "";
 
 const formatAccount = (account: AgentAccountDocument) => ({
   _id: account._id.toString(),
@@ -66,7 +70,9 @@ export const getMyAccounts: RequestHandler = async (req, res) => {
       createdAt: -1,
     });
 
-    res.status(200).json({ success: true, accounts: accounts.map(formatAccount) });
+    res
+      .status(200)
+      .json({ success: true, accounts: accounts.map(formatAccount) });
   } catch (error) {
     console.error("Get agent accounts error:", error);
 
@@ -102,10 +108,16 @@ export const addMyAccount: RequestHandler = async (req, res) => {
 
     if (type === "bank") {
       fields.bankName = readString(body["bankName"]);
-      fields.accountNumber = readString(body["accountNumber"]).replace(/\s+/g, "");
+      fields.accountNumber = readString(body["accountNumber"]).replace(
+        /\s+/g,
+        "",
+      );
       fields.ifsc = readString(body["ifsc"]).toUpperCase();
 
-      if (fields.bankName.length < 2 || fields.bankName.length > ACCOUNT_LIMITS.BANK_NAME_MAX) {
+      if (
+        fields.bankName.length < 2 ||
+        fields.bankName.length > ACCOUNT_LIMITS.BANK_NAME_MAX
+      ) {
         throw new ValidationError("Please enter the bank name.");
       }
 
@@ -114,13 +126,17 @@ export const addMyAccount: RequestHandler = async (req, res) => {
       }
 
       if (!IFSC_PATTERN.test(fields.ifsc)) {
-        throw new ValidationError("Please enter a valid IFSC code (for example SBIN0001234).");
+        throw new ValidationError(
+          "Please enter a valid IFSC code (for example SBIN0001234).",
+        );
       }
     } else {
       fields.upiId = readString(body["upiId"]);
 
       if (!UPI_PATTERN.test(fields.upiId)) {
-        throw new ValidationError("Please enter a valid UPI ID (for example name@upi).");
+        throw new ValidationError(
+          "Please enter a valid UPI ID (for example name@upi).",
+        );
       }
     }
 
@@ -137,11 +153,14 @@ export const addMyAccount: RequestHandler = async (req, res) => {
         ? account.type === "bank" &&
           account.accountNumber === fields.accountNumber &&
           account.ifsc === fields.ifsc
-        : account.type === "upi" && account.upiId.toLowerCase() === fields.upiId.toLowerCase(),
+        : account.type === "upi" &&
+          account.upiId.toLowerCase() === fields.upiId.toLowerCase(),
     );
 
     if (isDuplicate) {
-      res.status(409).json({ success: false, message: "This account is already added." });
+      res
+        .status(409)
+        .json({ success: false, message: "This account is already added." });
       return;
     }
 
@@ -168,7 +187,8 @@ export const addMyAccount: RequestHandler = async (req, res) => {
     if (error instanceof mongoose.Error.ValidationError) {
       res.status(400).json({
         success: false,
-        message: Object.values(error.errors)[0]?.message ?? "Invalid account details.",
+        message:
+          Object.values(error.errors)[0]?.message ?? "Invalid account details.",
       });
       return;
     }
@@ -202,7 +222,10 @@ export const setActiveAccount: RequestHandler = async (req, res) => {
 
     if (!account.isActive) {
       // Switch off the old one first, so there is never more than one active account
-      await AgentAccount.updateMany({ agent: agentId, isActive: true }, { isActive: false });
+      await AgentAccount.updateMany(
+        { agent: agentId, isActive: true },
+        { isActive: false },
+      );
 
       account.isActive = true;
       await account.save();
@@ -234,7 +257,10 @@ export const deleteMyAccount: RequestHandler = async (req, res) => {
       return;
     }
 
-    const deleted = await AgentAccount.findOneAndDelete({ _id: id, agent: agentId });
+    const deleted = await AgentAccount.findOneAndDelete({
+      _id: id,
+      agent: agentId,
+    });
 
     if (!deleted) {
       res.status(404).json({ success: false, message: "Account not found." });

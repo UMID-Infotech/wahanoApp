@@ -15,7 +15,9 @@ import User from "../models/User.js";
 // GET /api/admin/driver-registrations   (newest first)
 export const getDriverRegistrations: RequestHandler = async (_req, res) => {
   try {
-    const applications = await InsuranceApplication.find().sort({ createdAt: -1 });
+    const applications = await InsuranceApplication.find().sort({
+      createdAt: -1,
+    });
 
     // Which registrations already have a document (the files themselves live in ImageKit)
     const documents = await DriverDocument.find({
@@ -38,7 +40,8 @@ export const getDriverRegistrations: RequestHandler = async (_req, res) => {
         licenseNumber: application.driver.licenseNumber,
         planName: application.plan.name,
         couponCode: application.coupon?.code ?? null,
-        subtotalAmount: application.subtotalAmount || application.plan.priceAmount,
+        subtotalAmount:
+          application.subtotalAmount || application.plan.priceAmount,
         discountAmount: application.coupon?.discountAmount ?? 0,
         totalAmount: application.totalAmount,
         status: application.status,
@@ -76,8 +79,11 @@ export const getCouponUsage: RequestHandler = async (_req, res) => {
     const coupons = await Coupon.find().sort({ createdAt: -1 });
 
     const agentIds = coupons.map((coupon) => coupon.agent).filter(Boolean);
-    const agents = agentIds.length > 0 ? await User.find({ _id: { $in: agentIds } }) : [];
-    const agentById = new Map(agents.map((agent) => [agent._id.toString(), agent]));
+    const agents =
+      agentIds.length > 0 ? await User.find({ _id: { $in: agentIds } }) : [];
+    const agentById = new Map(
+      agents.map((agent) => [agent._id.toString(), agent]),
+    );
 
     const applications = await InsuranceApplication.find({
       "coupon.couponId": { $in: coupons.map((coupon) => coupon._id) },
@@ -87,12 +93,16 @@ export const getCouponUsage: RequestHandler = async (_req, res) => {
     const byCoupon = new Map<string, typeof applications>();
 
     for (const application of applications) {
-      const key = (application.coupon?.couponId as mongoose.Types.ObjectId).toString();
+      const key = (
+        application.coupon?.couponId as mongoose.Types.ObjectId
+      ).toString();
       byCoupon.set(key, [...(byCoupon.get(key) ?? []), application]);
     }
 
     const rows = coupons.map((coupon) => {
-      const agent = coupon.agent ? agentById.get(coupon.agent.toString()) : undefined;
+      const agent = coupon.agent
+        ? agentById.get(coupon.agent.toString())
+        : undefined;
       const used = byCoupon.get(coupon._id.toString()) ?? [];
 
       return {
@@ -100,10 +110,18 @@ export const getCouponUsage: RequestHandler = async (_req, res) => {
         code: coupon.code,
         status: coupon.status,
         couponAmount: coupon.commissionAmount,
-        agent: agent ? { _id: agent._id.toString(), name: agent.name, role: agent.role } : null,
+        agent: agent
+          ? { _id: agent._id.toString(), name: agent.name, role: agent.role }
+          : null,
         registrations: used.length,
-        totalDiscount: used.reduce((sum, item) => sum + (item.coupon?.discountAmount ?? 0), 0),
-        totalCommission: used.reduce((sum, item) => sum + (item.coupon?.commissionAmount ?? 0), 0),
+        totalDiscount: used.reduce(
+          (sum, item) => sum + (item.coupon?.discountAmount ?? 0),
+          0,
+        ),
+        totalCommission: used.reduce(
+          (sum, item) => sum + (item.coupon?.commissionAmount ?? 0),
+          0,
+        ),
         drivers: used.map((item) => ({
           applicationNumber: item.applicationNumber,
           name: item.driver.name,
@@ -121,7 +139,10 @@ export const getCouponUsage: RequestHandler = async (_req, res) => {
       stats: {
         totalCoupons: rows.length,
         couponsUsed: rows.filter((row) => row.registrations > 0).length,
-        totalRegistrations: rows.reduce((sum, row) => sum + row.registrations, 0),
+        totalRegistrations: rows.reduce(
+          (sum, row) => sum + row.registrations,
+          0,
+        ),
       },
     });
   } catch (error) {

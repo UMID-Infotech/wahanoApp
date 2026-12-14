@@ -33,7 +33,12 @@ export const EDUCATION_LIMITS = Object.freeze({
 });
 export const EDUCATION_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const EDUCATION_DURATION_PATTERN = /^\d{1,3}:[0-5]\d$/;
-const YOUTUBE_HOSTS = new Set(["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"]);
+const YOUTUBE_HOSTS = new Set([
+    "youtube.com",
+    "www.youtube.com",
+    "m.youtube.com",
+    "youtu.be",
+]);
 // Accepts the same link shapes the website player understands:
 //   https://www.youtube.com/watch?v=ID, https://youtu.be/ID, https://www.youtube.com/embed/ID
 export const isYouTubeUrl = (value) => {
@@ -46,7 +51,7 @@ export const isYouTubeUrl = (value) => {
         if (url.hostname === "youtu.be") {
             return url.pathname.length > 1;
         }
-        return Boolean(url.searchParams.get("v")) || url.pathname.startsWith("/embed/");
+        return (Boolean(url.searchParams.get("v")) || url.pathname.startsWith("/embed/"));
     }
     catch {
         return false;
@@ -110,14 +115,23 @@ const educationVideoSchema = new mongoose.Schema({
         type: String,
         required: [true, "Duration is required."],
         trim: true,
-        match: [EDUCATION_DURATION_PATTERN, "Duration must look like 02:15 (mm:ss)."],
+        match: [
+            EDUCATION_DURATION_PATTERN,
+            "Duration must look like 02:15 (mm:ss).",
+        ],
     },
-    title: { type: localizedTextSchema("Title", EDUCATION_LIMITS.TITLE_MAX), required: true },
+    title: {
+        type: localizedTextSchema("Title", EDUCATION_LIMITS.TITLE_MAX),
+        required: true,
+    },
     description: {
         type: localizedTextSchema("Description", EDUCATION_LIMITS.DESCRIPTION_MAX),
         required: true,
     },
-    meta: { type: localizedTextSchema("Meta", EDUCATION_LIMITS.META_MAX), required: true },
+    meta: {
+        type: localizedTextSchema("Meta", EDUCATION_LIMITS.META_MAX),
+        required: true,
+    },
     youtubeUrl: {
         type: String,
         required: [true, "YouTube URL is required."],

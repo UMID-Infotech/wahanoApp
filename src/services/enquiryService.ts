@@ -18,7 +18,10 @@ export type FollowUpStatus =
 export type EnquiryStatus = "new" | FollowUpStatus;
 
 // Keep in sync with FOLLOW_UP_STATUSES in server/models/CallbackEnquiry.ts
-export const FOLLOW_UP_STATUS_OPTIONS: Array<{ value: FollowUpStatus; label: string }> = [
+export const FOLLOW_UP_STATUS_OPTIONS: Array<{
+  value: FollowUpStatus;
+  label: string;
+}> = [
   { value: "connected", label: "Connected" },
   { value: "not_connected", label: "Not connected" },
   { value: "busy", label: "Busy" },
@@ -87,7 +90,9 @@ interface EnquiryResponse {
 }
 
 // Public — the Contact form on /insurance
-export const submitEnquiry = async (input: SubmitEnquiryInput): Promise<void> => {
+export const submitEnquiry = async (
+  input: SubmitEnquiryInput,
+): Promise<void> => {
   await apiRequest<{ success: boolean }>("/api/enquiries", {
     method: "POST",
     body: input,
@@ -102,7 +107,10 @@ export const getAdminEnquiries = async (): Promise<Enquiry[]> => {
 };
 
 // Admin — add a follow-up (the admin's name + role are saved as "called by")
-export const addAdminFollowUp = async (_id: string, input: FollowUpInput): Promise<Enquiry> => {
+export const addAdminFollowUp = async (
+  _id: string,
+  input: FollowUpInput,
+): Promise<Enquiry> => {
   const data = await apiRequest<EnquiryResponse>(
     `/api/admin/enquiries/${encodeURIComponent(_id)}/follow-ups`,
     { method: "POST", body: input },
@@ -119,7 +127,10 @@ export const getAgentEnquiries = async (): Promise<Enquiry[]> => {
 };
 
 // Agents — add a follow-up (the agent's name + role are saved as "called by")
-export const addAgentFollowUp = async (_id: string, input: FollowUpInput): Promise<Enquiry> => {
+export const addAgentFollowUp = async (
+  _id: string,
+  input: FollowUpInput,
+): Promise<Enquiry> => {
   const data = await apiRequest<EnquiryResponse>(
     `/api/agent/enquiries/${encodeURIComponent(_id)}/follow-ups`,
     { method: "POST", body: input },

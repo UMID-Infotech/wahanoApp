@@ -66,7 +66,10 @@ const backfill = async () => {
         const matches = await User.find({ $or: [{ email }, { phone }] });
         // Already has an account with exactly these details -> just link the applications
         const same = matches.length === 1 ? matches[0] : undefined;
-        if (same && same.role === ROLES.DRIVER && same.email === email && same.phone === phone) {
+        if (same &&
+            same.role === ROLES.DRIVER &&
+            same.email === email &&
+            same.phone === phone) {
             if (!DRY_RUN) {
                 await InsuranceApplication.updateMany({ _id: { $in: ids } }, { user: same._id });
             }
@@ -109,7 +112,9 @@ const backfill = async () => {
     if (credentials.length > 0) {
         const rows = [
             ["Name", "Email", "Mobile", "Temporary password"].map(csvCell).join(","),
-            ...credentials.map((item) => [item.name, item.email, item.phone, item.password].map(csvCell).join(",")),
+            ...credentials.map((item) => [item.name, item.email, item.phone, item.password]
+                .map(csvCell)
+                .join(",")),
         ];
         writeFileSync(OUTPUT_FILE, `${rows.join("\n")}\n`, "utf8");
         console.log(`\nTemporary passwords saved to: ${OUTPUT_FILE}`);

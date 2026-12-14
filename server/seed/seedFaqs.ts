@@ -36,7 +36,9 @@ const FAQS_JSON_PATH = path.resolve(
 );
 
 const readFaqsJson = (): FaqJson => {
-  const parsed = JSON.parse(readFileSync(FAQS_JSON_PATH, "utf-8")) as Partial<FaqJson>;
+  const parsed = JSON.parse(
+    readFileSync(FAQS_JSON_PATH, "utf-8"),
+  ) as Partial<FaqJson>;
 
   if (!Array.isArray(parsed.items)) {
     throw new Error(`"items" array not found in ${FAQS_JSON_PATH}`);
@@ -79,12 +81,17 @@ const seedFaqs = async (): Promise<void> => {
       console.log(`Created: ${item.id}`);
     }
 
-    console.log(`\nDone. Created: ${created}, skipped: ${skipped}, total in file: ${items.length}`);
+    console.log(
+      `\nDone. Created: ${created}, skipped: ${skipped}, total in file: ${items.length}`,
+    );
 
     await mongoose.disconnect();
     process.exit(0);
   } catch (error) {
-    console.error("Error seeding FAQs:", error instanceof Error ? error.message : error);
+    console.error(
+      "Error seeding FAQs:",
+      error instanceof Error ? error.message : error,
+    );
     await mongoose.disconnect();
     process.exit(1);
   }

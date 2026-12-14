@@ -55,7 +55,10 @@ interface Filters {
 
 const NO_FILTERS: Filters = { status: "all", role: "all", state: "", city: "" };
 
-const STATUS_FILTER_OPTIONS: Array<{ value: Filters["status"]; label: string }> = [
+const STATUS_FILTER_OPTIONS: Array<{
+  value: Filters["status"];
+  label: string;
+}> = [
   { value: "all", label: "All statuses" },
   { value: "active", label: "Active" },
   { value: "inactive", label: "Inactive" },
@@ -84,7 +87,10 @@ const selectClass =
   "flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm";
 
 const formatDate = (iso: string): string =>
-  new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+  new Date(iso).toLocaleString("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
 
 const formatRupees = (amount: number): string =>
   `₹${amount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
@@ -115,7 +121,10 @@ function AdminAgentsPage() {
     void loadAgents();
   }, [loadAgents]);
 
-  const cityOptions = useMemo(() => getCitiesForState(filters.state), [filters.state]);
+  const cityOptions = useMemo(
+    () => getCitiesForState(filters.state),
+    [filters.state],
+  );
 
   // How many filters are switched on (shown on the Filter button)
   const activeFilterCount = [
@@ -129,7 +138,8 @@ function AdminAgentsPage() {
   // "Inactive" also covers any other non-active status (pending / suspended)
   const visibleAgents = agents.filter((agent) => {
     if (filters.status === "active" && agent.status !== "active") return false;
-    if (filters.status === "inactive" && agent.status === "active") return false;
+    if (filters.status === "inactive" && agent.status === "active")
+      return false;
     if (filters.role !== "all" && agent.role !== filters.role) return false;
     if (filters.state && agent.state !== filters.state) return false;
     if (filters.city && agent.city !== filters.city) return false;
@@ -155,7 +165,9 @@ function AdminAgentsPage() {
     try {
       const updated = await updateAgentStatus(agent._id, status);
 
-      setAgents((current) => current.map((item) => (item._id === updated._id ? updated : item)));
+      setAgents((current) =>
+        current.map((item) => (item._id === updated._id ? updated : item)),
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to update status.");
     } finally {
@@ -168,8 +180,9 @@ function AdminAgentsPage() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Agents</h1>
         <p className="mt-1 text-muted-foreground">
-          All on-role and off-role agents. New registrations from the Wahano Safar Suraksha page start as
-          inactive — set them to active once approved.
+          All on-role and off-role agents. New registrations from the Wahano
+          Safar Suraksha page start as inactive — set them to active once
+          approved.
         </p>
       </div>
 
@@ -187,7 +200,11 @@ function AdminAgentsPage() {
               {activeFilterCount > 0 ? "Filtered agents" : "All agents"}{" "}
               {!isLoading && (
                 <span className="font-normal text-muted-foreground">
-                  ({activeFilterCount > 0 ? `${visibleAgents.length} of ${agents.length}` : agents.length})
+                  (
+                  {activeFilterCount > 0
+                    ? `${visibleAgents.length} of ${agents.length}`
+                    : agents.length}
+                  )
                 </span>
               )}
             </CardTitle>
@@ -221,7 +238,12 @@ function AdminAgentsPage() {
                       <select
                         id="filter-status"
                         value={filters.status}
-                        onChange={(e) => updateFilter("status", e.target.value as Filters["status"])}
+                        onChange={(e) =>
+                          updateFilter(
+                            "status",
+                            e.target.value as Filters["status"],
+                          )
+                        }
                         className={selectClass}
                       >
                         {STATUS_FILTER_OPTIONS.map((option) => (
@@ -237,7 +259,12 @@ function AdminAgentsPage() {
                       <select
                         id="filter-role"
                         value={filters.role}
-                        onChange={(e) => updateFilter("role", e.target.value as Filters["role"])}
+                        onChange={(e) =>
+                          updateFilter(
+                            "role",
+                            e.target.value as Filters["role"],
+                          )
+                        }
                         className={selectClass}
                       >
                         {ROLE_FILTER_OPTIONS.map((option) => (
@@ -274,7 +301,11 @@ function AdminAgentsPage() {
                         disabled={!filters.state}
                         className={selectClass}
                       >
-                        <option value="">{filters.state ? "All cities" : "Select a state first"}</option>
+                        <option value="">
+                          {filters.state
+                            ? "All cities"
+                            : "Select a state first"}
+                        </option>
                         {cityOptions.map((item) => (
                           <option key={item} value={item}>
                             {item}
@@ -293,8 +324,12 @@ function AdminAgentsPage() {
                     >
                       Clear all
                     </Button>
-                    <Button type="button" onClick={() => setIsFilterOpen(false)}>
-                      Show {visibleAgents.length} {visibleAgents.length === 1 ? "agent" : "agents"}
+                    <Button
+                      type="button"
+                      onClick={() => setIsFilterOpen(false)}
+                    >
+                      Show {visibleAgents.length}{" "}
+                      {visibleAgents.length === 1 ? "agent" : "agents"}
                     </Button>
                   </SheetFooter>
                 </SheetContent>
@@ -321,8 +356,12 @@ function AdminAgentsPage() {
               {filters.role !== "all" && (
                 <Badge variant="secondary">{ROLE_LABELS[filters.role]}</Badge>
               )}
-              {filters.state && <Badge variant="secondary">{filters.state}</Badge>}
-              {filters.city && <Badge variant="secondary">{filters.city}</Badge>}
+              {filters.state && (
+                <Badge variant="secondary">{filters.state}</Badge>
+              )}
+              {filters.city && (
+                <Badge variant="secondary">{filters.city}</Badge>
+              )}
               <Button
                 type="button"
                 variant="link"
@@ -376,13 +415,17 @@ function AdminAgentsPage() {
 
                   return (
                     <TableRow key={agent._id}>
-                      <TableCell className="text-muted-foreground">{index + 1}</TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {index + 1}
+                      </TableCell>
 
                       <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
                         {formatDate(agent.createdAt)}
                       </TableCell>
 
-                      <TableCell className="min-w-36 font-medium">{agent.name}</TableCell>
+                      <TableCell className="min-w-36 font-medium">
+                        {agent.name}
+                      </TableCell>
 
                       <TableCell>
                         <a
@@ -406,19 +449,30 @@ function AdminAgentsPage() {
                         )}
                       </TableCell>
 
-                      <TableCell className="whitespace-nowrap">{ROLE_LABELS[agent.role]}</TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        {ROLE_LABELS[agent.role]}
+                      </TableCell>
 
-                      <TableCell className="whitespace-nowrap">{agent.state || "—"}</TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        {agent.state || "—"}
+                      </TableCell>
 
-                      <TableCell className="whitespace-nowrap">{agent.city || "—"}</TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        {agent.city || "—"}
+                      </TableCell>
 
                       <TableCell className="whitespace-nowrap">
                         {agent.coupon ? (
                           <div className="leading-tight">
-                            <span className="font-mono font-semibold">{agent.coupon.code}</span>
+                            <span className="font-mono font-semibold">
+                              {agent.coupon.code}
+                            </span>
                             <span className="block text-xs text-muted-foreground">
-                              {formatRupees(agent.coupon.discountAmount)} discount
-                              {agent.coupon.status === "inactive" ? " · inactive" : ""}
+                              {formatRupees(agent.coupon.discountAmount)}{" "}
+                              discount
+                              {agent.coupon.status === "inactive"
+                                ? " · inactive"
+                                : ""}
                             </span>
                           </div>
                         ) : (
@@ -457,10 +511,16 @@ function AdminAgentsPage() {
                                 key={option.value}
                                 type="button"
                                 size="sm"
-                                variant={agent.status === option.value ? "default" : "outline"}
+                                variant={
+                                  agent.status === option.value
+                                    ? "default"
+                                    : "outline"
+                                }
                                 aria-pressed={agent.status === option.value}
                                 disabled={isSaving || savingId !== null}
-                                onClick={() => void handleStatusChange(agent, option.value)}
+                                onClick={() =>
+                                  void handleStatusChange(agent, option.value)
+                                }
                               >
                                 {option.label}
                               </Button>
@@ -469,7 +529,10 @@ function AdminAgentsPage() {
 
                           {/* Edit: opens the pre-filled edit form for this agent */}
                           <Button asChild size="sm" variant="outline">
-                            <Link to="/admin/agents/$id/edit" params={{ id: agent._id }}>
+                            <Link
+                              to="/admin/agents/$id/edit"
+                              params={{ id: agent._id }}
+                            >
                               <Pencil />
                               Edit
                             </Link>

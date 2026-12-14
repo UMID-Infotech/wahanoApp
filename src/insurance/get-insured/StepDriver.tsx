@@ -2,13 +2,26 @@
 //
 // Step 1 — the driver's details. Only the fields of Lawyered's Register Subscriber API are asked:
 // first name, last name, phone, email, business name and business type.
-import { ArrowRight, Briefcase, Building2, Mail, PhoneCall, User } from "lucide-react";
+import {
+  ArrowRight,
+  Briefcase,
+  Building2,
+  Mail,
+  PhoneCall,
+  User,
+} from "lucide-react";
 import type { FormEvent } from "react";
 
 import { useInsuranceText } from "@/insurance/i18n/useInsuranceText";
 
 import { COPY } from "./copy";
-import { Field, inputClass, inputWrapperClass, primaryButtonClass, wrapperTone } from "./fields";
+import {
+  Field,
+  inputClass,
+  inputWrapperClass,
+  primaryButtonClass,
+  wrapperTone,
+} from "./fields";
 import {
   BUSINESS_TYPES,
   LIMITS,
@@ -24,7 +37,12 @@ interface StepDriverProps {
   onNext: () => void;
 }
 
-export function StepDriver({ driver, errors, onChange, onNext }: StepDriverProps) {
+export function StepDriver({
+  driver,
+  errors,
+  onChange,
+  onNext,
+}: StepDriverProps) {
   const { getText } = useInsuranceText();
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -34,14 +52,17 @@ export function StepDriver({ driver, errors, onChange, onNext }: StepDriverProps
 
   const wrapper = (field: DriverField) =>
     `${inputWrapperClass} ${wrapperTone(Boolean(errors[field]))}`;
-  const error = (field: DriverField) => (errors[field] ? getText(COPY.errors[field]) : "");
+  const error = (field: DriverField) =>
+    errors[field] ? getText(COPY.errors[field]) : "";
 
   return (
     <form onSubmit={handleSubmit} noValidate>
       <h2 className="text-xl font-black leading-tight tracking-[-0.02em] text-slate-950 sm:text-2xl">
         {getText(COPY.driverStep.title)}
       </h2>
-      <p className="mt-1.5 text-sm leading-6 text-slate-600">{getText(COPY.driverStep.text)}</p>
+      <p className="mt-1.5 text-sm leading-6 text-slate-600">
+        {getText(COPY.driverStep.text)}
+      </p>
 
       <div className="mt-5 space-y-4 sm:mt-6 sm:space-y-5">
         <div className="grid gap-4 sm:grid-cols-2 sm:gap-5">
@@ -62,7 +83,9 @@ export function StepDriver({ driver, errors, onChange, onNext }: StepDriverProps
                 enterKeyHint="next"
                 placeholder={getText(COPY.fields.firstName.placeholder)}
                 aria-invalid={Boolean(errors.firstName)}
-                aria-describedby={errors.firstName ? "gi-first-name-error" : undefined}
+                aria-describedby={
+                  errors.firstName ? "gi-first-name-error" : undefined
+                }
                 className={inputClass}
               />
             </div>
@@ -85,7 +108,9 @@ export function StepDriver({ driver, errors, onChange, onNext }: StepDriverProps
                 enterKeyHint="next"
                 placeholder={getText(COPY.fields.lastName.placeholder)}
                 aria-invalid={Boolean(errors.lastName)}
-                aria-describedby={errors.lastName ? "gi-last-name-error" : undefined}
+                aria-describedby={
+                  errors.lastName ? "gi-last-name-error" : undefined
+                }
                 className={inputClass}
               />
             </div>
@@ -93,7 +118,11 @@ export function StepDriver({ driver, errors, onChange, onNext }: StepDriverProps
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 sm:gap-5">
-          <Field id="gi-phone" label={getText(COPY.fields.phone.label)} error={error("phone")}>
+          <Field
+            id="gi-phone"
+            label={getText(COPY.fields.phone.label)}
+            error={error("phone")}
+          >
             <div className={wrapper("phone")}>
               <PhoneCall className="h-4 w-4 shrink-0 text-slate-400" />
               <span className="border-r border-slate-200 pr-3 text-sm font-bold text-slate-600">
@@ -105,7 +134,10 @@ export function StepDriver({ driver, errors, onChange, onNext }: StepDriverProps
                 inputMode="numeric"
                 value={driver.phone}
                 onChange={(event) =>
-                  onChange("phone", event.target.value.replace(/\D/g, "").slice(0, 10))
+                  onChange(
+                    "phone",
+                    event.target.value.replace(/\D/g, "").slice(0, 10),
+                  )
                 }
                 maxLength={10}
                 autoComplete="tel-national"
@@ -118,7 +150,11 @@ export function StepDriver({ driver, errors, onChange, onNext }: StepDriverProps
             </div>
           </Field>
 
-          <Field id="gi-email" label={getText(COPY.fields.email.label)} error={error("email")}>
+          <Field
+            id="gi-email"
+            label={getText(COPY.fields.email.label)}
+            error={error("email")}
+          >
             <div className={wrapper("email")}>
               <Mail className="h-4 w-4 shrink-0 text-slate-400" />
               <input
@@ -152,13 +188,17 @@ export function StepDriver({ driver, errors, onChange, onNext }: StepDriverProps
                 id="gi-business-name"
                 type="text"
                 value={driver.businessName}
-                onChange={(event) => onChange("businessName", event.target.value)}
+                onChange={(event) =>
+                  onChange("businessName", event.target.value)
+                }
                 maxLength={LIMITS.businessNameMax}
                 autoComplete="organization"
                 enterKeyHint="done"
                 placeholder={getText(COPY.fields.businessName.placeholder)}
                 aria-invalid={Boolean(errors.businessName)}
-                aria-describedby={errors.businessName ? "gi-business-name-error" : undefined}
+                aria-describedby={
+                  errors.businessName ? "gi-business-name-error" : undefined
+                }
                 className={inputClass}
               />
             </div>
@@ -174,9 +214,13 @@ export function StepDriver({ driver, errors, onChange, onNext }: StepDriverProps
               <select
                 id="gi-business-type"
                 value={driver.businessType}
-                onChange={(event) => onChange("businessType", event.target.value)}
+                onChange={(event) =>
+                  onChange("businessType", event.target.value)
+                }
                 aria-invalid={Boolean(errors.businessType)}
-                aria-describedby={errors.businessType ? "gi-business-type-error" : undefined}
+                aria-describedby={
+                  errors.businessType ? "gi-business-type-error" : undefined
+                }
                 className={`${inputClass} cursor-pointer`}
               >
                 {BUSINESS_TYPES.map((type) => (

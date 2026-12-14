@@ -13,7 +13,11 @@
 // Admins see the whole followUps history. Agents (on-role / off-role) only ever receive the
 // newest entry — that is enforced in enquiryController.ts, not here.
 
-import mongoose, { type HydratedDocument, type Model, type Types } from "mongoose";
+import mongoose, {
+  type HydratedDocument,
+  type Model,
+  type Types,
+} from "mongoose";
 
 import { ROLE_VALUES, type Role } from "../constants/roles.js";
 
@@ -97,7 +101,10 @@ const followUpSchema = new mongoose.Schema<IFollowUp>(
   { _id: true },
 );
 
-const callbackEnquirySchema = new mongoose.Schema<ICallbackEnquiry, CallbackEnquiryModel>(
+const callbackEnquirySchema = new mongoose.Schema<
+  ICallbackEnquiry,
+  CallbackEnquiryModel
+>(
   {
     name: {
       type: String,
@@ -111,7 +118,10 @@ const callbackEnquirySchema = new mongoose.Schema<ICallbackEnquiry, CallbackEnqu
       type: String,
       required: [true, "Mobile number is required."],
       trim: true,
-      match: [ENQUIRY_PHONE_PATTERN, "Please enter a valid 10-digit mobile number."],
+      match: [
+        ENQUIRY_PHONE_PATTERN,
+        "Please enter a valid 10-digit mobile number.",
+      ],
       index: true,
     },
 

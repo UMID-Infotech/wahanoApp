@@ -19,7 +19,12 @@ export const ACCOUNT_NUMBER_PATTERN = /^[0-9]{9,18}$/;
 export const IFSC_PATTERN = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 export const UPI_PATTERN = /^[a-zA-Z0-9._-]{2,100}@[a-zA-Z0-9]{2,64}$/;
 const agentAccountSchema = new mongoose.Schema({
-    agent: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
+    agent: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        required: true,
+        index: true,
+    },
     type: {
         type: String,
         required: true,
@@ -32,7 +37,12 @@ const agentAccountSchema = new mongoose.Schema({
         minlength: ACCOUNT_LIMITS.NAME_MIN,
         maxlength: ACCOUNT_LIMITS.NAME_MAX,
     },
-    bankName: { type: String, trim: true, maxlength: ACCOUNT_LIMITS.BANK_NAME_MAX, default: "" },
+    bankName: {
+        type: String,
+        trim: true,
+        maxlength: ACCOUNT_LIMITS.BANK_NAME_MAX,
+        default: "",
+    },
     accountNumber: { type: String, trim: true, default: "" },
     ifsc: { type: String, trim: true, uppercase: true, default: "" },
     upiId: { type: String, trim: true, default: "" },

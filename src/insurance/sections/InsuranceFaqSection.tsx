@@ -3,7 +3,10 @@ import { CircleHelp, Minus, Plus, ShieldCheck } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import faqData from "@/insurance/data/home/faq.json";
-import { useInsuranceText, type LocalizedText } from "@/insurance/i18n/useInsuranceText";
+import {
+  useInsuranceText,
+  type LocalizedText,
+} from "@/insurance/i18n/useInsuranceText";
 import { getInsuranceFaqs } from "@/services/insuranceFaqService";
 
 // One FAQ as the section needs it. Same shape as the items of faq.json and of the database.
@@ -187,7 +190,8 @@ export function InsuranceFaqSection() {
               const isOpen = openFaq === faq.id;
               const answerId = `insurance-faq-answer-${faq.id}`;
               const questionId = `insurance-faq-question-${faq.id}`;
-              const colours = faqColours[index % faqColours.length] ?? faqColours[0];
+              const colours =
+                faqColours[index % faqColours.length] ?? faqColours[0];
 
               return (
                 <article
@@ -219,9 +223,7 @@ export function InsuranceFaqSection() {
 
                         <span
                           className={`min-w-0 break-words pt-0.5 text-base font-black leading-5 transition-colors duration-300 sm:pt-1 sm:leading-6 lg:text-[15px] ${
-                            isOpen
-                              ? colours.heading
-                              : "text-slate-950"
+                            isOpen ? colours.heading : "text-slate-950"
                           }`}
                         >
                           {getText(faq.question)}

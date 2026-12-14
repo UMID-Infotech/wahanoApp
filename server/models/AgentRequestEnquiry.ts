@@ -10,7 +10,11 @@
 
 import mongoose, { type HydratedDocument, type Model } from "mongoose";
 
-export const FOLLOW_UP_STATUSES = ["pending", "connected", "not_connected"] as const;
+export const FOLLOW_UP_STATUSES = [
+  "pending",
+  "connected",
+  "not_connected",
+] as const;
 
 export type FollowUpStatus = (typeof FOLLOW_UP_STATUSES)[number];
 
@@ -28,7 +32,8 @@ export interface IAgentRequestEnquiry {
 
 export type AgentRequestEnquiryModel = Model<IAgentRequestEnquiry>;
 
-export type AgentRequestEnquiryDocument = HydratedDocument<IAgentRequestEnquiry>;
+export type AgentRequestEnquiryDocument =
+  HydratedDocument<IAgentRequestEnquiry>;
 
 export const AGENT_REQUEST_LIMITS = Object.freeze({
   NAME_MIN: 2,
@@ -116,9 +121,9 @@ agentRequestEnquirySchema.set("toJSON", {
   },
 });
 
-const AgentRequestEnquiry = mongoose.model<IAgentRequestEnquiry, AgentRequestEnquiryModel>(
-  "AgentRequestEnquiry",
-  agentRequestEnquirySchema,
-);
+const AgentRequestEnquiry = mongoose.model<
+  IAgentRequestEnquiry,
+  AgentRequestEnquiryModel
+>("AgentRequestEnquiry", agentRequestEnquirySchema);
 
 export default AgentRequestEnquiry;

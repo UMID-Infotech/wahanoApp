@@ -38,12 +38,14 @@ const call = async <T>(
   body?: Record<string, unknown>,
 ): Promise<T> => {
   if (!isRazorpayConfigured()) {
-    throw new PaymentError("Online payment is not available right now. Please try again later.");
+    throw new PaymentError(
+      "Online payment is not available right now. Please try again later.",
+    );
   }
 
-  const authorization = Buffer.from(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`).toString(
-    "base64",
-  );
+  const authorization = Buffer.from(
+    `${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`,
+  ).toString("base64");
 
   let response: Response;
 
@@ -58,7 +60,9 @@ const call = async <T>(
     });
   } catch (error) {
     console.error("Razorpay request failed:", error);
-    throw new PaymentError("Could not reach the payment gateway. Please try again.");
+    throw new PaymentError(
+      "Could not reach the payment gateway. Please try again.",
+    );
   }
 
   const data = (await response.json().catch(() => null)) as
@@ -67,7 +71,9 @@ const call = async <T>(
 
   if (!response.ok || !data) {
     console.error("Razorpay error:", response.status, data?.error?.description);
-    throw new PaymentError("The payment gateway could not process this request. Please try again.");
+    throw new PaymentError(
+      "The payment gateway could not process this request. Please try again.",
+    );
   }
 
   return data;
@@ -85,7 +91,9 @@ export const createRazorpayOrder = (input: {
     notes: input.notes ?? {},
   });
 
-export const fetchRazorpayPayment = (paymentId: string): Promise<RazorpayPayment> =>
+export const fetchRazorpayPayment = (
+  paymentId: string,
+): Promise<RazorpayPayment> =>
   call<RazorpayPayment>(`/payments/${encodeURIComponent(paymentId)}`, "GET");
 
 // Payments that are only "authorized" must be captured, otherwise Razorpay refunds them
@@ -93,10 +101,14 @@ export const captureRazorpayPayment = (
   paymentId: string,
   amountInPaise: number,
 ): Promise<RazorpayPayment> =>
-  call<RazorpayPayment>(`/payments/${encodeURIComponent(paymentId)}/capture`, "POST", {
-    amount: amountInPaise,
-    currency: "INR",
-  });
+  call<RazorpayPayment>(
+    `/payments/${encodeURIComponent(paymentId)}/capture`,
+    "POST",
+    {
+      amount: amountInPaise,
+      currency: "INR",
+    },
+  );
 
 // signature = HMAC_SHA256(order_id + "|" + payment_id, key_secret)
 export const isValidPaymentSignature = (

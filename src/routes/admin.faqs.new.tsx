@@ -7,7 +7,13 @@ import { ArrowLeft } from "lucide-react";
 
 import { FaqForm } from "@/components/admin/FaqForm";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { createInsuranceFaq } from "@/services/insuranceFaqService";
 
 export const Route = createFileRoute("/admin/faqs/new")({
@@ -20,7 +26,12 @@ function AddFaqPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="space-y-3">
-        <Button asChild variant="ghost" size="sm" className="-ml-3 text-muted-foreground">
+        <Button
+          asChild
+          variant="ghost"
+          size="sm"
+          className="-ml-3 text-muted-foreground"
+        >
           <Link to="/admin/faqs">
             <ArrowLeft />
             Back to FAQs
@@ -38,7 +49,9 @@ function AddFaqPage() {
       <Card>
         <CardHeader>
           <CardTitle>FAQ details</CardTitle>
-          <CardDescription>Fill in the question and its answer in English, Hindi and Hinglish.</CardDescription>
+          <CardDescription>
+            Fill in the question and its answer in English, Hindi and Hinglish.
+          </CardDescription>
         </CardHeader>
 
         <CardContent>

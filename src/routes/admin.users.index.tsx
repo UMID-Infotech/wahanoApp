@@ -71,12 +71,11 @@ const STATUS_BADGE_CLASS: Record<UserStatus, string> = {
   suspended: "border-red-300 bg-red-50 text-red-800",
 };
 
-// Same look as the Input component, for a native <select>
-const selectClass =
-  "flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm";
-
 const formatDate = (iso: string): string =>
-  new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+  new Date(iso).toLocaleString("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
 
 function AdminUsersPage() {
   const { user: currentAdmin } = useAuth();
@@ -110,12 +109,15 @@ function AdminUsersPage() {
   const trimmedName = filters.name.trim().toLowerCase();
 
   // How many filters are switched on (shown on the Filter button)
-  const activeFilterCount = [filters.role !== "all", trimmedName !== ""].filter(Boolean).length;
+  const activeFilterCount = [filters.role !== "all", trimmedName !== ""].filter(
+    Boolean,
+  ).length;
 
   // Every chosen filter has to match (role AND name)
   const visibleUsers = users.filter((user) => {
     if (filters.role !== "all" && user.role !== filters.role) return false;
-    if (trimmedName && !user.name.toLowerCase().includes(trimmedName)) return false;
+    if (trimmedName && !user.name.toLowerCase().includes(trimmedName))
+      return false;
 
     return true;
   });
@@ -133,10 +135,14 @@ function AdminUsersPage() {
     try {
       await deleteUser(userToDelete._id);
 
-      setUsers((current) => current.filter((item) => item._id !== userToDelete._id));
+      setUsers((current) =>
+        current.filter((item) => item._id !== userToDelete._id),
+      );
       setUserToDelete(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to delete the user.");
+      setError(
+        err instanceof Error ? err.message : "Failed to delete the user.",
+      );
       setUserToDelete(null);
     } finally {
       setIsDeleting(false);
@@ -148,7 +154,8 @@ function AdminUsersPage() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Users</h1>
         <p className="mt-1 text-muted-foreground">
-          Everyone who has an account: admins, on-role agents, off-role agents and drivers.
+          Everyone who has an account: admins, on-role agents, off-role agents
+          and drivers.
         </p>
       </div>
 
@@ -166,7 +173,11 @@ function AdminUsersPage() {
               {activeFilterCount > 0 ? "Filtered users" : "All users"}{" "}
               {!isLoading && (
                 <span className="font-normal text-muted-foreground">
-                  ({activeFilterCount > 0 ? `${visibleUsers.length} of ${users.length}` : users.length})
+                  (
+                  {activeFilterCount > 0
+                    ? `${visibleUsers.length} of ${users.length}`
+                    : users.length}
+                  )
                 </span>
               )}
             </CardTitle>
@@ -199,11 +210,17 @@ function AdminUsersPage() {
                     <select
                       id="filter-role"
                       value={filters.role}
-                      onChange={(e) => updateFilter("role", e.target.value as Filters["role"])}
+                      onChange={(e) =>
+                        updateFilter("role", e.target.value as Filters["role"])
+                      }
                       className="{selectClass}"
                     >
                       {ROLE_FILTER_OPTIONS.map((option) => (
-                        <option className="bg-black" key={option.value} value={option.value}>
+                        <option
+                          className="bg-black"
+                          key={option.value}
+                          value={option.value}
+                        >
                           {option.label}
                         </option>
                       ))}
@@ -232,7 +249,8 @@ function AdminUsersPage() {
                     Clear all
                   </Button>
                   <Button type="button" onClick={() => setIsFilterOpen(false)}>
-                    Show {visibleUsers.length} {visibleUsers.length === 1 ? "user" : "users"}
+                    Show {visibleUsers.length}{" "}
+                    {visibleUsers.length === 1 ? "user" : "users"}
                   </Button>
                 </SheetFooter>
               </SheetContent>
@@ -245,7 +263,9 @@ function AdminUsersPage() {
               {filters.role !== "all" && (
                 <Badge variant="secondary">{ROLE_LABELS[filters.role]}</Badge>
               )}
-              {trimmedName && <Badge variant="secondary">Name: {filters.name.trim()}</Badge>}
+              {trimmedName && (
+                <Badge variant="secondary">Name: {filters.name.trim()}</Badge>
+              )}
               <Button
                 type="button"
                 variant="link"
@@ -269,7 +289,9 @@ function AdminUsersPage() {
           ) : visibleUsers.length === 0 ? (
             <div className="flex min-h-40 items-center justify-center rounded-lg border border-dashed">
               <p className="text-sm text-muted-foreground">
-                {users.length === 0 ? "No users yet." : "No users match these filters."}
+                {users.length === 0
+                  ? "No users yet."
+                  : "No users match these filters."}
               </p>
             </div>
           ) : (
@@ -294,7 +316,9 @@ function AdminUsersPage() {
 
                   return (
                     <TableRow key={user._id}>
-                      <TableCell className="text-muted-foreground">{index + 1}</TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {index + 1}
+                      </TableCell>
 
                       <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
                         {formatDate(user.createdAt)}
@@ -331,7 +355,9 @@ function AdminUsersPage() {
                         )}
                       </TableCell>
 
-                      <TableCell className="whitespace-nowrap">{ROLE_LABELS[user.role]}</TableCell>
+                      <TableCell className="whitespace-nowrap">
+                        {ROLE_LABELS[user.role]}
+                      </TableCell>
 
                       <TableCell>
                         <Badge
@@ -350,7 +376,10 @@ function AdminUsersPage() {
                         <div className="inline-flex items-center gap-2">
                           {/* Edit: opens the pre-filled edit page (password can be changed there) */}
                           <Button asChild size="sm" variant="outline">
-                            <Link to="/admin/users/$id/edit" params={{ id: user._id }}>
+                            <Link
+                              to="/admin/users/$id/edit"
+                              params={{ id: user._id }}
+                            >
                               <Pencil />
                               Edit
                             </Link>
@@ -363,7 +392,11 @@ function AdminUsersPage() {
                             variant="destructive"
                             className="text-white"
                             disabled={isSelf}
-                            title={isSelf ? "You cannot delete your own account" : undefined}
+                            title={
+                              isSelf
+                                ? "You cannot delete your own account"
+                                : undefined
+                            }
                             onClick={() => setUserToDelete(user)}
                           >
                             <Trash2 />
@@ -388,9 +421,10 @@ function AdminUsersPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this user?</AlertDialogTitle>
             <AlertDialogDescription>
-              {userToDelete?.name} ({userToDelete ? ROLE_LABELS[userToDelete.role] : ""}) will be
-              permanently removed and will no longer be able to log in. Sold plans and payment
-              records are kept. This action cannot be undone.
+              {userToDelete?.name} (
+              {userToDelete ? ROLE_LABELS[userToDelete.role] : ""}) will be
+              permanently removed and will no longer be able to log in. Sold
+              plans and payment records are kept. This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
 

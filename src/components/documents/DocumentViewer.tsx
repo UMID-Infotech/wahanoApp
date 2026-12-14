@@ -47,7 +47,9 @@ export function DocumentViewer({
 
   return (
     <div className="space-y-3">
-      <div className={`w-full overflow-hidden rounded-lg border bg-muted ${className}`}>
+      <div
+        className={`w-full overflow-hidden rounded-lg border bg-muted ${className}`}
+      >
         {type.startsWith("image/") ? (
           <img src={source} alt={name} className="size-full object-contain" />
         ) : (

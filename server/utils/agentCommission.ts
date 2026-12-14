@@ -43,7 +43,8 @@ export const calculateCommissions = (
   sales: SaleInput[],
 ): Map<string, SaleCommission> => {
   const ordered = [...sales].sort(
-    (a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id),
+    (a, b) =>
+      a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id),
   );
 
   const soldInMonth = new Map<string, number>();

@@ -54,11 +54,15 @@ export const getMyReferralCodes: RequestHandler = async (req, res) => {
       return;
     }
 
-    const coupons = await Coupon.find({ agent: user._id }).sort({ createdAt: 1 });
+    const coupons = await Coupon.find({ agent: user._id }).sort({
+      createdAt: 1,
+    });
 
     const referralCodes = coupons
       .map((coupon) => ({ code: coupon.code, status: coupon.status }))
-      .sort((a, b) => Number(b.status === "active") - Number(a.status === "active"));
+      .sort(
+        (a, b) => Number(b.status === "active") - Number(a.status === "active"),
+      );
 
     res.status(200).json({ success: true, referralCodes });
   } catch (error) {
@@ -86,8 +90,13 @@ export const getMySoldPlans: RequestHandler = async (req, res) => {
       return;
     }
 
-    const sales = await InsuranceApplication.find({ "coupon.agent": user._id, status: "confirmed" })
-      .select("applicationNumber createdAt driver.name plan.name plan.pricePeriod")
+    const sales = await InsuranceApplication.find({
+      "coupon.agent": user._id,
+      status: "confirmed",
+    })
+      .select(
+        "applicationNumber createdAt driver.name plan.name plan.pricePeriod",
+      )
       .sort({ createdAt: -1 })
       .lean<SoldPlanRecord[]>();
 
@@ -134,12 +143,17 @@ export const getMyEarnings: RequestHandler = async (req, res) => {
 
     const commissions = calculateCommissions(
       user.role,
-      sales.map((sale) => ({ id: sale._id.toString(), createdAt: sale.createdAt })),
+      sales.map((sale) => ({
+        id: sale._id.toString(),
+        createdAt: sale.createdAt,
+      })),
     );
 
     const withdrawals =
       sales.length > 0
-        ? await Withdrawal.find({ application: { $in: sales.map((sale) => sale._id) } })
+        ? await Withdrawal.find({
+            application: { $in: sales.map((sale) => sale._id) },
+          })
         : [];
 
     const withdrawalBySale = new Map(
@@ -178,7 +192,10 @@ export const getMyEarnings: RequestHandler = async (req, res) => {
               status: withdrawal.status,
               requestedAt: withdrawal.requestedAt,
               // the payment reference the admin entered when paying (empty until paid)
-              transactionId: withdrawal.status === "paid" ? (withdrawal.transactionId ?? "") : "",
+              transactionId:
+                withdrawal.status === "paid"
+                  ? (withdrawal.transactionId ?? "")
+                  : "",
             }
           : null,
       };
@@ -234,7 +251,10 @@ export const requestWithdrawal: RequestHandler = async (req, res) => {
 
     const commission = calculateCommissions(
       user.role,
-      sales.map((item) => ({ id: item._id.toString(), createdAt: item.createdAt })),
+      sales.map((item) => ({
+        id: item._id.toString(),
+        createdAt: item.createdAt,
+      })),
     ).get(applicationId);
 
     if (!commission) {
@@ -243,7 +263,10 @@ export const requestWithdrawal: RequestHandler = async (req, res) => {
     }
 
     // The admin needs to know where to pay: the agent's active account is copied onto the request
-    const account = await AgentAccount.findOne({ agent: user._id, isActive: true });
+    const account = await AgentAccount.findOne({
+      agent: user._id,
+      isActive: true,
+    });
 
     if (!account) {
       res.status(400).json({
@@ -270,7 +293,11 @@ export const requestWithdrawal: RequestHandler = async (req, res) => {
 
     const withdrawal =
       existing ??
-      new Withdrawal({ agent: user._id, application: sale._id, amount: commission.amount });
+      new Withdrawal({
+        agent: user._id,
+        application: sale._id,
+        amount: commission.amount,
+      });
 
     withdrawal.amount = commission.amount;
     withdrawal.account = {
@@ -291,7 +318,10 @@ export const requestWithdrawal: RequestHandler = async (req, res) => {
     res.status(201).json({
       success: true,
       message: "Withdrawal requested.",
-      withdrawal: { status: withdrawal.status, requestedAt: withdrawal.requestedAt },
+      withdrawal: {
+        status: withdrawal.status,
+        requestedAt: withdrawal.requestedAt,
+      },
     });
   } catch (error) {
     if (

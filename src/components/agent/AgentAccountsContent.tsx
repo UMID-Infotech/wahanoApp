@@ -18,7 +18,13 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -66,14 +72,18 @@ export function AgentAccountsContent() {
   const [isSaving, setIsSaving] = useState(false);
 
   const [busyId, setBusyId] = useState("");
-  const [accountToDelete, setAccountToDelete] = useState<AgentAccount | null>(null);
+  const [accountToDelete, setAccountToDelete] = useState<AgentAccount | null>(
+    null,
+  );
   const [isDeleting, setIsDeleting] = useState(false);
 
   const load = async (): Promise<void> => {
     try {
       setAccounts(await getMyAccounts());
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load your accounts.");
+      setError(
+        err instanceof Error ? err.message : "Failed to load your accounts.",
+      );
     } finally {
       setIsLoading(false);
     }
@@ -86,7 +96,9 @@ export function AgentAccountsContent() {
   const setField = (field: keyof FormState, value: string) =>
     setForm((current) => ({ ...current, [field]: value }));
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
+  const handleSubmit = async (
+    event: FormEvent<HTMLFormElement>,
+  ): Promise<void> => {
     event.preventDefault();
     setError("");
     setMessage("");
@@ -109,7 +121,9 @@ export function AgentAccountsContent() {
       setMessage("Account added.");
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not add the account.");
+      setError(
+        err instanceof Error ? err.message : "Could not add the account.",
+      );
     } finally {
       setIsSaving(false);
     }
@@ -125,7 +139,11 @@ export function AgentAccountsContent() {
       setMessage("Active account updated.");
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update the active account.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Could not update the active account.",
+      );
     } finally {
       setBusyId("");
     }
@@ -144,7 +162,9 @@ export function AgentAccountsContent() {
       setMessage("Account removed.");
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not remove the account.");
+      setError(
+        err instanceof Error ? err.message : "Could not remove the account.",
+      );
       setAccountToDelete(null);
     } finally {
       setIsDeleting(false);
@@ -158,9 +178,10 @@ export function AgentAccountsContent() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Accounts</h1>
         <p className="mt-1 text-muted-foreground">
-          Add the bank accounts or UPI ids where you want to receive your commission. The{" "}
-          <span className="font-medium text-foreground">active</span> account is the one you get
-          paid on when you request a withdrawal.
+          Add the bank accounts or UPI ids where you want to receive your
+          commission. The{" "}
+          <span className="font-medium text-foreground">active</span> account is
+          the one you get paid on when you request a withdrawal.
         </p>
       </div>
 
@@ -182,11 +203,16 @@ export function AgentAccountsContent() {
       <Card>
         <CardHeader>
           <CardTitle>Add account</CardTitle>
-          <CardDescription>Your first account becomes active automatically.</CardDescription>
+          <CardDescription>
+            Your first account becomes active automatically.
+          </CardDescription>
         </CardHeader>
 
         <CardContent>
-          <form onSubmit={(event) => void handleSubmit(event)} className="space-y-5">
+          <form
+            onSubmit={(event) => void handleSubmit(event)}
+            className="space-y-5"
+          >
             <div className="flex flex-wrap gap-2">
               <Button
                 type="button"
@@ -217,7 +243,9 @@ export function AgentAccountsContent() {
                 <Input
                   id="holderName"
                   value={form.holderName}
-                  onChange={(event) => setField("holderName", event.target.value)}
+                  onChange={(event) =>
+                    setField("holderName", event.target.value)
+                  }
                   placeholder="Full name"
                   maxLength={100}
                   required
@@ -232,7 +260,9 @@ export function AgentAccountsContent() {
                     <Input
                       id="bankName"
                       value={form.bankName}
-                      onChange={(event) => setField("bankName", event.target.value)}
+                      onChange={(event) =>
+                        setField("bankName", event.target.value)
+                      }
                       placeholder="State Bank of India"
                       maxLength={100}
                       required
@@ -246,7 +276,10 @@ export function AgentAccountsContent() {
                       id="accountNumber"
                       value={form.accountNumber}
                       onChange={(event) =>
-                        setField("accountNumber", event.target.value.replace(/\D/g, ""))
+                        setField(
+                          "accountNumber",
+                          event.target.value.replace(/\D/g, ""),
+                        )
                       }
                       inputMode="numeric"
                       placeholder="9 to 18 digits"
@@ -261,7 +294,9 @@ export function AgentAccountsContent() {
                     <Input
                       id="ifsc"
                       value={form.ifsc}
-                      onChange={(event) => setField("ifsc", event.target.value.toUpperCase())}
+                      onChange={(event) =>
+                        setField("ifsc", event.target.value.toUpperCase())
+                      }
                       placeholder="SBIN0001234"
                       maxLength={11}
                       required
@@ -275,7 +310,9 @@ export function AgentAccountsContent() {
                   <Input
                     id="upiId"
                     value={form.upiId}
-                    onChange={(event) => setField("upiId", event.target.value.trim())}
+                    onChange={(event) =>
+                      setField("upiId", event.target.value.trim())
+                    }
                     placeholder="name@upi"
                     maxLength={170}
                     required
@@ -299,7 +336,8 @@ export function AgentAccountsContent() {
 
           {!isLoading && accounts.length > 0 && !hasActive && (
             <CardDescription className="text-destructive">
-              No account is active. Make one active to be able to request withdrawals.
+              No account is active. Make one active to be able to request
+              withdrawals.
             </CardDescription>
           )}
         </CardHeader>
@@ -313,7 +351,9 @@ export function AgentAccountsContent() {
             </div>
           ) : accounts.length === 0 ? (
             <div className="flex min-h-32 items-center justify-center rounded-lg border border-dashed">
-              <p className="text-sm text-muted-foreground">You have not added any account yet.</p>
+              <p className="text-sm text-muted-foreground">
+                You have not added any account yet.
+              </p>
             </div>
           ) : (
             <Table>
@@ -331,10 +371,14 @@ export function AgentAccountsContent() {
                 {accounts.map((account) => (
                   <TableRow key={account._id}>
                     <TableCell>
-                      <Badge variant="outline">{account.type === "bank" ? "Bank" : "UPI"}</Badge>
+                      <Badge variant="outline">
+                        {account.type === "bank" ? "Bank" : "UPI"}
+                      </Badge>
                     </TableCell>
 
-                    <TableCell className="font-medium">{account.holderName}</TableCell>
+                    <TableCell className="font-medium">
+                      {account.holderName}
+                    </TableCell>
 
                     <TableCell className="text-muted-foreground">
                       {account.type === "bank" ? (
@@ -345,7 +389,9 @@ export function AgentAccountsContent() {
                           </div>
                         </div>
                       ) : (
-                        <span className="font-mono text-xs">{account.upiId}</span>
+                        <span className="font-mono text-xs">
+                          {account.upiId}
+                        </span>
                       )}
                     </TableCell>
 
@@ -366,7 +412,9 @@ export function AgentAccountsContent() {
                             disabled={busyId === account._id}
                             onClick={() => void handleMakeActive(account)}
                           >
-                            {busyId === account._id ? "Saving..." : "Make active"}
+                            {busyId === account._id
+                              ? "Saving..."
+                              : "Make active"}
                           </Button>
                         )}
 
@@ -391,7 +439,9 @@ export function AgentAccountsContent() {
       {/* Remove confirmation */}
       <AlertDialog
         open={accountToDelete !== null}
-        onOpenChange={(open) => !open && !isDeleting && setAccountToDelete(null)}
+        onOpenChange={(open) =>
+          !open && !isDeleting && setAccountToDelete(null)
+        }
       >
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -400,7 +450,8 @@ export function AgentAccountsContent() {
               {accountToDelete?.type === "bank"
                 ? `${accountToDelete.bankName} ${accountToDelete.accountNumberMasked}`
                 : accountToDelete?.upiId}{" "}
-              will be removed. Withdrawals you already requested are not affected.
+              will be removed. Withdrawals you already requested are not
+              affected.
             </AlertDialogDescription>
           </AlertDialogHeader>
 

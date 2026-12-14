@@ -11,7 +11,10 @@ import { ROLES } from "@/types/auth";
 export const Route = createFileRoute("/driver/plans")({
   component: DriverPlans,
   head: () => ({
-    meta: [{ title: "Plans | Wahano Safar Suraksha" }, { name: "robots", content: "noindex, nofollow" }],
+    meta: [
+      { title: "Plans | Wahano Safar Suraksha" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
   }),
 });
 

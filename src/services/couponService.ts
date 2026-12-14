@@ -58,12 +58,16 @@ export const getCoupons = async (): Promise<AdminCoupon[]> => {
 
 // Admin — one coupon (pre-fills the edit form). `_id` is the coupon's MongoDB id.
 export const getCouponById = async (_id: string): Promise<AdminCoupon> => {
-  const data = await apiRequest<CouponResponse>(`/api/admin/coupons/${encodeURIComponent(_id)}`);
+  const data = await apiRequest<CouponResponse>(
+    `/api/admin/coupons/${encodeURIComponent(_id)}`,
+  );
 
   return data.coupon;
 };
 
-export const createCoupon = async (input: CreateCouponInput): Promise<AdminCoupon> => {
+export const createCoupon = async (
+  input: CreateCouponInput,
+): Promise<AdminCoupon> => {
   const data = await apiRequest<CouponResponse>("/api/admin/coupons", {
     method: "POST",
     body: input,
@@ -77,19 +81,28 @@ export const updateCoupon = async (
   _id: string,
   input: UpdateCouponInput,
 ): Promise<AdminCoupon> => {
-  const data = await apiRequest<CouponResponse>(`/api/admin/coupons/${encodeURIComponent(_id)}`, {
-    method: "PUT",
-    body: input,
-  });
+  const data = await apiRequest<CouponResponse>(
+    `/api/admin/coupons/${encodeURIComponent(_id)}`,
+    {
+      method: "PUT",
+      body: input,
+    },
+  );
 
   return data.coupon;
 };
 
-export const updateCouponStatus = async (_id: string, status: CouponStatus): Promise<AdminCoupon> => {
-  const data = await apiRequest<CouponResponse>(`/api/admin/coupons/${_id}/status`, {
-    method: "PATCH",
-    body: { status },
-  });
+export const updateCouponStatus = async (
+  _id: string,
+  status: CouponStatus,
+): Promise<AdminCoupon> => {
+  const data = await apiRequest<CouponResponse>(
+    `/api/admin/coupons/${_id}/status`,
+    {
+      method: "PATCH",
+      body: { status },
+    },
+  );
 
   return data.coupon;
 };

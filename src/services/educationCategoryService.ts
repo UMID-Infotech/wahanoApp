@@ -22,15 +22,23 @@ interface CategoriesResponse {
 }
 
 // Public — the tabs on the /insurance Education section and the category dropdown in the admin form
-export const getEducationCategories = async (): Promise<EducationCategory[]> => {
-  const data = await apiRequest<CategoriesResponse>("/api/education/categories");
+export const getEducationCategories = async (): Promise<
+  EducationCategory[]
+> => {
+  const data = await apiRequest<CategoriesResponse>(
+    "/api/education/categories",
+  );
 
   return data.categories;
 };
 
 // Admin — the Category page
-export const getAdminEducationCategories = async (): Promise<EducationCategory[]> => {
-  const data = await apiRequest<CategoriesResponse>("/api/admin/education-categories");
+export const getAdminEducationCategories = async (): Promise<
+  EducationCategory[]
+> => {
+  const data = await apiRequest<CategoriesResponse>(
+    "/api/admin/education-categories",
+  );
 
   return data.categories;
 };
@@ -39,10 +47,13 @@ export const getAdminEducationCategories = async (): Promise<EducationCategory[]
 export const updateEducationCategories = async (
   categories: EducationCategory[],
 ): Promise<EducationCategory[]> => {
-  const data = await apiRequest<CategoriesResponse>("/api/admin/education-categories", {
-    method: "PUT",
-    body: { categories },
-  });
+  const data = await apiRequest<CategoriesResponse>(
+    "/api/admin/education-categories",
+    {
+      method: "PUT",
+      body: { categories },
+    },
+  );
 
   return data.categories;
 };

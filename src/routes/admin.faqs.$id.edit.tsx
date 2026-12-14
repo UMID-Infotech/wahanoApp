@@ -9,7 +9,13 @@ import { useEffect, useState } from "react";
 import { FaqForm } from "@/components/admin/FaqForm";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   getAdminInsuranceFaqById,
@@ -41,7 +47,9 @@ function EditFaqPage() {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setLoadError(err instanceof Error ? err.message : "Failed to load the FAQ.");
+          setLoadError(
+            err instanceof Error ? err.message : "Failed to load the FAQ.",
+          );
         }
       })
       .finally(() => {
@@ -56,7 +64,12 @@ function EditFaqPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="space-y-3">
-        <Button asChild variant="ghost" size="sm" className="-ml-3 text-muted-foreground">
+        <Button
+          asChild
+          variant="ghost"
+          size="sm"
+          className="-ml-3 text-muted-foreground"
+        >
           <Link to="/admin/faqs">
             <ArrowLeft />
             Back to FAQs
@@ -66,7 +79,8 @@ function EditFaqPage() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Edit FAQ</h1>
           <p className="mt-1 text-muted-foreground">
-            Update the question or answer. Changes appear on the website right after saving.
+            Update the question or answer. Changes appear on the website right
+            after saving.
           </p>
         </div>
       </div>
@@ -74,7 +88,9 @@ function EditFaqPage() {
       <Card>
         <CardHeader>
           <CardTitle>FAQ details</CardTitle>
-          <CardDescription>Change the question and its answer in English, Hindi and Hinglish.</CardDescription>
+          <CardDescription>
+            Change the question and its answer in English, Hindi and Hinglish.
+          </CardDescription>
         </CardHeader>
 
         <CardContent>
@@ -87,7 +103,9 @@ function EditFaqPage() {
           ) : loadError || !faq ? (
             <Alert variant="destructive">
               <CircleAlert />
-              <AlertDescription>{loadError || "FAQ not found."}</AlertDescription>
+              <AlertDescription>
+                {loadError || "FAQ not found."}
+              </AlertDescription>
             </Alert>
           ) : (
             <FaqForm

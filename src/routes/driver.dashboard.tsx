@@ -9,7 +9,10 @@ import { ROLES } from "@/types/auth";
 export const Route = createFileRoute("/driver/dashboard")({
   component: DriverDashboard,
   head: () => ({
-    meta: [{ title: "Driver Dashboard | Wahano Safar Suraksha" }, { name: "robots", content: "noindex, nofollow" }],
+    meta: [
+      { title: "Driver Dashboard | Wahano Safar Suraksha" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
   }),
 });
 

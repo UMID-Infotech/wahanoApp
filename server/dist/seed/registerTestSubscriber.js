@@ -19,7 +19,9 @@ const arg = (name) => {
 };
 const randomDigits = (length) => Array.from({ length }, () => Math.floor(Math.random() * 10)).join("");
 const run = async () => {
-    if (!env.LAWYERED_BASE_URL || !env.LAWYERED_CLIENT_ID || !env.LAWYERED_CLIENT_SECRET) {
+    if (!env.LAWYERED_BASE_URL ||
+        !env.LAWYERED_CLIENT_ID ||
+        !env.LAWYERED_CLIENT_SECRET) {
         console.error("LAWYERED_BASE_URL / LAWYERED_CLIENT_ID / LAWYERED_CLIENT_SECRET are not set in .env");
         process.exit(1);
     }
@@ -32,12 +34,18 @@ const run = async () => {
         email: arg("email") ?? `wahano.test.${Date.now()}@example.com`,
         businessName: `${firstName} ${lastName}`.trim(),
         businessType: "individual",
-        planId: Number(arg("plan") ?? Object.values(env.LAWYERED_PLAN_MAP)[0] ?? env.LAWYERED_DEFAULT_PLAN_ID ?? 4),
+        planId: Number(arg("plan") ??
+            Object.values(env.LAWYERED_PLAN_MAP)[0] ??
+            env.LAWYERED_DEFAULT_PLAN_ID ??
+            4),
     };
     const loginResponse = await fetch(`${env.LAWYERED_BASE_URL}/vendor-portal/vendors/auth/token`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ clientId: env.LAWYERED_CLIENT_ID, clientSecret: env.LAWYERED_CLIENT_SECRET }),
+        body: JSON.stringify({
+            clientId: env.LAWYERED_CLIENT_ID,
+            clientSecret: env.LAWYERED_CLIENT_SECRET,
+        }),
         signal: AbortSignal.timeout(15_000),
     });
     const login = (await loginResponse.json());

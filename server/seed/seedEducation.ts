@@ -21,7 +21,9 @@ import { fileURLToPath } from "node:url";
 import mongoose from "mongoose";
 
 import connectDB from "../config/db.js";
-import EducationVideo, { type IEducationVideo } from "../models/EducationVideo.js";
+import EducationVideo, {
+  type IEducationVideo,
+} from "../models/EducationVideo.js";
 
 type EducationJsonVideo = Pick<
   IEducationVideo,
@@ -46,7 +48,9 @@ const EDUCATION_JSON_PATH = path.resolve(
 );
 
 const readEducationJson = (): EducationJson => {
-  const parsed = JSON.parse(readFileSync(EDUCATION_JSON_PATH, "utf-8")) as Partial<EducationJson>;
+  const parsed = JSON.parse(
+    readFileSync(EDUCATION_JSON_PATH, "utf-8"),
+  ) as Partial<EducationJson>;
 
   if (!Array.isArray(parsed.videos)) {
     throw new Error(`"videos" array not found in ${EDUCATION_JSON_PATH}`);

@@ -30,7 +30,11 @@ export interface AdminWithdrawal {
     phone: string;
     role: Role;
   } | null;
-  sale: { applicationNumber: string; driverName: string; planName: string } | null;
+  sale: {
+    applicationNumber: string;
+    driverName: string;
+    planName: string;
+  } | null;
   account: WithdrawalAccount | null; // copy of the agent's active account at request time
 }
 
@@ -40,7 +44,9 @@ export interface WithdrawalsData {
 }
 
 export const getWithdrawals = async (): Promise<WithdrawalsData> => {
-  const data = await apiRequest<WithdrawalsData & { success: boolean }>("/api/admin/withdrawals");
+  const data = await apiRequest<WithdrawalsData & { success: boolean }>(
+    "/api/admin/withdrawals",
+  );
 
   return { summary: data.summary, withdrawals: data.withdrawals };
 };

@@ -24,9 +24,14 @@ import {
 import { getMyInsurance, type DriverPlan } from "@/services/driverService";
 
 const formatDate = (iso: string): string =>
-  new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  new Date(iso).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 
-const formatDays = (days: number): string => `${days} ${days === 1 ? "day" : "days"}`;
+const formatDays = (days: number): string =>
+  `${days} ${days === 1 ? "day" : "days"}`;
 
 export function DriverPlansContent() {
   const [plans, setPlans] = useState<DriverPlan[]>([]);
@@ -40,7 +45,10 @@ export function DriverPlansContent() {
       .then((result) => active && setPlans(result.plans))
       .catch(
         (err: unknown) =>
-          active && setError(err instanceof Error ? err.message : "Failed to load your plans."),
+          active &&
+          setError(
+            err instanceof Error ? err.message : "Failed to load your plans.",
+          ),
       )
       .finally(() => active && setIsLoading(false));
 
@@ -53,7 +61,9 @@ export function DriverPlansContent() {
     <div className="space-y-8">
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Plans</h1>
-        <p className="mt-1 text-muted-foreground">All the Wahano Safar Suraksha plans you have purchased.</p>
+        <p className="mt-1 text-muted-foreground">
+          All the Wahano Safar Suraksha plans you have purchased.
+        </p>
       </div>
 
       {error && (
@@ -114,16 +124,26 @@ export function DriverPlansContent() {
                           : undefined
                       }
                     >
-                      <TableCell className="font-medium">{item.planName}</TableCell>
-                      <TableCell className={muted}>{item.providerName}</TableCell>
+                      <TableCell className="font-medium">
+                        {item.planName}
+                      </TableCell>
+                      <TableCell className={muted}>
+                        {item.providerName}
+                      </TableCell>
                       <TableCell className={`font-mono text-xs ${muted}`}>
                         {item.applicationNumber}
                       </TableCell>
-                      <TableCell className={muted}>{formatDate(item.startDate)}</TableCell>
-                      <TableCell className={muted}>{formatDate(item.expiryDate)}</TableCell>
+                      <TableCell className={muted}>
+                        {formatDate(item.startDate)}
+                      </TableCell>
+                      <TableCell className={muted}>
+                        {formatDate(item.expiryDate)}
+                      </TableCell>
                       <TableCell>
                         {!item.isActive ? (
-                          <Badge variant={item.isRenewed ? "outline" : "destructive"}>
+                          <Badge
+                            variant={item.isRenewed ? "outline" : "destructive"}
+                          >
                             {item.isRenewed ? "Renewed" : "Expired"}
                           </Badge>
                         ) : item.isExpiringSoon && !item.isRenewed ? (

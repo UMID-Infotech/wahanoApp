@@ -6,7 +6,12 @@ import { apiRequest } from "./api";
 
 // Keep in sync with server/models/DriverDocument.ts
 export const DOCUMENT_MAX_SIZE = 5 * 1024 * 1024; // 5 MB
-export const DOCUMENT_ALLOWED_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
+export const DOCUMENT_ALLOWED_TYPES = [
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+];
 
 // Shown in the admin drivers table (no url needed there)
 export interface DriverDocumentInfo {
@@ -27,18 +32,26 @@ export interface MyDriverDocument extends DriverDocument {
 }
 
 // Admin: upload a document for a registration (or replace the existing one) -> stored in ImageKit
-export const uploadDriverDocument = async (applicationId: string, file: File): Promise<void> => {
+export const uploadDriverDocument = async (
+  applicationId: string,
+  file: File,
+): Promise<void> => {
   const formData = new FormData();
   formData.append("document", file);
 
-  await apiRequest(`/api/admin/driver-registrations/${applicationId}/document`, {
-    method: "POST",
-    body: formData,
-  });
+  await apiRequest(
+    `/api/admin/driver-registrations/${applicationId}/document`,
+    {
+      method: "POST",
+      body: formData,
+    },
+  );
 };
 
 // Admin: the document of a registration (with its ImageKit url)
-export const getAdminDocument = async (applicationId: string): Promise<DriverDocument> => {
+export const getAdminDocument = async (
+  applicationId: string,
+): Promise<DriverDocument> => {
   const data = await apiRequest<{ success: boolean; document: DriverDocument }>(
     `/api/admin/driver-registrations/${applicationId}/document`,
   );
@@ -48,9 +61,10 @@ export const getAdminDocument = async (applicationId: string): Promise<DriverDoc
 
 // Driver: own documents (with ImageKit urls)
 export const getMyDocuments = async (): Promise<MyDriverDocument[]> => {
-  const data = await apiRequest<{ success: boolean; documents: MyDriverDocument[] }>(
-    "/api/driver/documents",
-  );
+  const data = await apiRequest<{
+    success: boolean;
+    documents: MyDriverDocument[];
+  }>("/api/driver/documents");
 
   return data.documents;
 };

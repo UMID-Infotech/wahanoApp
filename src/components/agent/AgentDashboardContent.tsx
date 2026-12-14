@@ -91,7 +91,9 @@ function ReferralCodeRow({ referral }: { referral: AgentReferralCode }) {
         {copied ? "Copied!" : copyFailed ? "Press Ctrl+C" : "Copy"}
       </Button>
 
-      {referral.status === "inactive" && <Badge variant="secondary">Inactive</Badge>}
+      {referral.status === "inactive" && (
+        <Badge variant="secondary">Inactive</Badge>
+      )}
     </div>
   );
 }
@@ -112,7 +114,12 @@ export function AgentDashboardContent() {
       .then((result) => active && setSummary(result.summary))
       .catch(
         (err: unknown) =>
-          active && setError(err instanceof Error ? err.message : "Failed to load your earnings."),
+          active &&
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Failed to load your earnings.",
+          ),
       )
       .finally(() => active && setIsLoading(false));
 
@@ -121,7 +128,11 @@ export function AgentDashboardContent() {
       .catch(
         (err: unknown) =>
           active &&
-          setError(err instanceof Error ? err.message : "Failed to load your referral code."),
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Failed to load your referral code.",
+          ),
       )
       .finally(() => active && setIsLoadingCodes(false));
 
@@ -150,7 +161,9 @@ export function AgentDashboardContent() {
 
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium">Your Referral Code</CardTitle>
+          <CardTitle className="text-sm font-medium">
+            Your Referral Code
+          </CardTitle>
         </CardHeader>
 
         <CardContent className="space-y-4">
@@ -164,14 +177,15 @@ export function AgentDashboardContent() {
             </div>
           ) : (
             <p className="text-muted-foreground">
-              No referral code has been assigned to you yet. Please contact the admin.
+              No referral code has been assigned to you yet. Please contact the
+              admin.
             </p>
           )}
 
           {referralCodes.length > 0 && (
             <p className="text-sm text-muted-foreground">
-              Share this code with your clients. When they enter it at checkout while buying a
-              plan, the sale is added to your account
+              Share this code with your clients. When they enter it at checkout
+              while buying a plan, the sale is added to your account
             </p>
           )}
         </CardContent>
@@ -188,7 +202,9 @@ export function AgentDashboardContent() {
             {isLoading ? (
               <Skeleton className="h-9 w-28 bg-muted" />
             ) : (
-              <div className="text-3xl font-bold">{formatRupees(summary?.totalEarned ?? 0)}</div>
+              <div className="text-3xl font-bold">
+                {formatRupees(summary?.totalEarned ?? 0)}
+              </div>
             )}
           </CardContent>
         </Card>

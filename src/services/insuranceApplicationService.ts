@@ -51,7 +51,10 @@ export interface CreateApplicationInput {
 }
 
 // "Apply coupon" button — the server checks that the code exists, is active and belongs to an active agent
-export const validateCoupon = async (code: string, planId: string): Promise<CouponResult> => {
+export const validateCoupon = async (
+  code: string,
+  planId: string,
+): Promise<CouponResult> => {
   const data = await apiRequest<CouponResult & { success: boolean }>(
     "/api/insurance-applications/validate-coupon",
     {
@@ -64,7 +67,6 @@ export const validateCoupon = async (code: string, planId: string): Promise<Coup
 };
 
 // Details the payment popup needs (the order is created on our server).
-// The server picks the gateway from PAYMENT_GATEWAY in its .env.
 export interface RazorpayPaymentDetails {
   gateway: "razorpay";
   keyId: string; // public Razorpay key id
@@ -73,28 +75,21 @@ export interface RazorpayPaymentDetails {
   currency: string;
 }
 
-export interface CashfreePaymentDetails {
-  gateway: "cashfree";
-  orderId: string;
-  paymentSessionId: string;
-  mode: "sandbox" | "production";
-}
-
-export type PaymentDetails = RazorpayPaymentDetails | CashfreePaymentDetails;
-
 export interface PaymentOrder {
   paymentRequired: boolean;
-  payment?: PaymentDetails;
+  payment?: RazorpayPaymentDetails;
 }
 
-export type VerifyPaymentInput = CreateApplicationInput &
-  (
-    | { razorpayOrderId: string; razorpayPaymentId: string; razorpaySignature: string }
-    | { cashfreeOrderId: string }
-  );
+export type VerifyPaymentInput = CreateApplicationInput & {
+  razorpayOrderId: string;
+  razorpayPaymentId: string;
+  razorpaySignature: string;
+};
 
 // Step 1 of paying: the server works out the amount and creates the gateway order
-export const createPaymentOrder = async (input: CreateApplicationInput): Promise<PaymentOrder> => {
+export const createPaymentOrder = async (
+  input: CreateApplicationInput,
+): Promise<PaymentOrder> => {
   const data = await apiRequest<PaymentOrder & { success: boolean }>(
     "/api/insurance-applications/payment-order",
     { method: "POST", body: input },
@@ -107,11 +102,16 @@ export const createPaymentOrder = async (input: CreateApplicationInput): Promise
 };
 
 // Step 2 of paying: the server checks the payment with the gateway, then saves the application
-export const verifyPayment = async (input: VerifyPaymentInput): Promise<PlacedApplication> => {
-  const data = await apiRequest<{ success: boolean; application: PlacedApplication }>(
-    "/api/insurance-applications/verify-payment",
-    { method: "POST", body: input },
-  );
+export const verifyPayment = async (
+  input: VerifyPaymentInput,
+): Promise<PlacedApplication> => {
+  const data = await apiRequest<{
+    success: boolean;
+    application: PlacedApplication;
+  }>("/api/insurance-applications/verify-payment", {
+    method: "POST",
+    body: input,
+  });
 
   return data.application;
 };
@@ -120,13 +120,13 @@ export const verifyPayment = async (input: VerifyPaymentInput): Promise<PlacedAp
 export const createInsuranceApplication = async (
   input: CreateApplicationInput,
 ): Promise<PlacedApplication> => {
-  const data = await apiRequest<{ success: boolean; application: PlacedApplication }>(
-    "/api/insurance-applications",
-    {
-      method: "POST",
-      body: input,
-    },
-  );
+  const data = await apiRequest<{
+    success: boolean;
+    application: PlacedApplication;
+  }>("/api/insurance-applications", {
+    method: "POST",
+    body: input,
+  });
 
   return data.application;
 };

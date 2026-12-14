@@ -23,7 +23,10 @@ interface RazorpayFailureEvent {
 
 interface RazorpayInstance {
   open: () => void;
-  on: (event: "payment.failed", callback: (response: RazorpayFailureEvent) => void) => void;
+  on: (
+    event: "payment.failed",
+    callback: (response: RazorpayFailureEvent) => void,
+  ) => void;
 }
 
 interface RazorpayOptions {
@@ -83,7 +86,9 @@ interface OpenCheckoutInput {
   prefill: { name: string; email: string; phone: string };
 }
 
-export const openRazorpayCheckout = (input: OpenCheckoutInput): Promise<RazorpaySuccess> =>
+export const openRazorpayCheckout = (
+  input: OpenCheckoutInput,
+): Promise<RazorpaySuccess> =>
   new Promise((resolve, reject) => {
     const Razorpay = window.Razorpay;
 
@@ -112,12 +117,17 @@ export const openRazorpayCheckout = (input: OpenCheckoutInput): Promise<Razorpay
           razorpaySignature: response.razorpay_signature,
         }),
       modal: {
-        ondismiss: () => reject(new PaymentCancelledError("Payment cancelled.")),
+        ondismiss: () =>
+          reject(new PaymentCancelledError("Payment cancelled.")),
       },
     });
 
     checkout.on("payment.failed", (response) =>
-      reject(new PaymentFailedError(response.error?.description ?? "Payment failed.")),
+      reject(
+        new PaymentFailedError(
+          response.error?.description ?? "Payment failed.",
+        ),
+      ),
     );
 
     checkout.open();

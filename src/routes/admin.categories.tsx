@@ -11,7 +11,13 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -61,7 +67,9 @@ function AdminCategoriesPage() {
         if (!cancelled) setCategories(loaded);
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Failed to load categories.");
+          setError(
+            err instanceof Error ? err.message : "Failed to load categories.",
+          );
         }
       } finally {
         if (!cancelled) setIsLoading(false);
@@ -75,7 +83,11 @@ function AdminCategoriesPage() {
     };
   }, []);
 
-  const updateName = (id: string, language: keyof CategoryLabel, text: string) => {
+  const updateName = (
+    id: string,
+    language: keyof CategoryLabel,
+    text: string,
+  ) => {
     setSuccess("");
     setCategories((current) =>
       current.map((category) =>
@@ -96,7 +108,9 @@ function AdminCategoriesPage() {
         const text = category.label[code].trim();
 
         if (!text) {
-          setError(`Category “${category.id}”: ${LANGUAGE_NAMES[code]} name is required.`);
+          setError(
+            `Category “${category.id}”: ${LANGUAGE_NAMES[code]} name is required.`,
+          );
           return;
         }
 
@@ -130,7 +144,9 @@ function AdminCategoriesPage() {
       queryClient.setQueryData(EDUCATION_CATEGORIES_QUERY_KEY, saved);
       setSuccess("Category names saved.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save categories.");
+      setError(
+        err instanceof Error ? err.message : "Failed to save categories.",
+      );
     } finally {
       setIsSaving(false);
     }
@@ -141,15 +157,16 @@ function AdminCategoriesPage() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Category</h1>
         <p className="mt-1 text-muted-foreground">
-          Edit the names of the education video categories. They appear in the category dropdown
-          when adding a video, and as the filter tabs in the Learn / Education section of the
-          Wahano Safar Suraksha page.
+          Edit the names of the education video categories. They appear in the
+          category dropdown when adding a video, and as the filter tabs in the
+          Learn / Education section of the Wahano Safar Suraksha page.
         </p>
         <p className="mt-2 text-sm text-muted-foreground">
-          Note: the Wahano Safar Suraksha page shows each name in the language the visitor has selected, and
-          the default language is <span className="font-medium">Hinglish</span>. Edit all three
-          names if you want the change to be visible in every language. The admin screens always
-          show the English name.
+          Note: the Wahano Safar Suraksha page shows each name in the language
+          the visitor has selected, and the default language is{" "}
+          <span className="font-medium">Hinglish</span>. Edit all three names if
+          you want the change to be visible in every language. The admin screens
+          always show the English name.
         </p>
       </div>
 
@@ -180,7 +197,8 @@ function AdminCategoriesPage() {
               <CardHeader>
                 <CardTitle>{category.label.en || category.id}</CardTitle>
                 <CardDescription>
-                  Category ID: <span className="font-mono">{category.id}</span> (cannot be changed)
+                  Category ID: <span className="font-mono">{category.id}</span>{" "}
+                  (cannot be changed)
                 </CardDescription>
               </CardHeader>
 
@@ -190,13 +208,18 @@ function AdminCategoriesPage() {
 
                   return (
                     <div key={code} className="space-y-1.5">
-                      <Label htmlFor={inputId} className="text-xs text-muted-foreground">
+                      <Label
+                        htmlFor={inputId}
+                        className="text-xs text-muted-foreground"
+                      >
                         {label}
                       </Label>
                       <Input
                         id={inputId}
                         value={category.label[code]}
-                        onChange={(event) => updateName(category.id, code, event.target.value)}
+                        onChange={(event) =>
+                          updateName(category.id, code, event.target.value)
+                        }
                         maxLength={NAME_MAX}
                         disabled={isSaving}
                         required
@@ -209,7 +232,10 @@ function AdminCategoriesPage() {
           ))}
 
           <div className="flex justify-end">
-            <Button type="submit" disabled={isSaving || categories.length === 0}>
+            <Button
+              type="submit"
+              disabled={isSaving || categories.length === 0}
+            >
               {isSaving ? "Saving..." : "Save category names"}
             </Button>
           </div>

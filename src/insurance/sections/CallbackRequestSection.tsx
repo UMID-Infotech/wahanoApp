@@ -52,7 +52,7 @@ export function CallbackRequestSection() {
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) {
+        if (entry?.isIntersecting) {
           setIsVisible(true);
           observer.disconnect();
         }
@@ -89,17 +89,16 @@ export function CallbackRequestSection() {
       setIsSent(true);
     } catch (err) {
       setSubmitError(
-        err instanceof Error ? err.message : "Something went wrong. Please try again.",
+        err instanceof Error
+          ? err.message
+          : "Something went wrong. Please try again.",
       );
     } finally {
       setIsSending(false);
     }
   };
 
-  const callablePhone = siteData.support.phone.replace(
-    /[^\d+]/g,
-    "",
-  );
+  const callablePhone = siteData.support.phone.replace(/[^\d+]/g, "");
 
   return (
     <section
@@ -162,14 +161,10 @@ export function CallbackRequestSection() {
                       id="callback-name"
                       type="text"
                       value={name}
-                      onChange={(event) =>
-                        setName(event.target.value)
-                      }
+                      onChange={(event) => setName(event.target.value)}
                       required
                       autoComplete="name"
-                      placeholder={getText(
-                        callbackData.form.name.placeholder,
-                      )}
+                      placeholder={getText(callbackData.form.name.placeholder)}
                       className="h-11 w-full bg-transparent text-base text-slate-950 outline-none placeholder:text-slate-400 sm:h-12 lg:text-sm"
                     />
                   </div>
@@ -204,16 +199,17 @@ export function CallbackRequestSection() {
                       pattern="[6-9][0-9]{9}"
                       title="10-digit mobile number"
                       autoComplete="tel"
-                      placeholder={getText(
-                        callbackData.form.phone.placeholder,
-                      )}
+                      placeholder={getText(callbackData.form.phone.placeholder)}
                       className="h-11 w-full bg-transparent text-base text-slate-950 outline-none placeholder:text-slate-400 sm:h-12 lg:text-sm"
                     />
                   </div>
                 </div>
 
                 {/* Honeypot (anti-spam): hidden from people, bots tend to fill it */}
-                <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+                <div
+                  aria-hidden="true"
+                  className="absolute -left-[9999px] h-0 w-0 overflow-hidden"
+                >
                   <label htmlFor="callback-website">Website</label>
                   <input
                     id="callback-website"
@@ -231,7 +227,9 @@ export function CallbackRequestSection() {
                   className="group mt-5 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 text-base font-black text-white shadow-lg shadow-emerald-600/20 transition-all duration-300 hover:bg-emerald-700 focus:outline-none focus:ring-4 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:opacity-70 sm:mt-6 sm:min-h-12 lg:text-sm"
                 >
                   <PhoneCall className="h-4 w-4" />
-                  {isSending ? getText(SENDING_TEXT) : getText(callbackData.form.button)}
+                  {isSending
+                    ? getText(SENDING_TEXT)
+                    : getText(callbackData.form.button)}
                 </button>
 
                 {isSent && (
@@ -261,10 +259,7 @@ export function CallbackRequestSection() {
             <div className="hidden p-5 pt-4 text-white sm:p-8 lg:col-start-1 lg:row-start-2 lg:block lg:px-12 lg:pb-12 lg:pt-6">
               <div className="space-y-3">
                 {callbackData.points.map((point, index) => (
-                  <div
-                    key={index}
-                    className="flex items-center gap-3"
-                  >
+                  <div key={index} className="flex items-center gap-3">
                     <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/15">
                       <CheckCircle2 className="h-4 w-4" />
                     </div>
@@ -284,39 +279,27 @@ export function CallbackRequestSection() {
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
                   <ContactItem
                     icon={<Building2 className="h-4 w-4" />}
-                    label={getText(
-                      callbackData.contact.businessLabel,
-                    )}
+                    label={getText(callbackData.contact.businessLabel)}
                     value={siteData.contact.businessName}
                   />
 
                   <ContactItem
                     icon={<PhoneCall className="h-4 w-4" />}
-                    label={getText(
-                      callbackData.contact.phoneLabel,
-                    )}
+                    label={getText(callbackData.contact.phoneLabel)}
                     value={siteData.support.phone}
-                    href={
-                      callablePhone
-                        ? `tel:${callablePhone}`
-                        : undefined
-                    }
+                    href={callablePhone ? `tel:${callablePhone}` : undefined}
                   />
 
                   <ContactItem
                     icon={<Mail className="h-4 w-4" />}
-                    label={getText(
-                      callbackData.contact.emailLabel,
-                    )}
+                    label={getText(callbackData.contact.emailLabel)}
                     value={siteData.support.email}
                     href={`mailto:${siteData.support.email}`}
                   />
 
                   <ContactItem
                     icon={<MapPin className="h-4 w-4" />}
-                    label={getText(
-                      callbackData.contact.addressLabel,
-                    )}
+                    label={getText(callbackData.contact.addressLabel)}
                     value={siteData.contact.address}
                   />
                 </div>
@@ -338,7 +321,7 @@ function ContactItem({
   icon: ReactNode;
   label: string;
   value: string;
-  href?: string;
+  href?: string | undefined;
 }) {
   const content = (
     <>

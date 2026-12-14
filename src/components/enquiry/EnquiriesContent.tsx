@@ -12,8 +12,14 @@
 //
 // Every row also has a "Call" button (opens the phone dialer) and a "WhatsApp" button
 // (opens a WhatsApp chat with the lead in a new tab).
-import { CircleAlert, History, MessageCircle, Phone, PhoneCall } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { CircleAlert, MessageCircle, Phone, PhoneCall } from "lucide-react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type FormEvent,
+} from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -68,7 +74,10 @@ type CalledByFilter =
   | typeof ROLES.ON_ROLE_AGENT
   | typeof ROLES.OFF_ROLE_AGENT;
 
-const CALLED_BY_FILTER_OPTIONS: Array<{ value: CalledByFilter; label: string }> = [
+const CALLED_BY_FILTER_OPTIONS: Array<{
+  value: CalledByFilter;
+  label: string;
+}> = [
   { value: "all", label: "All (called by)" },
   { value: ROLES.ADMIN, label: "Admin" },
   { value: ROLES.ON_ROLE_AGENT, label: "On-role agent" },
@@ -91,7 +100,10 @@ const selectClass =
   "flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm";
 
 const formatDateTime = (iso: string): string =>
-  new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+  new Date(iso).toLocaleString("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
 
 // The form only accepts 10-digit Indian mobile numbers; keep digits only to be safe.
 const getDialNumber = (phone: string): string => {
@@ -118,7 +130,8 @@ const openLink = (url: string, newTab: boolean): void => {
 };
 
 // Phone dialer (mobile) or the default calling app (desktop)
-const callLead = (phone: string): void => openLink(`tel:+91${getDialNumber(phone)}`, false);
+const callLead = (phone: string): void =>
+  openLink(`tel:+91${getDialNumber(phone)}`, false);
 
 // WhatsApp chat with the lead: https://wa.me/91XXXXXXXXXX?text=...
 const whatsappLead = (enquiry: Enquiry): void => {
@@ -168,7 +181,12 @@ function FollowUpSheet({
       <SheetContent className="flex w-full flex-col sm:max-w-md">
         {/* Keyed by enquiry so the form starts empty for every lead */}
         {enquiry && (
-          <FollowUpForm key={enquiry._id} enquiry={enquiry} onClose={onClose} onSave={onSave} />
+          <FollowUpForm
+            key={enquiry._id}
+            enquiry={enquiry}
+            onClose={onClose}
+            onSave={onSave}
+          />
         )}
       </SheetContent>
     </Sheet>
@@ -207,7 +225,9 @@ function FollowUpForm({
     try {
       await onSave(enquiry._id, { status, remark: trimmedRemark });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save the follow-up.");
+      setError(
+        err instanceof Error ? err.message : "Failed to save the follow-up.",
+      );
       setIsSaving(false);
     }
   };
@@ -277,7 +297,12 @@ function FollowUpForm({
       </div>
 
       <SheetFooter className="gap-2 sm:space-x-0">
-        <Button type="button" variant="outline" onClick={onClose} disabled={isSaving}>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onClose}
+          disabled={isSaving}
+        >
           Cancel
         </Button>
         <Button type="submit" disabled={isSaving}>
@@ -292,7 +317,13 @@ function FollowUpForm({
 // Full call history (admin only)
 // ---------------------------------------------------------------------------
 
-function HistorySheet({ enquiry, onClose }: { enquiry: Enquiry | null; onClose: () => void }) {
+function HistorySheet({
+  enquiry,
+  onClose,
+}: {
+  enquiry: Enquiry | null;
+  onClose: () => void;
+}) {
   const history = enquiry?.followUps ?? [];
 
   return (
@@ -307,7 +338,9 @@ function HistorySheet({ enquiry, onClose }: { enquiry: Enquiry | null; onClose: 
 
         <div className="flex-1 space-y-4 overflow-y-auto px-4 py-6">
           {history.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nobody has called this lead yet.</p>
+            <p className="text-sm text-muted-foreground">
+              Nobody has called this lead yet.
+            </p>
           ) : (
             history.map((item) => (
               <div key={item._id} className="space-y-2 rounded-lg border p-4">
@@ -321,7 +354,10 @@ function HistorySheet({ enquiry, onClose }: { enquiry: Enquiry | null; onClose: 
                 <p className="text-sm">
                   <span className="text-muted-foreground">Called by </span>
                   <span className="font-medium">{item.calledByName}</span>
-                  <span className="text-muted-foreground"> ({ROLE_LABELS[item.calledByRole]})</span>
+                  <span className="text-muted-foreground">
+                    {" "}
+                    ({ROLE_LABELS[item.calledByRole]})
+                  </span>
                 </p>
 
                 {item.remark ? (
@@ -354,7 +390,9 @@ export function EnquiriesContent({
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
 
-  const [statusFilter, setStatusFilter] = useState<"all" | EnquiryStatus>("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | EnquiryStatus>(
+    "all",
+  );
   const [calledByFilter, setCalledByFilter] = useState<CalledByFilter>("all");
 
   const [followUpTarget, setFollowUpTarget] = useState<Enquiry | null>(null);
@@ -365,7 +403,9 @@ export function EnquiriesContent({
       setEnquiries(await loadEnquiries());
       setError("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load enquiries.");
+      setError(
+        err instanceof Error ? err.message : "Failed to load enquiries.",
+      );
     } finally {
       setIsLoading(false);
     }
@@ -378,13 +418,15 @@ export function EnquiriesContent({
   const visibleEnquiries = useMemo(
     () =>
       enquiries.filter((enquiry) => {
-        if (statusFilter !== "all" && enquiry.status !== statusFilter) return false;
+        if (statusFilter !== "all" && enquiry.status !== statusFilter)
+          return false;
 
         // "Called by" = whoever made the latest call (the same person shown in the column)
         if (
           showCalledByFilter &&
           calledByFilter !== "all" &&
-          (enquiry.lastFollowUp?.calledByRole as Role | undefined) !== calledByFilter
+          (enquiry.lastFollowUp?.calledByRole as Role | undefined) !==
+            calledByFilter
         ) {
           return false;
         }
@@ -394,15 +436,19 @@ export function EnquiriesContent({
     [enquiries, statusFilter, calledByFilter, showCalledByFilter],
   );
 
-  const isFiltered = statusFilter !== "all" || (showCalledByFilter && calledByFilter !== "all");
+  const isFiltered =
+    statusFilter !== "all" || (showCalledByFilter && calledByFilter !== "all");
 
   // Looked up from the list so the history panel always shows the freshest data
-  const historyTarget = enquiries.find((enquiry) => enquiry._id === historyTargetId) ?? null;
+  const historyTarget =
+    enquiries.find((enquiry) => enquiry._id === historyTargetId) ?? null;
 
   const handleSave = async (id: string, input: FollowUpInput) => {
     const updated = await saveFollowUp(id, input);
 
-    setEnquiries((current) => current.map((item) => (item._id === updated._id ? updated : item)));
+    setEnquiries((current) =>
+      current.map((item) => (item._id === updated._id ? updated : item)),
+    );
     setFollowUpTarget(null);
   };
 
@@ -445,7 +491,9 @@ export function EnquiriesContent({
                   <select
                     id="enquiry-called-by-filter"
                     value={calledByFilter}
-                    onChange={(e) => setCalledByFilter(e.target.value as CalledByFilter)}
+                    onChange={(e) =>
+                      setCalledByFilter(e.target.value as CalledByFilter)
+                    }
                     className={selectClass}
                   >
                     {CALLED_BY_FILTER_OPTIONS.map((option) => (
@@ -464,15 +512,19 @@ export function EnquiriesContent({
                 <select
                   id="enquiry-status-filter"
                   value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value as "all" | EnquiryStatus)}
+                  onChange={(e) =>
+                    setStatusFilter(e.target.value as "all" | EnquiryStatus)
+                  }
                   className={selectClass}
                 >
                   <option value="all">All statuses</option>
-                  {(Object.keys(ENQUIRY_STATUS_LABELS) as EnquiryStatus[]).map((value) => (
-                    <option key={value} value={value}>
-                      {ENQUIRY_STATUS_LABELS[value]}
-                    </option>
-                  ))}
+                  {(Object.keys(ENQUIRY_STATUS_LABELS) as EnquiryStatus[]).map(
+                    (value) => (
+                      <option key={value} value={value}>
+                        {ENQUIRY_STATUS_LABELS[value]}
+                      </option>
+                    ),
+                  )}
                 </select>
               </div>
             </div>
@@ -513,13 +565,17 @@ export function EnquiriesContent({
               <TableBody>
                 {visibleEnquiries.map((enquiry, index) => (
                   <TableRow key={enquiry._id}>
-                    <TableCell className="text-muted-foreground">{index + 1}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {index + 1}
+                    </TableCell>
 
                     <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
                       {formatDateTime(enquiry.createdAt)}
                     </TableCell>
 
-                    <TableCell className="min-w-36 font-medium">{enquiry.name}</TableCell>
+                    <TableCell className="min-w-36 font-medium">
+                      {enquiry.name}
+                    </TableCell>
 
                     <TableCell className="whitespace-nowrap">
                       <a
@@ -544,7 +600,10 @@ export function EnquiriesContent({
 
                     <TableCell className="min-w-56 max-w-xs text-muted-foreground">
                       {enquiry.lastFollowUp?.remark ? (
-                        <span className="line-clamp-2" title={enquiry.lastFollowUp.remark}>
+                        <span
+                          className="line-clamp-2"
+                          title={enquiry.lastFollowUp.remark}
+                        >
                           {enquiry.lastFollowUp.remark}
                         </span>
                       ) : (
@@ -553,12 +612,17 @@ export function EnquiriesContent({
                     </TableCell>
 
                     <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
-                      {enquiry.lastFollowUp ? formatDateTime(enquiry.lastFollowUp.createdAt) : "—"}
+                      {enquiry.lastFollowUp
+                        ? formatDateTime(enquiry.lastFollowUp.createdAt)
+                        : "—"}
                     </TableCell>
 
                     <TableCell className="text-right">
                       <div className="flex flex-wrap justify-end gap-2">
-                        <Button size="sm" onClick={() => setFollowUpTarget(enquiry)}>
+                        <Button
+                          size="sm"
+                          onClick={() => setFollowUpTarget(enquiry)}
+                        >
                           <PhoneCall />
                           Follow up
                         </Button>
@@ -613,7 +677,10 @@ export function EnquiriesContent({
       />
 
       {showHistory && (
-        <HistorySheet enquiry={historyTarget} onClose={() => setHistoryTargetId(null)} />
+        <HistorySheet
+          enquiry={historyTarget}
+          onClose={() => setHistoryTargetId(null)}
+        />
       )}
     </div>
   );

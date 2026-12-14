@@ -73,8 +73,12 @@ interface FaqFormProps {
 export function FaqForm({ mode, initialFaq, onSubmit }: FaqFormProps) {
   const isEdit = mode === "edit";
 
-  const [question, setQuestion] = useState<InsuranceFaqText>(initialFaq?.question ?? emptyText());
-  const [answer, setAnswer] = useState<InsuranceFaqText>(initialFaq?.answer ?? emptyText());
+  const [question, setQuestion] = useState<InsuranceFaqText>(
+    initialFaq?.question ?? emptyText(),
+  );
+  const [answer, setAnswer] = useState<InsuranceFaqText>(
+    initialFaq?.answer ?? emptyText(),
+  );
   const [faqId, setFaqId] = useState(initialFaq?.id ?? "");
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
@@ -159,14 +163,23 @@ export function FaqForm({ mode, initialFaq, onSubmit }: FaqFormProps) {
           className="space-y-4 rounded-lg border p-4"
           disabled={isSaving}
         >
-          <legend className="px-2 text-sm font-semibold">{language.label}</legend>
+          <legend className="px-2 text-sm font-semibold">
+            {language.label}
+          </legend>
 
           <div className="space-y-2">
-            <Label htmlFor={`question-${language.key}`}>Question ({language.label})</Label>
+            <Label htmlFor={`question-${language.key}`}>
+              Question ({language.label})
+            </Label>
             <Input
               id={`question-${language.key}`}
               value={question[language.key]}
-              onChange={(e) => setQuestion((current) => ({ ...current, [language.key]: e.target.value }))}
+              onChange={(e) =>
+                setQuestion((current) => ({
+                  ...current,
+                  [language.key]: e.target.value,
+                }))
+              }
               placeholder={language.questionPlaceholder}
               maxLength={LIMITS.questionMax}
               required
@@ -174,11 +187,18 @@ export function FaqForm({ mode, initialFaq, onSubmit }: FaqFormProps) {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor={`answer-${language.key}`}>Answer ({language.label})</Label>
+            <Label htmlFor={`answer-${language.key}`}>
+              Answer ({language.label})
+            </Label>
             <Textarea
               id={`answer-${language.key}`}
               value={answer[language.key]}
-              onChange={(e) => setAnswer((current) => ({ ...current, [language.key]: e.target.value }))}
+              onChange={(e) =>
+                setAnswer((current) => ({
+                  ...current,
+                  [language.key]: e.target.value,
+                }))
+              }
               placeholder={language.answerPlaceholder}
               rows={4}
               maxLength={LIMITS.answerMax}
@@ -190,7 +210,8 @@ export function FaqForm({ mode, initialFaq, onSubmit }: FaqFormProps) {
 
       <div className="space-y-2">
         <Label htmlFor="faq-id">
-          ID <span className="font-normal text-muted-foreground">(optional)</span>
+          ID{" "}
+          <span className="font-normal text-muted-foreground">(optional)</span>
         </Label>
         <Input
           id="faq-id"

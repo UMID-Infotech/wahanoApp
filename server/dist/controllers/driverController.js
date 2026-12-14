@@ -62,7 +62,9 @@ export const getMyInsurance = async (req, res) => {
     try {
         const user = req.user;
         if (!user) {
-            res.status(401).json({ success: false, message: "Authentication required." });
+            res
+                .status(401)
+                .json({ success: false, message: "Authentication required." });
             return;
         }
         // Applications linked to this account, plus older ones made with the same email / mobile
@@ -83,7 +85,8 @@ export const getMyInsurance = async (req, res) => {
         // Of the plans that are still running, show the one that lasts longest
         const active = plans
             .filter((plan) => plan.isActive)
-            .sort((a, b) => b.expiryDate.getTime() - a.expiryDate.getTime())[0] ?? null;
+            .sort((a, b) => b.expiryDate.getTime() - a.expiryDate.getTime())[0] ??
+            null;
         // No running plan: tell the driver about the most recent one that has ended
         const lastExpired = active ? null : (plans[0] ?? null);
         res.status(200).json({

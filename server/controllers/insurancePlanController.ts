@@ -57,12 +57,17 @@ const generateUniqueSlug = async (name: string): Promise<string> => {
 };
 
 const isDuplicateKeyError = (error: unknown): boolean =>
-  typeof error === "object" && error !== null && (error as { code?: number }).code === 11000;
+  typeof error === "object" &&
+  error !== null &&
+  (error as { code?: number }).code === 11000;
 
 const asRecord = (value: unknown): Record<string, unknown> =>
-  typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
+  typeof value === "object" && value !== null
+    ? (value as Record<string, unknown>)
+    : {};
 
-const readString = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
+const readString = (value: unknown): string =>
+  typeof value === "string" ? value.trim() : "";
 
 // Reads the GST percentage (0-100). A blank value means "no GST" (0).
 const readGstPercent = (value: unknown): number => {
@@ -84,7 +89,11 @@ const readGstPercent = (value: unknown): number => {
 };
 
 // Reads { hinglish, hi, en } and makes sure all three are filled in.
-const readLocalized = (value: unknown, label: string, max: number): ILocalizedText => {
+const readLocalized = (
+  value: unknown,
+  label: string,
+  max: number,
+): ILocalizedText => {
   const record = asRecord(value);
 
   const result: ILocalizedText = {
@@ -105,7 +114,9 @@ const readLocalized = (value: unknown, label: string, max: number): ILocalizedTe
     }
 
     if (result[key].length > max) {
-      throw new ValidationError(`${label} (${languageName}) must be ${max} characters or less.`);
+      throw new ValidationError(
+        `${label} (${languageName}) must be ${max} characters or less.`,
+      );
     }
   }
 
@@ -119,7 +130,9 @@ const readUploadedFiles = (req: Parameters<RequestHandler>[0]) => {
 
   const first = (key: string): UploadedFile | undefined => {
     const list = record[key];
-    return Array.isArray(list) ? (list[0] as UploadedFile | undefined) : undefined;
+    return Array.isArray(list)
+      ? (list[0] as UploadedFile | undefined)
+      : undefined;
   };
 
   return { cardImage: first("cardImage"), heroImage: first("heroImage") };
@@ -130,7 +143,10 @@ const readHighlights = (value: unknown): IPlanHighlight[] => {
     throw new ValidationError("Please add at least one highlight.");
   }
 
-  if (value.length < PLAN_LIMITS.HIGHLIGHTS_MIN || value.length > PLAN_LIMITS.HIGHLIGHTS_MAX) {
+  if (
+    value.length < PLAN_LIMITS.HIGHLIGHTS_MIN ||
+    value.length > PLAN_LIMITS.HIGHLIGHTS_MAX
+  ) {
     throw new ValidationError(
       `A plan needs ${PLAN_LIMITS.HIGHLIGHTS_MIN} to ${PLAN_LIMITS.HIGHLIGHTS_MAX} highlights.`,
     );
@@ -141,7 +157,9 @@ const readHighlights = (value: unknown): IPlanHighlight[] => {
     const icon = readString(record["icon"]);
 
     if (!(PLAN_ICONS as readonly string[]).includes(icon)) {
-      throw new ValidationError(`Highlight ${index + 1}: please choose a valid icon.`);
+      throw new ValidationError(
+        `Highlight ${index + 1}: please choose a valid icon.`,
+      );
     }
 
     return {
@@ -163,7 +181,9 @@ const readBenefits = (value: unknown): IPlanBenefit[] => {
   }
 
   if (value.length > PLAN_LIMITS.BENEFITS_MAX) {
-    throw new ValidationError(`A plan can have at most ${PLAN_LIMITS.BENEFITS_MAX} benefits.`);
+    throw new ValidationError(
+      `A plan can have at most ${PLAN_LIMITS.BENEFITS_MAX} benefits.`,
+    );
   }
 
   const usedIds = new Set<string>();
@@ -223,7 +243,9 @@ export const getInsurancePlanBySlug: RequestHandler = async (req, res) => {
   try {
     const slug = readString(req.params["slug"]).toLowerCase();
 
-    const plan = slug ? await InsurancePlan.findOne({ slug, status: "active" }) : null;
+    const plan = slug
+      ? await InsurancePlan.findOne({ slug, status: "active" })
+      : null;
 
     if (!plan) {
       res.status(404).json({
@@ -280,7 +302,9 @@ export const createInsurancePlan: RequestHandler = async (req, res) => {
     let body: Record<string, unknown>;
 
     try {
-      body = asRecord(JSON.parse(readString((req.body as Record<string, unknown>)?.["data"])));
+      body = asRecord(
+        JSON.parse(readString((req.body as Record<string, unknown>)?.["data"])),
+      );
     } catch {
       throw new ValidationError("Invalid form data.");
     }
@@ -294,9 +318,21 @@ export const createInsurancePlan: RequestHandler = async (req, res) => {
     }
 
     const name = readLocalized(body["name"], "Name", PLAN_LIMITS.NAME_MAX);
-    const tagline = readLocalized(body["tagline"], "Tagline", PLAN_LIMITS.TAGLINE_MAX);
-    const audience = readLocalized(body["audience"], "Audience", PLAN_LIMITS.AUDIENCE_MAX);
-    const summary = readLocalized(body["summary"], "Summary", PLAN_LIMITS.SUMMARY_MAX);
+    const tagline = readLocalized(
+      body["tagline"],
+      "Tagline",
+      PLAN_LIMITS.TAGLINE_MAX,
+    );
+    const audience = readLocalized(
+      body["audience"],
+      "Audience",
+      PLAN_LIMITS.AUDIENCE_MAX,
+    );
+    const summary = readLocalized(
+      body["summary"],
+      "Summary",
+      PLAN_LIMITS.SUMMARY_MAX,
+    );
 
     const status = readString(body["status"]) || "active";
 
@@ -344,12 +380,19 @@ export const createInsurancePlan: RequestHandler = async (req, res) => {
     const providedSlug = readString(body["slug"]).toLowerCase();
 
     if (providedSlug) {
-      if (providedSlug.length > PLAN_LIMITS.SLUG_MAX || !PLAN_SLUG_PATTERN.test(providedSlug)) {
-        throw new ValidationError("Slug may only contain lowercase letters, numbers and hyphens.");
+      if (
+        providedSlug.length > PLAN_LIMITS.SLUG_MAX ||
+        !PLAN_SLUG_PATTERN.test(providedSlug)
+      ) {
+        throw new ValidationError(
+          "Slug may only contain lowercase letters, numbers and hyphens.",
+        );
       }
 
       if (RESERVED_PLAN_SLUGS.includes(providedSlug)) {
-        throw new ValidationError("This slug is reserved. Please choose another one.");
+        throw new ValidationError(
+          "This slug is reserved. Please choose another one.",
+        );
       }
     }
 
@@ -378,7 +421,10 @@ export const createInsurancePlan: RequestHandler = async (req, res) => {
     const uploadOne = async (file: UploadedFile, label: string) => {
       const uploaded = await uploadImage({
         buffer: file.buffer,
-        fileName: `${slug}-${label}-${file.originalname}`.replace(/[^a-zA-Z0-9._-]/g, "-"),
+        fileName: `${slug}-${label}-${file.originalname}`.replace(
+          /[^a-zA-Z0-9._-]/g,
+          "-",
+        ),
         mimeType: file.mimetype,
         folder: IMAGEKIT_FOLDER,
       });
@@ -461,7 +507,8 @@ export const createInsurancePlan: RequestHandler = async (req, res) => {
     if (error instanceof mongoose.Error.ValidationError) {
       res.status(400).json({
         success: false,
-        message: Object.values(error.errors)[0]?.message ?? "Invalid plan data.",
+        message:
+          Object.values(error.errors)[0]?.message ?? "Invalid plan data.",
       });
       return;
     }
@@ -471,7 +518,9 @@ export const createInsurancePlan: RequestHandler = async (req, res) => {
     res.status(500).json({
       success: false,
       message:
-        uploadedFileIds.length > 0 ? "Internal server error." : "Image upload or save failed.",
+        uploadedFileIds.length > 0
+          ? "Internal server error."
+          : "Image upload or save failed.",
     });
   }
 };
@@ -541,7 +590,9 @@ export const updateInsurancePlan: RequestHandler = async (req, res) => {
     let body: Record<string, unknown>;
 
     try {
-      body = asRecord(JSON.parse(readString((req.body as Record<string, unknown>)?.["data"])));
+      body = asRecord(
+        JSON.parse(readString((req.body as Record<string, unknown>)?.["data"])),
+      );
     } catch {
       throw new ValidationError("Invalid form data.");
     }
@@ -555,9 +606,21 @@ export const updateInsurancePlan: RequestHandler = async (req, res) => {
     }
 
     const name = readLocalized(body["name"], "Name", PLAN_LIMITS.NAME_MAX);
-    const tagline = readLocalized(body["tagline"], "Tagline", PLAN_LIMITS.TAGLINE_MAX);
-    const audience = readLocalized(body["audience"], "Audience", PLAN_LIMITS.AUDIENCE_MAX);
-    const summary = readLocalized(body["summary"], "Summary", PLAN_LIMITS.SUMMARY_MAX);
+    const tagline = readLocalized(
+      body["tagline"],
+      "Tagline",
+      PLAN_LIMITS.TAGLINE_MAX,
+    );
+    const audience = readLocalized(
+      body["audience"],
+      "Audience",
+      PLAN_LIMITS.AUDIENCE_MAX,
+    );
+    const summary = readLocalized(
+      body["summary"],
+      "Summary",
+      PLAN_LIMITS.SUMMARY_MAX,
+    );
 
     const status = readString(body["status"]) || plan.status;
 
@@ -608,11 +671,15 @@ export const updateInsurancePlan: RequestHandler = async (req, res) => {
 
     if (slug !== plan.slug) {
       if (slug.length > PLAN_LIMITS.SLUG_MAX || !PLAN_SLUG_PATTERN.test(slug)) {
-        throw new ValidationError("Slug may only contain lowercase letters, numbers and hyphens.");
+        throw new ValidationError(
+          "Slug may only contain lowercase letters, numbers and hyphens.",
+        );
       }
 
       if (RESERVED_PLAN_SLUGS.includes(slug)) {
-        throw new ValidationError("This slug is reserved. Please choose another one.");
+        throw new ValidationError(
+          "This slug is reserved. Please choose another one.",
+        );
       }
 
       if (await InsurancePlan.exists({ slug, _id: { $ne: plan._id } })) {
@@ -635,7 +702,10 @@ export const updateInsurancePlan: RequestHandler = async (req, res) => {
     const uploadOne = async (file: UploadedFile, label: string) => {
       const uploaded = await uploadImage({
         buffer: file.buffer,
-        fileName: `${slug}-${label}-${file.originalname}`.replace(/[^a-zA-Z0-9._-]/g, "-"),
+        fileName: `${slug}-${label}-${file.originalname}`.replace(
+          /[^a-zA-Z0-9._-]/g,
+          "-",
+        ),
         mimeType: file.mimetype,
         folder: IMAGEKIT_FOLDER,
       });
@@ -698,7 +768,10 @@ export const updateInsurancePlan: RequestHandler = async (req, res) => {
     // The old images are no longer used. A failure here should not undo the update.
     for (const fileId of replacedFileIds) {
       await deleteImage(fileId).catch((cleanupError: unknown) => {
-        console.error("Could not delete replaced image from ImageKit:", cleanupError);
+        console.error(
+          "Could not delete replaced image from ImageKit:",
+          cleanupError,
+        );
       });
     }
 
@@ -740,7 +813,8 @@ export const updateInsurancePlan: RequestHandler = async (req, res) => {
     if (error instanceof mongoose.Error.ValidationError) {
       res.status(400).json({
         success: false,
-        message: Object.values(error.errors)[0]?.message ?? "Invalid plan data.",
+        message:
+          Object.values(error.errors)[0]?.message ?? "Invalid plan data.",
       });
       return;
     }

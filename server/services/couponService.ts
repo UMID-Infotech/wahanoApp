@@ -21,7 +21,9 @@ export interface CouponLookup {
 
 // A coupon works only when it is active AND (for agent coupons) its agent still exists as an
 // active agent. Admin coupons have no agent, so there is nothing more to check.
-export const findUsableCoupon = async (rawCode: unknown): Promise<CouponLookup> => {
+export const findUsableCoupon = async (
+  rawCode: unknown,
+): Promise<CouponLookup> => {
   const code = normalizeCouponCode(rawCode);
 
   if (!code) throw new CouponError("Please enter a coupon code.");

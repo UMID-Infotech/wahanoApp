@@ -47,7 +47,10 @@ const faqSchema = new mongoose.Schema<IFaq, FaqModel>(
       trim: true,
       lowercase: true,
       maxlength: FAQ_LIMITS.ID_MAX,
-      match: [FAQ_ID_PATTERN, "FAQ id may only contain lowercase letters, numbers and hyphens."],
+      match: [
+        FAQ_ID_PATTERN,
+        "FAQ id may only contain lowercase letters, numbers and hyphens.",
+      ],
     },
 
     question: {

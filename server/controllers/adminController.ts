@@ -64,15 +64,22 @@ export const getDashboardStats: RequestHandler = async (_req, res) => {
       couponRegistrations,
       insuranceStats,
     ] = await Promise.all([
-      User.aggregate<RoleCount>([{ $group: { _id: "$role", count: { $sum: 1 } } }]),
+      User.aggregate<RoleCount>([
+        { $group: { _id: "$role", count: { $sum: 1 } } },
+      ]),
       User.countDocuments({ status: USER_STATUS.ACTIVE }),
-      User.find().sort({ createdAt: -1 }).limit(5).select("name email role status createdAt"),
+      User.find()
+        .sort({ createdAt: -1 })
+        .limit(5)
+        .select("name email role status createdAt"),
       InsuranceApplication.countDocuments(),
       InsuranceApplication.countDocuments({ coupon: { $ne: null } }),
       getInsuranceStats(),
     ]);
 
-    const byRole = new Map<Role, number>(roleCounts.map((item) => [item._id, item.count]));
+    const byRole = new Map<Role, number>(
+      roleCounts.map((item) => [item._id, item.count]),
+    );
 
     res.status(200).json({
       success: true,

@@ -15,7 +15,12 @@ import {
 } from "@/services/insuranceApplicationService";
 
 import { COPY } from "./copy";
-import { formatRupees, inputClass, primaryButtonClass, secondaryButtonClass } from "./fields";
+import {
+  formatRupees,
+  inputClass,
+  primaryButtonClass,
+  secondaryButtonClass,
+} from "./fields";
 import { DriverSummary, PlanSummary } from "./StepReview";
 
 interface StepCheckoutProps {
@@ -33,7 +38,8 @@ interface StepCheckoutProps {
 const GST_LABEL = { hinglish: "GST", hi: "जीएसटी", en: "GST" };
 
 // Same rounding rule as the server (2 decimals)
-const roundMoney = (value: number): number => Math.round((value + Number.EPSILON) * 100) / 100;
+const roundMoney = (value: number): number =>
+  Math.round((value + Number.EPSILON) * 100) / 100;
 
 export function StepCheckout({
   driver,
@@ -83,8 +89,13 @@ export function StepCheckout({
   // The discount is worked out by the server; it can never be more than the plan price.
   // GST is charged on the price after the discount: total payable = (price - discount) + GST.
   // (The server works out the same amount again before taking the payment.)
-  const discountAmount = coupon ? Math.min(coupon.coupon.discountAmount, plan.price.amount) : 0;
-  const taxableAmount = Math.max(roundMoney(plan.price.amount - discountAmount), 0);
+  const discountAmount = coupon
+    ? Math.min(coupon.coupon.discountAmount, plan.price.amount)
+    : 0;
+  const taxableAmount = Math.max(
+    roundMoney(plan.price.amount - discountAmount),
+    0,
+  );
   const gstPercent = plan.price.gstPercent ?? 0;
   const gstAmount = roundMoney((taxableAmount * gstPercent) / 100);
   const totalPayable = roundMoney(taxableAmount + gstAmount);
@@ -100,25 +111,37 @@ export function StepCheckout({
       <h2 className="text-xl font-black leading-tight tracking-[-0.02em] text-slate-950 sm:text-2xl">
         {getText(COPY.checkoutStep.title)}
       </h2>
-      <p className="mt-1.5 text-sm leading-6 text-slate-600">{getText(COPY.checkoutStep.text)}</p>
+      <p className="mt-1.5 text-sm leading-6 text-slate-600">
+        {getText(COPY.checkoutStep.text)}
+      </p>
 
       <section className="mt-5 rounded-2xl border border-slate-200 p-4 sm:p-5">
-        <h3 className="text-base font-black text-slate-950">{getText(COPY.checkoutStep.driverTitle)}</h3>
+        <h3 className="text-base font-black text-slate-950">
+          {getText(COPY.checkoutStep.driverTitle)}
+        </h3>
         <div className="mt-2">
           <DriverSummary driver={driver} />
         </div>
       </section>
 
       <section className="mt-4 rounded-2xl border border-slate-200 p-4 sm:p-5">
-        <h3 className="mb-3 text-base font-black text-slate-950">{getText(COPY.checkoutStep.planTitle)}</h3>
+        <h3 className="mb-3 text-base font-black text-slate-950">
+          {getText(COPY.checkoutStep.planTitle)}
+        </h3>
         <PlanSummary plan={plan} />
       </section>
 
       {/* Coupon: input with the Apply button beside it */}
       <section className="mt-4 rounded-2xl border border-slate-200 p-4 sm:p-5">
-        <h3 className="text-base font-black text-slate-950">{getText(COPY.checkoutStep.couponTitle)}</h3>
+        <h3 className="text-base font-black text-slate-950">
+          {getText(COPY.checkoutStep.couponTitle)}
+        </h3>
 
-        <form onSubmit={handleApply} noValidate className="mt-3 flex flex-col gap-3 sm:flex-row">
+        <form
+          onSubmit={handleApply}
+          noValidate
+          className="mt-3 flex flex-col gap-3 sm:flex-row"
+        >
           <div
             className={`flex flex-1 items-center gap-3 rounded-xl border bg-slate-50 px-4 transition-all duration-300 focus-within:bg-white focus-within:ring-4 ${
               couponError
@@ -131,7 +154,12 @@ export function StepCheckout({
               type="text"
               value={coupon ? coupon.coupon.code : code}
               onChange={(event) => {
-                setCode(event.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 30));
+                setCode(
+                  event.target.value
+                    .toUpperCase()
+                    .replace(/[^A-Z0-9_-]/g, "")
+                    .slice(0, 30),
+                );
                 setCouponError("");
               }}
               disabled={Boolean(coupon) || isApplying}
@@ -160,7 +188,11 @@ export function StepCheckout({
         </form>
 
         {couponError && (
-          <p id="gi-coupon-error" role="alert" className="mt-2 text-xs font-semibold text-red-600">
+          <p
+            id="gi-coupon-error"
+            role="alert"
+            className="mt-2 text-xs font-semibold text-red-600"
+          >
             {couponError}
           </p>
         )}
@@ -171,7 +203,8 @@ export function StepCheckout({
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
               <div className="min-w-0">
                 <p className="text-sm font-black text-emerald-800">
-                  {getText(COPY.checkoutStep.couponApplied)}: {coupon.coupon.code}
+                  {getText(COPY.checkoutStep.couponApplied)}:{" "}
+                  {coupon.coupon.code}
                 </p>
                 <p className="mt-0.5 text-xs leading-5 text-emerald-700">
                   {getText(COPY.checkoutStep.couponAppliedNote)}{" "}
@@ -197,7 +230,9 @@ export function StepCheckout({
 
       {/* Price breakdown */}
       <section className="mt-4 rounded-2xl border border-slate-200 p-4 sm:p-5">
-        <h3 className="text-base font-black text-slate-950">{getText(COPY.checkoutStep.priceTitle)}</h3>
+        <h3 className="text-base font-black text-slate-950">
+          {getText(COPY.checkoutStep.priceTitle)}
+        </h3>
 
         <div className="mt-3 flex items-center justify-between gap-4 text-sm font-bold text-slate-700">
           <span>{getText(COPY.checkoutStep.subtotal)}</span>
@@ -221,7 +256,9 @@ export function StepCheckout({
         </div>
 
         <div className="mt-3 flex items-center justify-between gap-4 border-t border-slate-100 pt-3">
-          <span className="text-base font-black text-slate-950">{getText(COPY.checkoutStep.total)}</span>
+          <span className="text-base font-black text-slate-950">
+            {getText(COPY.checkoutStep.total)}
+          </span>
           <span className="text-2xl font-black tracking-tight text-slate-950">
             {formatRupees(totalPayable)}
           </span>
@@ -239,12 +276,22 @@ export function StepCheckout({
       )}
 
       <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
-        <button type="button" onClick={onBack} disabled={isPlacing} className={secondaryButtonClass}>
+        <button
+          type="button"
+          onClick={onBack}
+          disabled={isPlacing}
+          className={secondaryButtonClass}
+        >
           <ArrowLeft className="h-4 w-4" />
           {getText(COPY.reviewStep.back)}
         </button>
 
-        <button type="button" onClick={onPlaceOrder} disabled={isPlacing} className={primaryButtonClass}>
+        <button
+          type="button"
+          onClick={onPlaceOrder}
+          disabled={isPlacing}
+          className={primaryButtonClass}
+        >
           {isPlacing
             ? getText(COPY.checkoutStep.placing)
             : totalPayable > 0
@@ -253,7 +300,9 @@ export function StepCheckout({
         </button>
       </div>
 
-      <p className="mt-3 text-center text-xs leading-5 text-slate-500">{getText(COPY.checkoutStep.note)}</p>
+      <p className="mt-3 text-center text-xs leading-5 text-slate-500">
+        {getText(COPY.checkoutStep.note)}
+      </p>
     </div>
   );
 }

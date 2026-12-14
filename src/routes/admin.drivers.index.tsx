@@ -12,7 +12,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import {
   getDriverRegistrations,
   type DriverRegistration,
@@ -33,7 +40,10 @@ const formatRupees = (amount: number | null | undefined): string =>
   `₹${(amount ?? 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
 const formatDate = (iso: string): string =>
-  new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+  new Date(iso).toLocaleString("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
 
 function AdminDriversPage() {
   const [data, setData] = useState<DriverRegistrationsData | null>(null);
@@ -47,7 +57,10 @@ function AdminDriversPage() {
       .then((result) => active && setData(result))
       .catch(
         (err: unknown) =>
-          active && setError(err instanceof Error ? err.message : "Failed to load drivers."),
+          active &&
+          setError(
+            err instanceof Error ? err.message : "Failed to load drivers.",
+          ),
       )
       .finally(() => active && setIsLoading(false));
 
@@ -92,7 +105,9 @@ function AdminDriversPage() {
             </div>
           ) : registrations.length === 0 ? (
             <div className="flex min-h-40 items-center justify-center rounded-lg border border-dashed">
-              <p className="text-sm text-muted-foreground">No drivers have registered yet.</p>
+              <p className="text-sm text-muted-foreground">
+                No drivers have registered yet.
+              </p>
             </div>
           ) : (
             <Table>
@@ -116,7 +131,9 @@ function AdminDriversPage() {
               <TableBody>
                 {registrations.map((driver, index) => (
                   <TableRow key={driver._id}>
-                    <TableCell className="text-muted-foreground">{index + 1}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {index + 1}
+                    </TableCell>
 
                     <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
                       {formatDate(driver.createdAt)}
@@ -126,7 +143,9 @@ function AdminDriversPage() {
                       {driver.applicationNumber}
                     </TableCell>
 
-                    <TableCell className="min-w-36 font-medium">{driver.name}</TableCell>
+                    <TableCell className="min-w-36 font-medium">
+                      {driver.name}
+                    </TableCell>
 
                     <TableCell>
                       <a
@@ -146,14 +165,18 @@ function AdminDriversPage() {
                       </a>
                     </TableCell>
 
-                    <TableCell className="min-w-36">{driver.planName}</TableCell>
+                    <TableCell className="min-w-36">
+                      {driver.planName}
+                    </TableCell>
 
                     <TableCell className="whitespace-nowrap font-mono font-semibold">
                       {driver.couponCode ?? "-"}
                     </TableCell>
 
                     <TableCell className="whitespace-nowrap text-right">
-                      {driver.couponCode ? formatRupees(driver.discountAmount) : "-"}
+                      {driver.couponCode
+                        ? formatRupees(driver.discountAmount)
+                        : "-"}
                     </TableCell>
 
                     <TableCell className="whitespace-nowrap text-right font-semibold">
@@ -174,20 +197,29 @@ function AdminDriversPage() {
                         {driver.document ? (
                           <>
                             <Button asChild size="sm" variant="outline">
-                              <Link to="/admin/drivers/$id/upload" params={{ id: driver._id }}>
+                              <Link
+                                to="/admin/drivers/$id/upload"
+                                params={{ id: driver._id }}
+                              >
                                 Re-upload
                               </Link>
                             </Button>
 
                             <Button asChild size="sm">
-                              <Link to="/admin/drivers/$id/view" params={{ id: driver._id }}>
+                              <Link
+                                to="/admin/drivers/$id/view"
+                                params={{ id: driver._id }}
+                              >
                                 View
                               </Link>
                             </Button>
                           </>
                         ) : (
                           <Button asChild size="sm">
-                            <Link to="/admin/drivers/$id/upload" params={{ id: driver._id }}>
+                            <Link
+                              to="/admin/drivers/$id/upload"
+                              params={{ id: driver._id }}
+                            >
                               Upload Document
                             </Link>
                           </Button>

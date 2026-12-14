@@ -41,7 +41,8 @@ const makePassword = (): string => {
 
   // 10 random characters + a digit and a capital so it also looks like a normal password
   let password = "";
-  for (let i = 0; i < 10; i += 1) password += ALPHABET[randomInt(ALPHABET.length)];
+  for (let i = 0; i < 10; i += 1)
+    password += ALPHABET[randomInt(ALPHABET.length)];
 
   return `${password}${randomInt(10)}A`;
 };
@@ -94,12 +95,22 @@ const backfill = async (): Promise<void> => {
     // Already has an account with exactly these details -> just link the applications
     const same = matches.length === 1 ? matches[0] : undefined;
 
-    if (same && same.role === ROLES.DRIVER && same.email === email && same.phone === phone) {
+    if (
+      same &&
+      same.role === ROLES.DRIVER &&
+      same.email === email &&
+      same.phone === phone
+    ) {
       if (!DRY_RUN) {
-        await InsuranceApplication.updateMany({ _id: { $in: ids } }, { user: same._id });
+        await InsuranceApplication.updateMany(
+          { _id: { $in: ids } },
+          { user: same._id },
+        );
       }
       linked += group.length;
-      console.log(`Linked to existing account: ${email} (${group.length} application(s))`);
+      console.log(
+        `Linked to existing account: ${email} (${group.length} application(s))`,
+      );
       continue;
     }
 
@@ -131,7 +142,10 @@ const backfill = async (): Promise<void> => {
         driverProfile: { licenseNumber },
       });
 
-      await InsuranceApplication.updateMany({ _id: { $in: ids } }, { user: user._id });
+      await InsuranceApplication.updateMany(
+        { _id: { $in: ids } },
+        { user: user._id },
+      );
 
       credentials.push({ name, email, phone, password });
       linked += group.length;
@@ -149,7 +163,9 @@ const backfill = async (): Promise<void> => {
     const rows = [
       ["Name", "Email", "Mobile", "Temporary password"].map(csvCell).join(","),
       ...credentials.map((item) =>
-        [item.name, item.email, item.phone, item.password].map(csvCell).join(","),
+        [item.name, item.email, item.phone, item.password]
+          .map(csvCell)
+          .join(","),
       ),
     ];
 
@@ -170,7 +186,10 @@ backfill()
     process.exit(0);
   })
   .catch(async (error: unknown) => {
-    console.error("Backfill failed:", error instanceof Error ? error.message : error);
+    console.error(
+      "Backfill failed:",
+      error instanceof Error ? error.message : error,
+    );
     await mongoose.disconnect();
     process.exit(1);
   });

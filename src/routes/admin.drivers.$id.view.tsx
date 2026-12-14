@@ -9,7 +9,13 @@ import { useEffect, useState } from "react";
 import { DocumentViewer } from "@/components/documents/DocumentViewer";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   formatFileSize,
@@ -35,7 +41,10 @@ function ViewDriverDocumentPage() {
       .then((result) => active && setDocument(result))
       .catch(
         (err: unknown) =>
-          active && setError(err instanceof Error ? err.message : "Failed to load the document."),
+          active &&
+          setError(
+            err instanceof Error ? err.message : "Failed to load the document.",
+          ),
       )
       .finally(() => active && setIsLoading(false));
 
@@ -47,7 +56,12 @@ function ViewDriverDocumentPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div className="space-y-3">
-        <Button asChild variant="ghost" size="sm" className="-ml-3 text-muted-foreground">
+        <Button
+          asChild
+          variant="ghost"
+          size="sm"
+          className="-ml-3 text-muted-foreground"
+        >
           <Link to="/admin/drivers">
             <ArrowLeft />
             Back to drivers

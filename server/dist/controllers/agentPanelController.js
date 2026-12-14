@@ -22,7 +22,9 @@ export const getMyReferralCodes = async (req, res) => {
             res.status(403).json({ success: false, message: "Access denied." });
             return;
         }
-        const coupons = await Coupon.find({ agent: user._id }).sort({ createdAt: 1 });
+        const coupons = await Coupon.find({ agent: user._id }).sort({
+            createdAt: 1,
+        });
         const referralCodes = coupons
             .map((coupon) => ({ code: coupon.code, status: coupon.status }))
             .sort((a, b) => Number(b.status === "active") - Number(a.status === "active"));
@@ -41,7 +43,10 @@ export const getMySoldPlans = async (req, res) => {
             res.status(403).json({ success: false, message: "Access denied." });
             return;
         }
-        const sales = await InsuranceApplication.find({ "coupon.agent": user._id, status: "confirmed" })
+        const sales = await InsuranceApplication.find({
+            "coupon.agent": user._id,
+            status: "confirmed",
+        })
             .select("applicationNumber createdAt driver.name plan.name plan.pricePeriod")
             .sort({ createdAt: -1 })
             .lean();
@@ -75,9 +80,14 @@ export const getMyEarnings = async (req, res) => {
             return;
         }
         const sales = await findSales(user._id);
-        const commissions = calculateCommissions(user.role, sales.map((sale) => ({ id: sale._id.toString(), createdAt: sale.createdAt })));
+        const commissions = calculateCommissions(user.role, sales.map((sale) => ({
+            id: sale._id.toString(),
+            createdAt: sale.createdAt,
+        })));
         const withdrawals = sales.length > 0
-            ? await Withdrawal.find({ application: { $in: sales.map((sale) => sale._id) } })
+            ? await Withdrawal.find({
+                application: { $in: sales.map((sale) => sale._id) },
+            })
             : [];
         const withdrawalBySale = new Map(withdrawals.map((item) => [item.application.toString(), item]));
         const currentMonth = getMonthKey(new Date());
@@ -107,7 +117,9 @@ export const getMyEarnings = async (req, res) => {
                         status: withdrawal.status,
                         requestedAt: withdrawal.requestedAt,
                         // the payment reference the admin entered when paying (empty until paid)
-                        transactionId: withdrawal.status === "paid" ? (withdrawal.transactionId ?? "") : "",
+                        transactionId: withdrawal.status === "paid"
+                            ? (withdrawal.transactionId ?? "")
+                            : "",
                     }
                     : null,
             };
@@ -151,13 +163,19 @@ export const requestWithdrawal = async (req, res) => {
             res.status(404).json({ success: false, message: "Sale not found." });
             return;
         }
-        const commission = calculateCommissions(user.role, sales.map((item) => ({ id: item._id.toString(), createdAt: item.createdAt }))).get(applicationId);
+        const commission = calculateCommissions(user.role, sales.map((item) => ({
+            id: item._id.toString(),
+            createdAt: item.createdAt,
+        }))).get(applicationId);
         if (!commission) {
             res.status(404).json({ success: false, message: "Sale not found." });
             return;
         }
         // The admin needs to know where to pay: the agent's active account is copied onto the request
-        const account = await AgentAccount.findOne({ agent: user._id, isActive: true });
+        const account = await AgentAccount.findOne({
+            agent: user._id,
+            isActive: true,
+        });
         if (!account) {
             res.status(400).json({
                 success: false,
@@ -177,7 +195,11 @@ export const requestWithdrawal = async (req, res) => {
             return;
         }
         const withdrawal = existing ??
-            new Withdrawal({ agent: user._id, application: sale._id, amount: commission.amount });
+            new Withdrawal({
+                agent: user._id,
+                application: sale._id,
+                amount: commission.amount,
+            });
         withdrawal.amount = commission.amount;
         withdrawal.account = {
             type: account.type,
@@ -195,7 +217,10 @@ export const requestWithdrawal = async (req, res) => {
         res.status(201).json({
             success: true,
             message: "Withdrawal requested.",
-            withdrawal: { status: withdrawal.status, requestedAt: withdrawal.requestedAt },
+            withdrawal: {
+                status: withdrawal.status,
+                requestedAt: withdrawal.requestedAt,
+            },
         });
     }
     catch (error) {

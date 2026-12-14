@@ -16,22 +16,31 @@ import {
   type Role,
   type UserStatus,
 } from "../constants/roles.js";
-import Agent, { AGENT_LIMITS, EMAIL_PATTERN, PHONE_PATTERN } from "../models/Agent.js";
+import Agent, {
+  AGENT_LIMITS,
+  EMAIL_PATTERN,
+  PHONE_PATTERN,
+} from "../models/Agent.js";
 import Coupon from "../models/Coupon.js";
 import User, { type UserDocument } from "../models/User.js";
 
 class ValidationError extends Error {}
 class ConflictError extends Error {}
 
-const DUPLICATE_MESSAGE = "An account with this email or mobile number already exists.";
+const DUPLICATE_MESSAGE =
+  "An account with this email or mobile number already exists.";
 
 const asRecord = (value: unknown): Record<string, unknown> =>
-  typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
+  typeof value === "object" && value !== null
+    ? (value as Record<string, unknown>)
+    : {};
 
-const readString = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
+const readString = (value: unknown): string =>
+  typeof value === "string" ? value.trim() : "";
 
 // Passwords are kept exactly as typed (no trimming)
-const readRaw = (value: unknown): string => (typeof value === "string" ? value : "");
+const readRaw = (value: unknown): string =>
+  typeof value === "string" ? value : "";
 
 // "+91 98765 43210", "09876543210", "9876543210" -> "9876543210"
 const normalizePhone = (value: string): string => {
@@ -44,7 +53,9 @@ const normalizePhone = (value: string): string => {
 };
 
 const isDuplicateKeyError = (error: unknown): boolean =>
-  typeof error === "object" && error !== null && (error as { code?: number }).code === 11000;
+  typeof error === "object" &&
+  error !== null &&
+  (error as { code?: number }).code === 11000;
 
 const formatUser = (user: UserDocument) => ({
   _id: user._id,
@@ -59,7 +70,11 @@ const formatUser = (user: UserDocument) => ({
 });
 
 // Turns any error into the right JSON response
-const sendError = (res: Parameters<RequestHandler>[1], error: unknown, label: string): void => {
+const sendError = (
+  res: Parameters<RequestHandler>[1],
+  error: unknown,
+  label: string,
+): void => {
   if (error instanceof ValidationError) {
     res.status(400).json({ success: false, message: error.message });
     return;
@@ -78,7 +93,8 @@ const sendError = (res: Parameters<RequestHandler>[1], error: unknown, label: st
   if (error instanceof mongoose.Error.ValidationError) {
     res.status(400).json({
       success: false,
-      message: Object.values(error.errors)[0]?.message ?? "Invalid request data.",
+      message:
+        Object.values(error.errors)[0]?.message ?? "Invalid request data.",
     });
     return;
   }
@@ -159,7 +175,10 @@ export const updateUserByAdmin: RequestHandler = async (req, res) => {
     const role = readString(body["role"]) as Role;
     const status = (readString(body["status"]) || user.status) as UserStatus;
 
-    if (name.length < AGENT_LIMITS.NAME_MIN || name.length > AGENT_LIMITS.NAME_MAX) {
+    if (
+      name.length < AGENT_LIMITS.NAME_MIN ||
+      name.length > AGENT_LIMITS.NAME_MAX
+    ) {
       throw new ValidationError("Please enter the full name.");
     }
 
@@ -183,7 +202,8 @@ export const updateUserByAdmin: RequestHandler = async (req, res) => {
 
     if (
       password.length > 0 &&
-      (password.length < AGENT_LIMITS.PASSWORD_MIN || password.length > AGENT_LIMITS.PASSWORD_MAX)
+      (password.length < AGENT_LIMITS.PASSWORD_MIN ||
+        password.length > AGENT_LIMITS.PASSWORD_MAX)
     ) {
       throw new ValidationError(
         `Password must be between ${AGENT_LIMITS.PASSWORD_MIN} and ${AGENT_LIMITS.PASSWORD_MAX} characters.`,
@@ -192,7 +212,8 @@ export const updateUserByAdmin: RequestHandler = async (req, res) => {
 
     // The admin must not lock themselves (or the last admin) out
     const isSelf = req.user?._id.toString() === user._id.toString();
-    const losesAdminAccess = role !== ROLES.ADMIN || status !== USER_STATUS.ACTIVE;
+    const losesAdminAccess =
+      role !== ROLES.ADMIN || status !== USER_STATUS.ACTIVE;
 
     if (isSelf && (role !== user.role || status !== user.status)) {
       throw new ValidationError("You cannot change your own role or status.");
@@ -257,14 +278,19 @@ export const deleteUserByAdmin: RequestHandler = async (req, res) => {
       throw new ValidationError("At least one active admin must remain.");
     }
 
-    if (user.role === ROLES.ON_ROLE_AGENT || user.role === ROLES.OFF_ROLE_AGENT) {
+    if (
+      user.role === ROLES.ON_ROLE_AGENT ||
+      user.role === ROLES.OFF_ROLE_AGENT
+    ) {
       await Agent.deleteOne({ user: user._id });
       await Coupon.updateMany({ agent: user._id }, { status: "inactive" });
     }
 
     await User.deleteOne({ _id: user._id });
 
-    res.status(200).json({ success: true, message: "User deleted successfully." });
+    res
+      .status(200)
+      .json({ success: true, message: "User deleted successfully." });
   } catch (error) {
     sendError(res, error, "Delete user (admin) error");
   }

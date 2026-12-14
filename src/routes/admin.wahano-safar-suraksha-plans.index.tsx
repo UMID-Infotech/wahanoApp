@@ -4,7 +4,15 @@
 // a status toggle (Active / Inactive), a Delete button (with confirmation) and an Edit button
 // (opens /admin/insurance-plans/:id/edit) per plan.
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { CircleAlert, ExternalLink, Eye, EyeOff, Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  CircleAlert,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  Pencil,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -76,7 +84,9 @@ function AdminInsurancePlansPage() {
         plan.status === "active" ? "inactive" : "active",
       );
 
-      setPlans((current) => current.map((item) => (item._id === updated._id ? updated : item)));
+      setPlans((current) =>
+        current.map((item) => (item._id === updated._id ? updated : item)),
+      );
       setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to update status.");
@@ -92,7 +102,9 @@ function AdminInsurancePlansPage() {
 
     try {
       await deleteInsurancePlan(planToDelete._id);
-      setPlans((current) => current.filter((plan) => plan._id !== planToDelete._id));
+      setPlans((current) =>
+        current.filter((plan) => plan._id !== planToDelete._id),
+      );
       setError("");
       setPlanToDelete(null);
     } catch (err) {
@@ -106,10 +118,12 @@ function AdminInsurancePlansPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Wahano Safar Suraksha Plans</h1>
+        <h1 className="text-3xl font-bold tracking-tight">
+          Wahano Safar Suraksha Plans
+        </h1>
         <p className="mt-1 text-muted-foreground">
-          Manage the protection plans shown in the Plans section of the Wahano Safar Suraksha page. Only
-          active plans are visible to visitors.
+          Manage the protection plans shown in the Plans section of the Wahano
+          Safar Suraksha page. Only active plans are visible to visitors.
         </p>
       </div>
 
@@ -125,7 +139,9 @@ function AdminInsurancePlansPage() {
           <CardTitle>
             All plans{" "}
             {!isLoading && (
-              <span className="font-normal text-muted-foreground">({plans.length})</span>
+              <span className="font-normal text-muted-foreground">
+                ({plans.length})
+              </span>
             )}
           </CardTitle>
 
@@ -179,7 +195,9 @@ function AdminInsurancePlansPage() {
 
                     <TableCell className="min-w-56">
                       <p className="font-medium">{plan.name.en}</p>
-                      <p className="text-xs text-muted-foreground">{plan.name.hinglish}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {plan.name.hinglish}
+                      </p>
                       <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
                         /{plan.slug}
                       </p>
@@ -191,14 +209,19 @@ function AdminInsurancePlansPage() {
                       <span className="font-medium">
                         ₹{plan.price.amount.toLocaleString("en-IN")}
                       </span>
-                      <span className="text-sm text-muted-foreground">/{plan.price.period}</span>
+                      <span className="text-sm text-muted-foreground">
+                        /{plan.price.period}
+                      </span>
                       {plan.price.isPlaceholder && (
-                        <p className="text-[11px] text-muted-foreground">Indicative</p>
+                        <p className="text-[11px] text-muted-foreground">
+                          Indicative
+                        </p>
                       )}
                     </TableCell>
 
                     <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
-                      {plan.highlights.length} highlights · {plan.benefits.length} benefits
+                      {plan.highlights.length} highlights ·{" "}
+                      {plan.benefits.length} benefits
                     </TableCell>
 
                     <TableCell className="space-y-1.5">
@@ -224,7 +247,11 @@ function AdminInsurancePlansPage() {
                       <div className="flex flex-wrap justify-end gap-2">
                         {plan.status === "active" && (
                           <Button asChild variant="ghost" size="sm">
-                            <a href={`/${plan.slug}`} target="_blank" rel="noreferrer">
+                            <a
+                              href={`/${plan.slug}`}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
                               View
                               <ExternalLink />
                             </a>
@@ -252,7 +279,10 @@ function AdminInsurancePlansPage() {
 
                         {/* Edit: opens the pre-filled edit form for this plan */}
                         <Button asChild variant="outline" size="sm">
-                          <Link to="/admin/wahano-safar-suraksha-plans/$id/edit" params={{ id: plan._id }}>
+                          <Link
+                            to="/admin/wahano-safar-suraksha-plans/$id/edit"
+                            params={{ id: plan._id }}
+                          >
                             <Pencil />
                             Edit
                           </Link>
@@ -276,9 +306,10 @@ function AdminInsurancePlansPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this plan?</AlertDialogTitle>
             <AlertDialogDescription>
-              “{planToDelete?.name.en}” will be permanently removed from the Wahano Safar Suraksha page, and
-              any images uploaded for it will be deleted from ImageKit. This action cannot be
-              undone. To hide a plan without deleting it, use Deactivate instead.
+              “{planToDelete?.name.en}” will be permanently removed from the
+              Wahano Safar Suraksha page, and any images uploaded for it will be
+              deleted from ImageKit. This action cannot be undone. To hide a
+              plan without deleting it, use Deactivate instead.
             </AlertDialogDescription>
           </AlertDialogHeader>
 

@@ -8,7 +8,11 @@
 //   isActive  an agent can add many accounts but only ONE is active: the active account is the
 //             one used when a withdrawal is requested.
 
-import mongoose, { type HydratedDocument, type Model, type Types } from "mongoose";
+import mongoose, {
+  type HydratedDocument,
+  type Model,
+  type Types,
+} from "mongoose";
 
 export const ACCOUNT_TYPES = ["bank", "upi"] as const;
 
@@ -42,9 +46,17 @@ export type AgentAccountModel = Model<IAgentAccount>;
 
 export type AgentAccountDocument = HydratedDocument<IAgentAccount>;
 
-const agentAccountSchema = new mongoose.Schema<IAgentAccount, AgentAccountModel>(
+const agentAccountSchema = new mongoose.Schema<
+  IAgentAccount,
+  AgentAccountModel
+>(
   {
-    agent: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
+    agent: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      index: true,
+    },
 
     type: {
       type: String,
@@ -60,7 +72,12 @@ const agentAccountSchema = new mongoose.Schema<IAgentAccount, AgentAccountModel>
       maxlength: ACCOUNT_LIMITS.NAME_MAX,
     },
 
-    bankName: { type: String, trim: true, maxlength: ACCOUNT_LIMITS.BANK_NAME_MAX, default: "" },
+    bankName: {
+      type: String,
+      trim: true,
+      maxlength: ACCOUNT_LIMITS.BANK_NAME_MAX,
+      default: "",
+    },
 
     accountNumber: { type: String, trim: true, default: "" },
 

@@ -20,9 +20,12 @@ const CATEGORY_NAME_MAX = 40;
 class ValidationError extends Error {}
 
 const asRecord = (value: unknown): Record<string, unknown> =>
-  typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
+  typeof value === "object" && value !== null
+    ? (value as Record<string, unknown>)
+    : {};
 
-const readString = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
+const readString = (value: unknown): string =>
+  typeof value === "string" ? value.trim() : "";
 
 export const getEducationCategories: RequestHandler = async (_req, res) => {
   try {
@@ -77,7 +80,9 @@ export const updateEducationCategories: RequestHandler = async (req, res) => {
 
       for (const [key, languageName] of languages) {
         if (!label[key]) {
-          throw new ValidationError(`Category name (${languageName}) is required.`);
+          throw new ValidationError(
+            `Category name (${languageName}) is required.`,
+          );
         }
 
         if (label[key].length > CATEGORY_NAME_MAX) {

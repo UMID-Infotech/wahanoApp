@@ -41,12 +41,15 @@ export const getLawyeredStatus: RequestHandler = async (req, res) => {
         .lean(),
     ]);
 
-    const login = req.query["check"] === "login" ? await checkLawyeredLogin() : undefined;
+    const login =
+      req.query["check"] === "login" ? await checkLawyeredLogin() : undefined;
 
     const countsByStatus: Record<string, number> = {};
 
     for (const row of counts) {
-      countsByStatus[row._id ?? "no sync info (made before the Lawyered feature)"] = row.count;
+      countsByStatus[
+        row._id ?? "no sync info (made before the Lawyered feature)"
+      ] = row.count;
     }
 
     res.status(200).json({
@@ -64,7 +67,9 @@ export const getLawyeredStatus: RequestHandler = async (req, res) => {
           email: application.driver?.email ?? null,
           phone: application.driver?.phone ?? null,
         },
-        paidVia: application.payment?.provider ?? (application.totalAmount === 0 ? "free order" : null),
+        paidVia:
+          application.payment?.provider ??
+          (application.totalAmount === 0 ? "free order" : null),
         lawyered: {
           status: application.lawyered?.status ?? "no sync info",
           userId: application.lawyered?.userId || null,
@@ -78,7 +83,9 @@ export const getLawyeredStatus: RequestHandler = async (req, res) => {
     });
   } catch (error) {
     console.error("Get Lawyered status error:", error);
-    res.status(500).json({ success: false, message: "Could not read the Lawyered status." });
+    res
+      .status(500)
+      .json({ success: false, message: "Could not read the Lawyered status." });
   }
 };
 
@@ -107,6 +114,8 @@ export const retryLawyered: RequestHandler = async (_req, res) => {
     });
   } catch (error) {
     console.error("Retry Lawyered error:", error);
-    res.status(500).json({ success: false, message: "Could not retry the Lawyered sync." });
+    res
+      .status(500)
+      .json({ success: false, message: "Could not retry the Lawyered sync." });
   }
 };

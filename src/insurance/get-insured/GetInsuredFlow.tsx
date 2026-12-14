@@ -24,7 +24,6 @@ import {
 } from "@/services/insuranceApplicationService";
 
 import { COPY } from "./copy";
-import { loadCashfree, openCashfreeCheckout } from "./cashfree";
 import {
   PaymentCancelledError,
   PaymentFailedError,
@@ -61,7 +60,8 @@ const FIELD_IDS: Record<DriverField, string> = {
 const scrollToTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
 
 // Where the customer goes once the payment is successful and the order is saved
-const POST_PAYMENT_REDIRECT_URL = "https://staging-dashboard.lots247.in/login/wahano";
+const POST_PAYMENT_REDIRECT_URL =
+  "https://staging-dashboard.lots247.in/login/wahano";
 
 // The old 4-step form kept a paid order in sessionStorage so a refresh could bring the person
 // back to its documents step. That step is gone; remove anything an earlier visit left behind.
@@ -83,7 +83,9 @@ export function GetInsuredFlow({ slug }: { slug: string }) {
   const [orderError, setOrderError] = useState("");
 
   // The order is paid and saved: shown as the final "Order received" page
-  const [application, setApplication] = useState<PlacedApplication | null>(null);
+  const [application, setApplication] = useState<PlacedApplication | null>(
+    null,
+  );
 
   useEffect(() => {
     try {
@@ -118,7 +120,9 @@ export function GetInsuredFlow({ slug }: { slug: string }) {
 
   const handleDriverChange = (field: DriverField, value: string) => {
     setDriver((current) => ({ ...current, [field]: value }));
-    setErrors((current) => (current[field] ? { ...current, [field]: undefined } : current));
+    setErrors((current) =>
+      current[field] ? { ...current, [field]: undefined } : current,
+    );
   };
 
   const handleDriverNext = () => {
@@ -128,7 +132,8 @@ export function GetInsuredFlow({ slug }: { slug: string }) {
     if (Object.keys(found).length > 0) {
       // Bring the first invalid field into focus (important on small screens)
       const firstInvalid = FIELD_ORDER.find((field) => found[field]);
-      if (firstInvalid) document.getElementById(FIELD_IDS[firstInvalid])?.focus();
+      if (firstInvalid)
+        document.getElementById(FIELD_IDS[firstInvalid])?.focus();
       return;
     }
 
@@ -169,7 +174,7 @@ export function GetInsuredFlow({ slug }: { slug: string }) {
         ...(coupon ? { couponCode: coupon.coupon.code } : {}),
       };
 
-      // The server works out the amount (plan price - coupon) and creates the gateway order (Razorpay or Cashfree)
+      // The server works out the amount (plan price - coupon) and creates the Razorpay order
       const order = await createPaymentOrder(payload);
 
       let placed: PlacedApplication;
@@ -180,43 +185,28 @@ export function GetInsuredFlow({ slug }: { slug: string }) {
       } else {
         const details = order.payment;
 
-        if (details.gateway === "cashfree") {
-          if (!(await loadCashfree())) {
-            setOrderError(getText(COPY.errors.paymentScript));
-            return;
-          }
-
-          const paid = await openCashfreeCheckout({
-            orderId: details.orderId,
-            paymentSessionId: details.paymentSessionId,
-            mode: details.mode,
-          });
-
-          // Remember the order id so a later problem can show it to the customer
-          paidPaymentId = paid.cashfreeOrderId;
-
-          // The server asks Cashfree whether the order is really paid, then saves the order
-          placed = await verifyPayment({ ...payload, ...paid });
-        } else {
-          if (!(await loadRazorpay())) {
-            setOrderError(getText(COPY.errors.paymentScript));
-            return;
-          }
-
-          const paid = await openRazorpayCheckout({
-            keyId: details.keyId,
-            orderId: details.orderId,
-            amount: details.amount,
-            currency: details.currency,
-            description: getText(selectedPlan.name),
-            prefill: { name: fullName(driver), email: driver.email, phone: driver.phone },
-          });
-
-          paidPaymentId = paid.razorpayPaymentId;
-
-          // The server checks the signature + amount with Razorpay and only then saves the order
-          placed = await verifyPayment({ ...payload, ...paid });
+        if (!(await loadRazorpay())) {
+          setOrderError(getText(COPY.errors.paymentScript));
+          return;
         }
+
+        const paid = await openRazorpayCheckout({
+          keyId: details.keyId,
+          orderId: details.orderId,
+          amount: details.amount,
+          currency: details.currency,
+          description: getText(selectedPlan.name),
+          prefill: {
+            name: fullName(driver),
+            email: driver.email,
+            phone: driver.phone,
+          },
+        });
+
+        paidPaymentId = paid.razorpayPaymentId;
+
+        // The server checks the signature + amount with Razorpay and only then saves the order
+        placed = await verifyPayment({ ...payload, ...paid });
       }
 
       // Paid and saved: the order is complete, send the customer to the dashboard login
@@ -227,14 +217,22 @@ export function GetInsuredFlow({ slug }: { slug: string }) {
       if (error instanceof PaymentCancelledError) {
         setOrderError(getText(COPY.errors.paymentCancelled));
       } else if (error instanceof PaymentFailedError) {
-        setOrderError(`${getText(COPY.errors.paymentFailed)} ${error.message}`.trim());
-      } else if (paidPaymentId && !(error instanceof ApiError && error.status === 400)) {
+        setOrderError(
+          `${getText(COPY.errors.paymentFailed)} ${error.message}`.trim(),
+        );
+      } else if (
+        paidPaymentId &&
+        !(error instanceof ApiError && error.status === 400)
+      ) {
         // Money was taken but we could not confirm the order (e.g. network dropped)
-        setOrderError(`${getText(COPY.errors.paymentUnconfirmed)} (${paidPaymentId})`);
+        setOrderError(
+          `${getText(COPY.errors.paymentUnconfirmed)} (${paidPaymentId})`,
+        );
       } else {
         // 400 = a problem the person can fix (e.g. coupon no longer valid) — show the server's message
         setOrderError(
-          error instanceof ApiError && (error.status === 400 || error.status === 502)
+          error instanceof ApiError &&
+            (error.status === 400 || error.status === 502)
             ? error.message
             : getText(COPY.errors.orderGeneric),
         );
@@ -264,7 +262,9 @@ export function GetInsuredFlow({ slug }: { slug: string }) {
       <h1 className="mt-4 text-[2rem] font-black leading-[1.1] tracking-[-0.04em] text-slate-950 sm:text-4xl">
         {getText(COPY.title)}
       </h1>
-      <p className="mt-2 text-sm leading-6 text-slate-600 sm:text-base">{getText(COPY.subtitle)}</p>
+      <p className="mt-2 text-sm leading-6 text-slate-600 sm:text-base">
+        {getText(COPY.subtitle)}
+      </p>
 
       <div className="mt-6 rounded-[24px] border border-slate-200 bg-white p-4 shadow-lg shadow-slate-200/40 sm:p-7">
         {application ? (

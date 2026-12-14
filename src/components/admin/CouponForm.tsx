@@ -15,7 +15,13 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getAgents, type AdminAgent } from "@/services/agentService";
@@ -59,7 +65,9 @@ export function CouponForm({ mode, initialCoupon, onSubmit }: CouponFormProps) {
   const currentAgentId = initialCoupon?.agent?._id ?? "";
 
   const [agents, setAgents] = useState<AdminAgent[]>([]);
-  const [agentsState, setAgentsState] = useState<"loading" | "error" | "ready">("loading");
+  const [agentsState, setAgentsState] = useState<"loading" | "error" | "ready">(
+    "loading",
+  );
 
   // admin by default when adding; when editing it follows the saved coupon
   const [owner, setOwner] = useState<CouponOwner>(
@@ -70,7 +78,9 @@ export function CouponForm({ mode, initialCoupon, onSubmit }: CouponFormProps) {
   const [amount, setAmount] = useState(
     initialCoupon ? String(initialCoupon.commissionAmount) : "",
   );
-  const [status, setStatus] = useState<CouponStatus>(initialCoupon?.status ?? "active");
+  const [status, setStatus] = useState<CouponStatus>(
+    initialCoupon?.status ?? "active",
+  );
 
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
@@ -85,7 +95,10 @@ export function CouponForm({ mode, initialCoupon, onSubmit }: CouponFormProps) {
         if (cancelled) return;
 
         setAgents(
-          list.filter((agent) => agent.status === "active" || agent._id === currentAgentId),
+          list.filter(
+            (agent) =>
+              agent.status === "active" || agent._id === currentAgentId,
+          ),
         );
         setAgentsState("ready");
       })
@@ -114,7 +127,12 @@ export function CouponForm({ mode, initialCoupon, onSubmit }: CouponFormProps) {
 
     const value = Number(amount);
 
-    if (!amount || !Number.isFinite(value) || value <= 0 || value > AMOUNT_MAX) {
+    if (
+      !amount ||
+      !Number.isFinite(value) ||
+      value <= 0 ||
+      value > AMOUNT_MAX
+    ) {
       return "Please enter a valid amount greater than 0.";
     }
 
@@ -181,9 +199,15 @@ export function CouponForm({ mode, initialCoupon, onSubmit }: CouponFormProps) {
 
           {/* Who the coupon belongs to */}
           <fieldset className="space-y-2" disabled={isSaving}>
-            <legend className="text-sm font-medium leading-none">Coupon for</legend>
+            <legend className="text-sm font-medium leading-none">
+              Coupon for
+            </legend>
 
-            <div className="flex gap-6 pt-1" role="radiogroup" aria-label="Coupon for">
+            <div
+              className="flex gap-6 pt-1"
+              role="radiogroup"
+              aria-label="Coupon for"
+            >
               {OWNER_OPTIONS.map((option) => (
                 <label
                   key={option.value}
@@ -213,7 +237,9 @@ export function CouponForm({ mode, initialCoupon, onSubmit }: CouponFormProps) {
                 id="coupon-agent"
                 value={agentId}
                 onChange={(e) => setAgentId(e.target.value)}
-                disabled={isSaving || agentsState !== "ready" || agents.length === 0}
+                disabled={
+                  isSaving || agentsState !== "ready" || agents.length === 0
+                }
                 className={selectClass}
               >
                 <option value="">Select an agent</option>
@@ -221,7 +247,7 @@ export function CouponForm({ mode, initialCoupon, onSubmit }: CouponFormProps) {
                 {agents.map((agent) => (
                   <option key={agent._id} value={agent._id}>
                     {agent.name} — {ROLE_LABELS[agent.role]}
-                  {agent.status === "active" ? "" : " (inactive)"}
+                    {agent.status === "active" ? "" : " (inactive)"}
                   </option>
                 ))}
               </select>
@@ -234,7 +260,11 @@ export function CouponForm({ mode, initialCoupon, onSubmit }: CouponFormProps) {
             <Input
               id="coupon-code"
               value={code}
-              onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ""))}
+              onChange={(e) =>
+                setCode(
+                  e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ""),
+                )
+              }
               placeholder={isAgentCoupon ? "e.g. RAMESH100" : "e.g. WELCOME100"}
               maxLength={30}
               autoComplete="off"
@@ -297,7 +327,11 @@ export function CouponForm({ mode, initialCoupon, onSubmit }: CouponFormProps) {
             </Button>
 
             <Button type="submit" disabled={isSaving}>
-              {isSaving ? "Saving..." : isEdit ? "Update coupon" : "Save coupon"}
+              {isSaving
+                ? "Saving..."
+                : isEdit
+                  ? "Update coupon"
+                  : "Save coupon"}
             </Button>
           </div>
         </form>

@@ -17,9 +17,8 @@ import {
 export const EDUCATION_CATEGORIES_QUERY_KEY = ["education-categories"] as const;
 
 // education.json also has the "all" tab, which is not a real category
-const FALLBACK_CATEGORIES: EducationCategory[] = educationData.categories.filter(
-  (category) => category.id !== "all",
-);
+const FALLBACK_CATEGORIES: EducationCategory[] =
+  educationData.categories.filter((category) => category.id !== "all");
 
 export function useEducationCategories() {
   const { data, isPending, error } = useQuery({

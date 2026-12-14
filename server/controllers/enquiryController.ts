@@ -26,9 +26,12 @@ import CallbackEnquiry, {
 class ValidationError extends Error {}
 
 const asRecord = (value: unknown): Record<string, unknown> =>
-  typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
+  typeof value === "object" && value !== null
+    ? (value as Record<string, unknown>)
+    : {};
 
-const readString = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
+const readString = (value: unknown): string =>
+  typeof value === "string" ? value.trim() : "";
 
 // "+91 98765 43210", "09876543210", "9876543210" -> "9876543210"
 const normalizePhone = (value: string): string => {
@@ -58,7 +61,10 @@ const formatFollowUp = (followUp: IFollowUp & { _id?: unknown }) => ({
 // Shape sent to the panels.
 //   includeHistory = true  (admin)  -> `followUps` holds every call attempt, newest first
 //   includeHistory = false (agents) -> only `lastFollowUp` is sent, never the older entries
-const formatEnquiry = (enquiry: CallbackEnquiryDocument, includeHistory: boolean) => {
+const formatEnquiry = (
+  enquiry: CallbackEnquiryDocument,
+  includeHistory: boolean,
+) => {
   const newest = enquiry.followUps[enquiry.followUps.length - 1];
 
   return {
@@ -68,14 +74,22 @@ const formatEnquiry = (enquiry: CallbackEnquiryDocument, includeHistory: boolean
     status: enquiry.status,
     lastFollowUp: newest ? formatFollowUp(newest) : null,
     ...(includeHistory
-      ? { followUps: [...enquiry.followUps].reverse().map((item) => formatFollowUp(item)) }
+      ? {
+          followUps: [...enquiry.followUps]
+            .reverse()
+            .map((item) => formatFollowUp(item)),
+        }
       : {}),
     createdAt: enquiry.createdAt,
     updatedAt: enquiry.updatedAt,
   };
 };
 
-const sendError = (res: Parameters<RequestHandler>[1], error: unknown, label: string): void => {
+const sendError = (
+  res: Parameters<RequestHandler>[1],
+  error: unknown,
+  label: string,
+): void => {
   if (error instanceof ValidationError) {
     res.status(400).json({ success: false, message: error.message });
     return;
@@ -84,7 +98,8 @@ const sendError = (res: Parameters<RequestHandler>[1], error: unknown, label: st
   if (error instanceof mongoose.Error.ValidationError) {
     res.status(400).json({
       success: false,
-      message: Object.values(error.errors)[0]?.message ?? "Invalid request data.",
+      message:
+        Object.values(error.errors)[0]?.message ?? "Invalid request data.",
     });
     return;
   }
@@ -113,7 +128,10 @@ export const createEnquiry: RequestHandler = async (req, res) => {
     const name = readString(body["name"]);
     const phone = normalizePhone(readString(body["phone"]));
 
-    if (name.length < ENQUIRY_LIMITS.NAME_MIN || name.length > ENQUIRY_LIMITS.NAME_MAX) {
+    if (
+      name.length < ENQUIRY_LIMITS.NAME_MIN ||
+      name.length > ENQUIRY_LIMITS.NAME_MAX
+    ) {
       throw new ValidationError("Please enter your name.");
     }
 
@@ -167,7 +185,9 @@ export const addFollowUp: RequestHandler = async (req, res) => {
     const user = req.user;
 
     if (!user) {
-      res.status(401).json({ success: false, message: "Authentication required." });
+      res
+        .status(401)
+        .json({ success: false, message: "Authentication required." });
       return;
     }
 
@@ -188,11 +208,15 @@ export const addFollowUp: RequestHandler = async (req, res) => {
     const remark = readString(body["remark"]);
 
     if (remark.length > ENQUIRY_LIMITS.REMARK_MAX) {
-      throw new ValidationError(`Remark must be ${ENQUIRY_LIMITS.REMARK_MAX} characters or less.`);
+      throw new ValidationError(
+        `Remark must be ${ENQUIRY_LIMITS.REMARK_MAX} characters or less.`,
+      );
     }
 
     if (status === "connected" && !remark) {
-      throw new ValidationError("Please write a remark about the conversation.");
+      throw new ValidationError(
+        "Please write a remark about the conversation.",
+      );
     }
 
     const calledAt = new Date();

@@ -13,9 +13,17 @@
 //               is exactly what the driver pays (always worked out on the server)
 //   status   -> "pending" until payment / verification is handled by the team
 
-import mongoose, { type HydratedDocument, type Model, type Types } from "mongoose";
+import mongoose, {
+  type HydratedDocument,
+  type Model,
+  type Types,
+} from "mongoose";
 
-export const APPLICATION_STATUSES = ["pending", "confirmed", "cancelled"] as const;
+export const APPLICATION_STATUSES = [
+  "pending",
+  "confirmed",
+  "cancelled",
+] as const;
 
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 
@@ -93,7 +101,7 @@ export interface IInsuranceApplication {
     discountAmount: number; // rupees taken off the plan price for the driver
   } | null;
   payment: {
-    provider: "razorpay" | "cashfree";
+    provider: "razorpay";
     orderId: string;
     paymentId: string;
     amount: number; // rupees actually paid
@@ -119,7 +127,8 @@ export interface IInsuranceApplication {
 
 export type InsuranceApplicationModel = Model<IInsuranceApplication>;
 
-export type InsuranceApplicationDocument = HydratedDocument<IInsuranceApplication>;
+export type InsuranceApplicationDocument =
+  HydratedDocument<IInsuranceApplication>;
 
 const insuranceApplicationSchema = new mongoose.Schema<
   IInsuranceApplication,
@@ -230,8 +239,16 @@ const insuranceApplicationSchema = new mongoose.Schema<
       type: new mongoose.Schema(
         {
           code: { type: String, required: true, trim: true, uppercase: true },
-          couponId: { type: mongoose.Schema.Types.ObjectId, ref: "Coupon", required: true },
-          agent: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+          couponId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Coupon",
+            required: true,
+          },
+          agent: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            default: null,
+          },
           commissionAmount: { type: Number, required: true, min: 0 },
           discountAmount: { type: Number, default: 0, min: 0 },
         },
@@ -243,7 +260,7 @@ const insuranceApplicationSchema = new mongoose.Schema<
     payment: {
       type: new mongoose.Schema(
         {
-          provider: { type: String, enum: ["razorpay", "cashfree"], default: "razorpay" },
+          provider: { type: String, enum: ["razorpay"], default: "razorpay" },
           orderId: { type: String, required: true, trim: true },
           paymentId: { type: String, required: true, trim: true },
           amount: { type: Number, required: true, min: 0 },
@@ -265,7 +282,10 @@ const insuranceApplicationSchema = new mongoose.Schema<
     lawyered: {
       status: {
         type: String,
-        enum: { values: LAWYERED_SYNC_STATUSES, message: "Invalid Lawyered sync status." },
+        enum: {
+          values: LAWYERED_SYNC_STATUSES,
+          message: "Invalid Lawyered sync status.",
+        },
         default: "pending",
         index: true,
       },
@@ -297,7 +317,10 @@ insuranceApplicationSchema.index({ "coupon.couponId": 1 });
 // One gateway payment can only ever create one application (protects against double submits)
 insuranceApplicationSchema.index(
   { "payment.paymentId": 1 },
-  { unique: true, partialFilterExpression: { "payment.paymentId": { $type: "string" } } },
+  {
+    unique: true,
+    partialFilterExpression: { "payment.paymentId": { $type: "string" } },
+  },
 );
 
 insuranceApplicationSchema.set("toJSON", {
@@ -307,9 +330,9 @@ insuranceApplicationSchema.set("toJSON", {
   },
 });
 
-const InsuranceApplication = mongoose.model<IInsuranceApplication, InsuranceApplicationModel>(
-  "InsuranceApplication",
-  insuranceApplicationSchema,
-);
+const InsuranceApplication = mongoose.model<
+  IInsuranceApplication,
+  InsuranceApplicationModel
+>("InsuranceApplication", insuranceApplicationSchema);
 
 export default InsuranceApplication;

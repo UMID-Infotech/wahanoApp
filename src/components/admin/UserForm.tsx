@@ -13,7 +13,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
 import { type AdminUser, type UpdateUserInput } from "@/services/userService";
-import { ROLE_LABELS, ROLES, USER_STATUS, type Role, type UserStatus } from "@/types/auth";
+import {
+  ROLE_LABELS,
+  ROLES,
+  USER_STATUS,
+  type Role,
+  type UserStatus,
+} from "@/types/auth";
 
 // Keep in sync with AGENT_LIMITS in server/models/Agent.ts
 const LIMITS = {
@@ -54,7 +60,11 @@ interface UserFormProps {
   onSubmit: (payload: UpdateUserInput) => Promise<void>;
 }
 
-export function UserForm({ initialUser, isSelf = false, onSubmit }: UserFormProps) {
+export function UserForm({
+  initialUser,
+  isSelf = false,
+  onSubmit,
+}: UserFormProps) {
   const [name, setName] = useState(initialUser.name);
   const [email, setEmail] = useState(initialUser.email);
   const [phone, setPhone] = useState(initialUser.phone);
@@ -67,12 +77,18 @@ export function UserForm({ initialUser, isSelf = false, onSubmit }: UserFormProp
 
   const validate = (): string => {
     const trimmedName = name.trim();
-    if (trimmedName.length < LIMITS.nameMin || trimmedName.length > LIMITS.nameMax) {
+    if (
+      trimmedName.length < LIMITS.nameMin ||
+      trimmedName.length > LIMITS.nameMax
+    ) {
       return "Please enter the user's full name.";
     }
 
     const trimmedEmail = email.trim();
-    if (!EMAIL_PATTERN.test(trimmedEmail) || trimmedEmail.length > LIMITS.emailMax) {
+    if (
+      !EMAIL_PATTERN.test(trimmedEmail) ||
+      trimmedEmail.length > LIMITS.emailMax
+    ) {
       return "Please enter a valid email address.";
     }
 
@@ -84,7 +100,8 @@ export function UserForm({ initialUser, isSelf = false, onSubmit }: UserFormProp
     // A blank password means "keep the current one"
     if (
       password.length > 0 &&
-      (password.length < LIMITS.passwordMin || password.length > LIMITS.passwordMax)
+      (password.length < LIMITS.passwordMin ||
+        password.length > LIMITS.passwordMax)
     ) {
       return `Password must be between ${LIMITS.passwordMin} and ${LIMITS.passwordMax} characters.`;
     }
@@ -165,7 +182,10 @@ export function UserForm({ initialUser, isSelf = false, onSubmit }: UserFormProp
 
         <div className="space-y-2">
           <Label htmlFor="user-phone">
-            Contact number <span className="font-normal text-muted-foreground">(optional)</span>
+            Contact number{" "}
+            <span className="font-normal text-muted-foreground">
+              (optional)
+            </span>
           </Label>
           <div className="flex gap-2">
             <span className="flex h-9 items-center rounded-md border border-input px-3 text-sm text-muted-foreground">
@@ -176,7 +196,9 @@ export function UserForm({ initialUser, isSelf = false, onSubmit }: UserFormProp
               type="tel"
               inputMode="numeric"
               value={phone}
-              onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
+              onChange={(e) =>
+                setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
+              }
               placeholder="10 digit mobile number"
               maxLength={10}
               autoComplete="off"
@@ -197,7 +219,11 @@ export function UserForm({ initialUser, isSelf = false, onSubmit }: UserFormProp
             className={selectClass}
           >
             {ROLE_OPTIONS.map((option) => (
-              <option className="text-slate-600" key={option.value} value={option.value}>
+              <option
+                className="text-slate-600"
+                key={option.value}
+                value={option.value}
+              >
                 {option.label}
               </option>
             ))}
@@ -214,7 +240,11 @@ export function UserForm({ initialUser, isSelf = false, onSubmit }: UserFormProp
             className={selectClass}
           >
             {STATUS_OPTIONS.map((option) => (
-              <option className="text-slate-600" key={option.value} value={option.value}>
+              <option
+                className="text-slate-600"
+                key={option.value}
+                value={option.value}
+              >
                 {option.label}
               </option>
             ))}
@@ -224,13 +254,15 @@ export function UserForm({ initialUser, isSelf = false, onSubmit }: UserFormProp
 
       {isSelf && (
         <p className="-mt-2 text-xs text-muted-foreground">
-          This is your own account, so your role and status cannot be changed here.
+          This is your own account, so your role and status cannot be changed
+          here.
         </p>
       )}
 
       <div className="space-y-2">
         <Label htmlFor="user-password">
-          New password <span className="font-normal text-muted-foreground">(optional)</span>
+          New password{" "}
+          <span className="font-normal text-muted-foreground">(optional)</span>
         </Label>
         <PasswordInput
           id="user-password"
@@ -242,8 +274,9 @@ export function UserForm({ initialUser, isSelf = false, onSubmit }: UserFormProp
           disabled={isSaving}
         />
         <p className="text-xs text-muted-foreground">
-          Only fill this in to set a new password. Use the eye icon to see what you typed. The
-          current password cannot be shown because it is stored securely.
+          Only fill this in to set a new password. Use the eye icon to see what
+          you typed. The current password cannot be shown because it is stored
+          securely.
         </p>
       </div>
 

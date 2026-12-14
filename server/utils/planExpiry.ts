@@ -19,9 +19,11 @@ const PERIOD_MONTHS: Record<string, number> = {
 };
 
 // Whole calendar days since 1970 (in IST)
-const istDayNumber = (date: Date): number => Math.floor((date.getTime() + IST_OFFSET_MS) / DAY_MS);
+const istDayNumber = (date: Date): number =>
+  Math.floor((date.getTime() + IST_OFFSET_MS) / DAY_MS);
 
-const fromIstDayNumber = (day: number): Date => new Date(day * DAY_MS - IST_OFFSET_MS);
+const fromIstDayNumber = (day: number): Date =>
+  new Date(day * DAY_MS - IST_OFFSET_MS);
 
 // Start date + plan period, counted in calendar months.
 // e.g. 31 Jan + 1 month = 28/29 Feb (never spills into March).
@@ -41,7 +43,11 @@ const addMonths = (start: Date, months: number): Date => {
   return fromIstDayNumber(Math.floor(shifted.getTime() / DAY_MS));
 };
 
-export const getPlanExpiry = (purchasedAt: Date, pricePeriod: string, now: Date) => {
+export const getPlanExpiry = (
+  purchasedAt: Date,
+  pricePeriod: string,
+  now: Date,
+) => {
   const months = PERIOD_MONTHS[pricePeriod] ?? 12;
 
   const expiryDate = addMonths(purchasedAt, months);

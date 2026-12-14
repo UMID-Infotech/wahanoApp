@@ -7,7 +7,13 @@ import { ArrowLeft } from "lucide-react";
 
 import { AgentForm } from "@/components/admin/AgentForm";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { createAgent } from "@/services/agentService";
 
 export const Route = createFileRoute("/admin/agents/new")({
@@ -20,7 +26,12 @@ function AddAgentPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div className="space-y-3">
-        <Button asChild variant="ghost" size="sm" className="-ml-3 text-muted-foreground">
+        <Button
+          asChild
+          variant="ghost"
+          size="sm"
+          className="-ml-3 text-muted-foreground"
+        >
           <Link to="/admin/agents">
             <ArrowLeft />
             Back to Agents
@@ -30,8 +41,8 @@ function AddAgentPage() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Add Agent</h1>
           <p className="mt-1 text-muted-foreground">
-            Create an on-role or off-role agent together with their coupon. New agents and coupons
-            are active by default.
+            Create an on-role or off-role agent together with their coupon. New
+            agents and coupons are active by default.
           </p>
         </div>
       </div>
@@ -39,7 +50,9 @@ function AddAgentPage() {
       <Card>
         <CardHeader>
           <CardTitle>Agent details</CardTitle>
-          <CardDescription>Fill in the agent&apos;s details and choose a role.</CardDescription>
+          <CardDescription>
+            Fill in the agent&apos;s details and choose a role.
+          </CardDescription>
         </CardHeader>
 
         <CardContent>
@@ -47,7 +60,10 @@ function AddAgentPage() {
             mode="create"
             onSubmit={async (payload) => {
               // Password is always present when adding (the form requires it)
-              await createAgent({ ...payload, password: payload.password ?? "" });
+              await createAgent({
+                ...payload,
+                password: payload.password ?? "",
+              });
               await navigate({ to: "/admin/agents" });
             }}
           />

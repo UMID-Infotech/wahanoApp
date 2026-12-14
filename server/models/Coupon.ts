@@ -12,7 +12,11 @@
 //   commissionAmount  rupees the agent earns each time the coupon is used on an order
 //   status            "active" | "inactive" (inactive coupons are rejected at checkout)
 
-import mongoose, { type HydratedDocument, type Model, type Types } from "mongoose";
+import mongoose, {
+  type HydratedDocument,
+  type Model,
+  type Types,
+} from "mongoose";
 
 export const COUPON_STATUSES = ["active", "inactive"] as const;
 
@@ -47,7 +51,10 @@ const couponSchema = new mongoose.Schema<ICoupon, CouponModel>(
       unique: true,
       trim: true,
       uppercase: true,
-      match: [COUPON_CODE_PATTERN, "Coupon code may only contain letters, numbers, - and _."],
+      match: [
+        COUPON_CODE_PATTERN,
+        "Coupon code may only contain letters, numbers, - and _.",
+      ],
     },
 
     agent: {

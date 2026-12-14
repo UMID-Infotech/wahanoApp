@@ -7,7 +7,13 @@ import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import type { DriverPlan } from "@/services/driverService";
 
-export function RenewButton({ plan, className }: { plan: DriverPlan; className?: string }) {
+export function RenewButton({
+  plan,
+  className,
+}: {
+  plan: DriverPlan;
+  className?: string;
+}) {
   return (
     <Button asChild size="sm" className={className}>
       <Link to="/$slug/apply" params={{ slug: plan.planSlug }}>

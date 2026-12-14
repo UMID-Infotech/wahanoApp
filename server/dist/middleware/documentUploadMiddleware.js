@@ -1,5 +1,5 @@
 import multer from "multer";
-import { DOCUMENT_ALLOWED_TYPES, DOCUMENT_MAX_SIZE_BYTES } from "../models/DriverDocument.js";
+import { DOCUMENT_ALLOWED_TYPES, DOCUMENT_MAX_SIZE_BYTES, } from "../models/DriverDocument.js";
 const ALLOWED_TYPES = new Set(DOCUMENT_ALLOWED_TYPES);
 const INVALID_TYPE = "INVALID_DOCUMENT_TYPE";
 const upload = multer({
@@ -19,8 +19,11 @@ export const uploadDocument = (req, res, next) => {
             next();
             return;
         }
-        if (error instanceof multer.MulterError && error.code === "LIMIT_FILE_SIZE") {
-            res.status(400).json({ success: false, message: "Document must be 5 MB or smaller." });
+        if (error instanceof multer.MulterError &&
+            error.code === "LIMIT_FILE_SIZE") {
+            res
+                .status(400)
+                .json({ success: false, message: "Document must be 5 MB or smaller." });
             return;
         }
         if (error instanceof Error && error.message === INVALID_TYPE) {
@@ -31,7 +34,10 @@ export const uploadDocument = (req, res, next) => {
             return;
         }
         console.error("Document upload error:", error);
-        res.status(400).json({ success: false, message: "Could not read the uploaded document." });
+        res.status(400).json({
+            success: false,
+            message: "Could not read the uploaded document.",
+        });
     });
 };
 //# sourceMappingURL=documentUploadMiddleware.js.map

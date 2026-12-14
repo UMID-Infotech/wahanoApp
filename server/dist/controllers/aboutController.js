@@ -52,7 +52,9 @@ const readAboutBody = (body) => {
     const ctaLabel = readLocalizedText(rawCta["label"], "Button label", ABOUT_LIMITS.CTA_LABEL_MIN, ABOUT_LIMITS.CTA_LABEL_MAX);
     if (ctaLabel.error !== undefined)
         return { error: ctaLabel.error };
-    const targetSection = typeof rawCta["targetSection"] === "string" ? rawCta["targetSection"].trim() : "";
+    const targetSection = typeof rawCta["targetSection"] === "string"
+        ? rawCta["targetSection"].trim()
+        : "";
     if (!ABOUT_CTA_TARGETS.includes(targetSection)) {
         return { error: "Choose a valid section for the button to scroll to." };
     }
@@ -73,7 +75,8 @@ const readAboutBody = (body) => {
     for (const [index, item] of rawStats.entries()) {
         const source = asRecord(item);
         const value = typeof source["value"] === "string" ? source["value"].trim() : "";
-        if (value.length < ABOUT_LIMITS.STAT_VALUE_MIN || value.length > ABOUT_LIMITS.STAT_VALUE_MAX) {
+        if (value.length < ABOUT_LIMITS.STAT_VALUE_MIN ||
+            value.length > ABOUT_LIMITS.STAT_VALUE_MAX) {
             return {
                 error: `Stat ${index + 1} value must be between ${ABOUT_LIMITS.STAT_VALUE_MIN} and ${ABOUT_LIMITS.STAT_VALUE_MAX} characters.`,
             };
@@ -94,7 +97,9 @@ const readAboutBody = (body) => {
         },
     };
 };
-const isDuplicateKeyError = (error) => typeof error === "object" && error !== null && error.code === 11000;
+const isDuplicateKeyError = (error) => typeof error === "object" &&
+    error !== null &&
+    error.code === 11000;
 // GET /api/about        (public — website About section)
 // GET /api/admin/about  (admin — pre-fills the form)
 // Returns `about: null` when nothing has been saved yet; the website then shows its built-in
@@ -134,7 +139,9 @@ export const saveAbout = async (req, res) => {
         await about.save();
         res.status(isNew ? 201 : 200).json({
             success: true,
-            message: isNew ? "About section created successfully." : "About section updated successfully.",
+            message: isNew
+                ? "About section created successfully."
+                : "About section updated successfully.",
             about,
         });
     }
@@ -149,7 +156,8 @@ export const saveAbout = async (req, res) => {
         if (error instanceof mongoose.Error.ValidationError) {
             res.status(400).json({
                 success: false,
-                message: Object.values(error.errors)[0]?.message ?? "Invalid About section data.",
+                message: Object.values(error.errors)[0]?.message ??
+                    "Invalid About section data.",
             });
             return;
         }

@@ -50,7 +50,9 @@ function AdminEducationPage() {
   const [isLoading, setIsLoading] = useState(true);
 
   // Video waiting for the admin's confirmation (null = dialog closed)
-  const [videoToDelete, setVideoToDelete] = useState<EducationVideo | null>(null);
+  const [videoToDelete, setVideoToDelete] = useState<EducationVideo | null>(
+    null,
+  );
   const [isDeleting, setIsDeleting] = useState(false);
 
   const loadVideos = useCallback(async () => {
@@ -75,7 +77,9 @@ function AdminEducationPage() {
 
     try {
       await deleteEducationVideo(videoToDelete._id);
-      setVideos((current) => current.filter((video) => video._id !== videoToDelete._id));
+      setVideos((current) =>
+        current.filter((video) => video._id !== videoToDelete._id),
+      );
       setError("");
       setVideoToDelete(null);
     } catch (err) {
@@ -91,7 +95,8 @@ function AdminEducationPage() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Education Videos</h1>
         <p className="mt-1 text-muted-foreground">
-          Manage the videos shown in the Learn / Education section of the Wahano Safar Suraksha page.
+          Manage the videos shown in the Learn / Education section of the Wahano
+          Safar Suraksha page.
         </p>
       </div>
 
@@ -107,7 +112,9 @@ function AdminEducationPage() {
           <CardTitle>
             All videos{" "}
             {!isLoading && (
-              <span className="font-normal text-muted-foreground">({videos.length})</span>
+              <span className="font-normal text-muted-foreground">
+                ({videos.length})
+              </span>
             )}
           </CardTitle>
 
@@ -150,7 +157,9 @@ function AdminEducationPage() {
               <TableBody>
                 {videos.map((video) => (
                   <TableRow key={video._id}>
-                    <TableCell className="text-muted-foreground">{video.episode}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {video.episode}
+                    </TableCell>
                     <TableCell>
                       <img
                         src={video.thumbnail}
@@ -161,13 +170,17 @@ function AdminEducationPage() {
                     </TableCell>
                     <TableCell className="min-w-56">
                       <p className="font-medium">{video.title.en}</p>
-                      <p className="text-xs text-muted-foreground">{video.title.hinglish}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {video.title.hinglish}
+                      </p>
                       <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
                         {video.id}
                       </p>
                     </TableCell>
                     <TableCell>{categoryLabel(video.category)}</TableCell>
-                    <TableCell className="font-mono text-sm">{video.duration}</TableCell>
+                    <TableCell className="font-mono text-sm">
+                      {video.duration}
+                    </TableCell>
                     <TableCell>
                       <a
                         href={video.youtubeUrl}
@@ -192,7 +205,10 @@ function AdminEducationPage() {
 
                         {/* Edit: opens the pre-filled edit form for this video */}
                         <Button asChild variant="outline" size="sm">
-                          <Link to="/admin/education/$id/edit" params={{ id: video._id }}>
+                          <Link
+                            to="/admin/education/$id/edit"
+                            params={{ id: video._id }}
+                          >
                             <Pencil />
                             Edit
                           </Link>
@@ -216,8 +232,9 @@ function AdminEducationPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this video?</AlertDialogTitle>
             <AlertDialogDescription>
-              “{videoToDelete?.title.en}” will be permanently removed from the Wahano Safar Suraksha page, and
-              its featured image will be deleted from ImageKit. This action cannot be undone.
+              “{videoToDelete?.title.en}” will be permanently removed from the
+              Wahano Safar Suraksha page, and its featured image will be deleted
+              from ImageKit. This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
 

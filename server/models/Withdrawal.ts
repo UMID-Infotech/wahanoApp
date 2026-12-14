@@ -14,7 +14,11 @@
 //
 // A rejected request can be requested again.
 
-import mongoose, { type HydratedDocument, type Model, type Types } from "mongoose";
+import mongoose, {
+  type HydratedDocument,
+  type Model,
+  type Types,
+} from "mongoose";
 
 // Letters, digits and . _ - / (3 to 100 characters), e.g. "UTR123456789012" or "4231/AB-77"
 export const TRANSACTION_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._\-/]{2,99}$/;
@@ -51,7 +55,12 @@ export type WithdrawalDocument = HydratedDocument<IWithdrawal>;
 
 const withdrawalSchema = new mongoose.Schema<IWithdrawal, WithdrawalModel>(
   {
-    agent: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
+    agent: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      index: true,
+    },
 
     application: {
       type: mongoose.Schema.Types.ObjectId,
@@ -96,6 +105,9 @@ const withdrawalSchema = new mongoose.Schema<IWithdrawal, WithdrawalModel>(
   },
 );
 
-const Withdrawal = mongoose.model<IWithdrawal, WithdrawalModel>("Withdrawal", withdrawalSchema);
+const Withdrawal = mongoose.model<IWithdrawal, WithdrawalModel>(
+  "Withdrawal",
+  withdrawalSchema,
+);
 
 export default Withdrawal;

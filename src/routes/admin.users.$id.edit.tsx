@@ -10,10 +10,20 @@ import { useEffect, useState } from "react";
 import { UserForm } from "@/components/admin/UserForm";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/context/AuthContext";
-import { getUserById, updateUser, type AdminUser } from "@/services/userService";
+import {
+  getUserById,
+  updateUser,
+  type AdminUser,
+} from "@/services/userService";
 
 export const Route = createFileRoute("/admin/users/$id/edit")({
   component: EditUserPage,
@@ -40,7 +50,9 @@ function EditUserPage() {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setLoadError(err instanceof Error ? err.message : "Failed to load the user.");
+          setLoadError(
+            err instanceof Error ? err.message : "Failed to load the user.",
+          );
         }
       })
       .finally(() => {
@@ -55,7 +67,12 @@ function EditUserPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div className="space-y-3">
-        <Button asChild variant="ghost" size="sm" className="-ml-3 text-muted-foreground">
+        <Button
+          asChild
+          variant="ghost"
+          size="sm"
+          className="-ml-3 text-muted-foreground"
+        >
           <Link to="/admin/users">
             <ArrowLeft />
             Back to Users
@@ -65,8 +82,8 @@ function EditUserPage() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Edit User</h1>
           <p className="mt-1 text-muted-foreground">
-            Update the user&apos;s details or set a new password. Leave the password blank to
-            keep the current one.
+            Update the user&apos;s details or set a new password. Leave the
+            password blank to keep the current one.
           </p>
         </div>
       </div>
@@ -74,7 +91,9 @@ function EditUserPage() {
       <Card>
         <CardHeader>
           <CardTitle>User details</CardTitle>
-          <CardDescription>Change the user&apos;s details, role, status or password.</CardDescription>
+          <CardDescription>
+            Change the user&apos;s details, role, status or password.
+          </CardDescription>
         </CardHeader>
 
         <CardContent>
@@ -87,7 +106,9 @@ function EditUserPage() {
           ) : loadError || !user ? (
             <Alert variant="destructive">
               <CircleAlert />
-              <AlertDescription>{loadError || "User not found."}</AlertDescription>
+              <AlertDescription>
+                {loadError || "User not found."}
+              </AlertDescription>
             </Alert>
           ) : (
             <UserForm

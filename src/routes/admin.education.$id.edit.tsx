@@ -40,7 +40,9 @@ function EditEducationVideoPage() {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setLoadError(err instanceof Error ? err.message : "Failed to load the video.");
+          setLoadError(
+            err instanceof Error ? err.message : "Failed to load the video.",
+          );
         }
       })
       .finally(() => {
@@ -55,7 +57,12 @@ function EditEducationVideoPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="space-y-3">
-        <Button asChild variant="ghost" size="sm" className="-ml-3 text-muted-foreground">
+        <Button
+          asChild
+          variant="ghost"
+          size="sm"
+          className="-ml-3 text-muted-foreground"
+        >
           <Link to="/admin/education">
             <ArrowLeft />
             Back to videos
@@ -63,9 +70,12 @@ function EditEducationVideoPage() {
         </Button>
 
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Edit Education Video</h1>
+          <h1 className="text-3xl font-bold tracking-tight">
+            Edit Education Video
+          </h1>
           <p className="mt-1 text-muted-foreground">
-            Update the video details. Changes appear on the Wahano Safar Suraksha page right after saving.
+            Update the video details. Changes appear on the Wahano Safar
+            Suraksha page right after saving.
           </p>
         </div>
       </div>

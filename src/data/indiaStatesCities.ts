@@ -33,7 +33,7 @@ export const INDIA_STATES_CITIES: Record<string, string[]> = {
     "Ziro",
   ],
 
-  "Assam": [
+  Assam: [
     "Barpeta",
     "Bongaigaon",
     "Dibrugarh",
@@ -49,7 +49,7 @@ export const INDIA_STATES_CITIES: Record<string, string[]> = {
     "Tinsukia",
   ],
 
-  "Bihar": [
+  Bihar: [
     "Arrah",
     "Aurangabad",
     "Begusarai",
@@ -70,7 +70,7 @@ export const INDIA_STATES_CITIES: Record<string, string[]> = {
     "Siwan",
   ],
 
-  "Chhattisgarh": [
+  Chhattisgarh: [
     "Ambikapur",
     "Bhilai",
     "Bilaspur",
@@ -84,7 +84,7 @@ export const INDIA_STATES_CITIES: Record<string, string[]> = {
     "Rajnandgaon",
   ],
 
-  "Goa": [
+  Goa: [
     "Bicholim",
     "Mapusa",
     "Margao",
@@ -94,7 +94,7 @@ export const INDIA_STATES_CITIES: Record<string, string[]> = {
     "Vasco da Gama",
   ],
 
-  "Gujarat": [
+  Gujarat: [
     "Ahmedabad",
     "Anand",
     "Ankleshwar",
@@ -122,7 +122,7 @@ export const INDIA_STATES_CITIES: Record<string, string[]> = {
     "Vapi",
   ],
 
-  "Haryana": [
+  Haryana: [
     "Ambala",
     "Bhiwani",
     "Faridabad",
@@ -156,7 +156,7 @@ export const INDIA_STATES_CITIES: Record<string, string[]> = {
     "Una",
   ],
 
-  "Jharkhand": [
+  Jharkhand: [
     "Bokaro",
     "Chaibasa",
     "Deoghar",
@@ -170,7 +170,7 @@ export const INDIA_STATES_CITIES: Record<string, string[]> = {
     "Ranchi",
   ],
 
-  "Karnataka": [
+  Karnataka: [
     "Bagalkot",
     "Ballari",
     "Belagavi",
@@ -204,7 +204,7 @@ export const INDIA_STATES_CITIES: Record<string, string[]> = {
     "Yadgir",
   ],
 
-  "Kerala": [
+  Kerala: [
     "Alappuzha",
     "Aluva",
     "Changanassery",
@@ -259,7 +259,7 @@ export const INDIA_STATES_CITIES: Record<string, string[]> = {
     "Vidisha",
   ],
 
-  "Maharashtra": [
+  Maharashtra: [
     "Ahmednagar",
     "Akola",
     "Amravati",
@@ -294,7 +294,7 @@ export const INDIA_STATES_CITIES: Record<string, string[]> = {
     "Yavatmal",
   ],
 
-  "Manipur": [
+  Manipur: [
     "Bishnupur",
     "Churachandpur",
     "Imphal",
@@ -303,22 +303,11 @@ export const INDIA_STATES_CITIES: Record<string, string[]> = {
     "Thoubal",
   ],
 
-  "Meghalaya": [
-    "Jowai",
-    "Nongpoh",
-    "Shillong",
-    "Tura",
-  ],
+  Meghalaya: ["Jowai", "Nongpoh", "Shillong", "Tura"],
 
-  "Mizoram": [
-    "Aizawl",
-    "Champhai",
-    "Kolasib",
-    "Lunglei",
-    "Serchhip",
-  ],
+  Mizoram: ["Aizawl", "Champhai", "Kolasib", "Lunglei", "Serchhip"],
 
-  "Nagaland": [
+  Nagaland: [
     "Chumoukedima",
     "Dimapur",
     "Kohima",
@@ -329,7 +318,7 @@ export const INDIA_STATES_CITIES: Record<string, string[]> = {
     "Zunheboto",
   ],
 
-  "Odisha": [
+  Odisha: [
     "Angul",
     "Balasore",
     "Baripada",
@@ -346,7 +335,7 @@ export const INDIA_STATES_CITIES: Record<string, string[]> = {
     "Rayagada",
   ],
 
-  "Punjab": [
+  Punjab: [
     "Abohar",
     "Amritsar",
     "Bathinda",
@@ -364,7 +353,7 @@ export const INDIA_STATES_CITIES: Record<string, string[]> = {
     "Sangrur",
   ],
 
-  "Rajasthan": [
+  Rajasthan: [
     "Ajmer",
     "Alwar",
     "Banswara",
@@ -396,7 +385,7 @@ export const INDIA_STATES_CITIES: Record<string, string[]> = {
     "Udaipur",
   ],
 
-  "Sikkim": [
+  Sikkim: [
     "Gangtok",
     "Gyalshing",
     "Jorethang",
@@ -445,7 +434,7 @@ export const INDIA_STATES_CITIES: Record<string, string[]> = {
     "Virudhunagar",
   ],
 
-  "Telangana": [
+  Telangana: [
     "Adilabad",
     "Bhadradri Kothagudem",
     "Hyderabad",
@@ -467,7 +456,7 @@ export const INDIA_STATES_CITIES: Record<string, string[]> = {
     "Warangal",
   ],
 
-  "Tripura": [
+  Tripura: [
     "Agartala",
     "Ambassa",
     "Belonia",
@@ -510,7 +499,7 @@ export const INDIA_STATES_CITIES: Record<string, string[]> = {
     "Varanasi",
   ],
 
-  "Uttarakhand": [
+  Uttarakhand: [
     "Almora",
     "Dehradun",
     "Haldwani",
@@ -558,17 +547,11 @@ export const INDIA_STATES_CITIES: Record<string, string[]> = {
     "Rangat",
   ],
 
-  "Chandigarh": [
-    "Chandigarh",
-  ],
+  Chandigarh: ["Chandigarh"],
 
-  "Dadra and Nagar Haveli and Daman and Diu": [
-    "Daman",
-    "Diu",
-    "Silvassa",
-  ],
+  "Dadra and Nagar Haveli and Daman and Diu": ["Daman", "Diu", "Silvassa"],
 
-  "Delhi": [
+  Delhi: [
     "Central Delhi",
     "East Delhi",
     "New Delhi",
@@ -598,14 +581,9 @@ export const INDIA_STATES_CITIES: Record<string, string[]> = {
     "Udhampur",
   ],
 
-  "Ladakh": [
-    "Kargil",
-    "Leh",
-    "Nubra",
-    "Diskit",
-  ],
+  Ladakh: ["Kargil", "Leh", "Nubra", "Diskit"],
 
-  "Lakshadweep": [
+  Lakshadweep: [
     "Agatti",
     "Amini",
     "Andrott",
@@ -614,12 +592,7 @@ export const INDIA_STATES_CITIES: Record<string, string[]> = {
     "Minicoy",
   ],
 
-  "Puducherry": [
-    "Karaikal",
-    "Mahe",
-    "Puducherry",
-    "Yanam",
-  ],
+  Puducherry: ["Karaikal", "Mahe", "Puducherry", "Yanam"],
 };
 
 export const INDIA_STATES = Object.keys(INDIA_STATES_CITIES);

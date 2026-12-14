@@ -27,7 +27,9 @@ const generateUniqueId = async (question: string): Promise<string> => {
 };
 
 const isDuplicateKeyError = (error: unknown): boolean =>
-  typeof error === "object" && error !== null && (error as { code?: number }).code === 11000;
+  typeof error === "object" &&
+  error !== null &&
+  (error as { code?: number }).code === 11000;
 
 // GET /api/faqs  (public — used by the website FAQ section)
 // GET /api/admin/faqs  (admin — used by the admin table)
@@ -54,11 +56,17 @@ export const createFaq: RequestHandler = async (req, res) => {
   try {
     const body = (req.body ?? {}) as Record<string, unknown>;
 
-    const question = typeof body["question"] === "string" ? body["question"].trim() : "";
-    const answer = typeof body["answer"] === "string" ? body["answer"].trim() : "";
-    const providedId = typeof body["id"] === "string" ? body["id"].trim().toLowerCase() : "";
+    const question =
+      typeof body["question"] === "string" ? body["question"].trim() : "";
+    const answer =
+      typeof body["answer"] === "string" ? body["answer"].trim() : "";
+    const providedId =
+      typeof body["id"] === "string" ? body["id"].trim().toLowerCase() : "";
 
-    if (question.length < FAQ_LIMITS.QUESTION_MIN || question.length > FAQ_LIMITS.QUESTION_MAX) {
+    if (
+      question.length < FAQ_LIMITS.QUESTION_MIN ||
+      question.length > FAQ_LIMITS.QUESTION_MAX
+    ) {
       res.status(400).json({
         success: false,
         message: `Question must be between ${FAQ_LIMITS.QUESTION_MIN} and ${FAQ_LIMITS.QUESTION_MAX} characters.`,
@@ -66,7 +74,10 @@ export const createFaq: RequestHandler = async (req, res) => {
       return;
     }
 
-    if (answer.length < FAQ_LIMITS.ANSWER_MIN || answer.length > FAQ_LIMITS.ANSWER_MAX) {
+    if (
+      answer.length < FAQ_LIMITS.ANSWER_MIN ||
+      answer.length > FAQ_LIMITS.ANSWER_MAX
+    ) {
       res.status(400).json({
         success: false,
         message: `Answer must be between ${FAQ_LIMITS.ANSWER_MIN} and ${FAQ_LIMITS.ANSWER_MAX} characters.`,
@@ -74,10 +85,15 @@ export const createFaq: RequestHandler = async (req, res) => {
       return;
     }
 
-    if (providedId && (providedId.length > FAQ_LIMITS.ID_MAX || !FAQ_ID_PATTERN.test(providedId))) {
+    if (
+      providedId &&
+      (providedId.length > FAQ_LIMITS.ID_MAX ||
+        !FAQ_ID_PATTERN.test(providedId))
+    ) {
       res.status(400).json({
         success: false,
-        message: "FAQ id may only contain lowercase letters, numbers and hyphens.",
+        message:
+          "FAQ id may only contain lowercase letters, numbers and hyphens.",
       });
       return;
     }
@@ -192,11 +208,17 @@ export const updateFaq: RequestHandler = async (req, res) => {
 
     const body = (req.body ?? {}) as Record<string, unknown>;
 
-    const question = typeof body["question"] === "string" ? body["question"].trim() : "";
-    const answer = typeof body["answer"] === "string" ? body["answer"].trim() : "";
-    const providedId = typeof body["id"] === "string" ? body["id"].trim().toLowerCase() : "";
+    const question =
+      typeof body["question"] === "string" ? body["question"].trim() : "";
+    const answer =
+      typeof body["answer"] === "string" ? body["answer"].trim() : "";
+    const providedId =
+      typeof body["id"] === "string" ? body["id"].trim().toLowerCase() : "";
 
-    if (question.length < FAQ_LIMITS.QUESTION_MIN || question.length > FAQ_LIMITS.QUESTION_MAX) {
+    if (
+      question.length < FAQ_LIMITS.QUESTION_MIN ||
+      question.length > FAQ_LIMITS.QUESTION_MAX
+    ) {
       res.status(400).json({
         success: false,
         message: `Question must be between ${FAQ_LIMITS.QUESTION_MIN} and ${FAQ_LIMITS.QUESTION_MAX} characters.`,
@@ -204,7 +226,10 @@ export const updateFaq: RequestHandler = async (req, res) => {
       return;
     }
 
-    if (answer.length < FAQ_LIMITS.ANSWER_MIN || answer.length > FAQ_LIMITS.ANSWER_MAX) {
+    if (
+      answer.length < FAQ_LIMITS.ANSWER_MIN ||
+      answer.length > FAQ_LIMITS.ANSWER_MAX
+    ) {
       res.status(400).json({
         success: false,
         message: `Answer must be between ${FAQ_LIMITS.ANSWER_MIN} and ${FAQ_LIMITS.ANSWER_MAX} characters.`,
@@ -219,7 +244,8 @@ export const updateFaq: RequestHandler = async (req, res) => {
       if (newId.length > FAQ_LIMITS.ID_MAX || !FAQ_ID_PATTERN.test(newId)) {
         res.status(400).json({
           success: false,
-          message: "FAQ id may only contain lowercase letters, numbers and hyphens.",
+          message:
+            "FAQ id may only contain lowercase letters, numbers and hyphens.",
         });
         return;
       }

@@ -6,7 +6,10 @@ import { useEffect, useRef, useState } from "react";
 import languageConfig from "@/insurance/data/common/languages.json";
 import headerData from "@/insurance/data/home/header.json";
 
-import { useInsuranceLanguage, type InsuranceLanguage } from "@/insurance/i18n/InsuranceLanguageProvider";
+import {
+  useInsuranceLanguage,
+  type InsuranceLanguage,
+} from "@/insurance/i18n/InsuranceLanguageProvider";
 
 import { useInsuranceText } from "@/insurance/i18n/useInsuranceText";
 
@@ -19,11 +22,16 @@ export function LanguageSwitcher() {
 
   const wrapperRef = useRef<HTMLDivElement>(null);
 
-  const selectedLanguage = languageConfig.languages.find((item) => item.code === language);
+  const selectedLanguage = languageConfig.languages.find(
+    (item) => item.code === language,
+  );
 
   useEffect(() => {
     const handleOutsideClick = (event: MouseEvent) => {
-      if (wrapperRef.current && !wrapperRef.current.contains(event.target as Node)) {
+      if (
+        wrapperRef.current &&
+        !wrapperRef.current.contains(event.target as Node)
+      ) {
         setOpen(false);
       }
     };
@@ -52,9 +60,13 @@ export function LanguageSwitcher() {
       >
         <Languages className="h-4 w-4 text-emerald-600" />
 
-        <span className="hidden sm:inline">{selectedLanguage?.nativeLabel}</span>
+        <span className="hidden sm:inline">
+          {selectedLanguage?.nativeLabel}
+        </span>
 
-        <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} />
+        <ChevronDown
+          className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`}
+        />
       </button>
 
       {open && (
@@ -86,9 +98,15 @@ export function LanguageSwitcher() {
                     `}
                 >
                   <div>
-                    <div className="text-sm font-bold">{option.nativeLabel}</div>
+                    <div className="text-sm font-bold">
+                      {option.nativeLabel}
+                    </div>
 
-                    {option.nativeLabel !== option.label && <div className="mt-0.5 text-[10px] text-slate-400">{option.label}</div>}
+                    {option.nativeLabel !== option.label && (
+                      <div className="mt-0.5 text-[10px] text-slate-400">
+                        {option.label}
+                      </div>
+                    )}
                   </div>
 
                   {active && <Check className="h-4 w-4 text-emerald-600" />}

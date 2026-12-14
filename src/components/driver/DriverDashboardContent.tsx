@@ -6,7 +6,13 @@
 //     (turns red with a Renew button when 30 days or fewer are left)
 //   (the table of every purchased plan is on its own page: /driver/plans, "Plans" in the sidebar)
 import { Link } from "@tanstack/react-router";
-import { CalendarClock, CircleAlert, ExternalLink, ShieldCheck, TriangleAlert } from "lucide-react";
+import {
+  CalendarClock,
+  CircleAlert,
+  ExternalLink,
+  ShieldCheck,
+  TriangleAlert,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { RenewButton } from "@/components/driver/RenewButton";
@@ -18,9 +24,14 @@ import { useAuth } from "@/context/AuthContext";
 import { getMyInsurance, type DriverInsurance } from "@/services/driverService";
 
 const formatDate = (iso: string): string =>
-  new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  new Date(iso).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 
-const formatDays = (days: number): string => `${days} ${days === 1 ? "day" : "days"}`;
+const formatDays = (days: number): string =>
+  `${days} ${days === 1 ? "day" : "days"}`;
 
 export function DriverDashboardContent() {
   const { user } = useAuth();
@@ -36,7 +47,10 @@ export function DriverDashboardContent() {
       .then((result) => active && setInsurance(result))
       .catch(
         (err: unknown) =>
-          active && setError(err instanceof Error ? err.message : "Failed to load your plan."),
+          active &&
+          setError(
+            err instanceof Error ? err.message : "Failed to load your plan.",
+          ),
       )
       .finally(() => active && setIsLoading(false));
 
@@ -95,13 +109,17 @@ export function DriverDashboardContent() {
             <div>
               <AlertTitle>Plan about to expire</AlertTitle>
               <AlertDescription>
-                Your {item.planName} plan is about to expire in {formatDays(item.daysLeft)} (on{" "}
-                {formatDate(item.expiryDate)}). Renew it to stay covered.
+                Your {item.planName} plan is about to expire in{" "}
+                {formatDays(item.daysLeft)} (on {formatDate(item.expiryDate)}).
+                Renew it to stay covered.
               </AlertDescription>
             </div>
           </div>
 
-          <RenewButton plan={item} className="shrink-0 self-start sm:self-center" />
+          <RenewButton
+            plan={item}
+            className="shrink-0 self-start sm:self-center"
+          />
         </Alert>
       ))}
 
@@ -118,7 +136,9 @@ export function DriverDashboardContent() {
               <Skeleton className="h-9 w-40 bg-muted" />
             ) : plan ? (
               <>
-                <div className="text-2xl font-bold leading-tight">{plan.planName}</div>
+                <div className="text-2xl font-bold leading-tight">
+                  {plan.planName}
+                </div>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {plan.providerName} · Started {formatDate(plan.startDate)}
                 </p>
@@ -137,9 +157,17 @@ export function DriverDashboardContent() {
         </Card>
 
         {/* 2nd card: days left to renew (red + Renew button when 30 days or fewer are left) */}
-        <Card className={planExpiringSoon ? "border-destructive/50 bg-destructive/5" : undefined}>
+        <Card
+          className={
+            planExpiringSoon
+              ? "border-destructive/50 bg-destructive/5"
+              : undefined
+          }
+        >
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Renew Days Left</CardTitle>
+            <CardTitle className="text-sm font-medium">
+              Renew Days Left
+            </CardTitle>
             <CalendarClock
               className={`h-5 w-5 ${planExpiringSoon ? "text-destructive" : "text-muted-foreground"}`}
             />
@@ -150,7 +178,9 @@ export function DriverDashboardContent() {
               <Skeleton className="h-9 w-24 bg-muted" />
             ) : plan ? (
               <>
-                <div className={`text-3xl font-bold ${planExpiringSoon ? "text-destructive" : ""}`}>
+                <div
+                  className={`text-3xl font-bold ${planExpiringSoon ? "text-destructive" : ""}`}
+                >
                   {plan.daysLeft}{" "}
                   <span className="text-lg font-medium">
                     {plan.daysLeft === 1 ? "day" : "days"}
@@ -161,19 +191,26 @@ export function DriverDashboardContent() {
                 >
                   Renew by {formatDate(plan.expiryDate)}
                 </p>
-                {planExpiringSoon && <RenewButton plan={plan} className="mt-3" />}
+                {planExpiringSoon && (
+                  <RenewButton plan={plan} className="mt-3" />
+                )}
               </>
             ) : expiredPlan ? (
               <>
-                <div className="text-3xl font-bold text-destructive">0 days</div>
+                <div className="text-3xl font-bold text-destructive">
+                  0 days
+                </div>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {expiredPlan.planName} ended on {formatDate(expiredPlan.expiryDate)}
+                  {expiredPlan.planName} ended on{" "}
+                  {formatDate(expiredPlan.expiryDate)}
                 </p>
                 <RenewButton plan={expiredPlan} className="mt-3" />
               </>
             ) : (
               <>
-                <div className="text-3xl font-bold text-muted-foreground">—</div>
+                <div className="text-3xl font-bold text-muted-foreground">
+                  —
+                </div>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Get a plan to see your renewal date.
                 </p>

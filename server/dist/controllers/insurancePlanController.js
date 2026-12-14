@@ -20,9 +20,13 @@ const generateUniqueSlug = async (name) => {
     }
     return candidate;
 };
-const isDuplicateKeyError = (error) => typeof error === "object" && error !== null && error.code === 11000;
-const asRecord = (value) => typeof value === "object" && value !== null ? value : {};
-const readString = (value) => (typeof value === "string" ? value.trim() : "");
+const isDuplicateKeyError = (error) => typeof error === "object" &&
+    error !== null &&
+    error.code === 11000;
+const asRecord = (value) => typeof value === "object" && value !== null
+    ? value
+    : {};
+const readString = (value) => typeof value === "string" ? value.trim() : "";
 // Reads the GST percentage (0-100). A blank value means "no GST" (0).
 const readGstPercent = (value) => {
     if (value === undefined || value === null || value === "")
@@ -64,7 +68,9 @@ const readUploadedFiles = (req) => {
     const record = asRecord(files);
     const first = (key) => {
         const list = record[key];
-        return Array.isArray(list) ? list[0] : undefined;
+        return Array.isArray(list)
+            ? list[0]
+            : undefined;
     };
     return { cardImage: first("cardImage"), heroImage: first("heroImage") };
 };
@@ -72,7 +78,8 @@ const readHighlights = (value) => {
     if (!Array.isArray(value)) {
         throw new ValidationError("Please add at least one highlight.");
     }
-    if (value.length < PLAN_LIMITS.HIGHLIGHTS_MIN || value.length > PLAN_LIMITS.HIGHLIGHTS_MAX) {
+    if (value.length < PLAN_LIMITS.HIGHLIGHTS_MIN ||
+        value.length > PLAN_LIMITS.HIGHLIGHTS_MAX) {
         throw new ValidationError(`A plan needs ${PLAN_LIMITS.HIGHLIGHTS_MIN} to ${PLAN_LIMITS.HIGHLIGHTS_MAX} highlights.`);
     }
     return value.map((item, index) => {
@@ -139,7 +146,9 @@ export const getPublicInsurancePlans = async (_req, res) => {
 export const getInsurancePlanBySlug = async (req, res) => {
     try {
         const slug = readString(req.params["slug"]).toLowerCase();
-        const plan = slug ? await InsurancePlan.findOne({ slug, status: "active" }) : null;
+        const plan = slug
+            ? await InsurancePlan.findOne({ slug, status: "active" })
+            : null;
         if (!plan) {
             res.status(404).json({
                 success: false,
@@ -227,7 +236,8 @@ export const createInsurancePlan = async (req, res) => {
         const purchaseLabel = readLocalized(asRecord(ctaRecord["purchase"])["label"], "Purchase button label", PLAN_LIMITS.CTA_LABEL_MAX);
         const providedSlug = readString(body["slug"]).toLowerCase();
         if (providedSlug) {
-            if (providedSlug.length > PLAN_LIMITS.SLUG_MAX || !PLAN_SLUG_PATTERN.test(providedSlug)) {
+            if (providedSlug.length > PLAN_LIMITS.SLUG_MAX ||
+                !PLAN_SLUG_PATTERN.test(providedSlug)) {
                 throw new ValidationError("Slug may only contain lowercase letters, numbers and hyphens.");
             }
             if (RESERVED_PLAN_SLUGS.includes(providedSlug)) {
@@ -336,7 +346,9 @@ export const createInsurancePlan = async (req, res) => {
         console.error("Create insurance plan error:", error);
         res.status(500).json({
             success: false,
-            message: uploadedFileIds.length > 0 ? "Internal server error." : "Image upload or save failed.",
+            message: uploadedFileIds.length > 0
+                ? "Internal server error."
+                : "Image upload or save failed.",
         });
     }
 };

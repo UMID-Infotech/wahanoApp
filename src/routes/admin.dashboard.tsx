@@ -27,7 +27,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { getAdminDashboard, type AdminDashboardData } from "@/services/adminService";
+import {
+  getAdminDashboard,
+  type AdminDashboardData,
+} from "@/services/adminService";
 import { ROLE_LABELS, type UserStatus } from "@/types/auth";
 
 export const Route = createFileRoute("/admin/dashboard")({
@@ -59,7 +62,10 @@ function AdminDashboard() {
       .then((result) => active && setData(result))
       .catch(
         (err: unknown) =>
-          active && setError(err instanceof Error ? err.message : "Failed to load dashboard."),
+          active &&
+          setError(
+            err instanceof Error ? err.message : "Failed to load dashboard.",
+          ),
       )
       .finally(() => active && setIsLoading(false));
 
@@ -70,9 +76,21 @@ function AdminDashboard() {
 
   const cards: { title: string; value: number | string; icon: LucideIcon }[] = [
     { title: "Total Users", value: data?.stats.totalUsers ?? 0, icon: Users },
-    { title: "On-Role Agents", value: data?.stats.onRoleAgents ?? 0, icon: BriefcaseBusiness },
-    { title: "Off-Role Agents", value: data?.stats.offRoleAgents ?? 0, icon: UserPlus },
-    { title: "Active Wahano Safar Suraksha Plans", value: data?.stats.activeInsurance ?? 0, icon: ShieldCheck },
+    {
+      title: "On-Role Agents",
+      value: data?.stats.onRoleAgents ?? 0,
+      icon: BriefcaseBusiness,
+    },
+    {
+      title: "Off-Role Agents",
+      value: data?.stats.offRoleAgents ?? 0,
+      icon: UserPlus,
+    },
+    {
+      title: "Active Wahano Safar Suraksha Plans",
+      value: data?.stats.activeInsurance ?? 0,
+      icon: ShieldCheck,
+    },
     {
       title: "Wahano Safar Suraksha Renewals Due",
       value: data?.stats.upcomingRenewals ?? 0,
@@ -89,14 +107,20 @@ function AdminDashboard() {
       value: data?.stats.driverRegistrations ?? 0,
       icon: ClipboardCheck,
     },
-    { title: "Registered With Coupon", value: data?.stats.couponRegistrations ?? 0, icon: Ticket },
+    {
+      title: "Registered With Coupon",
+      value: data?.stats.couponRegistrations ?? 0,
+      icon: Ticket,
+    },
   ];
 
   return (
     <div className="space-y-8">
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
-        <p className="mt-1 text-muted-foreground">Welcome to Wahano administration.</p>
+        <p className="mt-1 text-muted-foreground">
+          Welcome to Wahano administration.
+        </p>
       </div>
 
       {error && (
@@ -113,7 +137,9 @@ function AdminDashboard() {
           return (
             <Card key={item.title}>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">{item.title}</CardTitle>
+                <CardTitle className="text-sm font-medium">
+                  {item.title}
+                </CardTitle>
                 <Icon className="h-5 w-5 text-muted-foreground" />
               </CardHeader>
 
@@ -143,7 +169,9 @@ function AdminDashboard() {
             </div>
           ) : !data || data.recentUsers.length === 0 ? (
             <div className="flex min-h-40 items-center justify-center rounded-lg border border-dashed">
-              <p className="text-sm text-muted-foreground">No users available yet.</p>
+              <p className="text-sm text-muted-foreground">
+                No users available yet.
+              </p>
             </div>
           ) : (
             <Table>
@@ -161,10 +189,15 @@ function AdminDashboard() {
                 {data.recentUsers.map((user) => (
                   <TableRow key={user._id}>
                     <TableCell className="font-medium">{user.name}</TableCell>
-                    <TableCell className="text-muted-foreground">{user.email}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {user.email}
+                    </TableCell>
                     <TableCell>{ROLE_LABELS[user.role]}</TableCell>
                     <TableCell>
-                      <Badge variant={STATUS_BADGE_VARIANT[user.status]} className="capitalize">
+                      <Badge
+                        variant={STATUS_BADGE_VARIANT[user.status]}
+                        className="capitalize"
+                      >
                         {user.status}
                       </Badge>
                     </TableCell>

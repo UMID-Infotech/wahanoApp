@@ -78,7 +78,9 @@ const findOutputDir = () => {
     return (candidates.find((dir) => fs.existsSync(path.join(dir, "server", "_ssr", "ssr.mjs"))) ?? null);
 };
 const outputDir = findOutputDir();
-const describe = (error) => error instanceof Error ? (error.stack ?? `${error.name}: ${error.message}`) : String(error);
+const describe = (error) => error instanceof Error
+    ? (error.stack ?? `${error.name}: ${error.message}`)
+    : String(error);
 // TanStack Start needs Node 22.12+. On an older Node the API still works but pages fail.
 const nodeVersionOk = () => {
     const [major = 0, minor = 0] = process.versions.node.split(".").map(Number);
@@ -172,14 +174,23 @@ if (outputDir) {
     const originalConsoleError = console.error.bind(console);
     console.error = (...args) => {
         originalConsoleError(...args);
-        const text = args.map((arg) => (arg instanceof Error ? describe(arg) : String(arg))).join(" ");
-        if (/ERR_MODULE_NOT_FOUND|Cannot find module/.test(text) && text.includes(".output")) {
+        const text = args
+            .map((arg) => (arg instanceof Error ? describe(arg) : String(arg)))
+            .join(" ");
+        if (/ERR_MODULE_NOT_FOUND|Cannot find module/.test(text) &&
+            text.includes(".output")) {
             reloadWebsiteBuild("A website build file was not found");
         }
     };
 }
 // Hop-by-hop headers must not be copied from the website response onto the Express response.
-const HOP_BY_HOP = new Set(["connection", "keep-alive", "transfer-encoding", "upgrade", "set-cookie"]);
+const HOP_BY_HOP = new Set([
+    "connection",
+    "keep-alive",
+    "transfer-encoding",
+    "upgrade",
+    "set-cookie",
+]);
 const toWebRequest = (req) => {
     const headers = new Headers();
     for (const [key, value] of Object.entries(req.headers)) {
@@ -191,7 +202,10 @@ const toWebRequest = (req) => {
             headers.set(key, value);
     }
     const hasBody = req.method !== "GET" && req.method !== "HEAD";
-    const init = { method: req.method, headers };
+    const init = {
+        method: req.method,
+        headers,
+    };
     if (hasBody) {
         init.body = Readable.toWeb(req);
         init.duplex = "half";
@@ -247,7 +261,10 @@ if (outputDir) {
         catch (error) {
             console.error(`[wahano] Website render failed for ${req.method} ${req.originalUrl}:\n${describe(error)}`);
             if (!res.headersSent) {
-                res.status(500).type("text/plain").send("Something went wrong while loading the website.");
+                res
+                    .status(500)
+                    .type("text/plain")
+                    .send("Something went wrong while loading the website.");
             }
             else {
                 res.end();
@@ -287,7 +304,9 @@ const startServer = async () => {
     await connectDB();
     app.listen(env.PORT, () => {
         console.log(`Wahano API running on port ${env.PORT}`);
-        console.log(outputDir ? `Website served from ${outputDir}` : "Website build not found.");
+        console.log(outputDir
+            ? `Website served from ${outputDir}`
+            : "Website build not found.");
         console.log(`Node ${process.versions.node}`);
         void selfTestWebsite();
         startLawyeredRetryWorker();

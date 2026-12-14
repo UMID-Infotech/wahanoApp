@@ -3,8 +3,10 @@ import { ROLES } from "../constants/roles.js";
 import CallbackEnquiry, { ENQUIRY_LIMITS, ENQUIRY_PHONE_PATTERN, FOLLOW_UP_STATUSES, } from "../models/CallbackEnquiry.js";
 class ValidationError extends Error {
 }
-const asRecord = (value) => typeof value === "object" && value !== null ? value : {};
-const readString = (value) => (typeof value === "string" ? value.trim() : "");
+const asRecord = (value) => typeof value === "object" && value !== null
+    ? value
+    : {};
+const readString = (value) => typeof value === "string" ? value.trim() : "";
 // "+91 98765 43210", "09876543210", "9876543210" -> "9876543210"
 const normalizePhone = (value) => {
     const digits = value.replace(/\D/g, "");
@@ -38,7 +40,11 @@ const formatEnquiry = (enquiry, includeHistory) => {
         status: enquiry.status,
         lastFollowUp: newest ? formatFollowUp(newest) : null,
         ...(includeHistory
-            ? { followUps: [...enquiry.followUps].reverse().map((item) => formatFollowUp(item)) }
+            ? {
+                followUps: [...enquiry.followUps]
+                    .reverse()
+                    .map((item) => formatFollowUp(item)),
+            }
             : {}),
         createdAt: enquiry.createdAt,
         updatedAt: enquiry.updatedAt,
@@ -75,7 +81,8 @@ export const createEnquiry = async (req, res) => {
         }
         const name = readString(body["name"]);
         const phone = normalizePhone(readString(body["phone"]));
-        if (name.length < ENQUIRY_LIMITS.NAME_MIN || name.length > ENQUIRY_LIMITS.NAME_MAX) {
+        if (name.length < ENQUIRY_LIMITS.NAME_MIN ||
+            name.length > ENQUIRY_LIMITS.NAME_MAX) {
             throw new ValidationError("Please enter your name.");
         }
         if (!ENQUIRY_PHONE_PATTERN.test(phone)) {
@@ -122,7 +129,9 @@ export const addFollowUp = async (req, res) => {
     try {
         const user = req.user;
         if (!user) {
-            res.status(401).json({ success: false, message: "Authentication required." });
+            res
+                .status(401)
+                .json({ success: false, message: "Authentication required." });
             return;
         }
         const { id } = req.params;

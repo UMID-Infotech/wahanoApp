@@ -5,12 +5,25 @@
 //
 // There is only ONE About section: the first save creates it, every later save edits it.
 // Every text needs an English, Hindi and Hinglish version.
-import { CheckCircle2, CircleAlert, ExternalLink, Info, Plus, Trash2 } from "lucide-react";
+import {
+  CheckCircle2,
+  CircleAlert,
+  ExternalLink,
+  Info,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -91,7 +104,12 @@ interface StatDraft {
 }
 
 // Returns an error message, or "" when the text is fine in all three languages
-const checkText = (label: string, text: AboutText, min: number, max: number): string => {
+const checkText = (
+  label: string,
+  text: AboutText,
+  min: number,
+  max: number,
+): string => {
   for (const { key } of LANGUAGES) {
     const length = text[key].trim().length;
 
@@ -132,7 +150,10 @@ function LocalizedField({
       <div className={multiline ? "space-y-3" : "grid gap-3 sm:grid-cols-3"}>
         {LANGUAGES.map(({ key, label }) => (
           <div key={key} className="space-y-1.5">
-            <Label htmlFor={`${id}-${key}`} className="text-xs text-muted-foreground">
+            <Label
+              htmlFor={`${id}-${key}`}
+              className="text-xs text-muted-foreground"
+            >
               {label}
             </Label>
 
@@ -175,17 +196,26 @@ export function AboutForm({ initialAbout, onSubmit }: AboutFormProps) {
     return nextKey.current;
   };
 
-  const [eyebrow, setEyebrow] = useState<AboutText>(copyText(initialAbout?.eyebrow));
+  const [eyebrow, setEyebrow] = useState<AboutText>(
+    copyText(initialAbout?.eyebrow),
+  );
   const [title, setTitle] = useState<AboutText>(copyText(initialAbout?.title));
 
   const [paragraphs, setParagraphs] = useState<ParagraphDraft[]>(() =>
     initialAbout
-      ? initialAbout.description.map((text) => ({ key: createKey(), text: copyText(text) }))
+      ? initialAbout.description.map((text) => ({
+          key: createKey(),
+          text: copyText(text),
+        }))
       : [{ key: createKey(), text: emptyText() }],
   );
 
-  const [ctaLabel, setCtaLabel] = useState<AboutText>(copyText(initialAbout?.cta.label));
-  const [ctaTarget, setCtaTarget] = useState(initialAbout?.cta.targetSection ?? "insurance-plans");
+  const [ctaLabel, setCtaLabel] = useState<AboutText>(
+    copyText(initialAbout?.cta.label),
+  );
+  const [ctaTarget, setCtaTarget] = useState(
+    initialAbout?.cta.targetSection ?? "insurance-plans",
+  );
 
   const [quote, setQuote] = useState<AboutText>(copyText(initialAbout?.quote));
 
@@ -197,11 +227,17 @@ export function AboutForm({ initialAbout, onSubmit }: AboutFormProps) {
           label: copyText(stat.label),
         }))
       : // The website shows the stats in a 2 x 2 grid, so start with four
-        [0, 1, 2, 3].map(() => ({ key: createKey(), value: "", label: emptyText() })),
+        [0, 1, 2, 3].map(() => ({
+          key: createKey(),
+          value: "",
+          label: emptyText(),
+        })),
   );
 
   const [hasSaved, setHasSaved] = useState(initialAbout !== null);
-  const [updatedAt, setUpdatedAt] = useState<string | null>(initialAbout?.updatedAt ?? null);
+  const [updatedAt, setUpdatedAt] = useState<string | null>(
+    initialAbout?.updatedAt ?? null,
+  );
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [isSaving, setIsSaving] = useState(false);
@@ -220,7 +256,12 @@ export function AboutForm({ initialAbout, onSubmit }: AboutFormProps) {
           LIMITS.paragraphMax,
         ),
       ),
-      checkText("Button label", ctaLabel, LIMITS.ctaLabelMin, LIMITS.ctaLabelMax),
+      checkText(
+        "Button label",
+        ctaLabel,
+        LIMITS.ctaLabelMin,
+        LIMITS.ctaLabelMax,
+      ),
       checkText("Quote", quote, LIMITS.quoteMin, LIMITS.quoteMax),
       ...stats.flatMap((stat, index) => {
         const valueLength = stat.value.trim().length;
@@ -229,7 +270,12 @@ export function AboutForm({ initialAbout, onSubmit }: AboutFormProps) {
           valueLength < LIMITS.statValueMin || valueLength > LIMITS.statValueMax
             ? `Stat ${index + 1} value must be between ${LIMITS.statValueMin} and ${LIMITS.statValueMax} characters.`
             : "",
-          checkText(`Stat ${index + 1} label`, stat.label, LIMITS.statLabelMin, LIMITS.statLabelMax),
+          checkText(
+            `Stat ${index + 1} label`,
+            stat.label,
+            LIMITS.statLabelMin,
+            LIMITS.statLabelMax,
+          ),
         ];
       }),
     ];
@@ -265,7 +311,10 @@ export function AboutForm({ initialAbout, onSubmit }: AboutFormProps) {
       description: paragraphs.map((paragraph) => trimText(paragraph.text)),
       cta: { label: trimText(ctaLabel), targetSection: ctaTarget },
       quote: trimText(quote),
-      stats: stats.map((stat) => ({ value: stat.value.trim(), label: trimText(stat.label) })),
+      stats: stats.map((stat) => ({
+        value: stat.value.trim(),
+        label: trimText(stat.label),
+      })),
     };
 
     try {
@@ -273,9 +322,15 @@ export function AboutForm({ initialAbout, onSubmit }: AboutFormProps) {
 
       setHasSaved(true);
       setUpdatedAt(saved.updatedAt);
-      setSuccess("About section saved. The changes are now live on the website.");
+      setSuccess(
+        "About section saved. The changes are now live on the website.",
+      );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save the About section.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to save the About section.",
+      );
     } finally {
       setIsSaving(false);
       scrollToTop();
@@ -287,14 +342,19 @@ export function AboutForm({ initialAbout, onSubmit }: AboutFormProps) {
     markEdited();
     setParagraphs((current) =>
       current.map((item) =>
-        item.key === key ? { ...item, text: { ...item.text, [language]: text } } : item,
+        item.key === key
+          ? { ...item, text: { ...item.text, [language]: text } }
+          : item,
       ),
     );
   };
 
   const addParagraph = () => {
     markEdited();
-    setParagraphs((current) => [...current, { key: createKey(), text: emptyText() }]);
+    setParagraphs((current) => [
+      ...current,
+      { key: createKey(), text: emptyText() },
+    ]);
   };
 
   const removeParagraph = (key: number) => {
@@ -305,21 +365,28 @@ export function AboutForm({ initialAbout, onSubmit }: AboutFormProps) {
   // ---- stats ----
   const updateStatValue = (key: number, value: string) => {
     markEdited();
-    setStats((current) => current.map((item) => (item.key === key ? { ...item, value } : item)));
+    setStats((current) =>
+      current.map((item) => (item.key === key ? { ...item, value } : item)),
+    );
   };
 
   const updateStatLabel = (key: number, language: Language, text: string) => {
     markEdited();
     setStats((current) =>
       current.map((item) =>
-        item.key === key ? { ...item, label: { ...item.label, [language]: text } } : item,
+        item.key === key
+          ? { ...item, label: { ...item.label, [language]: text } }
+          : item,
       ),
     );
   };
 
   const addStat = () => {
     markEdited();
-    setStats((current) => [...current, { key: createKey(), value: "", label: emptyText() }]);
+    setStats((current) => [
+      ...current,
+      { key: createKey(), value: "", label: emptyText() },
+    ]);
   };
 
   const removeStat = (key: number) => {
@@ -347,8 +414,9 @@ export function AboutForm({ initialAbout, onSubmit }: AboutFormProps) {
         <Alert>
           <Info />
           <AlertDescription>
-            Nothing has been saved here yet, so the website is showing its built-in default About
-            content. Fill in the form and save to start managing the About section from this page.
+            Nothing has been saved here yet, so the website is showing its
+            built-in default About content. Fill in the form and save to start
+            managing the About section from this page.
           </AlertDescription>
         </Alert>
       )}
@@ -403,12 +471,17 @@ export function AboutForm({ initialAbout, onSubmit }: AboutFormProps) {
 
         <CardContent className="space-y-6">
           {paragraphs.map((paragraph, index) => (
-            <div key={paragraph.key} className="space-y-3 rounded-lg border p-4">
+            <div
+              key={paragraph.key}
+              className="space-y-3 rounded-lg border p-4"
+            >
               <LocalizedField
                 id={`about-paragraph-${paragraph.key}`}
                 legend={`Paragraph ${index + 1}`}
                 value={paragraph.text}
-                onChange={(language, text) => updateParagraph(paragraph.key, language, text)}
+                onChange={(language, text) =>
+                  updateParagraph(paragraph.key, language, text)
+                }
                 maxLength={LIMITS.paragraphMax}
                 disabled={isSaving}
                 multiline
@@ -421,7 +494,9 @@ export function AboutForm({ initialAbout, onSubmit }: AboutFormProps) {
                   variant="outline"
                   size="sm"
                   onClick={() => removeParagraph(paragraph.key)}
-                  disabled={isSaving || paragraphs.length <= LIMITS.paragraphsMin}
+                  disabled={
+                    isSaving || paragraphs.length <= LIMITS.paragraphsMin
+                  }
                 >
                   <Trash2 />
                   Remove paragraph
@@ -447,8 +522,8 @@ export function AboutForm({ initialAbout, onSubmit }: AboutFormProps) {
         <CardHeader>
           <CardTitle>Button</CardTitle>
           <CardDescription>
-            The link under the description. Clicking it scrolls the visitor to another section of
-            the page.
+            The link under the description. Clicking it scrolls the visitor to
+            another section of the page.
           </CardDescription>
         </CardHeader>
 
@@ -493,7 +568,9 @@ export function AboutForm({ initialAbout, onSubmit }: AboutFormProps) {
       <Card>
         <CardHeader>
           <CardTitle>Highlighted quote</CardTitle>
-          <CardDescription>The sentence shown in the green box on the right.</CardDescription>
+          <CardDescription>
+            The sentence shown in the green box on the right.
+          </CardDescription>
         </CardHeader>
 
         <CardContent>
@@ -518,9 +595,9 @@ export function AboutForm({ initialAbout, onSubmit }: AboutFormProps) {
         <CardHeader>
           <CardTitle>Stats</CardTitle>
           <CardDescription>
-            The coloured boxes on the right: a short value (like “24×7” or “100%”) with a label.
-            They are shown two per row, so an even number (4 is ideal) looks best. Add up to{" "}
-            {LIMITS.statsMax}.
+            The coloured boxes on the right: a short value (like “24×7” or
+            “100%”) with a label. They are shown two per row, so an even number
+            (4 is ideal) looks best. Add up to {LIMITS.statsMax}.
           </CardDescription>
         </CardHeader>
 
@@ -539,7 +616,9 @@ export function AboutForm({ initialAbout, onSubmit }: AboutFormProps) {
                 <Input
                   id={`about-stat-${stat.key}-value`}
                   value={stat.value}
-                  onChange={(event) => updateStatValue(stat.key, event.target.value)}
+                  onChange={(event) =>
+                    updateStatValue(stat.key, event.target.value)
+                  }
                   placeholder="e.g. 24×7"
                   maxLength={LIMITS.statValueMax}
                   disabled={isSaving}
@@ -552,7 +631,9 @@ export function AboutForm({ initialAbout, onSubmit }: AboutFormProps) {
                 id={`about-stat-${stat.key}-label`}
                 legend="Label"
                 value={stat.label}
-                onChange={(language, text) => updateStatLabel(stat.key, language, text)}
+                onChange={(language, text) =>
+                  updateStatLabel(stat.key, language, text)
+                }
                 maxLength={LIMITS.statLabelMax}
                 disabled={isSaving}
               />
@@ -586,7 +667,9 @@ export function AboutForm({ initialAbout, onSubmit }: AboutFormProps) {
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1 text-sm text-muted-foreground">
-          {updatedAt && <p>Last saved: {new Date(updatedAt).toLocaleString()}</p>}
+          {updatedAt && (
+            <p>Last saved: {new Date(updatedAt).toLocaleString()}</p>
+          )}
 
           <a
             href="/#wahano-safar-suraksha-about"
@@ -600,7 +683,11 @@ export function AboutForm({ initialAbout, onSubmit }: AboutFormProps) {
         </div>
 
         <Button type="submit" disabled={isSaving}>
-          {isSaving ? "Saving..." : hasSaved ? "Save changes" : "Create About section"}
+          {isSaving
+            ? "Saving..."
+            : hasSaved
+              ? "Save changes"
+              : "Create About section"}
         </Button>
       </div>
     </form>

@@ -3,7 +3,13 @@
 // The numbered progress bar on top of the form (4 steps: details, review, checkout, documents).
 import { Check } from "lucide-react";
 
-export function StepIndicator({ current, labels }: { current: number; labels: string[] }) {
+export function StepIndicator({
+  current,
+  labels,
+}: {
+  current: number;
+  labels: string[];
+}) {
   return (
     <ol className="flex items-start" aria-label="Progress">
       {labels.map((label, index) => {

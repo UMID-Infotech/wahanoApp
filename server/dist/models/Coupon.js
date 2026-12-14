@@ -26,7 +26,10 @@ const couponSchema = new mongoose.Schema({
         unique: true,
         trim: true,
         uppercase: true,
-        match: [COUPON_CODE_PATTERN, "Coupon code may only contain letters, numbers, - and _."],
+        match: [
+            COUPON_CODE_PATTERN,
+            "Coupon code may only contain letters, numbers, - and _.",
+        ],
     },
     agent: {
         type: mongoose.Schema.Types.ObjectId,

@@ -1,4 +1,8 @@
 // wahano-insurance/server/routes/adminRoutes.ts
+import {
+  getAgentRequests,
+  updateAgentRequestFollowUp,
+} from "../controllers/agentRequestController.js";
 import express from "express";
 
 import { getAbout, saveAbout } from "../controllers/aboutController.js";
@@ -41,7 +45,10 @@ import {
   updateEducationVideo,
 } from "../controllers/educationController.js";
 import { addFollowUp, getEnquiries } from "../controllers/enquiryController.js";
-import { getLawyeredStatus, retryLawyered } from "../controllers/lawyeredAdminController.js";
+import {
+  getLawyeredStatus,
+  retryLawyered,
+} from "../controllers/lawyeredAdminController.js";
 import {
   createInsuranceFaq,
   deleteInsuranceFaq,
@@ -73,6 +80,9 @@ const router = express.Router();
 
 // Every route below requires a logged-in admin
 router.use(protect, authorizeRoles(ROLES.ADMIN));
+
+router.get("/agent-requests", getAgentRequests);
+router.patch("/agent-requests/:id/follow-up", updateAgentRequestFollowUp);
 
 router.get("/dashboard", getDashboardStats);
 
@@ -126,7 +136,11 @@ router.get("/driver-registrations", getDriverRegistrations);
 router.get("/coupon-usage", getCouponUsage);
 
 // Document uploaded by the admin for a driver registration (stored in ImageKit; re-upload replaces it)
-router.post("/driver-registrations/:id/document", uploadDocument, uploadDriverDocument);
+router.post(
+  "/driver-registrations/:id/document",
+  uploadDocument,
+  uploadDriverDocument,
+);
 router.get("/driver-registrations/:id/document", getDriverDocument);
 
 // Contact-form enquiries from /insurance — list (with the FULL follow-up history) + add a follow-up

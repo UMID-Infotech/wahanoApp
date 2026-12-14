@@ -26,12 +26,24 @@ const driverDocumentSchema = new mongoose.Schema({
     mimeType: {
         type: String,
         required: true,
-        enum: { values: DOCUMENT_ALLOWED_TYPES, message: "Unsupported file type." },
+        enum: {
+            values: DOCUMENT_ALLOWED_TYPES,
+            message: "Unsupported file type.",
+        },
     },
-    size: { type: Number, required: true, min: 1, max: DOCUMENT_MAX_SIZE_BYTES },
+    size: {
+        type: Number,
+        required: true,
+        min: 1,
+        max: DOCUMENT_MAX_SIZE_BYTES,
+    },
     url: { type: String, required: true, trim: true },
     fileId: { type: String, required: true, trim: true },
-    uploadedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    uploadedBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        default: null,
+    },
 }, {
     timestamps: true,
     collection: "driverdocuments",

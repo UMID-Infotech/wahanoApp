@@ -33,9 +33,14 @@ const getInsuranceStats = async () => {
 export const getDashboardStats = async (_req, res) => {
     try {
         const [roleCounts, activeUsers, recentUsers, driverRegistrations, couponRegistrations, insuranceStats,] = await Promise.all([
-            User.aggregate([{ $group: { _id: "$role", count: { $sum: 1 } } }]),
+            User.aggregate([
+                { $group: { _id: "$role", count: { $sum: 1 } } },
+            ]),
             User.countDocuments({ status: USER_STATUS.ACTIVE }),
-            User.find().sort({ createdAt: -1 }).limit(5).select("name email role status createdAt"),
+            User.find()
+                .sort({ createdAt: -1 })
+                .limit(5)
+                .select("name email role status createdAt"),
             InsuranceApplication.countDocuments(),
             InsuranceApplication.countDocuments({ coupon: { $ne: null } }),
             getInsuranceStats(),

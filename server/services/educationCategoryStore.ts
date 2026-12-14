@@ -35,11 +35,19 @@ export const DEFAULT_EDUCATION_CATEGORIES: readonly EducationCategory[] = [
   },
   {
     id: "claim-process",
-    label: { hinglish: "Claim Process", hi: "क्लेम प्रक्रिया", en: "Claim Process" },
+    label: {
+      hinglish: "Claim Process",
+      hi: "क्लेम प्रक्रिया",
+      en: "Claim Process",
+    },
   },
   {
     id: "real-stories",
-    label: { hinglish: "Real Stories", hi: "असली कहानियां", en: "Real Stories" },
+    label: {
+      hinglish: "Real Stories",
+      hi: "असली कहानियां",
+      en: "Real Stories",
+    },
   },
 ];
 
@@ -59,7 +67,11 @@ const mergeWithDefaults = (saved: unknown): EducationCategory[] => {
 
   if (Array.isArray(saved)) {
     for (const item of saved) {
-      if (isRecord(item) && typeof item["id"] === "string" && isRecord(item["label"])) {
+      if (
+        isRecord(item) &&
+        typeof item["id"] === "string" &&
+        isRecord(item["label"])
+      ) {
         savedById.set(item["id"], item["label"]);
       }
     }
@@ -79,15 +91,22 @@ const mergeWithDefaults = (saved: unknown): EducationCategory[] => {
   });
 };
 
-export const readEducationCategories = async (): Promise<EducationCategory[]> => {
+export const readEducationCategories = async (): Promise<
+  EducationCategory[]
+> => {
   try {
     const raw = await fs.readFile(STORE_FILE, "utf-8");
     const parsed: unknown = JSON.parse(raw);
 
-    return mergeWithDefaults(isRecord(parsed) ? parsed["categories"] : undefined);
+    return mergeWithDefaults(
+      isRecord(parsed) ? parsed["categories"] : undefined,
+    );
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-      console.error("Could not read education categories file, using defaults:", error);
+      console.error(
+        "Could not read education categories file, using defaults:",
+        error,
+      );
     }
 
     return mergeWithDefaults(undefined);
@@ -104,11 +123,17 @@ export const saveEducationCategories = async (
   // Write to a temp file first, then rename, so a crash can never leave a half-written file
   const tempFile = `${STORE_FILE}.tmp`;
 
-  await fs.writeFile(tempFile, JSON.stringify({ categories: clean }, null, 2), "utf-8");
+  await fs.writeFile(
+    tempFile,
+    JSON.stringify({ categories: clean }, null, 2),
+    "utf-8",
+  );
   await fs.rename(tempFile, STORE_FILE);
 
   return clean;
 };
 
-export const isEducationCategoryId = (value: string): value is EducationCategoryId =>
+export const isEducationCategoryId = (
+  value: string,
+): value is EducationCategoryId =>
   (EDUCATION_CATEGORY_IDS as readonly string[]).includes(value);

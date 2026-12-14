@@ -27,7 +27,8 @@ export interface UploadImageInput {
 
 let client: ImageKit | null = null;
 
-export const isImageKitConfigured = (): boolean => env.IMAGEKIT_PRIVATE_KEY !== "";
+export const isImageKitConfigured = (): boolean =>
+  env.IMAGEKIT_PRIVATE_KEY !== "";
 
 const getClient = (): ImageKit => {
   if (!isImageKitConfigured()) {

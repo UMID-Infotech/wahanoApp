@@ -7,7 +7,10 @@ import { useEffect, useRef, useState } from "react";
 import educationData from "@/insurance/data/home/education.json";
 import { useEducationCategories } from "@/hooks/useEducationCategories";
 import { useInsuranceText } from "@/insurance/i18n/useInsuranceText";
-import { getEducationVideos, type EducationVideo } from "@/services/educationService";
+import {
+  getEducationVideos,
+  type EducationVideo,
+} from "@/services/educationService";
 type GetText = (value: {
   hinglish?: string;
   hi?: string;
@@ -20,7 +23,9 @@ export function EducationSection() {
 
   // Tab names (edited by the admin on /admin/categories). The "All Episodes" tab stays in the JSON.
   const { categories: editableCategories } = useEducationCategories();
-  const allTab = educationData.categories.find((category) => category.id === "all");
+  const allTab = educationData.categories.find(
+    (category) => category.id === "all",
+  );
   const categoryTabs = [...(allTab ? [allTab] : []), ...editableCategories];
 
   const {
@@ -34,8 +39,9 @@ export function EducationSection() {
 
   const [isVisible, setIsVisible] = useState(false);
   const [activeCategory, setActiveCategory] = useState("all");
-  const [selectedVideo, setSelectedVideo] =
-    useState<EducationVideo | null>(null);
+  const [selectedVideo, setSelectedVideo] = useState<EducationVideo | null>(
+    null,
+  );
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -158,7 +164,9 @@ export function EducationSection() {
               Videos are unavailable right now. Please try again later.
             </p>
           ) : visibleVideos.length === 0 ? (
-            <p className="mt-8 text-sm text-slate-500">No videos available yet.</p>
+            <p className="mt-8 text-sm text-slate-500">
+              No videos available yet.
+            </p>
           ) : (
             <div className="mt-4 flex flex-col gap-2.5 sm:mt-8 md:grid md:grid-cols-2 md:gap-5 lg:grid-cols-4">
               {visibleVideos.map((video, index) => (
@@ -205,9 +213,7 @@ function VideoCard({
       type="button"
       onClick={onPlay}
       className={`group flex w-full items-stretch overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-sm transition-all duration-700 ease-out motion-reduce:transform-none motion-reduce:transition-none md:block lg:hover:-translate-y-1 lg:hover:border-emerald-200 lg:hover:shadow-lg ${
-        isVisible
-          ? "translate-y-0 opacity-100"
-          : "translate-y-6 opacity-0"
+        isVisible ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
       }`}
       style={{
         transitionDelay: `${180 + index * 100}ms`,
@@ -330,8 +336,7 @@ function getYouTubeEmbedUrl(url: string) {
       videoId = parsedUrl.searchParams.get("v") ?? "";
 
       if (!videoId && parsedUrl.pathname.includes("/embed/")) {
-        videoId =
-          parsedUrl.pathname.split("/embed/")[1]?.split("/")[0] ?? "";
+        videoId = parsedUrl.pathname.split("/embed/")[1]?.split("/")[0] ?? "";
       }
     }
   } catch {

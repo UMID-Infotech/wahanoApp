@@ -90,7 +90,9 @@ const findOutputDir = (): string | null => {
   ];
 
   return (
-    candidates.find((dir) => fs.existsSync(path.join(dir, "server", "_ssr", "ssr.mjs"))) ?? null
+    candidates.find((dir) =>
+      fs.existsSync(path.join(dir, "server", "_ssr", "ssr.mjs")),
+    ) ?? null
   );
 };
 
@@ -99,7 +101,9 @@ type WebHandler = { fetch: (request: Request) => Promise<Response> | Response };
 const outputDir = findOutputDir();
 
 const describe = (error: unknown): string =>
-  error instanceof Error ? (error.stack ?? `${error.name}: ${error.message}`) : String(error);
+  error instanceof Error
+    ? (error.stack ?? `${error.name}: ${error.message}`)
+    : String(error);
 
 // TanStack Start needs Node 22.12+. On an older Node the API still works but pages fail.
 const nodeVersionOk = (): boolean => {
@@ -122,7 +126,8 @@ if (!nodeVersionOk()) {
 // caches it by URL. So the entry is imported as ssr.mjs?v=<signature>: a new signature is a
 // new URL, which makes Node load the fresh entry and, through it, the fresh chunks.
 // ---------------------------------------------------------------------------
-const ssrEntryFile = (dir: string): string => path.join(dir, "server", "_ssr", "ssr.mjs");
+const ssrEntryFile = (dir: string): string =>
+  path.join(dir, "server", "_ssr", "ssr.mjs");
 
 const buildSignature = (dir: string): string =>
   [ssrEntryFile(dir), path.join(dir, "nitro.json")]
@@ -142,7 +147,10 @@ let pendingSignature = "";
 let lastSignatureCheck = 0;
 let lastForcedReload = 0;
 
-const loadWebsiteHandler = (dir: string, signature: string): Promise<WebHandler> => {
+const loadWebsiteHandler = (
+  dir: string,
+  signature: string,
+): Promise<WebHandler> => {
   const entry = `${pathToFileURL(ssrEntryFile(dir)).href}?v=${encodeURIComponent(signature)}`;
 
   return import(entry)
@@ -170,7 +178,9 @@ const getWebsiteHandler = (dir: string): Promise<WebHandler> => {
       // The new build must be unchanged for one more check, so a half-uploaded build is
       // never loaded.
       if (pendingSignature === current) {
-        console.log("[wahano] New website build detected - loading it without a restart.");
+        console.log(
+          "[wahano] New website build detected - loading it without a restart.",
+        );
         pendingSignature = "";
         websiteHandlerPromise = loadWebsiteHandler(dir, current);
       } else {
@@ -199,7 +209,9 @@ const reloadWebsiteBuild = (reason: string): void => {
   loadedSignature = "";
   pendingSignature = "";
   websiteHandlerPromise = undefined;
-  console.error(`[wahano] ${reason} - reloading the website build on the next request.`);
+  console.error(
+    `[wahano] ${reason} - reloading the website build on the next request.`,
+  );
 };
 
 if (outputDir) {
@@ -210,16 +222,27 @@ if (outputDir) {
   console.error = (...args: unknown[]): void => {
     originalConsoleError(...args);
 
-    const text = args.map((arg) => (arg instanceof Error ? describe(arg) : String(arg))).join(" ");
+    const text = args
+      .map((arg) => (arg instanceof Error ? describe(arg) : String(arg)))
+      .join(" ");
 
-    if (/ERR_MODULE_NOT_FOUND|Cannot find module/.test(text) && text.includes(".output")) {
+    if (
+      /ERR_MODULE_NOT_FOUND|Cannot find module/.test(text) &&
+      text.includes(".output")
+    ) {
       reloadWebsiteBuild("A website build file was not found");
     }
   };
 }
 
 // Hop-by-hop headers must not be copied from the website response onto the Express response.
-const HOP_BY_HOP = new Set(["connection", "keep-alive", "transfer-encoding", "upgrade", "set-cookie"]);
+const HOP_BY_HOP = new Set([
+  "connection",
+  "keep-alive",
+  "transfer-encoding",
+  "upgrade",
+  "set-cookie",
+]);
 
 const toWebRequest = (req: express.Request): Request => {
   const headers = new Headers();
@@ -231,7 +254,10 @@ const toWebRequest = (req: express.Request): Request => {
   }
 
   const hasBody = req.method !== "GET" && req.method !== "HEAD";
-  const init: RequestInit & { duplex?: "half" } = { method: req.method, headers };
+  const init: RequestInit & { duplex?: "half" } = {
+    method: req.method,
+    headers,
+  };
 
   if (hasBody) {
     init.body = Readable.toWeb(req) as unknown as ReadableStream;
@@ -280,7 +306,9 @@ if (outputDir) {
       if (cookies.length > 0) res.setHeader("Set-Cookie", cookies);
 
       if (response.status >= 500) {
-        console.error(`[wahano] Website answered ${response.status} for ${req.method} ${req.originalUrl}`);
+        console.error(
+          `[wahano] Website answered ${response.status} for ${req.method} ${req.originalUrl}`,
+        );
       }
 
       if (!response.body) {
@@ -295,10 +323,15 @@ if (outputDir) {
       });
       stream.pipe(res);
     } catch (error) {
-      console.error(`[wahano] Website render failed for ${req.method} ${req.originalUrl}:\n${describe(error)}`);
+      console.error(
+        `[wahano] Website render failed for ${req.method} ${req.originalUrl}:\n${describe(error)}`,
+      );
 
       if (!res.headersSent) {
-        res.status(500).type("text/plain").send("Something went wrong while loading the website.");
+        res
+          .status(500)
+          .type("text/plain")
+          .send("Something went wrong while loading the website.");
       } else {
         res.end();
       }
@@ -313,7 +346,9 @@ if (outputDir) {
   app.get("/", (_req, res) => {
     res
       .status(503)
-      .send("Wahano API is running, but the website build (.output) is missing on the server.");
+      .send(
+        "Wahano API is running, but the website build (.output) is missing on the server.",
+      );
   });
 }
 
@@ -329,11 +364,17 @@ const selfTestWebsite = async (): Promise<void> => {
 
   try {
     const handler = await getWebsiteHandler(outputDir);
-    const response = await handler.fetch(new Request("https://localhost/wahano-safar-suraksha/login"));
+    const response = await handler.fetch(
+      new Request("https://localhost/wahano-safar-suraksha/login"),
+    );
     await response.arrayBuffer();
-    console.log(`[wahano] Self-test GET /wahano-safar-suraksha/login -> ${response.status}`);
+    console.log(
+      `[wahano] Self-test GET /wahano-safar-suraksha/login -> ${response.status}`,
+    );
   } catch (error) {
-    console.error(`[wahano] Self-test GET /wahano-safar-suraksha/login FAILED:\n${describe(error)}`);
+    console.error(
+      `[wahano] Self-test GET /wahano-safar-suraksha/login FAILED:\n${describe(error)}`,
+    );
   }
 };
 
@@ -342,7 +383,11 @@ const startServer = async (): Promise<void> => {
 
   app.listen(env.PORT, () => {
     console.log(`Wahano API running on port ${env.PORT}`);
-    console.log(outputDir ? `Website served from ${outputDir}` : "Website build not found.");
+    console.log(
+      outputDir
+        ? `Website served from ${outputDir}`
+        : "Website build not found.",
+    );
     console.log(`Node ${process.versions.node}`);
     void selfTestWebsite();
     startLawyeredRetryWorker();

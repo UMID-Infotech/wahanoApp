@@ -109,7 +109,9 @@ export const updateWithdrawalStatus: RequestHandler = async (req, res) => {
     const id = String(req.params["id"]);
 
     if (!mongoose.isValidObjectId(id)) {
-      res.status(400).json({ success: false, message: "Invalid withdrawal request." });
+      res
+        .status(400)
+        .json({ success: false, message: "Invalid withdrawal request." });
       return;
     }
 
@@ -121,7 +123,10 @@ export const updateWithdrawalStatus: RequestHandler = async (req, res) => {
     const transactionId = String(body["transactionId"] ?? "").trim();
 
     if (status !== "paid") {
-      res.status(400).json({ success: false, message: 'Status can only be changed to "paid".' });
+      res.status(400).json({
+        success: false,
+        message: 'Status can only be changed to "paid".',
+      });
       return;
     }
 

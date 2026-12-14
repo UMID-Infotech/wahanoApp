@@ -19,7 +19,12 @@ function AddInsurancePlanPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="space-y-3">
-        <Button asChild variant="ghost" size="sm" className="-ml-3 text-muted-foreground">
+        <Button
+          asChild
+          variant="ghost"
+          size="sm"
+          className="-ml-3 text-muted-foreground"
+        >
           <Link to="/admin/wahano-safar-suraksha-plans">
             <ArrowLeft />
             Back to plans
@@ -27,10 +32,12 @@ function AddInsurancePlanPage() {
         </Button>
 
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Add Wahano Safar Suraksha Plan</h1>
+          <h1 className="text-3xl font-bold tracking-tight">
+            Add Wahano Safar Suraksha Plan
+          </h1>
           <p className="mt-1 text-muted-foreground">
-            The new plan appears in the Plans section of the Wahano Safar Suraksha page, and “Explore More”
-            opens its detail page.
+            The new plan appears in the Plans section of the Wahano Safar
+            Suraksha page, and “Explore More” opens its detail page.
           </p>
         </div>
       </div>

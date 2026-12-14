@@ -97,16 +97,19 @@ export const ABOUT_LIMITS = Object.freeze({
 const createLocalizedSchema = (label: string, min: number, max: number) => {
   const field = (language: string) => ({
     type: String,
-    required: [true, `${label} (${language}) is required.`] as [boolean, string],
+    required: [true, `${label} (${language}) is required.`] as [
+      boolean,
+      string,
+    ],
     trim: true,
-    minlength: [min, `${label} (${language}) must be at least ${min} characters.`] as [
-      number,
-      string,
-    ],
-    maxlength: [max, `${label} (${language}) must be at most ${max} characters.`] as [
-      number,
-      string,
-    ],
+    minlength: [
+      min,
+      `${label} (${language}) must be at least ${min} characters.`,
+    ] as [number, string],
+    maxlength: [
+      max,
+      `${label} (${language}) must be at most ${max} characters.`,
+    ] as [number, string],
   });
 
   return new mongoose.Schema<IAboutText>(
@@ -167,7 +170,10 @@ const statSchema = new mongoose.Schema<IAboutStat>(
   { _id: false },
 );
 
-const aboutSectionSchema = new mongoose.Schema<IAboutSection, AboutSectionModel>(
+const aboutSectionSchema = new mongoose.Schema<
+  IAboutSection,
+  AboutSectionModel
+>(
   {
     key: {
       type: String,
@@ -178,12 +184,20 @@ const aboutSectionSchema = new mongoose.Schema<IAboutSection, AboutSectionModel>
     },
 
     eyebrow: {
-      type: createLocalizedSchema("Eyebrow", ABOUT_LIMITS.EYEBROW_MIN, ABOUT_LIMITS.EYEBROW_MAX),
+      type: createLocalizedSchema(
+        "Eyebrow",
+        ABOUT_LIMITS.EYEBROW_MIN,
+        ABOUT_LIMITS.EYEBROW_MAX,
+      ),
       required: true,
     },
 
     title: {
-      type: createLocalizedSchema("Title", ABOUT_LIMITS.TITLE_MIN, ABOUT_LIMITS.TITLE_MAX),
+      type: createLocalizedSchema(
+        "Title",
+        ABOUT_LIMITS.TITLE_MIN,
+        ABOUT_LIMITS.TITLE_MAX,
+      ),
       required: true,
     },
 
@@ -209,7 +223,11 @@ const aboutSectionSchema = new mongoose.Schema<IAboutSection, AboutSectionModel>
     },
 
     quote: {
-      type: createLocalizedSchema("Quote", ABOUT_LIMITS.QUOTE_MIN, ABOUT_LIMITS.QUOTE_MAX),
+      type: createLocalizedSchema(
+        "Quote",
+        ABOUT_LIMITS.QUOTE_MIN,
+        ABOUT_LIMITS.QUOTE_MAX,
+      ),
       required: true,
     },
 
@@ -217,7 +235,8 @@ const aboutSectionSchema = new mongoose.Schema<IAboutSection, AboutSectionModel>
       type: [statSchema],
       validate: {
         validator: (items: unknown[]) =>
-          items.length >= ABOUT_LIMITS.STATS_MIN && items.length <= ABOUT_LIMITS.STATS_MAX,
+          items.length >= ABOUT_LIMITS.STATS_MIN &&
+          items.length <= ABOUT_LIMITS.STATS_MAX,
         message: `Add between ${ABOUT_LIMITS.STATS_MIN} and ${ABOUT_LIMITS.STATS_MAX} stats.`,
       },
     },

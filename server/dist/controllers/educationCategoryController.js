@@ -3,8 +3,10 @@ import { isEducationCategoryId, readEducationCategories, saveEducationCategories
 const CATEGORY_NAME_MAX = 40;
 class ValidationError extends Error {
 }
-const asRecord = (value) => typeof value === "object" && value !== null ? value : {};
-const readString = (value) => (typeof value === "string" ? value.trim() : "");
+const asRecord = (value) => typeof value === "object" && value !== null
+    ? value
+    : {};
+const readString = (value) => typeof value === "string" ? value.trim() : "";
 export const getEducationCategories = async (_req, res) => {
     try {
         const categories = await readEducationCategories();

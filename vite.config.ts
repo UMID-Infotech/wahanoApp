@@ -22,6 +22,8 @@ if (process.argv.includes("build")) {
   process.env["VITE_USER_NODE_ENV"] = "production";
 }
 
+const nodePreset = { preset: "node-server", noExternals: true };
+
 export default defineConfig({
   tanstackStart: {
     // Use src/server.ts as the TanStack Start server entry.
@@ -34,8 +36,5 @@ export default defineConfig({
   // noExternals bundles every dependency (including tslib) INTO the build files. Without it the
   // build imports "tslib" from .output/server/node_modules, a folder most uploads skip, and
   // every website page then fails with HTTP 500 "This page didn't load".
-  nitro: {
-    preset: "node-server",
-    noExternals: true,
-  },
+  nitro: nodePreset,
 });

@@ -26,9 +26,11 @@ const PERIOD_MONTHS: Record<string, number> = {
 };
 
 // Whole calendar days since 1970 (in IST)
-const istDayNumber = (date: Date): number => Math.floor((date.getTime() + IST_OFFSET_MS) / DAY_MS);
+const istDayNumber = (date: Date): number =>
+  Math.floor((date.getTime() + IST_OFFSET_MS) / DAY_MS);
 
-const fromIstDayNumber = (day: number): Date => new Date(day * DAY_MS - IST_OFFSET_MS);
+const fromIstDayNumber = (day: number): Date =>
+  new Date(day * DAY_MS - IST_OFFSET_MS);
 
 // Start date + plan period, counted in calendar months.
 // e.g. 31 Jan + 1 month = 28/29 Feb (never spills into March).
@@ -101,7 +103,9 @@ export const getMyInsurance: RequestHandler = async (req, res) => {
     const user = req.user;
 
     if (!user) {
-      res.status(401).json({ success: false, message: "Authentication required." });
+      res
+        .status(401)
+        .json({ success: false, message: "Authentication required." });
       return;
     }
 
@@ -120,14 +124,17 @@ export const getMyInsurance: RequestHandler = async (req, res) => {
     }).sort({ createdAt: -1 });
 
     const now = new Date();
-    const summaries = applications.map((application) => describe(application, now));
+    const summaries = applications.map((application) =>
+      describe(application, now),
+    );
     const plans = withRenewal(summaries);
 
     // Of the plans that are still running, show the one that lasts longest
     const active =
       plans
         .filter((plan) => plan.isActive)
-        .sort((a, b) => b.expiryDate.getTime() - a.expiryDate.getTime())[0] ?? null;
+        .sort((a, b) => b.expiryDate.getTime() - a.expiryDate.getTime())[0] ??
+      null;
 
     // No running plan: tell the driver about the most recent one that has ended
     const lastExpired = active ? null : (plans[0] ?? null);

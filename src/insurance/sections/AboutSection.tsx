@@ -55,7 +55,12 @@ export function AboutSection() {
 
   const scrollToPlans = () => {
     document
-      .getElementById(about.cta.targetSection.replace(/^insurance-/, "wahano-safar-suraksha-"))
+      .getElementById(
+        about.cta.targetSection.replace(
+          /^insurance-/,
+          "wahano-safar-suraksha-",
+        ),
+      )
       ?.scrollIntoView({
         behavior: "smooth",
         block: "start",
@@ -159,7 +164,8 @@ export function AboutSection() {
           <div className="rounded-[22px] border border-slate-200/80 bg-white p-2.5 shadow-lg shadow-slate-200/40 sm:rounded-[28px] sm:p-7 lg:p-8">
             <div className="grid grid-cols-2 gap-2 sm:gap-4">
               {about.stats.map((stat, index) => {
-                const colours = statColours[index % statColours.length] ?? statColours[0];
+                const colours =
+                  statColours[index % statColours.length] ?? statColours[0];
 
                 return (
                   <div

@@ -20,12 +20,17 @@ const AGENT_ROLES: Role[] = [ROLES.ON_ROLE_AGENT, ROLES.OFF_ROLE_AGENT];
 class ValidationError extends Error {}
 
 const asRecord = (value: unknown): Record<string, unknown> =>
-  typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
+  typeof value === "object" && value !== null
+    ? (value as Record<string, unknown>)
+    : {};
 
-const readString = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
+const readString = (value: unknown): string =>
+  typeof value === "string" ? value.trim() : "";
 
 const isDuplicateKeyError = (error: unknown): boolean =>
-  typeof error === "object" && error !== null && (error as { code?: number }).code === 11000;
+  typeof error === "object" &&
+  error !== null &&
+  (error as { code?: number }).code === 11000;
 
 const DUPLICATE_MESSAGE = "A coupon with this code already exists.";
 
@@ -68,7 +73,8 @@ const loadRelated = async (coupons: CouponDocument[]) => {
     .map((coupon) => coupon.agent)
     .filter((agentId): agentId is mongoose.Types.ObjectId => Boolean(agentId));
 
-  const agents = agentIds.length > 0 ? await User.find({ _id: { $in: agentIds } }) : [];
+  const agents =
+    agentIds.length > 0 ? await User.find({ _id: { $in: agentIds } }) : [];
 
   const agentById = new Map<string, AgentSummary>(
     agents.map((agent) => [
@@ -231,7 +237,12 @@ export const createCoupon: RequestHandler = async (req, res) => {
       coupon: formatCoupon(
         coupon,
         agent
-          ? { _id: agent._id.toString(), name: agent.name, role: agent.role, status: agent.status }
+          ? {
+              _id: agent._id.toString(),
+              name: agent.name,
+              role: agent.role,
+              status: agent.status,
+            }
           : undefined,
         undefined,
       ),
@@ -250,7 +261,8 @@ export const createCoupon: RequestHandler = async (req, res) => {
     if (error instanceof mongoose.Error.ValidationError) {
       res.status(400).json({
         success: false,
-        message: Object.values(error.errors)[0]?.message ?? "Invalid coupon data.",
+        message:
+          Object.values(error.errors)[0]?.message ?? "Invalid coupon data.",
       });
       return;
     }
@@ -330,7 +342,8 @@ export const updateCoupon: RequestHandler = async (req, res) => {
       );
     }
 
-    const owner = readString(body["owner"]) || (coupon.agent ? "agent" : "admin");
+    const owner =
+      readString(body["owner"]) || (coupon.agent ? "agent" : "admin");
 
     if (owner !== "admin" && owner !== "agent") {
       throw new ValidationError("Please choose Agent or Admin.");
@@ -374,14 +387,18 @@ export const updateCoupon: RequestHandler = async (req, res) => {
     // Keep rupees + at most 2 decimals
     const roundedAmount = Math.round(commissionAmount * 100) / 100;
 
-    const status = (readString(body["status"]) || coupon.status) as CouponStatus;
+    const status = (readString(body["status"]) ||
+      coupon.status) as CouponStatus;
 
     if (!COUPON_STATUSES.includes(status)) {
       throw new ValidationError("Please choose a valid status.");
     }
 
     // A changed code must not be used by another coupon
-    if (code !== coupon.code && (await Coupon.exists({ code, _id: { $ne: coupon._id } }))) {
+    if (
+      code !== coupon.code &&
+      (await Coupon.exists({ code, _id: { $ne: coupon._id } }))
+    ) {
       res.status(409).json({ success: false, message: DUPLICATE_MESSAGE });
       return;
     }
@@ -418,7 +435,8 @@ export const updateCoupon: RequestHandler = async (req, res) => {
     if (error instanceof mongoose.Error.ValidationError) {
       res.status(400).json({
         success: false,
-        message: Object.values(error.errors)[0]?.message ?? "Invalid coupon data.",
+        message:
+          Object.values(error.errors)[0]?.message ?? "Invalid coupon data.",
       });
       return;
     }
@@ -446,7 +464,9 @@ export const updateCouponStatus: RequestHandler = async (req, res) => {
     const status = readString(asRecord(req.body)["status"]) as CouponStatus;
 
     if (!COUPON_STATUSES.includes(status)) {
-      res.status(400).json({ success: false, message: "Please choose a valid status." });
+      res
+        .status(400)
+        .json({ success: false, message: "Please choose a valid status." });
       return;
     }
 

@@ -3,11 +3,13 @@ import { ROLES } from "../constants/roles.js";
 import AgentAccount, { ACCOUNT_LIMITS, ACCOUNT_NUMBER_PATTERN, IFSC_PATTERN, UPI_PATTERN, } from "../models/AgentAccount.js";
 class ValidationError extends Error {
 }
-const asRecord = (value) => typeof value === "object" && value !== null ? value : {};
-const readString = (value) => (typeof value === "string" ? value.trim() : "");
+const asRecord = (value) => typeof value === "object" && value !== null
+    ? value
+    : {};
+const readString = (value) => typeof value === "string" ? value.trim() : "";
 const isAgentRole = (role) => role === ROLES.ON_ROLE_AGENT || role === ROLES.OFF_ROLE_AGENT;
 // "123456789012" -> "••••9012" (the full number is only shown to the admin who pays it)
-const maskNumber = (value) => (value ? `••••${value.slice(-4)}` : "");
+const maskNumber = (value) => value ? `••••${value.slice(-4)}` : "";
 const formatAccount = (account) => ({
     _id: account._id.toString(),
     type: account.type,
@@ -37,7 +39,9 @@ export const getMyAccounts = async (req, res) => {
             isActive: -1,
             createdAt: -1,
         });
-        res.status(200).json({ success: true, accounts: accounts.map(formatAccount) });
+        res
+            .status(200)
+            .json({ success: true, accounts: accounts.map(formatAccount) });
     }
     catch (error) {
         console.error("Get agent accounts error:", error);
@@ -67,7 +71,8 @@ export const addMyAccount = async (req, res) => {
             fields.bankName = readString(body["bankName"]);
             fields.accountNumber = readString(body["accountNumber"]).replace(/\s+/g, "");
             fields.ifsc = readString(body["ifsc"]).toUpperCase();
-            if (fields.bankName.length < 2 || fields.bankName.length > ACCOUNT_LIMITS.BANK_NAME_MAX) {
+            if (fields.bankName.length < 2 ||
+                fields.bankName.length > ACCOUNT_LIMITS.BANK_NAME_MAX) {
                 throw new ValidationError("Please enter the bank name.");
             }
             if (!ACCOUNT_NUMBER_PATTERN.test(fields.accountNumber)) {
@@ -91,9 +96,12 @@ export const addMyAccount = async (req, res) => {
             ? account.type === "bank" &&
                 account.accountNumber === fields.accountNumber &&
                 account.ifsc === fields.ifsc
-            : account.type === "upi" && account.upiId.toLowerCase() === fields.upiId.toLowerCase());
+            : account.type === "upi" &&
+                account.upiId.toLowerCase() === fields.upiId.toLowerCase());
         if (isDuplicate) {
-            res.status(409).json({ success: false, message: "This account is already added." });
+            res
+                .status(409)
+                .json({ success: false, message: "This account is already added." });
             return;
         }
         const account = await AgentAccount.create({
@@ -170,7 +178,10 @@ export const deleteMyAccount = async (req, res) => {
             res.status(400).json({ success: false, message: "Invalid account." });
             return;
         }
-        const deleted = await AgentAccount.findOneAndDelete({ _id: id, agent: agentId });
+        const deleted = await AgentAccount.findOneAndDelete({
+            _id: id,
+            agent: agentId,
+        });
         if (!deleted) {
             res.status(404).json({ success: false, message: "Account not found." });
             return;

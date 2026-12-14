@@ -20,9 +20,13 @@ const generateUniqueId = async (title) => {
     }
     return candidate;
 };
-const isDuplicateKeyError = (error) => typeof error === "object" && error !== null && error.code === 11000;
-const asRecord = (value) => typeof value === "object" && value !== null ? value : {};
-const readString = (value) => (typeof value === "string" ? value.trim() : "");
+const isDuplicateKeyError = (error) => typeof error === "object" &&
+    error !== null &&
+    error.code === 11000;
+const asRecord = (value) => typeof value === "object" && value !== null
+    ? value
+    : {};
+const readString = (value) => typeof value === "string" ? value.trim() : "";
 // Reads { hinglish, hi, en } and makes sure all three are filled in.
 const readLocalized = (value, label, max) => {
     const record = asRecord(value);
@@ -50,7 +54,10 @@ const readLocalized = (value, label, max) => {
 // GET /api/admin/education  (admin — used by the admin table)
 export const getEducationVideos = async (_req, res) => {
     try {
-        const videos = await EducationVideo.find().sort({ episode: 1, createdAt: 1 });
+        const videos = await EducationVideo.find().sort({
+            episode: 1,
+            createdAt: 1,
+        });
         res.status(200).json({
             success: true,
             videos,
@@ -99,7 +106,8 @@ export const createEducationVideo = async (req, res) => {
         }
         const providedId = readString(body["id"]).toLowerCase();
         if (providedId &&
-            (providedId.length > EDUCATION_LIMITS.ID_MAX || !EDUCATION_ID_PATTERN.test(providedId))) {
+            (providedId.length > EDUCATION_LIMITS.ID_MAX ||
+                !EDUCATION_ID_PATTERN.test(providedId))) {
             throw new ValidationError("ID may only contain lowercase letters, numbers and hyphens.");
         }
         const file = req.file;
@@ -181,7 +189,9 @@ export const createEducationVideo = async (req, res) => {
         console.error("Create education video error:", error);
         res.status(500).json({
             success: false,
-            message: uploadedFileId ? "Internal server error." : "Image upload or save failed.",
+            message: uploadedFileId
+                ? "Internal server error."
+                : "Image upload or save failed.",
         });
     }
 };
@@ -269,7 +279,8 @@ export const updateEducationVideo = async (req, res) => {
         const providedId = readString(body["id"]).toLowerCase();
         const newId = providedId || video.id;
         if (newId !== video.id) {
-            if (newId.length > EDUCATION_LIMITS.ID_MAX || !EDUCATION_ID_PATTERN.test(newId)) {
+            if (newId.length > EDUCATION_LIMITS.ID_MAX ||
+                !EDUCATION_ID_PATTERN.test(newId)) {
                 throw new ValidationError("ID may only contain lowercase letters, numbers and hyphens.");
             }
             if (await EducationVideo.exists({ id: newId, _id: { $ne: video._id } })) {

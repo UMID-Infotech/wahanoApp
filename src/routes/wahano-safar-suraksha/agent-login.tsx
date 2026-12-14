@@ -16,7 +16,10 @@ import { ROLES, ROLE_HOME } from "@/types/auth";
 export const Route = createFileRoute("/wahano-safar-suraksha/agent-login")({
   component: AgentLoginRoute,
   head: () => ({
-    meta: [{ title: "Agent & Driver Login | Wahano Safar Suraksha" }, { name: "robots", content: "noindex, nofollow" }],
+    meta: [
+      { title: "Agent & Driver Login | Wahano Safar Suraksha" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
   }),
 });
 
@@ -76,7 +79,10 @@ function AgentLoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fbf9] text-slate-950" style={{ colorScheme: "light" }}>
+    <div
+      className="min-h-screen bg-[#f8fbf9] text-slate-950"
+      style={{ colorScheme: "light" }}
+    >
       <InsuranceHeader />
 
       <main className="mx-auto max-w-md px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-8 sm:px-6 sm:pt-14 lg:pb-20">
@@ -113,7 +119,8 @@ function AgentLoginPage() {
             {isAdminSession && (
               <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-800">
                 {getText({
-                  hinglish: "Aap abhi Admin ke roop mein logged in hain. Agent / Driver login karne par admin session replace ho jayega.",
+                  hinglish:
+                    "Aap abhi Admin ke roop mein logged in hain. Agent / Driver login karne par admin session replace ho jayega.",
                   hi: "आप अभी एडमिन के रूप में लॉगिन हैं। एजेंट / ड्राइवर लॉगिन करने पर एडमिन सेशन बदल जाएगा।",
                   en: "You are currently signed in as Admin. Logging in as an agent / driver will replace the admin session.",
                 })}
@@ -131,7 +138,10 @@ function AgentLoginPage() {
             )}
 
             <div className="space-y-2">
-              <label htmlFor="mobile" className="text-sm font-bold text-slate-800">
+              <label
+                htmlFor="mobile"
+                className="text-sm font-bold text-slate-800"
+              >
                 {getText({
                   hinglish: "Mobile Number",
                   hi: "मोबाइल नंबर",
@@ -151,7 +161,9 @@ function AgentLoginPage() {
                   autoComplete="tel-national"
                   maxLength={10}
                   value={mobile}
-                  onChange={(e) => setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                  onChange={(e) =>
+                    setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))
+                  }
                   placeholder="9876543210"
                   required
                   disabled={isLoading}
@@ -161,7 +173,10 @@ function AgentLoginPage() {
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="password" className="text-sm font-bold text-slate-800">
+              <label
+                htmlFor="password"
+                className="text-sm font-bold text-slate-800"
+              >
                 {getText({
                   hinglish: "Password",
                   hi: "पासवर्ड",
@@ -192,7 +207,11 @@ function AgentLoginPage() {
                   className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-slate-500 transition hover:text-emerald-700"
                   aria-label={showPassword ? "Hide password" : "Show password"}
                 >
-                  {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                  {showPassword ? (
+                    <EyeOff className="h-5 w-5" />
+                  ) : (
+                    <Eye className="h-5 w-5" />
+                  )}
                 </button>
               </div>
             </div>

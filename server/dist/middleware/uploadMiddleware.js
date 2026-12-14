@@ -19,7 +19,8 @@ export const uploadThumbnail = (req, res, next) => {
             next();
             return;
         }
-        if (error instanceof multer.MulterError && error.code === "LIMIT_FILE_SIZE") {
+        if (error instanceof multer.MulterError &&
+            error.code === "LIMIT_FILE_SIZE") {
             res.status(400).json({
                 success: false,
                 message: "Image must be 5 MB or smaller.",

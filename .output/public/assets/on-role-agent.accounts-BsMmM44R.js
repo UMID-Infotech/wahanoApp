@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-CFD9_TfC.js";import{u as t}from"./separator-DT3lVUDI.js";import{t as n}from"./AgentLayout-Ds2BP5ox.js";import{t as r}from"./AgentAccountsContent-De6_wVet.js";import{t as i}from"./auth-QBRhj60h.js";var a=e();function o(){return(0,a.jsx)(t,{allowedRoles:[i.ON_ROLE_AGENT],children:(0,a.jsx)(n,{children:(0,a.jsx)(r,{})})})}export{o as component};

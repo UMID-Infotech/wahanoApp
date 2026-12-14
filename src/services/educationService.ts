@@ -64,7 +64,9 @@ export const getAdminEducationVideos = async (): Promise<EducationVideo[]> => {
 };
 
 // Admin — one video (pre-fills the edit form). `_id` is the MongoDB document id.
-export const getAdminEducationVideoById = async (_id: string): Promise<EducationVideo> => {
+export const getAdminEducationVideoById = async (
+  _id: string,
+): Promise<EducationVideo> => {
   const data = await apiRequest<EducationResponse>(
     `/api/admin/education/${encodeURIComponent(_id)}`,
   );

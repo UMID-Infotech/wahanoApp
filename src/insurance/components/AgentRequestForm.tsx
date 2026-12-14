@@ -16,7 +16,10 @@ import {
 } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 
-import { useInsuranceText, type LocalizedText } from "@/insurance/i18n/useInsuranceText";
+import {
+  useInsuranceText,
+  type LocalizedText,
+} from "@/insurance/i18n/useInsuranceText";
 import { ApiError } from "@/services/api";
 import { registerAgent } from "@/services/agentService";
 
@@ -58,10 +61,18 @@ const COPY = {
   },
   email: {
     label: { hinglish: "Email", hi: "ईमेल", en: "Email" },
-    placeholder: { hinglish: "aap@example.com", hi: "aap@example.com", en: "you@example.com" },
+    placeholder: {
+      hinglish: "aap@example.com",
+      hi: "aap@example.com",
+      en: "you@example.com",
+    },
   },
   phone: {
-    label: { hinglish: "Contact Number", hi: "संपर्क नंबर", en: "Contact Number" },
+    label: {
+      hinglish: "Contact Number",
+      hi: "संपर्क नंबर",
+      en: "Contact Number",
+    },
     placeholder: {
       hinglish: "10 digit mobile number",
       hi: "10 अंकों का मोबाइल नंबर",
@@ -76,7 +87,8 @@ const COPY = {
       en: "At least 8 characters",
     },
     hint: {
-      hinglish: "Account activate hone ke baad aap isi password se login karenge.",
+      hinglish:
+        "Account activate hone ke baad aap isi password se login karenge.",
       hi: "अकाउंट सक्रिय होने के बाद आप इसी पासवर्ड से लॉगिन करेंगे।",
       en: "You will use this password to log in once your account is activated.",
     },
@@ -137,7 +149,11 @@ const COPY = {
     },
   },
   success: {
-    title: { hinglish: "Request mil gayi!", hi: "अनुरोध प्राप्त हुआ!", en: "Request received!" },
+    title: {
+      hinglish: "Request mil gayi!",
+      hi: "अनुरोध प्राप्त हुआ!",
+      en: "Request received!",
+    },
     text: {
       hinglish:
         "Dhanyavaad! Wahano team aapka account review karke activate karegi aur aapse contact karegi.",
@@ -179,7 +195,9 @@ export function AgentRequestForm() {
   const [isSubmitted, setIsSubmitted] = useState(false);
 
   const clearError = (field: FieldName) =>
-    setErrors((current) => (current[field] ? { ...current, [field]: undefined } : current));
+    setErrors((current) =>
+      current[field] ? { ...current, [field]: undefined } : current,
+    );
 
   const handlePhoneChange = (value: string) => {
     setPhone(value.replace(/\D/g, "").slice(0, 10));
@@ -190,12 +208,18 @@ export function AgentRequestForm() {
     const found: FieldErrors = {};
 
     const trimmedName = name.trim();
-    if (trimmedName.length < LIMITS.nameMin || trimmedName.length > LIMITS.nameMax) {
+    if (
+      trimmedName.length < LIMITS.nameMin ||
+      trimmedName.length > LIMITS.nameMax
+    ) {
       found.name = COPY.errors.name;
     }
 
     const trimmedEmail = email.trim();
-    if (!EMAIL_PATTERN.test(trimmedEmail) || trimmedEmail.length > LIMITS.emailMax) {
+    if (
+      !EMAIL_PATTERN.test(trimmedEmail) ||
+      trimmedEmail.length > LIMITS.emailMax
+    ) {
       found.email = COPY.errors.email;
     }
 
@@ -203,12 +227,18 @@ export function AgentRequestForm() {
       found.phone = COPY.errors.phone;
     }
 
-    if (password.length < LIMITS.passwordMin || password.length > LIMITS.passwordMax) {
+    if (
+      password.length < LIMITS.passwordMin ||
+      password.length > LIMITS.passwordMax
+    ) {
       found.password = COPY.errors.password;
     }
 
     const trimmedMessage = message.trim();
-    if (trimmedMessage.length < LIMITS.messageMin || trimmedMessage.length > LIMITS.messageMax) {
+    if (
+      trimmedMessage.length < LIMITS.messageMin ||
+      trimmedMessage.length > LIMITS.messageMax
+    ) {
       found.message = COPY.errors.message;
     }
 
@@ -226,10 +256,11 @@ export function AgentRequestForm() {
 
     if (Object.keys(found).length > 0) {
       // Bring the first invalid field into view / focus (important on small screens)
-      const firstInvalid = (["name", "email", "phone", "password", "message"] as const).find(
-        (f) => found[f],
-      );
-      if (firstInvalid) document.getElementById(`agent-${firstInvalid}`)?.focus();
+      const firstInvalid = (
+        ["name", "email", "phone", "password", "message"] as const
+      ).find((f) => found[f]);
+      if (firstInvalid)
+        document.getElementById(`agent-${firstInvalid}`)?.focus();
       return;
     }
 
@@ -270,7 +301,10 @@ export function AgentRequestForm() {
       className="mt-6 scroll-mt-20 rounded-[24px] border border-slate-200 bg-white p-4 shadow-lg shadow-slate-200/40 sm:p-7"
     >
       {isSubmitted ? (
-        <div className="flex flex-col items-center py-6 text-center sm:py-8" role="status">
+        <div
+          className="flex flex-col items-center py-6 text-center sm:py-8"
+          role="status"
+        >
           <div className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
             <CheckCircle2 className="h-7 w-7" />
           </div>
@@ -300,7 +334,9 @@ export function AgentRequestForm() {
             {getText(COPY.title)}
           </h2>
 
-          <p className="mt-1.5 text-sm leading-6 text-slate-600">{getText(COPY.subtitle)}</p>
+          <p className="mt-1.5 text-sm leading-6 text-slate-600">
+            {getText(COPY.subtitle)}
+          </p>
 
           <div className="mt-5 space-y-4 sm:mt-6 sm:space-y-5">
             <Field
@@ -308,7 +344,9 @@ export function AgentRequestForm() {
               label={getText(COPY.name.label)}
               error={errors.name ? getText(errors.name) : ""}
             >
-              <div className={`${inputWrapperClass} ${wrapperTone(Boolean(errors.name))}`}>
+              <div
+                className={`${inputWrapperClass} ${wrapperTone(Boolean(errors.name))}`}
+              >
                 <User className="h-4 w-4 shrink-0 text-slate-400" />
                 <input
                   id="agent-name"
@@ -323,7 +361,9 @@ export function AgentRequestForm() {
                   enterKeyHint="next"
                   placeholder={getText(COPY.name.placeholder)}
                   aria-invalid={Boolean(errors.name)}
-                  aria-describedby={errors.name ? "agent-name-error" : undefined}
+                  aria-describedby={
+                    errors.name ? "agent-name-error" : undefined
+                  }
                   disabled={isSubmitting}
                   className={inputClass}
                 />
@@ -336,7 +376,9 @@ export function AgentRequestForm() {
                 label={getText(COPY.email.label)}
                 error={errors.email ? getText(errors.email) : ""}
               >
-                <div className={`${inputWrapperClass} ${wrapperTone(Boolean(errors.email))}`}>
+                <div
+                  className={`${inputWrapperClass} ${wrapperTone(Boolean(errors.email))}`}
+                >
                   <Mail className="h-4 w-4 shrink-0 text-slate-400" />
                   <input
                     id="agent-email"
@@ -353,7 +395,9 @@ export function AgentRequestForm() {
                     enterKeyHint="next"
                     placeholder={getText(COPY.email.placeholder)}
                     aria-invalid={Boolean(errors.email)}
-                    aria-describedby={errors.email ? "agent-email-error" : undefined}
+                    aria-describedby={
+                      errors.email ? "agent-email-error" : undefined
+                    }
                     disabled={isSubmitting}
                     className={inputClass}
                   />
@@ -365,7 +409,9 @@ export function AgentRequestForm() {
                 label={getText(COPY.phone.label)}
                 error={errors.phone ? getText(errors.phone) : ""}
               >
-                <div className={`${inputWrapperClass} ${wrapperTone(Boolean(errors.phone))}`}>
+                <div
+                  className={`${inputWrapperClass} ${wrapperTone(Boolean(errors.phone))}`}
+                >
                   <PhoneCall className="h-4 w-4 shrink-0 text-slate-400" />
                   <span className="border-r border-slate-200 pr-3 text-sm font-bold text-slate-600">
                     +91
@@ -381,7 +427,9 @@ export function AgentRequestForm() {
                     enterKeyHint="next"
                     placeholder={getText(COPY.phone.placeholder)}
                     aria-invalid={Boolean(errors.phone)}
-                    aria-describedby={errors.phone ? "agent-phone-error" : undefined}
+                    aria-describedby={
+                      errors.phone ? "agent-phone-error" : undefined
+                    }
                     disabled={isSubmitting}
                     className={inputClass}
                   />
@@ -394,7 +442,9 @@ export function AgentRequestForm() {
               label={getText(COPY.password.label)}
               error={errors.password ? getText(errors.password) : ""}
             >
-              <div className={`${inputWrapperClass} ${wrapperTone(Boolean(errors.password))}`}>
+              <div
+                className={`${inputWrapperClass} ${wrapperTone(Boolean(errors.password))}`}
+              >
                 <Lock className="h-4 w-4 shrink-0 text-slate-400" />
                 <input
                   id="agent-password"
@@ -409,14 +459,18 @@ export function AgentRequestForm() {
                   enterKeyHint="next"
                   placeholder={getText(COPY.password.placeholder)}
                   aria-invalid={Boolean(errors.password)}
-                  aria-describedby={errors.password ? "agent-password-error" : undefined}
+                  aria-describedby={
+                    errors.password ? "agent-password-error" : undefined
+                  }
                   disabled={isSubmitting}
                   className={inputClass}
                 />
               </div>
 
               {!errors.password && (
-                <p className="mt-1.5 text-xs text-slate-500">{getText(COPY.password.hint)}</p>
+                <p className="mt-1.5 text-xs text-slate-500">
+                  {getText(COPY.password.hint)}
+                </p>
               )}
             </Field>
 
@@ -440,7 +494,9 @@ export function AgentRequestForm() {
                   maxLength={LIMITS.messageMax}
                   placeholder={getText(COPY.message.placeholder)}
                   aria-invalid={Boolean(errors.message)}
-                  aria-describedby={errors.message ? "agent-message-error" : undefined}
+                  aria-describedby={
+                    errors.message ? "agent-message-error" : undefined
+                  }
                   disabled={isSubmitting}
                   className="min-h-24 w-full min-w-0 resize-none bg-transparent text-base leading-6 text-slate-950 outline-none placeholder:text-slate-400"
                 />
@@ -452,7 +508,10 @@ export function AgentRequestForm() {
             </Field>
 
             {/* Honeypot: hidden from people and screen readers, bots tend to fill it */}
-            <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+            <div
+              aria-hidden="true"
+              className="absolute -left-[9999px] h-0 w-0 overflow-hidden"
+            >
               <label>
                 Website
                 <input
@@ -508,14 +567,21 @@ function Field({
 }) {
   return (
     <div className="min-w-0">
-      <label htmlFor={id} className="mb-2 block text-sm font-bold text-slate-700">
+      <label
+        htmlFor={id}
+        className="mb-2 block text-sm font-bold text-slate-700"
+      >
         {label}
       </label>
 
       {children}
 
       {error && (
-        <p id={`${id}-error`} role="alert" className="mt-1.5 text-xs font-semibold text-red-600">
+        <p
+          id={`${id}-error`}
+          role="alert"
+          className="mt-1.5 text-xs font-semibold text-red-600"
+        >
           {error}
         </p>
       )}

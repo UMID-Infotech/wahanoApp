@@ -57,16 +57,22 @@ const formatRupees = (amount: number): string =>
   `₹${amount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
 const formatDate = (iso: string): string =>
-  new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+  new Date(iso).toLocaleString("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
 
 function AccountDetails({ account }: { account: WithdrawalAccount | null }) {
-  if (!account) return <span className="text-muted-foreground">Not provided</span>;
+  if (!account)
+    return <span className="text-muted-foreground">Not provided</span>;
 
   if (account.type === "upi") {
     return (
       <div className="space-y-0.5">
         <div className="font-medium">UPI · {account.holderName}</div>
-        <div className="font-mono text-xs text-muted-foreground">{account.upiId}</div>
+        <div className="font-mono text-xs text-muted-foreground">
+          {account.upiId}
+        </div>
       </div>
     );
   }
@@ -105,7 +111,11 @@ function AdminWithdrawRequestsPage() {
     try {
       setData(await getWithdrawals());
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load withdraw requests.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to load withdraw requests.",
+      );
     } finally {
       setIsLoading(false);
     }
@@ -115,7 +125,9 @@ function AdminWithdrawRequestsPage() {
     void load();
   }, []);
 
-  const handleConfirmPaid = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
+  const handleConfirmPaid = async (
+    event: FormEvent<HTMLFormElement>,
+  ): Promise<void> => {
     event.preventDefault();
 
     if (!target || isUpdating) return;
@@ -141,7 +153,9 @@ function AdminWithdrawRequestsPage() {
       setTarget(null);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update the status.");
+      setError(
+        err instanceof Error ? err.message : "Could not update the status.",
+      );
       setTarget(null);
     } finally {
       setIsUpdating(false);
@@ -157,8 +171,8 @@ function AdminWithdrawRequestsPage() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Withdraw Requests</h1>
         <p className="mt-1 text-muted-foreground">
-          Commission withdrawals requested by on-role and off-role agents. After you pay an agent,
-          mark the request as paid.
+          Commission withdrawals requested by on-role and off-role agents. After
+          you pay an agent, mark the request as paid.
         </p>
       </div>
 
@@ -178,13 +192,24 @@ function AdminWithdrawRequestsPage() {
 
       <div className="grid gap-5 sm:grid-cols-3">
         {[
-          { title: "Pending requests", value: String(data?.summary.pendingCount ?? 0) },
-          { title: "Pending amount", value: formatRupees(data?.summary.pendingAmount ?? 0) },
-          { title: "Total paid", value: formatRupees(data?.summary.paidAmount ?? 0) },
+          {
+            title: "Pending requests",
+            value: String(data?.summary.pendingCount ?? 0),
+          },
+          {
+            title: "Pending amount",
+            value: formatRupees(data?.summary.pendingAmount ?? 0),
+          },
+          {
+            title: "Total paid",
+            value: formatRupees(data?.summary.paidAmount ?? 0),
+          },
         ].map((card) => (
           <Card key={card.title}>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">{card.title}</CardTitle>
+              <CardTitle className="text-sm font-medium">
+                {card.title}
+              </CardTitle>
             </CardHeader>
             <CardContent>
               {isLoading ? (
@@ -225,7 +250,9 @@ function AdminWithdrawRequestsPage() {
           ) : withdrawals.length === 0 ? (
             !error && (
               <div className="flex min-h-40 items-center justify-center rounded-lg border border-dashed">
-                <p className="text-sm text-muted-foreground">No withdraw requests found.</p>
+                <p className="text-sm text-muted-foreground">
+                  No withdraw requests found.
+                </p>
               </div>
             )
           ) : (
@@ -252,7 +279,9 @@ function AdminWithdrawRequestsPage() {
                     </TableCell>
 
                     <TableCell>
-                      <div className="font-medium">{item.agent?.name ?? "Deleted agent"}</div>
+                      <div className="font-medium">
+                        {item.agent?.name ?? "Deleted agent"}
+                      </div>
                       {item.agent && (
                         <div className="text-xs text-muted-foreground">
                           {item.agent.phone || item.agent.email}
@@ -271,7 +300,9 @@ function AdminWithdrawRequestsPage() {
                     <TableCell>
                       {item.sale ? (
                         <div className="space-y-0.5">
-                          <div className="font-mono text-xs">{item.sale.applicationNumber}</div>
+                          <div className="font-mono text-xs">
+                            {item.sale.applicationNumber}
+                          </div>
                           <div className="text-xs text-muted-foreground">
                             {item.sale.driverName} · {item.sale.planName}
                           </div>
@@ -281,14 +312,18 @@ function AdminWithdrawRequestsPage() {
                       )}
                     </TableCell>
 
-                    <TableCell className="font-semibold">{formatRupees(item.amount)}</TableCell>
+                    <TableCell className="font-semibold">
+                      {formatRupees(item.amount)}
+                    </TableCell>
 
                     <TableCell className="min-w-56 text-sm">
                       <AccountDetails account={item.account} />
                     </TableCell>
 
                     <TableCell className="font-mono text-xs">
-                      {item.transactionId || <span className="text-muted-foreground">-</span>}
+                      {item.transactionId || (
+                        <span className="text-muted-foreground">-</span>
+                      )}
                     </TableCell>
 
                     <TableCell>
@@ -337,9 +372,10 @@ function AdminWithdrawRequestsPage() {
             <AlertDialogHeader>
               <AlertDialogTitle>Mark as paid</AlertDialogTitle>
               <AlertDialogDescription>
-                Enter the transaction ID of the {target ? formatRupees(target.amount) : ""} payment
-                you made to {target?.agent?.name ?? "the agent"}. The status will change from
-                Pending to Paid and the agent will see this transaction ID.
+                Enter the transaction ID of the{" "}
+                {target ? formatRupees(target.amount) : ""} payment you made to{" "}
+                {target?.agent?.name ?? "the agent"}. The status will change
+                from Pending to Paid and the agent will see this transaction ID.
               </AlertDialogDescription>
             </AlertDialogHeader>
 

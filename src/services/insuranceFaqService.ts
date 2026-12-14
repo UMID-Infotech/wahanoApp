@@ -39,20 +39,26 @@ interface InsuranceFaqResponse {
 
 // Public — used by the website FAQ section (src/insurance/sections/InsuranceFaqSection.tsx)
 export const getInsuranceFaqs = async (): Promise<InsuranceFaq[]> => {
-  const data = await apiRequest<InsuranceFaqListResponse>("/api/insurance-faqs");
+  const data = await apiRequest<InsuranceFaqListResponse>(
+    "/api/insurance-faqs",
+  );
 
   return data.faqs;
 };
 
 // Admin — used by the /admin/faqs table
 export const getAdminInsuranceFaqs = async (): Promise<InsuranceFaq[]> => {
-  const data = await apiRequest<InsuranceFaqListResponse>("/api/admin/insurance-faqs");
+  const data = await apiRequest<InsuranceFaqListResponse>(
+    "/api/admin/insurance-faqs",
+  );
 
   return data.faqs;
 };
 
 // Admin — one FAQ (pre-fills the edit form). `_id` is the MongoDB document id.
-export const getAdminInsuranceFaqById = async (_id: string): Promise<InsuranceFaq> => {
+export const getAdminInsuranceFaqById = async (
+  _id: string,
+): Promise<InsuranceFaq> => {
   const data = await apiRequest<InsuranceFaqResponse>(
     `/api/admin/insurance-faqs/${encodeURIComponent(_id)}`,
   );
@@ -60,11 +66,16 @@ export const getAdminInsuranceFaqById = async (_id: string): Promise<InsuranceFa
   return data.faq;
 };
 
-export const createInsuranceFaq = async (input: InsuranceFaqInput): Promise<InsuranceFaq> => {
-  const data = await apiRequest<InsuranceFaqResponse>("/api/admin/insurance-faqs", {
-    method: "POST",
-    body: input,
-  });
+export const createInsuranceFaq = async (
+  input: InsuranceFaqInput,
+): Promise<InsuranceFaq> => {
+  const data = await apiRequest<InsuranceFaqResponse>(
+    "/api/admin/insurance-faqs",
+    {
+      method: "POST",
+      body: input,
+    },
+  );
 
   return data.faq;
 };
@@ -87,7 +98,10 @@ export const updateInsuranceFaq = async (
 
 // `_id` is the MongoDB document id (not the slug `id`)
 export const deleteInsuranceFaq = async (_id: string): Promise<void> => {
-  await apiRequest<{ success: boolean }>(`/api/admin/insurance-faqs/${encodeURIComponent(_id)}`, {
-    method: "DELETE",
-  });
+  await apiRequest<{ success: boolean }>(
+    `/api/admin/insurance-faqs/${encodeURIComponent(_id)}`,
+    {
+      method: "DELETE",
+    },
+  );
 };

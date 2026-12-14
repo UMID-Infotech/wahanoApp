@@ -19,7 +19,12 @@ function AddEducationVideoPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="space-y-3">
-        <Button asChild variant="ghost" size="sm" className="-ml-3 text-muted-foreground">
+        <Button
+          asChild
+          variant="ghost"
+          size="sm"
+          className="-ml-3 text-muted-foreground"
+        >
           <Link to="/admin/education">
             <ArrowLeft />
             Back to videos
@@ -27,9 +32,12 @@ function AddEducationVideoPage() {
         </Button>
 
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Add Education Video</h1>
+          <h1 className="text-3xl font-bold tracking-tight">
+            Add Education Video
+          </h1>
           <p className="mt-1 text-muted-foreground">
-            The new video appears in the Learn / Education section of the Wahano Safar Suraksha page.
+            The new video appears in the Learn / Education section of the Wahano
+            Safar Suraksha page.
           </p>
         </div>
       </div>

@@ -28,22 +28,32 @@ export const PLAN_STATUSES = ["active", "inactive"] as const;
 export type PlanStatus = (typeof PLAN_STATUSES)[number];
 
 // Must match the icons handled by PlanIcon in the frontend
-export const PLAN_ICONS = ["shield", "medical", "disability", "family"] as const;
+export const PLAN_ICONS = [
+  "shield",
+  "medical",
+  "disability",
+  "family",
+] as const;
 export type PlanIcon = (typeof PLAN_ICONS)[number];
 
 export const PRICE_PERIODS = ["month", "quarter", "year"] as const;
 export type PricePeriod = (typeof PRICE_PERIODS)[number];
 
 // Rounds a rupee value to 2 decimals (avoids 0.1 + 0.2 style float noise)
-export const roundMoney = (value: number): number => Math.round((value + Number.EPSILON) * 100) / 100;
+export const roundMoney = (value: number): number =>
+  Math.round((value + Number.EPSILON) * 100) / 100;
 
 // GST in rupees for a (taxable) amount and a GST percentage
-export const calculateGstAmount = (amount: number, gstPercent: number): number =>
-  roundMoney((amount * gstPercent) / 100);
+export const calculateGstAmount = (
+  amount: number,
+  gstPercent: number,
+): number => roundMoney((amount * gstPercent) / 100);
 
 // amount + GST
-export const calculateTotalWithGst = (amount: number, gstPercent: number): number =>
-  roundMoney(amount + calculateGstAmount(amount, gstPercent));
+export const calculateTotalWithGst = (
+  amount: number,
+  gstPercent: number,
+): number => roundMoney(amount + calculateGstAmount(amount, gstPercent));
 
 export interface ILocalizedText {
   hinglish: string;
@@ -184,7 +194,10 @@ const benefitSchema = new mongoose.Schema<IPlanBenefit>(
   { _id: false, id: false },
 );
 
-const insurancePlanSchema = new mongoose.Schema<IInsurancePlan, InsurancePlanModel>(
+const insurancePlanSchema = new mongoose.Schema<
+  IInsurancePlan,
+  InsurancePlanModel
+>(
   {
     slug: {
       type: String,
@@ -217,10 +230,22 @@ const insurancePlanSchema = new mongoose.Schema<IInsurancePlan, InsurancePlanMod
       },
     },
 
-    name: { type: localizedTextSchema("Name", PLAN_LIMITS.NAME_MAX), required: true },
-    tagline: { type: localizedTextSchema("Tagline", PLAN_LIMITS.TAGLINE_MAX), required: true },
-    audience: { type: localizedTextSchema("Audience", PLAN_LIMITS.AUDIENCE_MAX), required: true },
-    summary: { type: localizedTextSchema("Summary", PLAN_LIMITS.SUMMARY_MAX), required: true },
+    name: {
+      type: localizedTextSchema("Name", PLAN_LIMITS.NAME_MAX),
+      required: true,
+    },
+    tagline: {
+      type: localizedTextSchema("Tagline", PLAN_LIMITS.TAGLINE_MAX),
+      required: true,
+    },
+    audience: {
+      type: localizedTextSchema("Audience", PLAN_LIMITS.AUDIENCE_MAX),
+      required: true,
+    },
+    summary: {
+      type: localizedTextSchema("Summary", PLAN_LIMITS.SUMMARY_MAX),
+      required: true,
+    },
 
     image: {
       card: {
@@ -265,7 +290,8 @@ const insurancePlanSchema = new mongoose.Schema<IInsurancePlan, InsurancePlanMod
       type: [highlightSchema],
       validate: {
         validator: (value: unknown[]) =>
-          value.length >= PLAN_LIMITS.HIGHLIGHTS_MIN && value.length <= PLAN_LIMITS.HIGHLIGHTS_MAX,
+          value.length >= PLAN_LIMITS.HIGHLIGHTS_MIN &&
+          value.length <= PLAN_LIMITS.HIGHLIGHTS_MAX,
         message: `A plan needs ${PLAN_LIMITS.HIGHLIGHTS_MIN} to ${PLAN_LIMITS.HIGHLIGHTS_MAX} highlights.`,
       },
     },
@@ -274,7 +300,8 @@ const insurancePlanSchema = new mongoose.Schema<IInsurancePlan, InsurancePlanMod
       type: [benefitSchema],
       default: [],
       validate: {
-        validator: (value: unknown[]) => value.length <= PLAN_LIMITS.BENEFITS_MAX,
+        validator: (value: unknown[]) =>
+          value.length <= PLAN_LIMITS.BENEFITS_MAX,
         message: `A plan can have at most ${PLAN_LIMITS.BENEFITS_MAX} benefits.`,
       },
     },
@@ -282,13 +309,19 @@ const insurancePlanSchema = new mongoose.Schema<IInsurancePlan, InsurancePlanMod
     ctas: {
       explore: {
         label: {
-          type: localizedTextSchema("Explore button label", PLAN_LIMITS.CTA_LABEL_MAX),
+          type: localizedTextSchema(
+            "Explore button label",
+            PLAN_LIMITS.CTA_LABEL_MAX,
+          ),
           required: true,
         },
       },
       purchase: {
         label: {
-          type: localizedTextSchema("Purchase button label", PLAN_LIMITS.CTA_LABEL_MAX),
+          type: localizedTextSchema(
+            "Purchase button label",
+            PLAN_LIMITS.CTA_LABEL_MAX,
+          ),
           required: true,
         },
       },
@@ -312,12 +345,19 @@ insurancePlanSchema.pre("validate", function () {
 
 insurancePlanSchema.set("toJSON", {
   transform: (_doc, ret) => {
-    const { __v: _version, ...safePlan } = ret as unknown as Record<string, unknown>;
+    const { __v: _version, ...safePlan } = ret as unknown as Record<
+      string,
+      unknown
+    >;
     const image = safePlan["image"] as Record<string, unknown> | undefined;
 
     if (image) {
       // ImageKit file ids are internal — never sent to the browser
-      const { cardFileId: _cardFileId, heroFileId: _heroFileId, ...safeImage } = image;
+      const {
+        cardFileId: _cardFileId,
+        heroFileId: _heroFileId,
+        ...safeImage
+      } = image;
       safePlan["image"] = safeImage;
     }
 

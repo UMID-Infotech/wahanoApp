@@ -12,7 +12,12 @@ import { AboutForm } from "@/components/admin/AboutForm";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ABOUT_QUERY_KEY } from "@/hooks/useAbout";
-import { getAdminAbout, saveAbout, type About, type AboutInput } from "@/services/aboutService";
+import {
+  getAdminAbout,
+  saveAbout,
+  type About,
+  type AboutInput,
+} from "@/services/aboutService";
 
 export const Route = createFileRoute("/admin/about")({
   component: AdminAboutPage,
@@ -34,7 +39,11 @@ function AdminAboutPage() {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setLoadError(err instanceof Error ? err.message : "Failed to load the About section.");
+          setLoadError(
+            err instanceof Error
+              ? err.message
+              : "Failed to load the About section.",
+          );
         }
       })
       .finally(() => {
@@ -60,8 +69,9 @@ function AdminAboutPage() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">About Us</h1>
         <p className="mt-1 text-muted-foreground">
-          Edit the “About” section of the Wahano Safar Suraksha website, in English, Hindi and Hinglish.
-          Changes appear on the website right after saving.
+          Edit the “About” section of the Wahano Safar Suraksha website, in
+          English, Hindi and Hinglish. Changes appear on the website right after
+          saving.
         </p>
       </div>
 

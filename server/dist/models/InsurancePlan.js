@@ -24,7 +24,12 @@
 import mongoose from "mongoose";
 export const PLAN_STATUSES = ["active", "inactive"];
 // Must match the icons handled by PlanIcon in the frontend
-export const PLAN_ICONS = ["shield", "medical", "disability", "family"];
+export const PLAN_ICONS = [
+    "shield",
+    "medical",
+    "disability",
+    "family",
+];
 export const PRICE_PERIODS = ["month", "quarter", "year"];
 // Rounds a rupee value to 2 decimals (avoids 0.1 + 0.2 style float noise)
 export const roundMoney = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
@@ -131,10 +136,22 @@ const insurancePlanSchema = new mongoose.Schema({
             maxlength: PLAN_LIMITS.PROVIDER_MAX,
         },
     },
-    name: { type: localizedTextSchema("Name", PLAN_LIMITS.NAME_MAX), required: true },
-    tagline: { type: localizedTextSchema("Tagline", PLAN_LIMITS.TAGLINE_MAX), required: true },
-    audience: { type: localizedTextSchema("Audience", PLAN_LIMITS.AUDIENCE_MAX), required: true },
-    summary: { type: localizedTextSchema("Summary", PLAN_LIMITS.SUMMARY_MAX), required: true },
+    name: {
+        type: localizedTextSchema("Name", PLAN_LIMITS.NAME_MAX),
+        required: true,
+    },
+    tagline: {
+        type: localizedTextSchema("Tagline", PLAN_LIMITS.TAGLINE_MAX),
+        required: true,
+    },
+    audience: {
+        type: localizedTextSchema("Audience", PLAN_LIMITS.AUDIENCE_MAX),
+        required: true,
+    },
+    summary: {
+        type: localizedTextSchema("Summary", PLAN_LIMITS.SUMMARY_MAX),
+        required: true,
+    },
     image: {
         card: {
             type: String,
@@ -175,7 +192,8 @@ const insurancePlanSchema = new mongoose.Schema({
     highlights: {
         type: [highlightSchema],
         validate: {
-            validator: (value) => value.length >= PLAN_LIMITS.HIGHLIGHTS_MIN && value.length <= PLAN_LIMITS.HIGHLIGHTS_MAX,
+            validator: (value) => value.length >= PLAN_LIMITS.HIGHLIGHTS_MIN &&
+                value.length <= PLAN_LIMITS.HIGHLIGHTS_MAX,
             message: `A plan needs ${PLAN_LIMITS.HIGHLIGHTS_MIN} to ${PLAN_LIMITS.HIGHLIGHTS_MAX} highlights.`,
         },
     },

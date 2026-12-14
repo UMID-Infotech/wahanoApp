@@ -16,7 +16,11 @@ export interface AgentSale {
   saleNumberInMonth: number; // 1 = first sale of that month
   commission: number; // rupees earned for this sale
   // transactionId = the payment reference the admin entered when paying ("" until paid)
-  withdrawal: { status: WithdrawalStatus; requestedAt: string; transactionId: string } | null;
+  withdrawal: {
+    status: WithdrawalStatus;
+    requestedAt: string;
+    transactionId: string;
+  } | null;
 }
 
 export interface AgentEarningsSummary {
@@ -39,21 +43,26 @@ export interface AgentReferralCode {
 }
 
 export const getMyReferralCodes = async (): Promise<AgentReferralCode[]> => {
-  const data = await apiRequest<{ success: boolean; referralCodes: AgentReferralCode[] }>(
-    "/api/agent/referral-codes",
-  );
+  const data = await apiRequest<{
+    success: boolean;
+    referralCodes: AgentReferralCode[];
+  }>("/api/agent/referral-codes");
 
   return data.referralCodes;
 };
 
 export const getMyEarnings = async (): Promise<AgentEarnings> => {
-  const data = await apiRequest<AgentEarnings & { success: boolean }>("/api/agent/earnings");
+  const data = await apiRequest<AgentEarnings & { success: boolean }>(
+    "/api/agent/earnings",
+  );
 
   return { summary: data.summary, sales: data.sales };
 };
 
 // Asks the admin to pay out the commission of one sale
-export const requestWithdrawal = async (applicationId: string): Promise<void> => {
+export const requestWithdrawal = async (
+  applicationId: string,
+): Promise<void> => {
   await apiRequest("/api/agent/withdrawals", {
     method: "POST",
     body: { applicationId },
@@ -120,7 +129,9 @@ export const addAccount = async (input: AddAccountInput): Promise<void> => {
 
 // Makes this account the only active one (the one used for withdrawals)
 export const setActiveAccount = async (accountId: string): Promise<void> => {
-  await apiRequest(`/api/agent/accounts/${accountId}/active`, { method: "PATCH" });
+  await apiRequest(`/api/agent/accounts/${accountId}/active`, {
+    method: "PATCH",
+  });
 };
 
 export const deleteAccount = async (accountId: string): Promise<void> => {

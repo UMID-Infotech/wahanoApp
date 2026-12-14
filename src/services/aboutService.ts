@@ -63,10 +63,13 @@ export const getAdminAbout = async (): Promise<About | null> => {
 
 // Admin — creates the About section the first time and edits it afterwards
 export const saveAbout = async (input: AboutInput): Promise<About> => {
-  const data = await apiRequest<AboutResponse & { about: About }>("/api/admin/about", {
-    method: "PUT",
-    body: input,
-  });
+  const data = await apiRequest<AboutResponse & { about: About }>(
+    "/api/admin/about",
+    {
+      method: "PUT",
+      body: input,
+    },
+  );
 
   return data.about;
 };

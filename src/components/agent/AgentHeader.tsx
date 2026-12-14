@@ -40,13 +40,23 @@ export function AgentHeader({ onMenuClick }: AgentHeaderProps) {
   return (
     <header className="sticky top-0 z-30 flex h-20 items-center justify-between border-b border-border bg-surface px-4 sm:px-8">
       <div className="flex items-center gap-3">
-        <Button variant="outline" size="icon" onClick={onMenuClick} className="lg:hidden" aria-label="Open menu">
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={onMenuClick}
+          className="lg:hidden"
+          aria-label="Open menu"
+        >
           <Menu />
         </Button>
 
         <div>
-          <h2 className="text-xl font-semibold">{user ? ROLE_LABELS[user.role] : "Agent"}</h2>
-          <p className="hidden text-sm text-muted-foreground sm:block">Wahano Agent Panel</p>
+          <h2 className="text-xl font-semibold">
+            {user ? ROLE_LABELS[user.role] : "Agent"}
+          </h2>
+          <p className="hidden text-sm text-muted-foreground sm:block">
+            Wahano Agent Panel
+          </p>
         </div>
       </div>
 
@@ -54,12 +64,16 @@ export function AgentHeader({ onMenuClick }: AgentHeaderProps) {
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" className="h-auto gap-3 px-2 py-2">
             <Avatar>
-              <AvatarFallback className="bg-primary font-bold text-primary-foreground">{initials}</AvatarFallback>
+              <AvatarFallback className="bg-primary font-bold text-primary-foreground">
+                {initials}
+              </AvatarFallback>
             </Avatar>
 
             <div className="hidden text-left md:block">
               <p className="text-sm font-medium">{user?.name}</p>
-              <p className="text-xs font-normal text-muted-foreground">{user ? ROLE_LABELS[user.role] : ""}</p>
+              <p className="text-xs font-normal text-muted-foreground">
+                {user ? ROLE_LABELS[user.role] : ""}
+              </p>
             </div>
 
             <ChevronDown className="hidden text-muted-foreground md:block" />
@@ -69,12 +83,17 @@ export function AgentHeader({ onMenuClick }: AgentHeaderProps) {
         <DropdownMenuContent align="end" className="w-56">
           <DropdownMenuLabel>
             <p className="text-sm font-medium">{user?.name}</p>
-            <p className="text-xs font-normal text-muted-foreground">{user?.email}</p>
+            <p className="text-xs font-normal text-muted-foreground">
+              {user?.email}
+            </p>
           </DropdownMenuLabel>
 
           <DropdownMenuSeparator />
 
-          <DropdownMenuItem onClick={handleLogout} className="text-destructive focus:bg-destructive/10 focus:text-destructive">
+          <DropdownMenuItem
+            onClick={handleLogout}
+            className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+          >
             <LogOut />
             Logout
           </DropdownMenuItem>

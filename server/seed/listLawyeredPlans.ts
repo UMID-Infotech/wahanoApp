@@ -16,7 +16,10 @@ interface Envelope<T> {
   data?: T;
 }
 
-const call = async <T>(path: string, init: RequestInit): Promise<Envelope<T>> => {
+const call = async <T>(
+  path: string,
+  init: RequestInit,
+): Promise<Envelope<T>> => {
   const response = await fetch(`${env.LAWYERED_BASE_URL}${path}`, {
     ...init,
     signal: AbortSignal.timeout(15_000),
@@ -29,30 +32,43 @@ const call = async <T>(path: string, init: RequestInit): Promise<Envelope<T>> =>
   try {
     body = JSON.parse(text) as Envelope<T>;
   } catch {
-    throw new Error(`${path} returned ${response.status}: ${text.slice(0, 300)}`);
+    throw new Error(
+      `${path} returned ${response.status}: ${text.slice(0, 300)}`,
+    );
   }
 
   if (!response.ok || body.status !== "success") {
-    throw new Error(`${path} returned ${response.status}: ${text.slice(0, 400)}`);
+    throw new Error(
+      `${path} returned ${response.status}: ${text.slice(0, 400)}`,
+    );
   }
 
   return body;
 };
 
 const run = async (): Promise<void> => {
-  if (!env.LAWYERED_BASE_URL || !env.LAWYERED_CLIENT_ID || !env.LAWYERED_CLIENT_SECRET) {
-    console.error("LAWYERED_BASE_URL / LAWYERED_CLIENT_ID / LAWYERED_CLIENT_SECRET are not set in .env");
+  if (
+    !env.LAWYERED_BASE_URL ||
+    !env.LAWYERED_CLIENT_ID ||
+    !env.LAWYERED_CLIENT_SECRET
+  ) {
+    console.error(
+      "LAWYERED_BASE_URL / LAWYERED_CLIENT_ID / LAWYERED_CLIENT_SECRET are not set in .env",
+    );
     process.exit(1);
   }
 
-  const login = await call<{ accessToken: string }>("/vendor-portal/vendors/auth/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      clientId: env.LAWYERED_CLIENT_ID,
-      clientSecret: env.LAWYERED_CLIENT_SECRET,
-    }),
-  });
+  const login = await call<{ accessToken: string }>(
+    "/vendor-portal/vendors/auth/token",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        clientId: env.LAWYERED_CLIENT_ID,
+        clientSecret: env.LAWYERED_CLIENT_SECRET,
+      }),
+    },
+  );
 
   const headers = {
     "x-portal": "VENDOR_PORTAL",
@@ -62,10 +78,13 @@ const run = async (): Promise<void> => {
   console.log("Login OK.\n");
 
   try {
-    const me = await call<{ name?: string; scopes?: string[] }>("/vendor-portal/vendors/me", {
-      method: "GET",
-      headers,
-    });
+    const me = await call<{ name?: string; scopes?: string[] }>(
+      "/vendor-portal/vendors/me",
+      {
+        method: "GET",
+        headers,
+      },
+    );
 
     const scopes = me.data?.scopes ?? [];
 
@@ -74,9 +93,13 @@ const run = async (): Promise<void> => {
     console.log(
       `subscriber:create -> ${scopes.includes("subscriber:create") ? "YES" : "MISSING (ask Lawyered to enable it)"}`,
     );
-    console.log(`plans:read        -> ${scopes.includes("plans:read") ? "YES" : "MISSING"}\n`);
+    console.log(
+      `plans:read        -> ${scopes.includes("plans:read") ? "YES" : "MISSING"}\n`,
+    );
   } catch (error) {
-    console.log(`Could not read account profile: ${(error as Error).message}\n`);
+    console.log(
+      `Could not read account profile: ${(error as Error).message}\n`,
+    );
   }
 
   try {
@@ -95,7 +118,9 @@ const run = async (): Promise<void> => {
     const list = plans.data ?? [];
 
     if (list.length === 0) {
-      console.log("No plans are available for this account. Ask Lawyered to enable a plan for you.");
+      console.log(
+        "No plans are available for this account. Ask Lawyered to enable a plan for you.",
+      );
       return;
     }
 

@@ -9,9 +9,19 @@ import { useEffect, useState } from "react";
 import { AgentForm } from "@/components/admin/AgentForm";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getAgentById, updateAgent, type AdminAgent } from "@/services/agentService";
+import {
+  getAgentById,
+  updateAgent,
+  type AdminAgent,
+} from "@/services/agentService";
 
 export const Route = createFileRoute("/admin/agents/$id/edit")({
   component: EditAgentPage,
@@ -37,7 +47,9 @@ function EditAgentPage() {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setLoadError(err instanceof Error ? err.message : "Failed to load the agent.");
+          setLoadError(
+            err instanceof Error ? err.message : "Failed to load the agent.",
+          );
         }
       })
       .finally(() => {
@@ -52,7 +64,12 @@ function EditAgentPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div className="space-y-3">
-        <Button asChild variant="ghost" size="sm" className="-ml-3 text-muted-foreground">
+        <Button
+          asChild
+          variant="ghost"
+          size="sm"
+          className="-ml-3 text-muted-foreground"
+        >
           <Link to="/admin/agents">
             <ArrowLeft />
             Back to Agents
@@ -62,8 +79,8 @@ function EditAgentPage() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Edit Agent</h1>
           <p className="mt-1 text-muted-foreground">
-            Update the agent&apos;s details and coupon. Leave the password blank to keep the
-            current one.
+            Update the agent&apos;s details and coupon. Leave the password blank
+            to keep the current one.
           </p>
         </div>
       </div>
@@ -71,7 +88,9 @@ function EditAgentPage() {
       <Card>
         <CardHeader>
           <CardTitle>Agent details</CardTitle>
-          <CardDescription>Change the agent&apos;s details, role or status.</CardDescription>
+          <CardDescription>
+            Change the agent&apos;s details, role or status.
+          </CardDescription>
         </CardHeader>
 
         <CardContent>
@@ -84,7 +103,9 @@ function EditAgentPage() {
           ) : loadError || !agent ? (
             <Alert variant="destructive">
               <CircleAlert />
-              <AlertDescription>{loadError || "Agent not found."}</AlertDescription>
+              <AlertDescription>
+                {loadError || "Agent not found."}
+              </AlertDescription>
             </Alert>
           ) : (
             <AgentForm

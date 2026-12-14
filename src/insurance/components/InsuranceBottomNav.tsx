@@ -127,16 +127,10 @@ export function InsuranceBottomNav() {
         );
 
         const targetTop = target
-          ? document
-              .getElementById(target.id)
-              ?.getBoundingClientRect().top
+          ? document.getElementById(target.id)?.getBoundingClientRect().top
           : undefined;
 
-        if (
-          targetTop !== undefined &&
-          targetTop >= 0 &&
-          targetTop <= 160
-        ) {
+        if (targetTop !== undefined && targetTop >= 0 && targetTop <= 160) {
           pendingTab.current = null;
         } else {
           return;
@@ -187,10 +181,7 @@ export function InsuranceBottomNav() {
     };
   }, []);
 
-  const goToSection = (
-    tab: SectionTab,
-    sectionId: string,
-  ) => {
+  const goToSection = (tab: SectionTab, sectionId: string) => {
     const section = document.getElementById(sectionId);
 
     if (!section) {
@@ -220,10 +211,7 @@ export function InsuranceBottomNav() {
               : "top-1 h-10 w-10 rounded-full text-slate-500"
           }`}
         >
-          <Icon
-            className="h-6 w-6"
-            strokeWidth={active ? 2.3 : 2}
-          />
+          <Icon className="h-6 w-6" strokeWidth={active ? 2.3 : 2} />
         </span>
 
         <span
@@ -258,15 +246,10 @@ export function InsuranceBottomNav() {
                 key={item.tab}
                 type="button"
                 onClick={() =>
-                  goToSection(
-                    item.tab as SectionTab,
-                    item.sectionId!,
-                  )
+                  goToSection(item.tab as SectionTab, item.sectionId!)
                 }
                 className={tabClass}
-                aria-current={
-                  active ? "location" : undefined
-                }
+                aria-current={active ? "location" : undefined}
                 aria-label={getText(item.label)}
               >
                 {renderTabContent(item)}

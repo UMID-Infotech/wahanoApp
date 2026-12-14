@@ -2,7 +2,12 @@
 import type { RequestHandler } from "express";
 import mongoose from "mongoose";
 
-import { ROLES, USER_STATUS, type Role, type UserStatus } from "../constants/roles.js";
+import {
+  ROLES,
+  USER_STATUS,
+  type Role,
+  type UserStatus,
+} from "../constants/roles.js";
 import Agent, {
   AGENT_LIMITS,
   EMAIL_PATTERN,
@@ -25,17 +30,24 @@ const PUBLIC_SIGNUP_ROLE: Role = ROLES.OFF_ROLE_AGENT;
 const AGENT_ROLES: Role[] = [ROLES.ON_ROLE_AGENT, ROLES.OFF_ROLE_AGENT];
 
 // The only statuses an admin can switch an agent between
-const SETTABLE_STATUSES: UserStatus[] = [USER_STATUS.ACTIVE, USER_STATUS.INACTIVE];
+const SETTABLE_STATUSES: UserStatus[] = [
+  USER_STATUS.ACTIVE,
+  USER_STATUS.INACTIVE,
+];
 
 class ValidationError extends Error {}
 
 const asRecord = (value: unknown): Record<string, unknown> =>
-  typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
+  typeof value === "object" && value !== null
+    ? (value as Record<string, unknown>)
+    : {};
 
-const readString = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
+const readString = (value: unknown): string =>
+  typeof value === "string" ? value.trim() : "";
 
 // Passwords are kept exactly as typed (no trimming)
-const readRaw = (value: unknown): string => (typeof value === "string" ? value : "");
+const readRaw = (value: unknown): string =>
+  typeof value === "string" ? value : "";
 
 // "+91 98765 43210", "09876543210", "9876543210" -> "9876543210"
 const normalizePhone = (value: string): string => {
@@ -48,9 +60,12 @@ const normalizePhone = (value: string): string => {
 };
 
 const isDuplicateKeyError = (error: unknown): boolean =>
-  typeof error === "object" && error !== null && (error as { code?: number }).code === 11000;
+  typeof error === "object" &&
+  error !== null &&
+  (error as { code?: number }).code === 11000;
 
-const DUPLICATE_MESSAGE = "An account with this email or mobile number already exists.";
+const DUPLICATE_MESSAGE =
+  "An account with this email or mobile number already exists.";
 
 // Shape sent to the admin panel: User fields + the Agent document + the agent's coupon
 const formatAgent = (
@@ -68,7 +83,11 @@ const formatAgent = (
   state: agent?.state ?? "",
   city: agent?.city ?? "",
   coupon: coupon
-    ? { code: coupon.code, discountAmount: coupon.commissionAmount, status: coupon.status }
+    ? {
+        code: coupon.code,
+        discountAmount: coupon.commissionAmount,
+        status: coupon.status,
+      }
     : null,
   lastLogin: user.lastLogin,
   createdAt: user.createdAt,
@@ -101,11 +120,17 @@ const readAgentFields = (
   const state = readString(body["state"]);
   const city = readString(body["state"]) ? readString(body["city"]) : "";
 
-  if (state.length > AGENT_LIMITS.LOCATION_MAX || city.length > AGENT_LIMITS.LOCATION_MAX) {
+  if (
+    state.length > AGENT_LIMITS.LOCATION_MAX ||
+    city.length > AGENT_LIMITS.LOCATION_MAX
+  ) {
     throw new ValidationError("Please choose a valid state and city.");
   }
 
-  if (name.length < AGENT_LIMITS.NAME_MIN || name.length > AGENT_LIMITS.NAME_MAX) {
+  if (
+    name.length < AGENT_LIMITS.NAME_MIN ||
+    name.length > AGENT_LIMITS.NAME_MAX
+  ) {
     throw new ValidationError("Please enter the full name.");
   }
 
@@ -121,14 +146,18 @@ const readAgentFields = (
 
   if (
     checkPassword &&
-    (password.length < AGENT_LIMITS.PASSWORD_MIN || password.length > AGENT_LIMITS.PASSWORD_MAX)
+    (password.length < AGENT_LIMITS.PASSWORD_MIN ||
+      password.length > AGENT_LIMITS.PASSWORD_MAX)
   ) {
     throw new ValidationError(
       `Password must be between ${AGENT_LIMITS.PASSWORD_MIN} and ${AGENT_LIMITS.PASSWORD_MAX} characters.`,
     );
   }
 
-  if (message.length < AGENT_LIMITS.MESSAGE_MIN || message.length > AGENT_LIMITS.MESSAGE_MAX) {
+  if (
+    message.length < AGENT_LIMITS.MESSAGE_MIN ||
+    message.length > AGENT_LIMITS.MESSAGE_MAX
+  ) {
     throw new ValidationError(
       `Message must be between ${AGENT_LIMITS.MESSAGE_MIN} and ${AGENT_LIMITS.MESSAGE_MAX} characters.`,
     );
@@ -154,9 +183,16 @@ const readCouponFields = (body: Record<string, unknown>): CouponFields => {
   }
 
   const rawDiscount = body["discountAmount"];
-  const discount = typeof rawDiscount === "number" ? rawDiscount : Number(readString(rawDiscount));
+  const discount =
+    typeof rawDiscount === "number"
+      ? rawDiscount
+      : Number(readString(rawDiscount));
 
-  if (!Number.isFinite(discount) || discount <= 0 || discount > COUPON_LIMITS.COMMISSION_MAX) {
+  if (
+    !Number.isFinite(discount) ||
+    discount <= 0 ||
+    discount > COUPON_LIMITS.COMMISSION_MAX
+  ) {
     throw new ValidationError("Please enter a valid discount greater than 0.");
   }
 
@@ -213,7 +249,11 @@ const createAgentAccount = async (
 };
 
 // Turns any error into the right JSON response
-const sendError = (res: Parameters<RequestHandler>[1], error: unknown, label: string): void => {
+const sendError = (
+  res: Parameters<RequestHandler>[1],
+  error: unknown,
+  label: string,
+): void => {
   if (error instanceof ValidationError) {
     res.status(400).json({ success: false, message: error.message });
     return;
@@ -232,7 +272,8 @@ const sendError = (res: Parameters<RequestHandler>[1], error: unknown, label: st
   if (error instanceof mongoose.Error.ValidationError) {
     res.status(400).json({
       success: false,
-      message: Object.values(error.errors)[0]?.message ?? "Invalid request data.",
+      message:
+        Object.values(error.errors)[0]?.message ?? "Invalid request data.",
     });
     return;
   }
@@ -267,7 +308,8 @@ export const registerAgent: RequestHandler = async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: "Your registration has been received. The Wahano team will review and activate it.",
+      message:
+        "Your registration has been received. The Wahano team will review and activate it.",
     });
   } catch (error) {
     sendError(res, error, "Register agent error");
@@ -307,7 +349,9 @@ export const createAgentByAdmin: RequestHandler = async (req, res) => {
 
     // Check the code first so nothing is created when it is already taken
     if (await Coupon.exists({ code: couponFields.code })) {
-      throw new ConflictError("This coupon code already exists. Please use a different one.");
+      throw new ConflictError(
+        "This coupon code already exists. Please use a different one.",
+      );
     }
 
     const { user, agent } = await createAgentAccount(fields, role, status);
@@ -342,22 +386,29 @@ export const createAgentByAdmin: RequestHandler = async (req, res) => {
 // GET /api/admin/agents   (admin — every on-role + off-role agent, newest first)
 export const getAgents: RequestHandler = async (_req, res) => {
   try {
-    const users = await User.find({ role: { $in: AGENT_ROLES } }).sort({ createdAt: -1 });
+    const users = await User.find({ role: { $in: AGENT_ROLES } }).sort({
+      createdAt: -1,
+    });
 
-    const profiles = await Agent.find({ user: { $in: users.map((user) => user._id) } });
+    const profiles = await Agent.find({
+      user: { $in: users.map((user) => user._id) },
+    });
 
     const profileByUser = new Map<string, AgentDocument>(
       profiles.map((profile) => [profile.user.toString(), profile]),
     );
 
     // Newest coupon first, so an agent with several coupons shows the latest one
-    const coupons = await Coupon.find({ agent: { $in: users.map((user) => user._id) } }).sort({
+    const coupons = await Coupon.find({
+      agent: { $in: users.map((user) => user._id) },
+    }).sort({
       createdAt: -1,
     });
 
     const couponByUser = new Map<string, CouponDocument>();
 
     for (const coupon of coupons) {
+      if (!coupon.agent) continue;
       const key = coupon.agent.toString();
       if (!couponByUser.has(key)) couponByUser.set(key, coupon);
     }
@@ -405,7 +456,9 @@ export const getAgentById: RequestHandler = async (req, res) => {
     }
 
     const profile = await Agent.findOne({ user: user._id });
-    const coupon = await Coupon.findOne({ agent: user._id }).sort({ createdAt: -1 });
+    const coupon = await Coupon.findOne({ agent: user._id }).sort({
+      createdAt: -1,
+    });
 
     res.status(200).json({
       success: true,
@@ -463,7 +516,9 @@ export const updateAgentByAdmin: RequestHandler = async (req, res) => {
     if (duplicateUser) throw new ConflictError(DUPLICATE_MESSAGE);
 
     // The agent's latest coupon is the one shown in the table — that is the one that gets edited
-    const existingCoupon = await Coupon.findOne({ agent: user._id }).sort({ createdAt: -1 });
+    const existingCoupon = await Coupon.findOne({ agent: user._id }).sort({
+      createdAt: -1,
+    });
 
     const codeTaken = await Coupon.exists(
       existingCoupon
@@ -472,7 +527,9 @@ export const updateAgentByAdmin: RequestHandler = async (req, res) => {
     );
 
     if (codeTaken) {
-      throw new ConflictError("This coupon code already exists. Please use a different one.");
+      throw new ConflictError(
+        "This coupon code already exists. Please use a different one.",
+      );
     }
 
     // ---- Save ----
@@ -565,7 +622,9 @@ export const updateAgentStatus: RequestHandler = async (req, res) => {
     }
 
     const profile = await Agent.findOne({ user: user._id });
-    const coupon = await Coupon.findOne({ agent: user._id }).sort({ createdAt: -1 });
+    const coupon = await Coupon.findOne({ agent: user._id }).sort({
+      createdAt: -1,
+    });
 
     res.status(200).json({
       success: true,

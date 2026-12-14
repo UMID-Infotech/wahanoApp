@@ -12,7 +12,11 @@
 //   2. An Agent document is created pointing to that user.
 //   3. An admin switches the user's status to "active" from the admin panel.
 
-import mongoose, { type HydratedDocument, type Model, type Types } from "mongoose";
+import mongoose, {
+  type HydratedDocument,
+  type Model,
+  type Types,
+} from "mongoose";
 
 export interface IAgent {
   user: Types.ObjectId; // ref -> User (one Agent document per user)

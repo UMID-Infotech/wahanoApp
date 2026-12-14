@@ -17,7 +17,9 @@ const generateUniqueId = async (question) => {
     }
     return candidate;
 };
-const isDuplicateKeyError = (error) => typeof error === "object" && error !== null && error.code === 11000;
+const isDuplicateKeyError = (error) => typeof error === "object" &&
+    error !== null &&
+    error.code === 11000;
 // GET /api/faqs  (public — used by the website FAQ section)
 // GET /api/admin/faqs  (admin — used by the admin table)
 export const getFaqs = async (_req, res) => {
@@ -43,21 +45,25 @@ export const createFaq = async (req, res) => {
         const question = typeof body["question"] === "string" ? body["question"].trim() : "";
         const answer = typeof body["answer"] === "string" ? body["answer"].trim() : "";
         const providedId = typeof body["id"] === "string" ? body["id"].trim().toLowerCase() : "";
-        if (question.length < FAQ_LIMITS.QUESTION_MIN || question.length > FAQ_LIMITS.QUESTION_MAX) {
+        if (question.length < FAQ_LIMITS.QUESTION_MIN ||
+            question.length > FAQ_LIMITS.QUESTION_MAX) {
             res.status(400).json({
                 success: false,
                 message: `Question must be between ${FAQ_LIMITS.QUESTION_MIN} and ${FAQ_LIMITS.QUESTION_MAX} characters.`,
             });
             return;
         }
-        if (answer.length < FAQ_LIMITS.ANSWER_MIN || answer.length > FAQ_LIMITS.ANSWER_MAX) {
+        if (answer.length < FAQ_LIMITS.ANSWER_MIN ||
+            answer.length > FAQ_LIMITS.ANSWER_MAX) {
             res.status(400).json({
                 success: false,
                 message: `Answer must be between ${FAQ_LIMITS.ANSWER_MIN} and ${FAQ_LIMITS.ANSWER_MAX} characters.`,
             });
             return;
         }
-        if (providedId && (providedId.length > FAQ_LIMITS.ID_MAX || !FAQ_ID_PATTERN.test(providedId))) {
+        if (providedId &&
+            (providedId.length > FAQ_LIMITS.ID_MAX ||
+                !FAQ_ID_PATTERN.test(providedId))) {
             res.status(400).json({
                 success: false,
                 message: "FAQ id may only contain lowercase letters, numbers and hyphens.",
@@ -160,14 +166,16 @@ export const updateFaq = async (req, res) => {
         const question = typeof body["question"] === "string" ? body["question"].trim() : "";
         const answer = typeof body["answer"] === "string" ? body["answer"].trim() : "";
         const providedId = typeof body["id"] === "string" ? body["id"].trim().toLowerCase() : "";
-        if (question.length < FAQ_LIMITS.QUESTION_MIN || question.length > FAQ_LIMITS.QUESTION_MAX) {
+        if (question.length < FAQ_LIMITS.QUESTION_MIN ||
+            question.length > FAQ_LIMITS.QUESTION_MAX) {
             res.status(400).json({
                 success: false,
                 message: `Question must be between ${FAQ_LIMITS.QUESTION_MIN} and ${FAQ_LIMITS.QUESTION_MAX} characters.`,
             });
             return;
         }
-        if (answer.length < FAQ_LIMITS.ANSWER_MIN || answer.length > FAQ_LIMITS.ANSWER_MAX) {
+        if (answer.length < FAQ_LIMITS.ANSWER_MIN ||
+            answer.length > FAQ_LIMITS.ANSWER_MAX) {
             res.status(400).json({
                 success: false,
                 message: `Answer must be between ${FAQ_LIMITS.ANSWER_MIN} and ${FAQ_LIMITS.ANSWER_MAX} characters.`,

@@ -33,15 +33,22 @@ import {
 import { ROLES } from "@/types/auth";
 
 const formatDate = (iso: string): string =>
-  new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  new Date(iso).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 
 const formatMonth = (month: string): string => {
   const [year, monthNumber] = month.split("-").map(Number);
 
-  return new Date(year ?? 1970, (monthNumber ?? 1) - 1, 1).toLocaleDateString("en-IN", {
-    month: "short",
-    year: "numeric",
-  });
+  return new Date(year ?? 1970, (monthNumber ?? 1) - 1, 1).toLocaleDateString(
+    "en-IN",
+    {
+      month: "short",
+      year: "numeric",
+    },
+  );
 };
 
 function WithdrawCell({
@@ -82,7 +89,9 @@ export function AgentEarningsContent() {
     try {
       setData(await getMyEarnings());
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load your earnings.");
+      setError(
+        err instanceof Error ? err.message : "Failed to load your earnings.",
+      );
     } finally {
       setIsLoading(false);
     }
@@ -102,7 +111,11 @@ export function AgentEarningsContent() {
       setMessage(`Withdrawal of ${formatRupees(sale.commission)} requested.`);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not request the withdrawal.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Could not request the withdrawal.",
+      );
     } finally {
       setBusyId("");
     }
@@ -144,8 +157,9 @@ export function AgentEarningsContent() {
 
           {summary && (
             <p className="text-sm text-muted-foreground">
-              This month: {summary.thisMonthSales} {summary.thisMonthSales === 1 ? "sale" : "sales"}{" "}
-              · {formatRupees(summary.thisMonthEarned)} earned
+              This month: {summary.thisMonthSales}{" "}
+              {summary.thisMonthSales === 1 ? "sale" : "sales"} ·{" "}
+              {formatRupees(summary.thisMonthEarned)} earned
             </p>
           )}
         </CardHeader>
@@ -161,7 +175,8 @@ export function AgentEarningsContent() {
             !error && (
               <div className="flex min-h-40 items-center justify-center rounded-lg border border-dashed">
                 <p className="text-sm text-muted-foreground">
-                  No sales yet. Share your referral code with drivers to start earning.
+                  No sales yet. Share your referral code with drivers to start
+                  earning.
                 </p>
               </div>
             )
@@ -189,14 +204,20 @@ export function AgentEarningsContent() {
                     <TableCell className="font-mono text-xs text-muted-foreground">
                       {sale.applicationNumber}
                     </TableCell>
-                    <TableCell className="font-medium">{sale.driverName}</TableCell>
-                    <TableCell className="text-muted-foreground">{sale.planName}</TableCell>
+                    <TableCell className="font-medium">
+                      {sale.driverName}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {sale.planName}
+                    </TableCell>
                     {isOffRole && (
                       <TableCell className="text-muted-foreground">
                         #{sale.saleNumberInMonth} · {formatMonth(sale.month)}
                       </TableCell>
                     )}
-                    <TableCell className="font-semibold">{formatRupees(sale.commission)}</TableCell>
+                    <TableCell className="font-semibold">
+                      {formatRupees(sale.commission)}
+                    </TableCell>
                     <TableCell className="font-mono text-xs text-muted-foreground">
                       {sale.withdrawal?.transactionId || "-"}
                     </TableCell>

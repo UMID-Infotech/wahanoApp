@@ -22,7 +22,9 @@ const generateUniqueId = async (question) => {
     }
     return candidate;
 };
-const isDuplicateKeyError = (error) => typeof error === "object" && error !== null && error.code === 11000;
+const isDuplicateKeyError = (error) => typeof error === "object" &&
+    error !== null &&
+    error.code === 11000;
 // Reads { en, hi, hinglish } from the request body and validates the length of each one.
 const readLocalizedText = (raw, label, min, max) => {
     const source = (typeof raw === "object" && raw !== null ? raw : {});
@@ -47,10 +49,15 @@ const readFaqBody = (body) => {
         return { error: answer.error };
     const providedId = typeof body["id"] === "string" ? body["id"].trim().toLowerCase() : "";
     if (providedId &&
-        (providedId.length > INSURANCE_FAQ_LIMITS.ID_MAX || !INSURANCE_FAQ_ID_PATTERN.test(providedId))) {
-        return { error: "FAQ id may only contain lowercase letters, numbers and hyphens." };
+        (providedId.length > INSURANCE_FAQ_LIMITS.ID_MAX ||
+            !INSURANCE_FAQ_ID_PATTERN.test(providedId))) {
+        return {
+            error: "FAQ id may only contain lowercase letters, numbers and hyphens.",
+        };
     }
-    return { value: { question: question.value, answer: answer.value, providedId } };
+    return {
+        value: { question: question.value, answer: answer.value, providedId },
+    };
 };
 // GET /api/insurance-faqs        (public — website FAQ section)
 // GET /api/admin/insurance-faqs  (admin — admin table)
@@ -88,7 +95,9 @@ export const createInsuranceFaq = async (req, res) => {
         }
         const id = providedId || (await generateUniqueId(question.en));
         // Put the new FAQ at the end of the list
-        const last = await InsuranceFaq.findOne().sort({ order: -1 }).select("order");
+        const last = await InsuranceFaq.findOne()
+            .sort({ order: -1 })
+            .select("order");
         const order = (last?.order ?? -1) + 1;
         const faq = await InsuranceFaq.create({ id, question, answer, order });
         res.status(201).json({

@@ -80,7 +80,10 @@ const seedUsers = async (): Promise<void> => {
     await mongoose.disconnect();
     process.exit(0);
   } catch (error) {
-    console.error("Error seeding users:", error instanceof Error ? error.message : error);
+    console.error(
+      "Error seeding users:",
+      error instanceof Error ? error.message : error,
+    );
     await mongoose.disconnect();
     process.exit(1);
   }

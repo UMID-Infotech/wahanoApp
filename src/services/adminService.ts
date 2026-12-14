@@ -32,7 +32,9 @@ export interface AdminDashboardData {
 }
 
 export const getAdminDashboard = async (): Promise<AdminDashboardData> => {
-  const data = await apiRequest<AdminDashboardData & { success: boolean }>("/api/admin/dashboard");
+  const data = await apiRequest<AdminDashboardData & { success: boolean }>(
+    "/api/admin/dashboard",
+  );
 
   return { stats: data.stats, recentUsers: data.recentUsers };
 };

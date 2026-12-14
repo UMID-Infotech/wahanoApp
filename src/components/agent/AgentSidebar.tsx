@@ -4,7 +4,13 @@
 // Items: Dashboard, Enquiry (on-role agents only), Sold Plans, Earnings and Accounts
 // (all link to the logged-in agent's own pages).
 import { Link } from "@tanstack/react-router";
-import { Landmark, LayoutDashboard, MessageSquareText, ShieldCheck, Wallet } from "lucide-react";
+import {
+  Landmark,
+  LayoutDashboard,
+  MessageSquareText,
+  ShieldCheck,
+  Wallet,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -25,18 +31,26 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const showEnquiry = user?.role === ROLES.ON_ROLE_AGENT;
 
   const soldPlansPath =
-    user?.role === ROLES.ON_ROLE_AGENT ? "/on-role-agent/sold-plans" : "/off-role-agent/sold-plans";
+    user?.role === ROLES.ON_ROLE_AGENT
+      ? "/on-role-agent/sold-plans"
+      : "/off-role-agent/sold-plans";
 
   const earningsPath =
-    user?.role === ROLES.ON_ROLE_AGENT ? "/on-role-agent/earnings" : "/off-role-agent/earnings";
+    user?.role === ROLES.ON_ROLE_AGENT
+      ? "/on-role-agent/earnings"
+      : "/off-role-agent/earnings";
 
   const accountsPath =
-    user?.role === ROLES.ON_ROLE_AGENT ? "/on-role-agent/accounts" : "/off-role-agent/accounts";
+    user?.role === ROLES.ON_ROLE_AGENT
+      ? "/on-role-agent/accounts"
+      : "/off-role-agent/accounts";
 
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-20 shrink-0 flex-col justify-center px-6">
-        <h1 className="font-display text-lg font-extrabold tracking-wide">WAHANO</h1>
+        <h1 className="font-display text-lg font-extrabold tracking-wide">
+          WAHANO
+        </h1>
         <p className="text-xs text-muted-foreground">
           {user ? `${ROLE_LABELS[user.role]} Panel` : "Agent Panel"}
         </p>
@@ -125,7 +139,10 @@ export function AgentSidebar({ open, onOpenChange }: AgentSidebarProps) {
 
       {/* Mobile: slide-in drawer */}
       <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent side="left" className="w-64 gap-0 bg-surface p-0 sm:max-w-64">
+        <SheetContent
+          side="left"
+          className="w-64 gap-0 bg-surface p-0 sm:max-w-64"
+        >
           <SheetHeader className="sr-only">
             <SheetTitle>Navigation</SheetTitle>
             <SheetDescription>Agent navigation menu</SheetDescription>

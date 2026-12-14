@@ -28,7 +28,9 @@ const call = async (path, init) => {
     return body;
 };
 const run = async () => {
-    if (!env.LAWYERED_BASE_URL || !env.LAWYERED_CLIENT_ID || !env.LAWYERED_CLIENT_SECRET) {
+    if (!env.LAWYERED_BASE_URL ||
+        !env.LAWYERED_CLIENT_ID ||
+        !env.LAWYERED_CLIENT_SECRET) {
         console.error("LAWYERED_BASE_URL / LAWYERED_CLIENT_ID / LAWYERED_CLIENT_SECRET are not set in .env");
         process.exit(1);
     }

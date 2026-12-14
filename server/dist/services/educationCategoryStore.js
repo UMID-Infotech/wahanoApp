@@ -24,11 +24,19 @@ export const DEFAULT_EDUCATION_CATEGORIES = [
     },
     {
         id: "claim-process",
-        label: { hinglish: "Claim Process", hi: "क्लेम प्रक्रिया", en: "Claim Process" },
+        label: {
+            hinglish: "Claim Process",
+            hi: "क्लेम प्रक्रिया",
+            en: "Claim Process",
+        },
     },
     {
         id: "real-stories",
-        label: { hinglish: "Real Stories", hi: "असली कहानियां", en: "Real Stories" },
+        label: {
+            hinglish: "Real Stories",
+            hi: "असली कहानियां",
+            en: "Real Stories",
+        },
     },
 ];
 const STORE_FILE = process.env["EDUCATION_CATEGORIES_FILE"]?.trim() ||
@@ -40,7 +48,9 @@ const mergeWithDefaults = (saved) => {
     const savedById = new Map();
     if (Array.isArray(saved)) {
         for (const item of saved) {
-            if (isRecord(item) && typeof item["id"] === "string" && isRecord(item["label"])) {
+            if (isRecord(item) &&
+                typeof item["id"] === "string" &&
+                isRecord(item["label"])) {
                 savedById.set(item["id"], item["label"]);
             }
         }

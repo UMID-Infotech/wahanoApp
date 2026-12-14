@@ -64,7 +64,10 @@ const FILTERS: Array<{ value: Filter; label: string }> = [
 ];
 
 const formatDate = (iso: string): string =>
-  new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+  new Date(iso).toLocaleString("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
 
 function AdminAgentRequestsPage() {
   const [enquiries, setEnquiries] = useState<AgentRequestEnquiry[]>([]);
@@ -74,7 +77,9 @@ function AdminAgentRequestsPage() {
 
   // Enquiry whose follow-up panel is open (null = closed)
   const [selected, setSelected] = useState<AgentRequestEnquiry | null>(null);
-  const [status, setStatus] = useState<"connected" | "not_connected" | null>(null);
+  const [status, setStatus] = useState<"connected" | "not_connected" | null>(
+    null,
+  );
   const [followUpMessage, setFollowUpMessage] = useState("");
   const [formError, setFormError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
@@ -84,7 +89,9 @@ function AdminAgentRequestsPage() {
       setEnquiries(await getAgentRequests());
       setError("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load enquiries.");
+      setError(
+        err instanceof Error ? err.message : "Failed to load enquiries.",
+      );
     } finally {
       setIsLoading(false);
     }
@@ -97,19 +104,27 @@ function AdminAgentRequestsPage() {
   const counts = useMemo(
     () => ({
       all: enquiries.length,
-      pending: enquiries.filter((item) => item.followUpStatus === "pending").length,
-      connected: enquiries.filter((item) => item.followUpStatus === "connected").length,
-      not_connected: enquiries.filter((item) => item.followUpStatus === "not_connected").length,
+      pending: enquiries.filter((item) => item.followUpStatus === "pending")
+        .length,
+      connected: enquiries.filter((item) => item.followUpStatus === "connected")
+        .length,
+      not_connected: enquiries.filter(
+        (item) => item.followUpStatus === "not_connected",
+      ).length,
     }),
     [enquiries],
   );
 
   const visibleEnquiries =
-    filter === "all" ? enquiries : enquiries.filter((item) => item.followUpStatus === filter);
+    filter === "all"
+      ? enquiries
+      : enquiries.filter((item) => item.followUpStatus === filter);
 
   const openFollowUp = (enquiry: AgentRequestEnquiry) => {
     setSelected(enquiry);
-    setStatus(enquiry.followUpStatus === "pending" ? null : enquiry.followUpStatus);
+    setStatus(
+      enquiry.followUpStatus === "pending" ? null : enquiry.followUpStatus,
+    );
     setFollowUpMessage(enquiry.followUpMessage);
     setFormError("");
   };
@@ -141,10 +156,14 @@ function AdminAgentRequestsPage() {
         message: status === "connected" ? followUpMessage.trim() : "",
       });
 
-      setEnquiries((current) => current.map((item) => (item._id === updated._id ? updated : item)));
+      setEnquiries((current) =>
+        current.map((item) => (item._id === updated._id ? updated : item)),
+      );
       setSelected(null);
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Failed to save follow-up.");
+      setFormError(
+        err instanceof Error ? err.message : "Failed to save follow-up.",
+      );
     } finally {
       setIsSaving(false);
     }
@@ -153,10 +172,12 @@ function AdminAgentRequestsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Agent Request Enquiries</h1>
+        <h1 className="text-3xl font-bold tracking-tight">
+          Agent Request Enquiries
+        </h1>
         <p className="mt-1 text-muted-foreground">
-          People who asked to become an agent from the Wahano Safar Suraksha page. Update each one after you
-          contact them.
+          People who asked to become an agent from the Wahano Safar Suraksha
+          page. Update each one after you contact them.
         </p>
       </div>
 
@@ -224,13 +245,17 @@ function AdminAgentRequestsPage() {
               <TableBody>
                 {visibleEnquiries.map((enquiry, index) => (
                   <TableRow key={enquiry._id}>
-                    <TableCell className="text-muted-foreground">{index + 1}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {index + 1}
+                    </TableCell>
 
                     <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
                       {formatDate(enquiry.createdAt)}
                     </TableCell>
 
-                    <TableCell className="min-w-36 font-medium">{enquiry.name}</TableCell>
+                    <TableCell className="min-w-36 font-medium">
+                      {enquiry.name}
+                    </TableCell>
 
                     <TableCell>
                       <a
@@ -264,24 +289,31 @@ function AdminAgentRequestsPage() {
                         {STATUS_LABEL[enquiry.followUpStatus]}
                       </Badge>
 
-                      {enquiry.followUpStatus === "connected" && enquiry.followUpMessage && (
-                        <p
-                          className="mt-1.5 line-clamp-2 max-w-xs text-xs text-muted-foreground"
-                          title={enquiry.followUpMessage}
-                        >
-                          {enquiry.followUpMessage}
-                        </p>
-                      )}
+                      {enquiry.followUpStatus === "connected" &&
+                        enquiry.followUpMessage && (
+                          <p
+                            className="mt-1.5 line-clamp-2 max-w-xs text-xs text-muted-foreground"
+                            title={enquiry.followUpMessage}
+                          >
+                            {enquiry.followUpMessage}
+                          </p>
+                        )}
                     </TableCell>
 
                     <TableCell className="text-right">
                       <Button
-                        variant={enquiry.followUpStatus === "pending" ? "default" : "outline"}
+                        variant={
+                          enquiry.followUpStatus === "pending"
+                            ? "default"
+                            : "outline"
+                        }
                         size="sm"
                         onClick={() => openFollowUp(enquiry)}
                       >
                         <ClipboardCheck />
-                        {enquiry.followUpStatus === "pending" ? "Follow up" : "Update"}
+                        {enquiry.followUpStatus === "pending"
+                          ? "Follow up"
+                          : "Update"}
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -293,11 +325,19 @@ function AdminAgentRequestsPage() {
       </Card>
 
       {/* Follow-up panel */}
-      <Sheet open={selected !== null} onOpenChange={(open) => !open && closeFollowUp()}>
-        <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
+      <Sheet
+        open={selected !== null}
+        onOpenChange={(open) => !open && closeFollowUp()}
+      >
+        <SheetContent
+          side="right"
+          className="w-full overflow-y-auto sm:max-w-md"
+        >
           <SheetHeader className="pr-6 text-left">
             <SheetTitle>Follow-up</SheetTitle>
-            <SheetDescription>Record whether you were able to reach this person.</SheetDescription>
+            <SheetDescription>
+              Record whether you were able to reach this person.
+            </SheetDescription>
           </SheetHeader>
 
           {selected && (
@@ -307,14 +347,20 @@ function AdminAgentRequestsPage() {
 
                 <p className="flex items-center gap-2 text-muted-foreground">
                   <Phone className="size-4 shrink-0" />
-                  <a href={`tel:+91${selected.phone}`} className="hover:underline">
+                  <a
+                    href={`tel:+91${selected.phone}`}
+                    className="hover:underline"
+                  >
                     +91 {selected.phone}
                   </a>
                 </p>
 
                 <p className="flex items-center gap-2 break-all text-muted-foreground">
                   <Mail className="size-4 shrink-0" />
-                  <a href={`mailto:${selected.email}`} className="hover:underline">
+                  <a
+                    href={`mailto:${selected.email}`}
+                    className="hover:underline"
+                  >
                     {selected.email}
                   </a>
                 </p>
@@ -382,7 +428,12 @@ function AdminAgentRequestsPage() {
               )}
 
               <div className="flex justify-end gap-3">
-                <Button type="button" variant="outline" onClick={closeFollowUp} disabled={isSaving}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={closeFollowUp}
+                  disabled={isSaving}
+                >
                   Cancel
                 </Button>
 

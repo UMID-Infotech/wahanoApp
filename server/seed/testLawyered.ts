@@ -20,17 +20,34 @@ const secret = env.LAWYERED_CLIENT_SECRET;
 const basic = Buffer.from(`${id}:${secret}`).toString("base64");
 
 const attempts: { label: string; headers: Record<string, string> }[] = [
-  { label: "x-client-id + x-client-secret", headers: { "x-client-id": id, "x-client-secret": secret } },
-  { label: "client-id + client-secret", headers: { "client-id": id, "client-secret": secret } },
-  { label: "x-api-key + x-api-secret", headers: { "x-api-key": id, "x-api-secret": secret } },
-  { label: "Authorization: Basic id:secret", headers: { Authorization: `Basic ${basic}` } },
-  { label: "Authorization: Bearer secret", headers: { Authorization: `Bearer ${secret}` } },
+  {
+    label: "x-client-id + x-client-secret",
+    headers: { "x-client-id": id, "x-client-secret": secret },
+  },
+  {
+    label: "client-id + client-secret",
+    headers: { "client-id": id, "client-secret": secret },
+  },
+  {
+    label: "x-api-key + x-api-secret",
+    headers: { "x-api-key": id, "x-api-secret": secret },
+  },
+  {
+    label: "Authorization: Basic id:secret",
+    headers: { Authorization: `Basic ${basic}` },
+  },
+  {
+    label: "Authorization: Bearer secret",
+    headers: { Authorization: `Bearer ${secret}` },
+  },
   { label: "No keys at all (for comparison)", headers: {} },
 ];
 
 const run = async (): Promise<void> => {
   if (!env.LAWYERED_BASE_URL || !id || !secret) {
-    console.error("LAWYERED_BASE_URL / LAWYERED_CLIENT_ID / LAWYERED_CLIENT_SECRET are not set in .env");
+    console.error(
+      "LAWYERED_BASE_URL / LAWYERED_CLIENT_ID / LAWYERED_CLIENT_SECRET are not set in .env",
+    );
     process.exit(1);
   }
 
@@ -40,7 +57,11 @@ const run = async (): Promise<void> => {
     try {
       const response = await fetch(url, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-portal": "VENDOR_PORTAL", ...attempt.headers },
+        headers: {
+          "Content-Type": "application/json",
+          "x-portal": "VENDOR_PORTAL",
+          ...attempt.headers,
+        },
         body: "{}",
         signal: AbortSignal.timeout(15_000),
       });
@@ -49,7 +70,9 @@ const run = async (): Promise<void> => {
 
       console.log(`[${response.status}] ${attempt.label}\n      ${text}\n`);
     } catch (error) {
-      console.log(`[ERROR] ${attempt.label}\n      ${(error as Error).message}\n`);
+      console.log(
+        `[ERROR] ${attempt.label}\n      ${(error as Error).message}\n`,
+      );
     }
   }
 

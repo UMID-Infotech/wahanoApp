@@ -1,11 +1,13 @@
 // wahano-insurance/src/services/driverRegistrationService.ts
 //
 // Admin API for drivers registered through "Get insured" and for coupon usage.
+import type { DriverDocumentInfo } from "./driverDocumentService";
 import type { Role } from "@/types/auth";
 
 import { apiRequest } from "./api";
 
 export interface DriverRegistration {
+  document: DriverDocumentInfo | null;
   _id: string;
   applicationNumber: string;
   name: string;
@@ -49,19 +51,26 @@ export interface CouponUsageRow {
 
 export interface CouponUsageData {
   coupons: CouponUsageRow[];
-  stats: { totalCoupons: number; couponsUsed: number; totalRegistrations: number };
+  stats: {
+    totalCoupons: number;
+    couponsUsed: number;
+    totalRegistrations: number;
+  };
 }
 
-export const getDriverRegistrations = async (): Promise<DriverRegistrationsData> => {
-  const data = await apiRequest<DriverRegistrationsData & { success: boolean }>(
-    "/api/admin/driver-registrations",
-  );
+export const getDriverRegistrations =
+  async (): Promise<DriverRegistrationsData> => {
+    const data = await apiRequest<
+      DriverRegistrationsData & { success: boolean }
+    >("/api/admin/driver-registrations");
 
-  return { registrations: data.registrations, stats: data.stats };
-};
+    return { registrations: data.registrations, stats: data.stats };
+  };
 
 export const getCouponUsage = async (): Promise<CouponUsageData> => {
-  const data = await apiRequest<CouponUsageData & { success: boolean }>("/api/admin/coupon-usage");
+  const data = await apiRequest<CouponUsageData & { success: boolean }>(
+    "/api/admin/coupon-usage",
+  );
 
   return { coupons: data.coupons, stats: data.stats };
 };
