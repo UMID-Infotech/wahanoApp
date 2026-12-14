@@ -7,11 +7,11 @@
 
 import { createFileRoute } from "@tanstack/react-router";
 
-import { SafarSurakshaCheckout } from "@/safar-suraksha/checkout/SafarSurakshaCheckout";
-import { SafarSurakshaBottomNav } from "@/safar-suraksha/components/SafarSurakshaBottomNav";
-import { SafarSurakshaFooter } from "@/safar-suraksha/components/SafarSurakshaFooter";
-import { SafarSurakshaHeader } from "@/safar-suraksha/components/SafarSurakshaHeader";
-import { SafarSurakshaLanguageProvider } from "@/safar-suraksha/i18n/SafarSurakshaLanguageProvider";
+import { SafarSurakshaCheckout } from "@/features/website/safar-suraksha/checkout/SafarSurakshaCheckout";
+import { SafarSurakshaBottomNav } from "@/features/website/safar-suraksha/components/SafarSurakshaBottomNav";
+import { SafarSurakshaFooter } from "@/features/website/safar-suraksha/components/SafarSurakshaFooter";
+import { SafarSurakshaHeader } from "@/features/website/safar-suraksha/components/SafarSurakshaHeader";
+import { SafarSurakshaLanguageProvider } from "@/features/website/safar-suraksha/i18n/SafarSurakshaLanguageProvider";
 
 export const Route = createFileRoute("/$slug_/apply")({
   component: SafarSurakshaCheckoutRoute,

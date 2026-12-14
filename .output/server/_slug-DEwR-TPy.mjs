@@ -1,0 +1,290 @@
+import { r as __toESM } from "./_runtime.mjs";
+import { t as ApiError } from "./_ssr/api-BFqYj-Al.mjs";
+import { u as require_react } from "./_libs/@floating-ui/react-dom+[...].mjs";
+import { g as Link } from "./_libs/@tanstack/react-router+[...].mjs";
+import { N as require_jsx_runtime } from "./_libs/@radix-ui/react-alert-dialog+[...].mjs";
+import { t as Route } from "./_slug-BK6BEP-1.mjs";
+import { Ct as BadgeCheck, Et as ArrowLeft, K as HeartPulse, Tt as ArrowRight, a as WalletCards, c as UsersRound, ct as CircleCheck, x as ShieldCheck } from "./_libs/lucide-react.mjs";
+import { a as useSafarSurakshaText, n as SafarSurakshaLanguageProvider, t as SafarSurakshaBottomNav } from "./_ssr/SafarSurakshaLanguageProvider-3C9LP2TB.mjs";
+import { t as SafarSurakshaFooter } from "./_ssr/SafarSurakshaFooter-Ct-fLXvx.mjs";
+import { t as SafarSurakshaHeader } from "./_ssr/SafarSurakshaHeader-B2ikjEYh.mjs";
+import { a as getSafarSurakshaPlanBySlug } from "./_ssr/safarSurakshaPlanService-CZKFv0hv.mjs";
+import { t as useQuery } from "./_libs/tanstack__react-query.mjs";
+//#region node_modules/.nitro/vite/services/ssr/assets/_slug-DEwR-TPy.js
+var import_react = /* @__PURE__ */ __toESM(require_react());
+var import_jsx_runtime = require_jsx_runtime();
+function PlanIcon({ type, className = "h-4 w-4" }) {
+	switch (type) {
+		case "medical": return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(HeartPulse, { className });
+		case "family": return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(UsersRound, { className });
+		case "disability": return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(WalletCards, { className });
+		default: return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ShieldCheck, { className });
+	}
+}
+var TEXT = {
+	back: {
+		hinglish: "Saare Plans Dekhein",
+		hi: "सभी प्लान देखें",
+		en: "Back to all plans"
+	},
+	highlights: {
+		hinglish: "Protection Highlights",
+		hi: "सुरक्षा की मुख्य विशेषताएं",
+		en: "Protection Highlights"
+	},
+	benefits: {
+		hinglish: "Covered Benefits",
+		hi: "शामिल लाभ",
+		en: "Benefits Covered"
+	},
+	priceNote: {
+		hinglish: "*Indicative pricing. Final pricing applicable plan terms ke subject me hogi.",
+		hi: "*सांकेतिक कीमत। अंतिम कीमत लागू प्लान शर्तों के अधीन होगी।",
+		en: "*Indicative pricing. Final pricing is subject to applicable plan terms."
+	},
+	termsNote: {
+		hinglish: "Limits, eligibility, exclusions aur claim conditions plan ki official terms ke according hongi.",
+		hi: "सीमाएं, पात्रता, अपवर्जन और क्लेम शर्तें प्लान की आधिकारिक शर्तों के अनुसार होंगी।",
+		en: "Limits, eligibility, exclusions and claim conditions follow the plan's official terms."
+	},
+	notFoundTitle: {
+		hinglish: "Plan nahi mila",
+		hi: "प्लान नहीं मिला",
+		en: "Plan not found"
+	},
+	notFoundBody: {
+		hinglish: "Yeh plan available nahi hai ya hata diya gaya hai.",
+		hi: "यह प्लान उपलब्ध नहीं है या हटा दिया गया है।",
+		en: "This plan is not available or has been removed."
+	},
+	errorBody: {
+		hinglish: "Plan load nahi ho paaya. Kripya dobara try karein.",
+		hi: "प्लान लोड नहीं हो पाया। कृपया दोबारा प्रयास करें।",
+		en: "We couldn't load this plan. Please try again."
+	}
+};
+function PlanDetailRoute() {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SafarSurakshaLanguageProvider, { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PlanDetailPage, {}) });
+}
+function PlanDetailPage() {
+	const { slug } = Route.useParams();
+	const { getText } = useSafarSurakshaText();
+	const { data: plan, isPending, isError, error } = useQuery({
+		queryKey: ["safar-suraksha-plan", slug],
+		queryFn: () => getSafarSurakshaPlanBySlug(slug),
+		retry: (failureCount, err) => !(err instanceof ApiError && err.status === 404) && failureCount < 2
+	});
+	const isNotFound = isError && error instanceof ApiError && error.status === 404;
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "min-h-screen bg-[#f8fbf9] text-slate-950",
+		style: { colorScheme: "light" },
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SafarSurakshaHeader, {}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("main", {
+				className: "pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "mx-auto max-w-6xl px-4 pb-10 pt-5 sm:px-6 sm:pt-8 lg:px-8 lg:pb-20",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+						to: "/wahano-safar-suraksha",
+						hash: "wahano-safar-suraksha-plans",
+						className: "inline-flex items-center gap-2 text-sm font-bold text-emerald-700 transition hover:text-emerald-800",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowLeft, { className: "h-4 w-4" }), getText(TEXT.back)]
+					}), isPending ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PlanSkeleton, {}) : isError ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "mt-6 rounded-[24px] border border-slate-200 bg-white p-8 text-center shadow-sm",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ShieldCheck, { className: "mx-auto h-12 w-12 text-emerald-200" }),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
+								className: "mt-4 text-2xl font-black tracking-tight",
+								children: isNotFound ? getText(TEXT.notFoundTitle) : getText(TEXT.errorBody)
+							}),
+							isNotFound && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "mt-2 text-sm text-slate-600",
+								children: getText(TEXT.notFoundBody)
+							})
+						]
+					}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PlanDetail, { plan })]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SafarSurakshaFooter, {})]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SafarSurakshaBottomNav, {})
+		]
+	});
+}
+function PlanSkeleton() {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "mt-6 grid gap-6 lg:grid-cols-[1.05fr_0.95fr]",
+		"aria-busy": "true",
+		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-64 animate-pulse rounded-[24px] bg-white lg:h-[420px]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "space-y-4",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-8 w-3/4 animate-pulse rounded-xl bg-white" }),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-5 w-1/2 animate-pulse rounded-xl bg-white" }),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-32 animate-pulse rounded-2xl bg-white" })
+			]
+		})]
+	});
+}
+function PlanHeroImage({ plan, alt }) {
+	const sources = [plan.image.hero, plan.image.card].filter((src) => Boolean(src));
+	const [sourceIndex, setSourceIndex] = (0, import_react.useState)(0);
+	const src = sources[sourceIndex];
+	if (!src) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		className: "flex h-full min-h-64 w-full items-center justify-center",
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ShieldCheck, { className: "h-20 w-20 text-emerald-200" })
+	});
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+		src,
+		alt,
+		onError: () => setSourceIndex((current) => current + 1),
+		className: "h-full min-h-64 w-full object-cover object-center"
+	});
+}
+function PlanDetail({ plan }) {
+	const { getText } = useSafarSurakshaText();
+	const name = getText(plan.name);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("article", {
+		className: "mt-5 space-y-6 lg:space-y-8",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "grid overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-md shadow-slate-200/50 lg:grid-cols-[1.05fr_0.95fr] lg:rounded-[32px]",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "relative overflow-hidden bg-emerald-50 lg:min-h-[460px]",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(PlanHeroImage, {
+						plan,
+						alt: name
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-slate-950/10 to-transparent" })]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex flex-col justify-center p-5 sm:p-8 lg:p-10",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex flex-wrap items-center gap-2",
+							children: [plan.featured && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+								className: "inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1.5 text-[11px] font-black uppercase tracking-wide text-emerald-700",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(BadgeCheck, { className: "h-3.5 w-3.5 shrink-0" }), getText(plan.audience)]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-bold text-slate-600",
+								children: plan.provider.name
+							})]
+						}),
+						!plan.featured && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "mt-3 text-xs font-bold uppercase tracking-wide text-slate-500",
+							children: getText(plan.audience)
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
+							className: "mt-4 text-[1.9rem] font-black leading-[1.1] tracking-[-0.04em] text-slate-950 sm:text-4xl",
+							children: name
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "mt-2 text-sm font-bold leading-6 text-emerald-700 sm:text-base",
+							children: getText(plan.tagline)
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "mt-4 text-sm leading-7 text-slate-600 sm:text-base",
+							children: getText(plan.summary)
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "mt-6 border-t border-slate-100 pt-5",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex items-end gap-1",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "pb-1 text-base font-black text-slate-700",
+										children: "₹"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "text-4xl font-black leading-none tracking-[-0.045em] text-slate-950",
+										children: plan.price.amount.toLocaleString("en-IN")
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "pb-1 text-sm font-semibold text-slate-500",
+										children: ["/", plan.price.period]
+									})
+								]
+							}), plan.price.isPlaceholder && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "mt-1.5 text-xs leading-5 text-slate-500",
+								children: getText(TEXT.priceNote)
+							})]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "mt-6 flex flex-col gap-3 sm:flex-row",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+								to: "/$slug/apply",
+								params: { slug: plan.slug },
+								className: "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 text-sm font-black text-white shadow-md shadow-emerald-600/15 transition hover:bg-emerald-700",
+								children: [getText(plan.ctas.purchase.label), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowRight, { className: "h-4 w-4 shrink-0" })]
+							})
+						})
+					]
+				})]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+				className: "rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm sm:p-8",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+					className: "text-xl font-black tracking-tight sm:text-2xl",
+					children: getText(TEXT.highlights)
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4",
+					children: plan.highlights.map((item, index) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex items-center gap-3 rounded-2xl border border-slate-200 bg-[#f8fbf9] p-4",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PlanIcon, {
+								type: item.icon,
+								className: "h-5 w-5"
+							})
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "text-sm font-bold leading-5 text-slate-700",
+							children: getText(item.text)
+						})]
+					}, index))
+				})]
+			}),
+			plan.benefits.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+				className: "rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm sm:p-8",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+						className: "text-xl font-black tracking-tight sm:text-2xl",
+						children: getText(TEXT.benefits)
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+						className: "mt-5 grid gap-3 sm:grid-cols-2",
+						children: plan.benefits.map((benefit) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
+							className: "flex items-start gap-3 rounded-2xl border border-slate-200 p-4",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, { className: "mt-0.5 h-5 w-5 shrink-0 text-emerald-600" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "text-sm font-bold leading-6 text-slate-800",
+								children: getText(benefit.title)
+							})]
+						}, benefit.id))
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "mt-5 flex items-start gap-2.5 rounded-xl border border-emerald-100 bg-emerald-50 p-3.5",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, { className: "mt-0.5 h-4 w-4 shrink-0 text-emerald-600" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "text-xs leading-5 text-slate-600",
+							children: getText(TEXT.termsNote)
+						})]
+					})
+				]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+				className: "rounded-[24px] bg-emerald-700 p-6 text-white shadow-lg shadow-emerald-900/10 sm:p-8",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "text-xl font-black leading-7",
+						children: name
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "mt-1 text-sm text-emerald-50",
+						children: getText(plan.tagline)
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+						to: "/$slug/apply",
+						params: { slug: plan.slug },
+						className: "mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-white px-6 text-sm font-black text-emerald-700 transition hover:bg-emerald-50 sm:w-auto",
+						children: [getText(plan.ctas.purchase.label), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowRight, { className: "h-4 w-4" })]
+					})
+				]
+			})
+		]
+	});
+}
+//#endregion
+export { PlanDetailRoute as component };

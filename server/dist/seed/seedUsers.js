@@ -9,7 +9,7 @@
 import mongoose from "mongoose";
 import connectDB from "../config/db.js";
 import { ROLES, USER_STATUS, VEHICLE_TYPES } from "../constants/roles.js";
-import User from "../models/User.js";
+import User from "../modules/users/User.js";
 const DEFAULT_PASSWORD = "Vahano@123";
 const seedData = [
     {

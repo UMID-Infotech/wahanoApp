@@ -1,6 +1,6 @@
 //
 // Standalone script that imports the videos from
-// src/safar-suraksha/data/home/education.json into the "educationvideos" collection.
+// src/shared/data/education.json into the "educationvideos" collection.
 // It is NOT run by server.ts — run it manually from the project root:
 //
 //   npm run seed:education
@@ -22,7 +22,7 @@ import mongoose from "mongoose";
 import connectDB from "../config/db.js";
 import EducationVideo, {
   type IEducationVideo,
-} from "../models/EducationVideo.js";
+} from "../modules/education/EducationVideo.js";
 
 type EducationJsonVideo = Pick<
   IEducationVideo,
@@ -43,7 +43,7 @@ interface EducationJson {
 
 const EDUCATION_JSON_PATH = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  "../../src/safar-suraksha/data/home/education.json",
+  "../../src/shared/data/education.json",
 );
 
 const readEducationJson = (): EducationJson => {

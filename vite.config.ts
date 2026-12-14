@@ -1,5 +1,5 @@
-// @lovable.dev/vite-tanstack-config already includes the required plugins:
-// TanStack devtools, TanStack Start, React, Tailwind CSS, TypeScript path aliases,
+// @lovable.dev/vite-tanstack-config supplies the app plugins:
+// TanStack devtools, TanStack Start, React, Tailwind CSS,
 // Nitro, VITE_* environment injection, React/TanStack deduplication,
 // error logging, and development sandbox configuration.
 
@@ -17,12 +17,21 @@ import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 // ---------------------------------------------------------------------------------------------
 if (process.argv.includes("build")) {
   process.env["NODE_ENV"] = "production";
-  process.env["VITE_USER_NODE_ENV"] = "production";
+  // Prevent Vite from restoring development mode from the local .env.
+  process.env["VITE_USER_NODE_ENV"] = "";
 }
 
 const nodePreset = { preset: "node-server", noExternals: true };
 
-export default defineConfig({
+const createConfig = defineConfig({
+  vite: {
+    resolve: { tsconfigPaths: true },
+    server: {
+      port: 5173,
+      strictPort: true,
+      proxy: { "/api": "http://127.0.0.1:5000" },
+    },
+  },
   tanstackStart: {
     // Use src/server.ts as the TanStack Start server entry.
     server: {
@@ -36,3 +45,19 @@ export default defineConfig({
   // every website page then fails with HTTP 500 "This page didn't load".
   nitro: nodePreset,
 });
+
+// The preset still injects the older resolver. Keep only Vite's native resolver.
+export default async function config(env: import("vite").ConfigEnv) {
+  const result = await createConfig(env);
+  result.plugins =
+    result.plugins?.filter(
+      (plugin) =>
+        !(
+          plugin &&
+          typeof plugin === "object" &&
+          "name" in plugin &&
+          plugin.name === "vite-tsconfig-paths"
+        ),
+    ) ?? [];
+  return result;
+}

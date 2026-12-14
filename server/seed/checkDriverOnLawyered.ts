@@ -15,11 +15,11 @@ import mongoose from "mongoose";
 
 import connectDB from "../config/db.js";
 import { env } from "../config/env.js";
-import SafarSurakshaApplication from "../models/SafarSurakshaApplication.js";
+import SafarSurakshaApplication from "../modules/safar-suraksha/SafarSurakshaApplication.js";
 import {
   buildSubscriberPayload,
   resolveLawyeredPlanId,
-} from "../services/lawyeredService.js";
+} from "../integrations/lawyered/lawyeredService.js";
 
 const run = async (): Promise<void> => {
   const applicationNumber = process.argv[2];

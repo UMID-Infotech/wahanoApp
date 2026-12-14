@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { SafarSurakshaLandingPage } from "@/safar-suraksha/SafarSurakshaLandingPage";
-import { SafarSurakshaLanguageProvider } from "@/safar-suraksha/i18n/SafarSurakshaLanguageProvider";
+import { SafarSurakshaLandingPage } from "@/features/website/safar-suraksha/SafarSurakshaLandingPage";
+import { SafarSurakshaLanguageProvider } from "@/features/website/safar-suraksha/i18n/SafarSurakshaLanguageProvider";
 
 export const Route = createFileRoute("/wahano-safar-suraksha/")({
   component: SafarSurakshaPage,

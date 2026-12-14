@@ -1,11 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowRight, CircleHelp, ShieldCheck, UserRound } from "lucide-react";
 
-import { SafarSurakshaBottomNav } from "@/safar-suraksha/components/SafarSurakshaBottomNav";
-import { SafarSurakshaHeader } from "@/safar-suraksha/components/SafarSurakshaHeader";
-import siteData from "@/safar-suraksha/data/common/site.json";
-import { SafarSurakshaLanguageProvider } from "@/safar-suraksha/i18n/SafarSurakshaLanguageProvider";
-import { useSafarSurakshaText } from "@/safar-suraksha/i18n/useSafarSurakshaText";
+import { SafarSurakshaBottomNav } from "@/features/website/safar-suraksha/components/SafarSurakshaBottomNav";
+import { SafarSurakshaHeader } from "@/features/website/safar-suraksha/components/SafarSurakshaHeader";
+import siteData from "@/features/website/safar-suraksha/data/common/site.json";
+import { SafarSurakshaLanguageProvider } from "@/features/website/safar-suraksha/i18n/SafarSurakshaLanguageProvider";
+import { useSafarSurakshaText } from "@/features/website/safar-suraksha/i18n/useSafarSurakshaText";
 
 export const Route = createFileRoute("/wahano-safar-suraksha/profile")({
   component: ProfileRoute,

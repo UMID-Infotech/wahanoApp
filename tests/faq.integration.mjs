@@ -1,14 +1,14 @@
 import m from "mongoose";
 import express from "express";
 import assert from "node:assert/strict";
-import publicFaqs, { adminFaqs } from "../server/routes/faqRoutes.ts";
+import publicFaqs, { adminFaqs } from "../server/modules/faqs/faqRoutes.ts";
 import {
   listServices,
   saveService,
-} from "../server/controllers/serviceController.ts";
-import { ensureServices } from "../server/models/Service.ts";
+} from "../server/modules/services/serviceController.ts";
+import { ensureServices } from "../server/modules/services/Service.ts";
 import { randomUUID } from "node:crypto";
-import Faq from "../server/models/Faq.ts";
+import Faq from "../server/modules/faqs/Faq.ts";
 // Only use a newly generated temporary test database.
 await m.connect(
   "mongodb://127.0.0.1:27017/wahano_faq_test_" +

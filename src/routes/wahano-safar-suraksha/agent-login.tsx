@@ -5,12 +5,12 @@ import { Navigate, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { CircleAlert, Eye, EyeOff, LogIn, ShieldCheck } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
-import { useAuth } from "@/context/AuthContext";
-import { SafarSurakshaBottomNav } from "@/safar-suraksha/components/SafarSurakshaBottomNav";
-import { SafarSurakshaHeader } from "@/safar-suraksha/components/SafarSurakshaHeader";
-import { SafarSurakshaLanguageProvider } from "@/safar-suraksha/i18n/SafarSurakshaLanguageProvider";
-import { useSafarSurakshaText } from "@/safar-suraksha/i18n/useSafarSurakshaText";
-import { ROLES, ROLE_HOME } from "@/types/auth";
+import { useAuth } from "@/shared/context/AuthContext";
+import { SafarSurakshaBottomNav } from "@/features/website/safar-suraksha/components/SafarSurakshaBottomNav";
+import { SafarSurakshaHeader } from "@/features/website/safar-suraksha/components/SafarSurakshaHeader";
+import { SafarSurakshaLanguageProvider } from "@/features/website/safar-suraksha/i18n/SafarSurakshaLanguageProvider";
+import { useSafarSurakshaText } from "@/features/website/safar-suraksha/i18n/useSafarSurakshaText";
+import { ROLES, ROLE_HOME } from "@/shared/types/auth";
 
 export const Route = createFileRoute("/wahano-safar-suraksha/agent-login")({
   component: AgentLoginRoute,

@@ -7,7 +7,7 @@ import multer from "multer";
 import {
   DOCUMENT_ALLOWED_TYPES,
   DOCUMENT_MAX_SIZE_BYTES,
-} from "../models/DriverDocument.js";
+} from "../modules/drivers/DriverDocument.js";
 
 const ALLOWED_TYPES = new Set<string>(DOCUMENT_ALLOWED_TYPES);
 

@@ -1,5 +1,5 @@
 import multer from "multer";
-import { DOCUMENT_ALLOWED_TYPES, DOCUMENT_MAX_SIZE_BYTES, } from "../models/DriverDocument.js";
+import { DOCUMENT_ALLOWED_TYPES, DOCUMENT_MAX_SIZE_BYTES, } from "../modules/drivers/DriverDocument.js";
 const ALLOWED_TYPES = new Set(DOCUMENT_ALLOWED_TYPES);
 const INVALID_TYPE = "INVALID_DOCUMENT_TYPE";
 const upload = multer({

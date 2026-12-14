@@ -19,20 +19,20 @@ import express from "express";
 
 import connectDB from "./config/db.js";
 import { env } from "./config/env.js";
-import aboutRoutes from "./routes/aboutRoutes.js";
-import adminRoutes from "./routes/adminRoutes.js";
-import agentPanelRoutes from "./routes/agentPanelRoutes.js";
-import agentRoutes from "./routes/agentRoutes.js";
-import authRoutes from "./routes/authRoutes.js";
-import driverRoutes from "./routes/driverRoutes.js";
-import educationRoutes from "./routes/educationRoutes.js";
-import enquiryRoutes from "./routes/enquiryRoutes.js";
-import faqRoutes from "./routes/faqRoutes.js";
-import safarSurakshaApplicationRoutes from "./routes/safarSurakshaApplicationRoutes.js";
-import { listServices } from "./controllers/serviceController.js";
-import { ensureServices } from "./models/Service.js";
-import safarSurakshaPlanRoutes from "./routes/safarSurakshaPlanRoutes.js";
-import { startLawyeredRetryWorker } from "./services/lawyeredService.js";
+import aboutRoutes from "./modules/about/aboutRoutes.js";
+import adminRoutes from "./modules/admin/adminRoutes.js";
+import agentPanelRoutes from "./modules/agents/agentPanelRoutes.js";
+import agentRoutes from "./modules/agents/agentRoutes.js";
+import authRoutes from "./modules/auth/authRoutes.js";
+import driverRoutes from "./modules/drivers/driverRoutes.js";
+import educationRoutes from "./modules/education/educationRoutes.js";
+import enquiryRoutes from "./modules/enquiries/enquiryRoutes.js";
+import faqRoutes from "./modules/faqs/faqRoutes.js";
+import safarSurakshaApplicationRoutes from "./modules/safar-suraksha/safarSurakshaApplicationRoutes.js";
+import { listServices } from "./modules/services/serviceController.js";
+import { ensureServices } from "./modules/services/Service.js";
+import safarSurakshaPlanRoutes from "./modules/safar-suraksha/safarSurakshaPlanRoutes.js";
+import { startLawyeredRetryWorker } from "./integrations/lawyered/lawyeredService.js";
 
 const app = express();
 

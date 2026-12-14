@@ -13,17 +13,17 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
-import { SafarSurakshaBottomNav } from "@/safar-suraksha/components/SafarSurakshaBottomNav";
-import { SafarSurakshaFooter } from "@/safar-suraksha/components/SafarSurakshaFooter";
-import { SafarSurakshaHeader } from "@/safar-suraksha/components/SafarSurakshaHeader";
-import { PlanIcon } from "@/safar-suraksha/components/PlanIcon";
-import { SafarSurakshaLanguageProvider } from "@/safar-suraksha/i18n/SafarSurakshaLanguageProvider";
-import { useSafarSurakshaText } from "@/safar-suraksha/i18n/useSafarSurakshaText";
-import { ApiError } from "@/services/api";
+import { SafarSurakshaBottomNav } from "@/features/website/safar-suraksha/components/SafarSurakshaBottomNav";
+import { SafarSurakshaFooter } from "@/features/website/safar-suraksha/components/SafarSurakshaFooter";
+import { SafarSurakshaHeader } from "@/features/website/safar-suraksha/components/SafarSurakshaHeader";
+import { PlanIcon } from "@/features/website/safar-suraksha/components/PlanIcon";
+import { SafarSurakshaLanguageProvider } from "@/features/website/safar-suraksha/i18n/SafarSurakshaLanguageProvider";
+import { useSafarSurakshaText } from "@/features/website/safar-suraksha/i18n/useSafarSurakshaText";
+import { ApiError } from "@/shared/api/api";
 import {
   getSafarSurakshaPlanBySlug,
   type SafarSurakshaPlan,
-} from "@/services/safarSurakshaPlanService";
+} from "@/shared/api/safarSurakshaPlanService";
 
 export const Route = createFileRoute("/$slug")({
   component: PlanDetailRoute,

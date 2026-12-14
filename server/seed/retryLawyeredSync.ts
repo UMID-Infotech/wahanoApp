@@ -15,8 +15,8 @@ import mongoose from "mongoose";
 import connectDB from "../config/db.js";
 import SafarSurakshaApplication, {
   type LawyeredSyncStatus,
-} from "../models/SafarSurakshaApplication.js";
-import { syncApplicationToLawyered } from "../services/lawyeredService.js";
+} from "../modules/safar-suraksha/SafarSurakshaApplication.js";
+import { syncApplicationToLawyered } from "../integrations/lawyered/lawyeredService.js";
 
 const DRY_RUN = process.argv.includes("--dry-run");
 const INCLUDE_OLD = process.argv.includes("--all");

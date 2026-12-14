@@ -2,7 +2,6 @@
 export const collectionNames = {
     plans: ["insuranceplans", "safar_suraksha_plans"],
     applications: ["insuranceapplications", "safar_suraksha_applications"],
-    faqs: ["insurancefaqs", "safar_suraksha_faqs"],
 };
 export function resolveCollections(existing) {
     function resolve([legacy, current]) {
@@ -14,7 +13,6 @@ export function resolveCollections(existing) {
     return {
         plans: resolve(collectionNames.plans),
         applications: resolve(collectionNames.applications),
-        faqs: resolve(collectionNames.faqs),
     };
 }
 //# sourceMappingURL=collectionNames.js.map

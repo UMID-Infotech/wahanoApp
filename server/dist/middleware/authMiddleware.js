@@ -1,7 +1,7 @@
 import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
 import { USER_STATUS } from "../constants/roles.js";
-import User from "../models/User.js";
+import User from "../modules/users/User.js";
 export const AUTH_COOKIE_NAME = "token";
 // Verifies the JWT cookie and attaches the user to req.user
 export const protect = async (req, res, next) => {

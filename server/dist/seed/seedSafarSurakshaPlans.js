@@ -1,6 +1,6 @@
 //
 // Standalone script that imports the plans from
-// src/safar-suraksha/data/plans.json into the "safar_suraksha_plans" collection.
+// src/features/website/safar-suraksha/data/plans.json into the "safar_suraksha_plans" collection.
 // It is NOT run by server.ts — run it manually from the project root:
 //
 //   npm run seed:plans
@@ -17,8 +17,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import mongoose from "mongoose";
 import connectDB from "../config/db.js";
-import SafarSurakshaPlan, { PLAN_ICONS, } from "../models/SafarSurakshaPlan.js";
-const PLANS_JSON_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../src/safar-suraksha/data/plans.json");
+import SafarSurakshaPlan, { PLAN_ICONS, } from "../modules/safar-suraksha/SafarSurakshaPlan.js";
+const PLANS_JSON_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../src/features/website/safar-suraksha/data/plans.json");
 const readPlansJson = () => {
     const parsed = JSON.parse(readFileSync(PLANS_JSON_PATH, "utf-8"));
     if (!Array.isArray(parsed.plans)) {

@@ -7,11 +7,11 @@ import {
   UserRoundPlus,
 } from "lucide-react";
 
-import { AgentRequestForm } from "@/safar-suraksha/components/AgentRequestForm";
-import { SafarSurakshaBottomNav } from "@/safar-suraksha/components/SafarSurakshaBottomNav";
-import { SafarSurakshaHeader } from "@/safar-suraksha/components/SafarSurakshaHeader";
-import { SafarSurakshaLanguageProvider } from "@/safar-suraksha/i18n/SafarSurakshaLanguageProvider";
-import { useSafarSurakshaText } from "@/safar-suraksha/i18n/useSafarSurakshaText";
+import { AgentRequestForm } from "@/features/website/safar-suraksha/components/AgentRequestForm";
+import { SafarSurakshaBottomNav } from "@/features/website/safar-suraksha/components/SafarSurakshaBottomNav";
+import { SafarSurakshaHeader } from "@/features/website/safar-suraksha/components/SafarSurakshaHeader";
+import { SafarSurakshaLanguageProvider } from "@/features/website/safar-suraksha/i18n/SafarSurakshaLanguageProvider";
+import { useSafarSurakshaText } from "@/features/website/safar-suraksha/i18n/useSafarSurakshaText";
 
 export const Route = createFileRoute("/wahano-safar-suraksha/become-agent")({
   component: BecomeAgentRoute,

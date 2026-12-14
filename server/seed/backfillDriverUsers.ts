@@ -25,8 +25,8 @@ import connectDB from "../config/db.js";
 import { ROLES, USER_STATUS } from "../constants/roles.js";
 import SafarSurakshaApplication, {
   type SafarSurakshaApplicationDocument,
-} from "../models/SafarSurakshaApplication.js";
-import User from "../models/User.js";
+} from "../modules/safar-suraksha/SafarSurakshaApplication.js";
+import User from "../modules/users/User.js";
 
 const DRY_RUN = process.argv.includes("--dry-run");
 const SHARED_PASSWORD = process.env["TEMP_PASSWORD"]?.trim() ?? "";

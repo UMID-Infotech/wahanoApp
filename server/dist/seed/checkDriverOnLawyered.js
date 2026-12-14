@@ -14,8 +14,8 @@
 import mongoose from "mongoose";
 import connectDB from "../config/db.js";
 import { env } from "../config/env.js";
-import SafarSurakshaApplication from "../models/SafarSurakshaApplication.js";
-import { buildSubscriberPayload, resolveLawyeredPlanId, } from "../services/lawyeredService.js";
+import SafarSurakshaApplication from "../modules/safar-suraksha/SafarSurakshaApplication.js";
+import { buildSubscriberPayload, resolveLawyeredPlanId, } from "../integrations/lawyered/lawyeredService.js";
 const run = async () => {
     const applicationNumber = process.argv[2];
     if (!applicationNumber) {

@@ -2,8 +2,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import mongoose from "mongoose";
-import Faq from "../models/Faq.js";
-import Service, { defaults, ensureServices } from "../models/Service.js";
+import Faq from "../modules/faqs/Faq.js";
+import Service, {
+  defaults,
+  ensureServices,
+} from "../modules/services/Service.js";
 const { ObjectId, BSON } = mongoose.mongo;
 const apply = process.argv.includes("--apply");
 const folder = process.argv.slice(2).find((s) => !s.startsWith("--"));

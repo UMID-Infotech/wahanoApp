@@ -1,6 +1,6 @@
 //
 // Standalone script that imports the plans from
-// src/safar-suraksha/data/plans.json into the "safar_suraksha_plans" collection.
+// src/features/website/safar-suraksha/data/plans.json into the "safar_suraksha_plans" collection.
 // It is NOT run by server.ts — run it manually from the project root:
 //
 //   npm run seed:plans
@@ -26,7 +26,7 @@ import SafarSurakshaPlan, {
   type IPlanBenefit,
   type PlanIcon,
   type PricePeriod,
-} from "../models/SafarSurakshaPlan.js";
+} from "../modules/safar-suraksha/SafarSurakshaPlan.js";
 
 interface PlansJsonPlan {
   id?: string;
@@ -59,7 +59,7 @@ interface PlansJson {
 
 const PLANS_JSON_PATH = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  "../../src/safar-suraksha/data/plans.json",
+  "../../src/features/website/safar-suraksha/data/plans.json",
 );
 
 const readPlansJson = (): PlansJson => {
