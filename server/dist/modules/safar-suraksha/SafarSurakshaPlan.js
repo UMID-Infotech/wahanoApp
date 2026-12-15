@@ -121,6 +121,13 @@ const safarSurakshaPlanSchema = new mongoose.Schema({
             "Slug may only contain lowercase letters, numbers and hyphens.",
         ],
     },
+    purchaseCostPaise: {
+        type: Number,
+        min: 0,
+        validate: Number.isSafeInteger,
+        select: false,
+    },
+    validityDays: { type: Number, min: 1, validate: Number.isSafeInteger },
     status: {
         type: String,
         enum: { values: PLAN_STATUSES, message: "Invalid status." },

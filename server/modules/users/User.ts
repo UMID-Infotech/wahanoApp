@@ -22,6 +22,8 @@ import {
 } from "../../constants/roles.js";
 
 export interface IUser {
+  blockedAt?: Date;
+  sessionsInvalidBefore?: Date;
   name: string;
   email: string;
   phone?: string;
@@ -94,6 +96,8 @@ const userSchema = new mongoose.Schema<IUser, UserModel, IUserMethods>(
       index: true,
     },
 
+    blockedAt: { type: Date, select: false },
+    sessionsInvalidBefore: { type: Date, select: false },
     status: {
       type: String,
       enum: USER_STATUS_VALUES,

@@ -1,0 +1,121 @@
+import { model, Schema } from "mongoose";
+import { count, ref, choice, date, label, driver, service } from "./fields.js";
+const timestamps = { timestamps: true };
+const rules = new Schema({
+    version: { ...count(1), unique: true, immutable: true },
+    effectiveAt: date,
+    changedBy: ref("User", false),
+    agentPaise: count(),
+    franchisePaise: count(),
+    target: count(1),
+    aboveTargetPaise: count(),
+    bonusTarget: count(),
+    bonusPaise: count(),
+    spendPaise: count(1),
+    coins: count(1),
+    coinPaise: count(1),
+    unlockMonths: count(),
+    dailyReviews: count(1),
+    visibilityMinutes: count(),
+    trialRides: count(),
+}, timestamps);
+// A rule change inserts a version. Historical transactions reference that version.
+rules.index({ effectiveAt: -1, version: -1 });
+export const Rules = model("BusinessRule", rules);
+export const Login = model("LoginActivity", new Schema({
+    user: ref("User"),
+    result: choice("success", "failed", "blocked"),
+    platform: choice("web", "mobile"),
+    at: date,
+}, timestamps).index({ user: 1, at: -1 }));
+export const Activity = model("AdminActivity", new Schema({
+    actor: ref("User"),
+    action: label,
+    module: label,
+    subjectId: Schema.Types.ObjectId,
+    at: date,
+}, timestamps).index({ actor: 1, at: -1 }));
+export const Restriction = model("MobileRestriction", new Schema({
+    phone: { ...label, unique: true, match: /^[6-9]\d{9}$/ },
+    blocked: { type: Boolean, required: true },
+    reason: String,
+    changedBy: ref("User"),
+}, timestamps));
+export const Vehicle = model("DriverVehicle", new Schema({
+    driver,
+    registration: { ...label, unique: true },
+    category: label,
+    make: label,
+    front: String,
+    rear: String,
+    left: String,
+    right: String,
+    video: { type: String, select: false },
+}, timestamps).index({ driver: 1 }));
+export const Profile = model("DriverProfile", new Schema({
+    driver: { ...driver, unique: true },
+    vehicle: ref("DriverVehicle"),
+    licence: { ...label, select: false },
+    licenceFile: { type: String, select: false },
+    validUntil: date,
+    status: choice("pending", "approved", "rejected", "resubmitted"),
+    active: { type: Boolean, required: true },
+}, timestamps).index({ status: 1, active: 1 }));
+export const Verification = model("DriverVerification", new Schema({
+    profile: ref("DriverProfile"),
+    method: choice("video", "phone"),
+    decision: choice("approved", "rejected"),
+    remarks: {
+        type: String,
+        required: function () {
+            return this.decision === "rejected";
+        },
+    },
+    reviewer: ref("User"),
+    at: date,
+}, timestamps).index({ profile: 1, at: -1 }));
+const state = choice("Open", "Under Review", "In Progress", "Resolved", "Closed");
+export const Complaint = model("Complaint", new Schema({
+    driver,
+    service,
+    description: label,
+    status: state,
+    resolution: String,
+    history: [{ status: state, at: date, by: ref("User"), remarks: String }],
+}, timestamps)
+    .index({ driver: 1, createdAt: -1 })
+    .index({ status: 1, service: 1 }));
+export const Banner = model("Banner", new Schema({
+    service,
+    title: label,
+    image: label,
+    link: String,
+    active: Boolean,
+    order: count(),
+}, timestamps));
+export const Content = model("ServiceContent", new Schema({
+    service,
+    locale: choice("en", "hi", "hinglish"),
+    instructions: label,
+    terms: label,
+    promotion: String,
+    features: [String],
+    validDays: count(1),
+    pricePaise: count(),
+    costPaise: count(),
+}, timestamps).index({ service: 1, locale: 1 }, { unique: true }));
+export const Notification = model("Notification", new Schema({
+    user: ref("User"),
+    event: label,
+    body: label,
+    request: ref("PaymentRequest", false),
+    readAt: Date,
+}, timestamps).index({ user: 1, createdAt: -1 }));
+export const Email = model("EmailLog", new Schema({
+    recipient: label,
+    event: label,
+    status: choice("sent", "failed", "simulated"),
+    sentAt: Date,
+    errorCode: String,
+}, timestamps).index({ status: 1, createdAt: -1 }));
+//# sourceMappingURL=models.js.map

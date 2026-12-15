@@ -1,7 +1,7 @@
-//#region node_modules/.nitro/vite/services/ssr/assets/_tanstack-start-manifest_v-BMBBi5BU.js
+//#region node_modules/.nitro/vite/services/ssr/assets/_tanstack-start-manifest_v-B2PH7kar.js
 var tsrStartManifest = () => ({ routes: {
 	__root__: {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/__root.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/__root.tsx",
 		children: [
 			"/",
 			"/$slug",
@@ -43,7 +43,7 @@ var tsrStartManifest = () => ({ routes: {
 		} }]
 	},
 	"/$slug": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/$slug.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/$slug.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/_slug-BmG2ijp5.js",
@@ -61,7 +61,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/admin": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/admin.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/admin.tsx",
 		children: [
 			"/admin/about",
 			"/admin/agent-requests",
@@ -113,7 +113,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/login": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/login.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/login.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/login-BkAK8C0h.js",
@@ -127,12 +127,12 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/privacy-policy": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/privacy-policy.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/privacy-policy.tsx",
 		children: void 0,
 		preloads: ["/assets/privacy-policy-Di6dDXK7.js", "/assets/SafarSurakshaLanguageProvider-ILL9Rfxl.js"]
 	},
 	"/$slug_/apply": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/$slug_.apply.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/$slug_.apply.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/_slug_.apply-DNkh6577.js",
@@ -157,7 +157,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/admin/about": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/admin/about.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/admin/about.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/about-VlJfLFDu.js",
@@ -175,7 +175,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/admin/agent-requests": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/admin/agent-requests.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/admin/agent-requests.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/agent-requests-dOneDjDV.js",
@@ -191,7 +191,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/admin/categories": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/admin/categories.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/admin/categories.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/categories-DE6mfhwZ.js",
@@ -205,7 +205,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/admin/coupon-usage": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/admin/coupon-usage.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/admin/coupon-usage.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/coupon-usage-CyittlWR.js",
@@ -217,7 +217,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/admin/dashboard": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/admin/dashboard.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/admin/dashboard.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/dashboard-DbwJ4__7.js",
@@ -231,7 +231,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/admin/enquiries": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/admin/enquiries.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/admin/enquiries.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/enquiries-DmmhHbr-.js",
@@ -240,7 +240,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/admin/services": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/admin/services.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/admin/services.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/services-sGlOAXYZ.js",
@@ -254,7 +254,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/admin/withdraw-requests": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/admin/withdraw-requests.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/admin/withdraw-requests.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/withdraw-requests-ClQ4vgbI.js",
@@ -269,7 +269,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/driver/dashboard": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/driver/dashboard.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/driver/dashboard.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/dashboard-CWqLl9zz.js",
@@ -286,7 +286,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/driver/documents": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/driver/documents.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/driver/documents.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/documents-DcRicnew.js",
@@ -298,7 +298,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/driver/plans": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/driver/plans.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/driver/plans.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/plans-f9P9trfI.js",
@@ -313,7 +313,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/off-role-agent/accounts": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/off-role-agent/accounts.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/off-role-agent/accounts.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/accounts-Dvsje9aw.js",
@@ -323,7 +323,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/off-role-agent/dashboard": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/off-role-agent/dashboard.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/off-role-agent/dashboard.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/dashboard-Kqv7y8RG.js",
@@ -333,7 +333,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/off-role-agent/earnings": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/off-role-agent/earnings.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/off-role-agent/earnings.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/earnings-YJsezDtj.js",
@@ -343,7 +343,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/off-role-agent/enquiries": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/off-role-agent/enquiries.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/off-role-agent/enquiries.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/enquiries-DL_58-iN.js",
@@ -353,7 +353,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/off-role-agent/sold-plans": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/off-role-agent/sold-plans.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/off-role-agent/sold-plans.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/sold-plans-u2XJUj4N.js",
@@ -363,7 +363,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/on-role-agent/accounts": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/on-role-agent/accounts.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/on-role-agent/accounts.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/accounts-36-V-0RL.js",
@@ -373,7 +373,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/on-role-agent/dashboard": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/on-role-agent/dashboard.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/on-role-agent/dashboard.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/dashboard-F02yOcf-.js",
@@ -383,7 +383,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/on-role-agent/earnings": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/on-role-agent/earnings.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/on-role-agent/earnings.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/earnings-BXpa-KyN.js",
@@ -393,7 +393,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/on-role-agent/enquiries": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/on-role-agent/enquiries.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/on-role-agent/enquiries.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/enquiries-G5SKwQql.js",
@@ -403,7 +403,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/on-role-agent/sold-plans": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/on-role-agent/sold-plans.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/on-role-agent/sold-plans.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/sold-plans-CUpmGgGt.js",
@@ -413,7 +413,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/wahano-safar-suraksha/agent-login": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/wahano-safar-suraksha/agent-login.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/wahano-safar-suraksha/agent-login.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/agent-login-B_2uIoNh.js",
@@ -427,7 +427,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/wahano-safar-suraksha/become-agent": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/wahano-safar-suraksha/become-agent.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/wahano-safar-suraksha/become-agent.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/become-agent-BKLxPKWV.js",
@@ -448,7 +448,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/wahano-safar-suraksha/profile": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/wahano-safar-suraksha/profile.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/wahano-safar-suraksha/profile.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/profile-C0iRxagc.js",
@@ -460,12 +460,12 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/admin/": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/admin/index.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/admin/index.tsx",
 		children: void 0,
 		preloads: ["/assets/admin-YQ19PNZg.js"]
 	},
 	"/wahano-safar-suraksha/": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/wahano-safar-suraksha/index.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/wahano-safar-suraksha/index.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/wahano-safar-suraksha-FJHw9e8A.js",
@@ -496,7 +496,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/admin/agents/new": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/admin/agents/new.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/admin/agents/new.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/new-DD2K2V6W.js",
@@ -507,7 +507,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/admin/coupons/new": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/admin/coupons/new.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/admin/coupons/new.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/new-dro9VYeP.js",
@@ -517,7 +517,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/admin/education/new": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/admin/education/new.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/admin/education/new.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/new-CvQvvTkX.js",
@@ -527,7 +527,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/admin/faqs/new": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/admin/faqs/new.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/admin/faqs/new.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/new-D63m4_pd.js",
@@ -538,7 +538,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/admin/wahano-safar-suraksha-plans/new": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/admin/wahano-safar-suraksha-plans/new.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/admin/wahano-safar-suraksha-plans/new.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/new-5ZAGArBr.js",
@@ -548,7 +548,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/admin/agents/": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/admin/agents/index.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/admin/agents/index.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/agents-BWW9JrH2.js",
@@ -565,7 +565,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/admin/coupons/": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/admin/coupons/index.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/admin/coupons/index.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/coupons-BBdDOFuK.js",
@@ -579,7 +579,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/admin/drivers/": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/admin/drivers/index.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/admin/drivers/index.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/drivers-QnC9do04.js",
@@ -591,7 +591,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/admin/education/": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/admin/education/index.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/admin/education/index.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/education-Dz1yIWDv.js",
@@ -609,7 +609,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/admin/faqs/": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/admin/faqs/index.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/admin/faqs/index.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/faqs-XsNB4JC2.js",
@@ -627,7 +627,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/admin/users/": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/admin/users/index.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/admin/users/index.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/users-tag7lHWj.js",
@@ -645,7 +645,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/admin/wahano-safar-suraksha-plans/": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/admin/wahano-safar-suraksha-plans/index.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/admin/wahano-safar-suraksha-plans/index.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/wahano-safar-suraksha-plans-CsTavCr3.js",
@@ -663,7 +663,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/admin/agents/$id/edit": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/admin/agents/$id/edit.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/admin/agents/$id/edit.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/edit-D82plF_L.js",
@@ -676,7 +676,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/admin/coupons/$id/edit": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/admin/coupons/$id/edit.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/admin/coupons/$id/edit.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/edit-C2sgz4XN.js",
@@ -689,7 +689,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/admin/drivers/$id/upload": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/admin/drivers/$id/upload.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/admin/drivers/$id/upload.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/upload-BoULc-J3.js",
@@ -703,7 +703,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/admin/drivers/$id/view": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/admin/drivers/$id/view.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/admin/drivers/$id/view.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/view-CCnsB1p6.js",
@@ -715,7 +715,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/admin/education/$id/edit": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/admin/education/$id/edit.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/admin/education/$id/edit.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/edit-BG8E1YWC.js",
@@ -728,7 +728,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/admin/faqs/$id/edit": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/admin/faqs/$id/edit.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/admin/faqs/$id/edit.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/edit-B5H1V3Kr.js",
@@ -741,7 +741,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/admin/users/$id/edit": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/admin/users/$id/edit.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/admin/users/$id/edit.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/edit-B8gLOMxt.js",
@@ -756,7 +756,7 @@ var tsrStartManifest = () => ({ routes: {
 		]
 	},
 	"/admin/wahano-safar-suraksha-plans/$id/edit": {
-		filePath: "/workspace/scratch/a64c48ba3464/app/apps/web/src/routes/admin/wahano-safar-suraksha-plans/$id/edit.tsx",
+		filePath: "/workspace/scratch/a64c48ba3464/fresh/apps/web/src/routes/admin/wahano-safar-suraksha-plans/$id/edit.tsx",
 		children: void 0,
 		preloads: [
 			"/assets/edit-WGNQWgZX.js",

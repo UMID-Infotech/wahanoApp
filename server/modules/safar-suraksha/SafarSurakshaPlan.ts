@@ -72,6 +72,8 @@ export interface IPlanBenefit {
 }
 
 export interface ISafarSurakshaPlan {
+  purchaseCostPaise?: number;
+  validityDays?: number;
   slug: string; // URL-safe, unique — used in /safar-suraksha/:slug
   status: PlanStatus;
   featured: boolean;
@@ -212,6 +214,13 @@ const safarSurakshaPlanSchema = new mongoose.Schema<
       ],
     },
 
+    purchaseCostPaise: {
+      type: Number,
+      min: 0,
+      validate: Number.isSafeInteger,
+      select: false,
+    },
+    validityDays: { type: Number, min: 1, validate: Number.isSafeInteger },
     status: {
       type: String,
       enum: { values: PLAN_STATUSES, message: "Invalid status." },

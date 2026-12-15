@@ -1,0 +1,150 @@
+import { Schema, model } from "mongoose";
+import {
+  choice,
+  count,
+  date,
+  ref,
+  label,
+  driver,
+  service,
+} from "../operations/fields.js";
+const timestamps = { timestamps: true };
+// All currency fields in the new ledger are integer paise. Legacy application fields stay in INR.
+const payment = ref("PaymentTransaction");
+const rules = ref("BusinessRule");
+const partner = ref("User");
+export const Payment = model(
+  "PaymentTransaction",
+  new Schema(
+    {
+      driver,
+      service,
+      source: choice("direct", "agent", "franchise"),
+      partner: ref("User", false),
+      rules,
+      application: ref("SafarSurakshaApplication", false),
+      subscription: ref("DriverSubscription", false),
+      request: ref("PaymentRequest", false),
+      gateway: choice("razorpay"),
+      orderId: { ...label, unique: true },
+      paymentId: { type: String, unique: true, sparse: true },
+      status: choice("successful", "pending", "failed", "free"),
+      verifiedAt: Date,
+      pricePaise: count(),
+      discountPaise: count(),
+      taxPaise: count(),
+      walletPaise: count(),
+      amountPaise: count(),
+      costPaise: count(),
+      commissionPaise: count(),
+    },
+    timestamps,
+  )
+    .pre("validate", function () {
+      if (
+        this.pricePaise -
+          this.discountPaise +
+          this.taxPaise -
+          this.walletPaise !==
+        this.amountPaise
+      )
+        this.invalidate("amountPaise", "Amount must match the price breakdown");
+      if (
+        this.status === "successful" &&
+        (!this.verifiedAt || !this.paymentId || !this.amountPaise)
+      )
+        this.invalidate(
+          "status",
+          "A paid transaction needs verification and a positive amount",
+        );
+      if (this.status === "free" && this.amountPaise !== 0)
+        this.invalidate("amountPaise", "Free orders have zero due");
+      if (
+        this.commissionPaise &&
+        (this.status !== "successful" || !this.partner)
+      )
+        this.invalidate(
+          "commissionPaise",
+          "Commission requires a verified partner sale",
+        );
+    })
+    .index({ driver: 1, createdAt: -1 })
+    .index({ service: 1, status: 1, createdAt: -1 })
+    .index({ partner: 1, verifiedAt: 1 }),
+);
+export const Request = model(
+  "PaymentRequest",
+  new Schema(
+    {
+      driver,
+      service,
+      amountPaise: count(1),
+      purpose: label,
+      instructions: String,
+      status: choice("pending", "paid", "failed", "cancelled"),
+      requestedBy: ref("User"),
+    },
+    timestamps,
+  ).index({ driver: 1, status: 1 }),
+);
+export const Commission = model(
+  "Commission",
+  new Schema(
+    {
+      payment,
+      partner,
+      rules,
+      month: { ...label, match: /^\d{4}-\d{2}$/ },
+      ordinal: count(1),
+      amountPaise: count(1),
+      status: choice("pending", "paid"),
+      withdrawal: ref("Withdrawal", false),
+    },
+    timestamps,
+  )
+    .index({ payment: 1, partner: 1 }, { unique: true })
+    .index({ partner: 1, month: 1, ordinal: 1 }, { unique: true }),
+);
+export const Wallet = model(
+  "Wallet",
+  new Schema(
+    { driver: { ...driver, unique: true }, unused: count() },
+    timestamps,
+  ),
+);
+const wallet = ref("Wallet");
+const batch = new Schema(
+  {
+    wallet,
+    payment: { ...payment, unique: true },
+    rules,
+    issued: count(1),
+    remaining: count(),
+    unlockAt: date,
+  },
+  timestamps,
+);
+batch.pre("validate", function () {
+  if (this.remaining > this.issued)
+    this.invalidate("remaining", "Balance exceeds issued coins");
+});
+export const Batch = model(
+  "CoinBatch",
+  batch.index({ wallet: 1, unlockAt: 1 }),
+);
+export const Ledger = model(
+  "WalletTransaction",
+  new Schema(
+    {
+      wallet,
+      payment,
+      batch: ref("CoinBatch"),
+      kind: choice("credit", "redeem"),
+      coins: count(1),
+      coinPaise: count(1),
+    },
+    timestamps,
+  )
+    .index({ payment: 1, batch: 1, kind: 1 }, { unique: true })
+    .index({ wallet: 1, createdAt: -1 }),
+);

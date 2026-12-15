@@ -311,7 +311,16 @@ const selfTestWebsite = async () => {
 };
 const startServer = async () => {
     await connectDB();
-    await ensureServices();
+    if (env.demo) {
+        const { default: mongoose } = await import("mongoose");
+        const ready = await mongoose.connection.db
+            ?.collection("_wahano_demo_runs")
+            .findOne({ _id: "phase42", status: "ready" });
+        if (!ready)
+            throw new Error("Run npm run seed:demo before starting dev:demo.");
+    }
+    else
+        await ensureServices();
     app.listen(env.PORT, () => {
         console.log(`Wahano API running on port ${env.PORT}`);
         console.log(outputDir
@@ -319,7 +328,8 @@ const startServer = async () => {
             : "Website build not found.");
         console.log(`Node ${process.versions.node}`);
         void selfTestWebsite();
-        startLawyeredRetryWorker();
+        if (!env.demo)
+            startLawyeredRetryWorker();
     });
 };
 void startServer();

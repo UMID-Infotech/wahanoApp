@@ -78,6 +78,12 @@ const callbackEnquirySchema = new mongoose.Schema({
         default: "new",
         index: true,
     },
+    assignedFranchise: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        index: true,
+    },
+    comment: { type: String, maxlength: ENQUIRY_LIMITS.REMARK_MAX },
     followUps: { type: [followUpSchema], default: [] },
     lastFollowUpAt: { type: Date, default: null },
 }, {

@@ -22,6 +22,8 @@ export const COUPON_STATUSES = ["active", "inactive"] as const;
 export type CouponStatus = (typeof COUPON_STATUSES)[number];
 
 export interface ICoupon {
+  serviceIds?: Types.ObjectId[];
+  discountPaise?: number;
   code: string;
   agent: Types.ObjectId | null; // null = admin coupon
   commissionAmount: number;
@@ -70,6 +72,11 @@ const couponSchema = new mongoose.Schema<ICoupon, CouponModel>(
       max: [COUPON_LIMITS.COMMISSION_MAX, "Amount is too high."],
     },
 
+    serviceIds: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: "Service" }],
+      default: undefined,
+    },
+    discountPaise: { type: Number, min: 0, validate: Number.isSafeInteger },
     status: {
       type: String,
       enum: { values: COUPON_STATUSES, message: "Invalid status." },

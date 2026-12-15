@@ -173,6 +173,13 @@ const safarSurakshaApplicationSchema = new mongoose.Schema({
         }, { _id: false }),
         default: null,
     },
+    activatedAt: Date,
+    expiresAt: Date,
+    walletDiscountPaise: {
+        type: Number,
+        min: 0,
+        validate: Number.isSafeInteger,
+    },
     subtotalAmount: { type: Number, default: 0, min: 0 },
     gstPercent: { type: Number, default: 0, min: 0, max: 100 },
     gstAmount: { type: Number, default: 0, min: 0 },

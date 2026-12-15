@@ -42,6 +42,11 @@ const couponSchema = new mongoose.Schema({
         min: [1, "Amount must be greater than 0."],
         max: [COUPON_LIMITS.COMMISSION_MAX, "Amount is too high."],
     },
+    serviceIds: {
+        type: [{ type: mongoose.Schema.Types.ObjectId, ref: "Service" }],
+        default: undefined,
+    },
+    discountPaise: { type: Number, min: 0, validate: Number.isSafeInteger },
     status: {
         type: String,
         enum: { values: COUPON_STATUSES, message: "Invalid status." },

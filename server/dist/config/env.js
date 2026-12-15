@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 //
 // Loads .env and exposes typed, validated environment variables.
 // Import `env` from here instead of reading process.env directly.
@@ -38,29 +39,41 @@ const readPositiveInt = (name) => {
 };
 // The development scripts must stay local even with a copied production .env.
 const local = process.argv.includes("--local") || process.env["NODE_ENV"] !== "production";
+const demo = process.argv.includes("--demo");
+if (demo && process.env["NODE_ENV"] === "production") {
+    throw new Error("Demo mode is restricted to local development.");
+}
+const integration = (key) => (demo ? "" : (process.env[key] ?? ""));
 export const env = {
+    demo,
     NODE_ENV: local ? "development" : "production",
     PORT: local ? 5000 : Number(process.env["PORT"]) || 5000,
     CLIENT_URL: local
         ? "http://localhost:5173,http://localhost:8080,http://127.0.0.1:5173,http://127.0.0.1:8080"
         : (process.env["CLIENT_URL"] ?? "http://localhost:5173"),
-    MONGODB_URI: local
-        ? "mongodb://127.0.0.1:27017/wahano"
-        : requireEnv("MONGODB_URI"),
-    JWT_SECRET: requireEnv("JWT_SECRET"),
+    MONGODB_URI: demo
+        ? "mongodb://127.0.0.1:27017/wahano_demo"
+        : local
+            ? "mongodb://127.0.0.1:27017/wahano"
+            : requireEnv("MONGODB_URI"),
+    JWT_SECRET: demo
+        ? createHmac("sha256", requireEnv("JWT_SECRET"))
+            .update("wahano_demo")
+            .digest("hex")
+        : requireEnv("JWT_SECRET"),
     JWT_EXPIRES_IN: process.env["JWT_EXPIRES_IN"] ?? "1d",
     // ImageKit (image storage). Optional at startup; needed only when uploading images.
-    IMAGEKIT_PRIVATE_KEY: process.env["IMAGEKIT_PRIVATE_KEY"] ?? "",
+    IMAGEKIT_PRIVATE_KEY: integration("IMAGEKIT_PRIVATE_KEY"),
     // Razorpay (payments). Optional at startup; payment is unavailable until both are set.
-    RAZORPAY_KEY_ID: process.env["RAZORPAY_KEY_ID"] ?? "",
-    RAZORPAY_KEY_SECRET: process.env["RAZORPAY_KEY_SECRET"] ?? "",
+    RAZORPAY_KEY_ID: integration("RAZORPAY_KEY_ID"),
+    RAZORPAY_KEY_SECRET: integration("RAZORPAY_KEY_SECRET"),
     // Lawyered platform (driver is registered there as a subscriber after a successful payment).
     // Optional at startup; the sync is skipped until the base URL, client id and secret are set.
-    LAWYERED_BASE_URL: (process.env["LAWYERED_BASE_URL"] ?? "")
+    LAWYERED_BASE_URL: integration("LAWYERED_BASE_URL")
         .trim()
         .replace(/\/+$/, ""),
-    LAWYERED_CLIENT_ID: (process.env["LAWYERED_CLIENT_ID"] ?? "").trim(),
-    LAWYERED_CLIENT_SECRET: (process.env["LAWYERED_CLIENT_SECRET"] ?? "").trim(),
+    LAWYERED_CLIENT_ID: integration("LAWYERED_CLIENT_ID").trim(),
+    LAWYERED_CLIENT_SECRET: integration("LAWYERED_CLIENT_SECRET").trim(),
     LAWYERED_PLAN_MAP: resolveLawyeredPlanMap(),
     // Used when a Wahano plan slug is not in LAWYERED_PLAN_MAP (leave empty to skip such plans)
     LAWYERED_DEFAULT_PLAN_ID: readPositiveInt("LAWYERED_DEFAULT_PLAN_ID"),

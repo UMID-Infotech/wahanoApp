@@ -4,6 +4,11 @@
   "sideEffects": false,
   "type": "module",
   "scripts": {
+    "seed:demo": "node --import tsx scripts/demo/run.mjs seed --demo",
+    "seed:demo:verify": "node --import tsx scripts/demo/run.mjs verify --demo",
+    "seed:demo:clean": "node --import tsx scripts/demo/run.mjs clean --demo",
+    "dev:demo": "node scripts/check-dev-ports.mjs && concurrently --kill-others npm:dev npm:demo:server",
+    "demo:server": "node --import tsx server/server.ts --local --demo",
     "dev": "vite dev --host localhost --port 5173 --strictPort",
     "migrate:safar-suraksha": "node --import tsx server/migrations/safarSuraksha.ts",
     "migrate:faqs": "node --import tsx server/migrations/faqs.ts",

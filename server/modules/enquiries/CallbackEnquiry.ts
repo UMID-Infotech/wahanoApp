@@ -47,6 +47,8 @@ export interface IFollowUp {
 }
 
 export interface ICallbackEnquiry {
+  assignedFranchise?: Types.ObjectId | null;
+  comment?: string;
   name: string;
   phone: string;
   status: EnquiryStatus;
@@ -131,6 +133,12 @@ const callbackEnquirySchema = new mongoose.Schema<
       index: true,
     },
 
+    assignedFranchise: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      index: true,
+    },
+    comment: { type: String, maxlength: ENQUIRY_LIMITS.REMARK_MAX },
     followUps: { type: [followUpSchema], default: [] },
 
     lastFollowUpAt: { type: Date, default: null },

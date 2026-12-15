@@ -70,6 +70,9 @@ export const AADHAAR_PATTERN = /^[2-9]\d{11}$/;
 export const PAN_PATTERN = /^[A-Z]{5}\d{4}[A-Z]$/;
 
 export interface ISafarSurakshaApplication {
+  walletDiscountPaise?: number;
+  activatedAt?: Date;
+  expiresAt?: Date;
   applicationNumber: string;
   user: Types.ObjectId | null; // the driver's account (role "driver") in the users collection
   driver: {
@@ -271,6 +274,13 @@ const safarSurakshaApplicationSchema = new mongoose.Schema<
       default: null,
     },
 
+    activatedAt: Date,
+    expiresAt: Date,
+    walletDiscountPaise: {
+      type: Number,
+      min: 0,
+      validate: Number.isSafeInteger,
+    },
     subtotalAmount: { type: Number, default: 0, min: 0 },
 
     gstPercent: { type: Number, default: 0, min: 0, max: 100 },
