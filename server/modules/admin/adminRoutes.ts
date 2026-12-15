@@ -45,7 +45,11 @@ import {
 } from "../education/educationController.js";
 import { addFollowUp, getEnquiries } from "../enquiries/enquiryController.js";
 import { getLawyeredStatus, retryLawyered } from "./lawyeredAdminController.js";
-import { listServices, saveService } from "../services/serviceController.js";
+import {
+  deleteService,
+  listServices,
+  saveService,
+} from "../services/serviceController.js";
 import { adminFaqs } from "../faqs/faqRoutes.js";
 
 import {
@@ -87,6 +91,7 @@ router.put("/about", saveAbout);
 router.get("/services", listServices(true));
 router.post("/services", saveService);
 router.put("/services/:id", saveService);
+router.delete("/services/:id", deleteService);
 router.use("/faqs", adminFaqs);
 router.use("/safar-suraksha/faqs", adminFaqs);
 

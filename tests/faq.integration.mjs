@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import publicFaqs, { adminFaqs } from "../server/modules/faqs/faqRoutes.ts";
 import {
   listServices,
+  deleteService,
   saveService,
 } from "../server/modules/services/serviceController.ts";
 import { ensureServices } from "../server/modules/services/Service.ts";
@@ -36,6 +37,7 @@ app.get("/api/services", listServices());
 app.get("/api/admin/services", listServices(true));
 app.post("/api/admin/services", saveService);
 app.put("/api/admin/services/:id", saveService);
+app.delete("/api/admin/services/:id", deleteService);
 const server = app.listen(0, "127.0.0.1");
 await new Promise((resolve) => server.once("listening", resolve));
 async function api(url, method = "GET", body, status = 200) {
@@ -88,7 +90,18 @@ try {
   await api("admin/faqs/" + faq._id, "PUT", { ...body, isActive: false });
   assert.equal((await api("faqs?service=TEST")).faqs.length, 0);
   await api("admin/faqs/" + faq._id, "PUT", { ...body, serviceId: null }, 409);
+  const path = "admin/services/" + service._id;
+  await api(path, "DELETE", undefined, 409);
+  await api("admin/services/invalid", "DELETE", undefined, 400);
+  for (const item of (await api("admin/services")).services.filter(
+    (s) => s.builtIn,
+  )) {
+    await api("admin/services/" + item._id, "DELETE", undefined, 409);
+  }
   await api("admin/faqs/" + faq._id, "DELETE");
+  await api(path, "DELETE");
+  await api(path, "DELETE", undefined, 404);
+  assert.equal((await api("admin/services")).services.length, 2);
   console.log("API tests passed");
 } finally {
   server.close();

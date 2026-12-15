@@ -22,6 +22,7 @@ import { Route as AdminCategoriesRouteImport } from './routes/admin/categories'
 import { Route as AdminCouponUsageRouteImport } from './routes/admin/coupon-usage'
 import { Route as AdminDashboardRouteImport } from './routes/admin/dashboard'
 import { Route as AdminEnquiriesRouteImport } from './routes/admin/enquiries'
+import { Route as AdminServicesRouteImport } from './routes/admin/services'
 import { Route as AdminWithdrawRequestsRouteImport } from './routes/admin/withdraw-requests'
 import { Route as DriverDashboardRouteImport } from './routes/driver/dashboard'
 import { Route as DriverDocumentsRouteImport } from './routes/driver/documents'
@@ -124,6 +125,11 @@ const AdminDashboardRoute = AdminDashboardRouteImport.update({
 const AdminEnquiriesRoute = AdminEnquiriesRouteImport.update({
   id: '/enquiries',
   path: '/enquiries',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminServicesRoute = AdminServicesRouteImport.update({
+  id: '/services',
+  path: '/services',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminWithdrawRequestsRoute = AdminWithdrawRequestsRouteImport.update({
@@ -337,6 +343,7 @@ export interface FileRoutesByFullPath {
   '/admin/coupon-usage': typeof AdminCouponUsageRoute
   '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/enquiries': typeof AdminEnquiriesRoute
+  '/admin/services': typeof AdminServicesRoute
   '/admin/withdraw-requests': typeof AdminWithdrawRequestsRoute
   '/driver/dashboard': typeof DriverDashboardRoute
   '/driver/documents': typeof DriverDocumentsRoute
@@ -389,6 +396,7 @@ export interface FileRoutesByTo {
   '/admin/coupon-usage': typeof AdminCouponUsageRoute
   '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/enquiries': typeof AdminEnquiriesRoute
+  '/admin/services': typeof AdminServicesRoute
   '/admin/withdraw-requests': typeof AdminWithdrawRequestsRoute
   '/driver/dashboard': typeof DriverDashboardRoute
   '/driver/documents': typeof DriverDocumentsRoute
@@ -443,6 +451,7 @@ export interface FileRoutesById {
   '/admin/coupon-usage': typeof AdminCouponUsageRoute
   '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/enquiries': typeof AdminEnquiriesRoute
+  '/admin/services': typeof AdminServicesRoute
   '/admin/withdraw-requests': typeof AdminWithdrawRequestsRoute
   '/driver/dashboard': typeof DriverDashboardRoute
   '/driver/documents': typeof DriverDocumentsRoute
@@ -498,6 +507,7 @@ export interface FileRouteTypes {
     | '/admin/coupon-usage'
     | '/admin/dashboard'
     | '/admin/enquiries'
+    | '/admin/services'
     | '/admin/withdraw-requests'
     | '/driver/dashboard'
     | '/driver/documents'
@@ -550,6 +560,7 @@ export interface FileRouteTypes {
     | '/admin/coupon-usage'
     | '/admin/dashboard'
     | '/admin/enquiries'
+    | '/admin/services'
     | '/admin/withdraw-requests'
     | '/driver/dashboard'
     | '/driver/documents'
@@ -603,6 +614,7 @@ export interface FileRouteTypes {
     | '/admin/coupon-usage'
     | '/admin/dashboard'
     | '/admin/enquiries'
+    | '/admin/services'
     | '/admin/withdraw-requests'
     | '/driver/dashboard'
     | '/driver/documents'
@@ -761,6 +773,13 @@ declare module '@tanstack/react-router' {
       path: '/enquiries'
       fullPath: '/admin/enquiries'
       preLoaderRoute: typeof AdminEnquiriesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/services': {
+      id: '/admin/services'
+      path: '/services'
+      fullPath: '/admin/services'
+      preLoaderRoute: typeof AdminServicesRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/withdraw-requests': {
@@ -1039,6 +1058,7 @@ interface AdminRouteChildren {
   AdminCouponUsageRoute: typeof AdminCouponUsageRoute
   AdminDashboardRoute: typeof AdminDashboardRoute
   AdminEnquiriesRoute: typeof AdminEnquiriesRoute
+  AdminServicesRoute: typeof AdminServicesRoute
   AdminWithdrawRequestsRoute: typeof AdminWithdrawRequestsRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminAgentsNewRoute: typeof AdminAgentsNewRoute
@@ -1070,6 +1090,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminCouponUsageRoute: AdminCouponUsageRoute,
   AdminDashboardRoute: AdminDashboardRoute,
   AdminEnquiriesRoute: AdminEnquiriesRoute,
+  AdminServicesRoute: AdminServicesRoute,
   AdminWithdrawRequestsRoute: AdminWithdrawRequestsRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminAgentsNewRoute: AdminAgentsNewRoute,

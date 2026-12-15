@@ -4,7 +4,7 @@
 // in the Action column.
 import { ServiceSelect } from "@/shared/components/ServiceSelect";
 import { getServices, type Service } from "@/shared/api/serviceMaster";
-import { ServiceManager } from "@/features/admin/components/ServiceManager";
+
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { CircleAlert, Pencil, Plus, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -111,17 +111,6 @@ function AdminFaqsPage() {
         </Alert>
       )}
 
-      <ServiceManager
-        services={services}
-        onSave={(saved) =>
-          setServices((old) =>
-            [...old.filter((s) => s._id !== saved._id), saved].sort(
-              (a, b) =>
-                a.displayOrder - b.displayOrder || a.name.localeCompare(b.name),
-            ),
-          )
-        }
-      />
       <ServiceSelect
         all
         services={services}

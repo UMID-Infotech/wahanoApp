@@ -1,6 +1,7 @@
 import { apiRequest } from "./api";
 export interface Service {
   _id: string;
+  builtIn?: boolean;
   name: string;
   code: string;
   slug: string;
@@ -18,11 +19,17 @@ export async function getServices(admin = false) {
   ).services;
 }
 export async function saveService(item: Service) {
-  const { _id, ...body } = item;
+  const { _id, builtIn: _builtIn, ...body } = item;
   return (
     await apiRequest<{ service: Service }>(
       "/api/admin/services" + (_id ? "/" + _id : ""),
       { method: _id ? "PUT" : "POST", body },
     )
   ).service;
+}
+export function deleteService(id: string) {
+  return apiRequest<{ success: true }>(
+    "/api/admin/services/" + encodeURIComponent(id),
+    { method: "DELETE" },
+  );
 }

@@ -11,7 +11,7 @@ import { getEducationCategories, updateEducationCategories, } from "../education
 import { createEducationVideo, deleteEducationVideo, getEducationVideoById, getEducationVideos, updateEducationVideo, } from "../education/educationController.js";
 import { addFollowUp, getEnquiries } from "../enquiries/enquiryController.js";
 import { getLawyeredStatus, retryLawyered } from "./lawyeredAdminController.js";
-import { listServices, saveService } from "../services/serviceController.js";
+import { deleteService, listServices, saveService, } from "../services/serviceController.js";
 import { adminFaqs } from "../faqs/faqRoutes.js";
 import { createSafarSurakshaPlan, deleteSafarSurakshaPlan, getAdminSafarSurakshaPlanById, getAdminSafarSurakshaPlans, updateSafarSurakshaPlan, updateSafarSurakshaPlanStatus, } from "../safar-suraksha/safarSurakshaPlanController.js";
 import { deleteUserByAdmin, getUserById, getUsers, updateUserByAdmin, } from "../users/userController.js";
@@ -34,6 +34,7 @@ router.put("/about", saveAbout);
 router.get("/services", listServices(true));
 router.post("/services", saveService);
 router.put("/services/:id", saveService);
+router.delete("/services/:id", deleteService);
 router.use("/faqs", adminFaqs);
 router.use("/safar-suraksha/faqs", adminFaqs);
 // SafarSuraksha education videos — list, add, edit, delete (featured image is uploaded to ImageKit)

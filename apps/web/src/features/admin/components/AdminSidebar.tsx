@@ -9,6 +9,7 @@ import {
   Globe,
   Info,
   LayoutDashboard,
+  Layers,
   MessageSquareText,
   Tags,
   ShieldCheck,
@@ -35,6 +36,7 @@ import { cn } from "@/shared/lib/utils";
 type AdminPath =
   | "/admin/dashboard"
   | "/admin/enquiries"
+  | "/admin/services"
   | "/admin/faqs"
   | "/admin/education"
   | "/admin/categories"
@@ -69,6 +71,7 @@ const menuItems: MenuItem[] = [
     title: "Website",
     icon: Globe,
     children: [
+      { title: "Manage Services", path: "/admin/services", icon: Layers },
       { title: "FAQs", path: "/admin/faqs", icon: CircleHelp },
       { title: "Education Videos", path: "/admin/education", icon: Video },
       { title: "Category", path: "/admin/categories", icon: Tags },

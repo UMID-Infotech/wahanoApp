@@ -1,6 +1,8 @@
 import type { RequestHandler } from "express";
-import Service from "./Service.js";
+import Faq from "../faqs/Faq.js";
+import Service, { defaults } from "./Service.js";
 import mongoose from "mongoose";
+const isBuiltIn = (code: string) => defaults.some((item) => item.code === code);
 export const listServices =
   (admin = false): RequestHandler =>
   async (_req, res) => {
@@ -8,7 +10,12 @@ export const listServices =
       displayOrder: 1,
       name: 1,
     });
-    res.json({ success: true, services });
+    res.json({
+      success: true,
+      services: admin
+        ? services.map((s) => ({ ...s.toObject(), builtIn: isBuiltIn(s.code) }))
+        : services,
+    });
   };
 export const saveService: RequestHandler = async (req, res) => {
   const { id } = req.params;
@@ -57,7 +64,10 @@ export const saveService: RequestHandler = async (req, res) => {
       res.status(404).json({ success: false, message: "Service not found." });
       return;
     }
-    res.status(id ? 200 : 201).json({ success: true, service });
+    res.status(id ? 200 : 201).json({
+      success: true,
+      service: { ...service.toObject(), builtIn: isBuiltIn(service.code) },
+    });
   } catch (e) {
     if (e instanceof mongoose.Error.ValidationError) {
       res.status(400).json({ success: false, message: e.message });
@@ -72,4 +82,38 @@ export const saveService: RequestHandler = async (req, res) => {
     }
     throw e;
   }
+};
+
+export const deleteService: RequestHandler = async (req, res) => {
+  const id = req.params["id"];
+  if (!mongoose.isObjectIdOrHexString(id)) {
+    res.status(400).json({ success: false, message: "Invalid service ID." });
+    return;
+  }
+  const service = await Service.findById(id);
+  if (!service) {
+    res.status(404).json({ success: false, message: "Service not found." });
+    return;
+  }
+  if (isBuiltIn(service.code)) {
+    res.status(409).json({
+      success: false,
+      message: "Built-in services can be deactivated instead of deleted.",
+    });
+    return;
+  }
+  if (await Faq.exists({ serviceId: service._id })) {
+    res.status(409).json({
+      success: false,
+      message:
+        "This service has linked FAQs. Reassign them in FAQs or deactivate the service.",
+    });
+    return;
+  }
+  const result = await Service.deleteOne({ _id: service._id });
+  if (!result.deletedCount) {
+    res.status(404).json({ success: false, message: "Service not found." });
+    return;
+  }
+  res.json({ success: true });
 };

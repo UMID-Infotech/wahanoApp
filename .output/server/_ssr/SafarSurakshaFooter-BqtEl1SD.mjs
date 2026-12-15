@@ -2,7 +2,7 @@ import { r as __toESM } from "../_runtime.mjs";
 import { u as require_react } from "../_libs/@floating-ui/react-dom+[...].mjs";
 import { g as Link } from "../_libs/@tanstack/react-router+[...].mjs";
 import { N as require_jsx_runtime } from "../_libs/@radix-ui/react-alert-dialog+[...].mjs";
-import { D as Phone, F as Mail, O as PhoneCall, wt as ArrowUpRight, x as ShieldCheck } from "../_libs/lucide-react.mjs";
+import { D as Phone, F as Mail, O as PhoneCall, Tt as ArrowUpRight, x as ShieldCheck } from "../_libs/lucide-react.mjs";
 import { a as useSafarSurakshaText } from "./SafarSurakshaLanguageProvider-DkoUFA8t.mjs";
 //#region node_modules/.nitro/vite/services/ssr/assets/SafarSurakshaFooter-BqtEl1SD.js
 var import_react = /* @__PURE__ */ __toESM(require_react());

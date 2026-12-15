@@ -1,6 +1,6 @@
 import { g as Link, v as useNavigate } from "../_libs/@tanstack/react-router+[...].mjs";
 import { N as require_jsx_runtime } from "../_libs/@radix-ui/react-alert-dialog+[...].mjs";
-import { Et as ArrowLeft } from "../_libs/lucide-react.mjs";
+import { Dt as ArrowLeft } from "../_libs/lucide-react.mjs";
 import { t as Button } from "./button-AdSWVwZl.mjs";
 import { t as EducationVideoForm } from "./EducationVideoForm-D_rx2Rqs.mjs";
 import { t as createEducationVideo } from "./educationService-BfgRsakN.mjs";
