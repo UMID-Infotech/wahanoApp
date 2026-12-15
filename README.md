@@ -71,3 +71,18 @@ Do not add literal colors or default Tailwind palette classes to components.
 
 Run `node --import tsx --test tests/theme.test.mjs` to check theme usage and
 contrast. Uploaded media, thumbnails and the original logo retain their artwork.
+
+## Generated web routes
+
+Edit route files in `apps/web/src/routes`. Git ignores the generated
+`apps/web/src/routeTree.gen.ts`. On a fresh checkout, run `npm ci` and
+`npm run typecheck` from the root. The pretypecheck hook loads the Vite
+configuration to generate the route tree with TanStack Start's type
+registration. No running database or dev server is needed for generation.
+Use `npm run routes:generate` to refresh the file for the editor.
+Vite dev and build also generate it automatically.
+
+When switching from an older branch, stop Vite first. If Git reports
+local changes to the generated file, inspect its diff and preserve any
+intentional edits in the route sources before restoring just that file
+and switching branches. Keep tracking `.output` and `server/dist`.

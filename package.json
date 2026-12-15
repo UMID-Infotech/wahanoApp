@@ -20,6 +20,8 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
+    "routes:generate": "node scripts/generate-routes.mjs",
+    "pretypecheck": "npm run routes:generate",
     "typecheck": "tsc --noEmit && npm run typecheck:server"
   },
   "overrides": {

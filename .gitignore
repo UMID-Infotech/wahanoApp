@@ -45,3 +45,6 @@ dist-ssr
 .env
 .env.*
 !.env.example
+
+# TanStack Start regenerates this from apps/web/src/routes.
+/apps/web/src/routeTree.gen.ts
