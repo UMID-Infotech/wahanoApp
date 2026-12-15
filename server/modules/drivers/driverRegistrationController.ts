@@ -27,10 +27,33 @@ export const getDriverRegistrations: RequestHandler = async (_req, res) => {
       documents.map((document) => [document.application.toString(), document]),
     );
 
+    // Use the referral saved on each sale, even if the coupon has since changed.
+    const ids = [
+      ...new Set(
+        applications.flatMap((a) =>
+          a.coupon?.agent ? [String(a.coupon.agent)] : [],
+        ),
+      ),
+    ];
+    const partners = ids.length
+      ? await User.find({ _id: { $in: ids } })
+          .select("role")
+          .lean()
+      : [];
+    const roles = new Map(partners.map((p) => [String(p._id), p.role]));
     const registrations = applications.map((application) => {
       const document = documentByApplication.get(application._id.toString());
 
+      const partner = application.coupon?.agent;
+      const role = partner && roles.get(String(partner));
       return {
+        salesSource: !partner
+          ? "direct"
+          : role === "on_role_agent"
+            ? "agent"
+            : role === "off_role_agent"
+              ? "franchise"
+              : "unassigned",
         _id: application._id,
         applicationNumber: application.applicationNumber,
         name: application.driver.name,

@@ -12,7 +12,6 @@ import {
   ShieldCheck,
   ClipboardList,
   RefreshCw,
-  Ticket,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/shared/components/ui/button";
@@ -22,7 +21,8 @@ import { getDriverRegistrations } from "@/shared/api/driverRegistrationService";
 import { getAdminEnquiries } from "@/shared/api/enquiryService";
 import { getAgentRequests } from "@/shared/api/agentRequestService";
 import { PeriodPicker } from "@/features/admin/components/PeriodPicker";
-import { salesSeries, includesDay } from "@/features/admin/period";
+import { RevenueChart } from "@/features/admin/components/RevenueChart";
+import { includesDay } from "@/features/admin/period";
 import { cn } from "@/shared/lib/utils";
 
 export const Route = createFileRoute("/admin/dashboard")({
@@ -65,78 +65,6 @@ async function load() {
         : null,
   };
 }
-function Trend({ series }: { series: ReturnType<typeof salesSeries> }) {
-  const max = Math.max(1, ...series.map((s) => s.amount));
-  const visible = series.filter(
-    (_, i) =>
-      i === 0 ||
-      i === series.length - 1 ||
-      (i % Math.ceil(series.length / 5) === 0 && series.length - i > 2),
-  );
-  return (
-    <div className="mt-5">
-      <svg
-        viewBox="0 0 600 105"
-        preserveAspectRatio="none"
-        className="h-28 w-full"
-        role="img"
-        aria-label="Confirmed sales by period"
-      >
-        {[1, 35, 69, 103].map((y) => (
-          <path
-            key={y}
-            d={"M0 " + y + " H600"}
-            className="stroke-brand-400/50"
-            strokeDasharray="4 4"
-          />
-        ))}
-        {series.map(({ label, amount }, i) => {
-          const step = 600 / series.length,
-            h = (amount / max) * 99;
-          const width = Math.min(40, step * 0.65);
-          return (
-            <rect
-              key={label}
-              className="fill-paper/85 hover:fill-paper"
-              x={step * (i + 0.5) - width / 2}
-              y={103 - h}
-              width={width}
-              height={h}
-              rx={Math.min(4, h / 2)}
-            >
-              <title>
-                {label} · {money(amount)}
-              </title>
-            </rect>
-          );
-        })}
-      </svg>
-      <div className="mt-1 flex justify-between text-[11px] text-brand-100">
-        {visible.map((item, i) => (
-          <span
-            key={item.label}
-            className={
-              i !== 0 && i !== visible.length - 1 ? "hidden sm:inline" : ""
-            }
-          >
-            {item.label}
-          </span>
-        ))}
-      </div>
-      <details className="mt-3 text-xs text-brand-50">
-        <summary className="cursor-pointer">View sales figures</summary>
-        <dl className="mt-2 grid max-h-40 gap-1 overflow-auto">
-          {series.map((row) => (
-            <div key={row.label} className="flex justify-between">
-              <dt>{row.label}</dt>
-              <dd>{money(row.amount)}</dd>
-            </div>
-          ))}
-        </dl>
-      </details>
-    </div>
-  );
-}
 function Dashboard() {
   const { period, setPeriod } = useSalesPeriod();
   const [data, setData] = useState<Awaited<ReturnType<typeof load>>>();
@@ -163,9 +91,6 @@ function Dashboard() {
   const orders = (data.orders ?? []).filter((row) =>
     includesDay(row.createdAt, period),
   );
-  const confirmed = orders.filter((row) => row.status === "confirmed");
-  const revenue =
-    confirmed.reduce((a, b) => a + Math.round(b.totalAmount * 100), 0) / 100;
   const cards = [
     {
       label: "Drivers",
@@ -280,40 +205,7 @@ function Dashboard() {
             <h2 className="text-lg font-bold">Safar Suraksha sales</h2>
             <PeriodPicker value={period} onChange={setPeriod} />
           </div>
-          <div className="rounded-2xl bg-gradient-to-br from-brand-600 via-brand-700 to-brand-900 p-5 text-paper shadow-sm sm:p-6">
-            <div className="flex flex-wrap justify-between gap-2">
-              <div>
-                <p className="text-sm text-brand-100">Confirmed revenue</p>
-                <div className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">
-                  {data.orders ? money(revenue) : "—"}
-                </div>
-              </div>
-              <div className="text-sm text-brand-100 sm:text-right">
-                <p>{data.orders ? confirmed.length : "—"} confirmed</p>
-                <p>{data.orders ? orders.length : "—"} applications</p>
-              </div>
-            </div>
-            {confirmed.length ? (
-              <Trend series={salesSeries(confirmed, period)} />
-            ) : (
-              <p className="py-12 text-sm">
-                {data.orders
-                  ? "No confirmed sales in this period."
-                  : "Sales unavailable."}
-              </p>
-            )}
-            <Link
-              className="mt-4 flex items-center gap-2 border-t border-paper/20 pt-3 text-sm hover:underline"
-              to="/admin/coupon-usage"
-            >
-              <Ticket className="size-4" />
-              {data.orders
-                ? orders.filter((x) => x.couponCode).length
-                : "—"}{" "}
-              applications with coupons
-              <ArrowRight className="ml-auto size-4" />
-            </Link>
-          </div>
+          <RevenueChart rows={data.orders} period={period} />
         </section>
         <section className={cn(panel, "flex flex-col")}>
           <h2 className="text-lg font-bold">Operations</h2>

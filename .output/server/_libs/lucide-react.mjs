@@ -389,6 +389,26 @@ var ChartColumn = createLucideIcon("chart-column", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var ChartNoAxesColumn = createLucideIcon("chart-no-axes-column", [
+	["path", {
+		d: "M5 21v-6",
+		key: "1hz6c0"
+	}],
+	["path", {
+		d: "M12 21V3",
+		key: "1lcnhd"
+	}],
+	["path", {
+		d: "M19 21V9",
+		key: "unv183"
+	}]
+]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Check = createLucideIcon("check", [["path", {
 	d: "M20 6 9 17l-5-5",
 	key: "1gmf2c"
@@ -605,6 +625,29 @@ var Copy = createLucideIcon("copy", [["rect", {
 	d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2",
 	key: "zix9uf"
 }]]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Database = createLucideIcon("database", [
+	["ellipse", {
+		cx: "12",
+		cy: "5",
+		rx: "9",
+		ry: "3",
+		key: "msslwz"
+	}],
+	["path", {
+		d: "M3 5V19A9 3 0 0 0 21 19V5",
+		key: "1wlel7"
+	}],
+	["path", {
+		d: "M3 12A9 3 0 0 0 21 12",
+		key: "mv7ke4"
+	}]
+]);
 /**
 * @license lucide-react v0.575.0 - ISC
 *
@@ -1915,4 +1958,4 @@ var X = createLucideIcon("x", [["path", {
 	key: "d8bk6v"
 }]]);
 //#endregion
-export { HandHelping as $, Pencil as A, ArrowRight as At, LogIn as B, Search as C, CalendarClock as Ct, Play as D, Banknote as Dt, Plus as E, BookOpen as Et, MessageCircle as F, Landmark as G, LayoutDashboard as H, Menu as I, ImagePlus as J, Info as K, MapPin as L, PanelLeftClose as M, Minus as N, Phone as O, BadgeCheck as Ot, MessageSquareText as P, Handshake as Q, Mail as R, Send as S, CalendarDays as St, ReceiptIndianRupee as T, Briefcase as Tt, Layers as U, Lock as V, Languages as W, HeartPulse as X, House as Y, Headset as Z, Tag as _, ChevronLeft as _t, WalletCards as a, Ellipsis as at, SlidersHorizontal as b, ChartColumn as bt, UsersRound as c, Clock8 as ct, UserRoundPlus as d, Circle as dt, FileUp as et, UserCog as f, CircleQuestionMark as ft, Tags as g, ChevronRight as gt, Ticket as h, ChevronUp as ht, Wallet as i, ExternalLink as it, PanelLeftOpen as j, ArrowLeft as jt, PhoneCall as k, ArrowUpRight as kt, User as l, ClipboardList as lt, Trash2 as m, CircleAlert as mt, Waypoints as n, Eye as nt, Video as o, Download as ot, TriangleAlert as p, CircleCheck as pt, IndianRupee as q, WandSparkles as r, EyeOff as rt, Users as s, Copy as st, X as t, FileText as tt, UserRound as u, ClipboardCheck as ut, Store as v, ChevronDown as vt, RefreshCw as w, Building2 as wt, ShieldCheck as x, Car as xt, Smartphone as y, Check as yt, LogOut as z };
+export { HandHelping as $, Pencil as A, BadgeCheck as At, LogIn as B, Search as C, Car as Ct, Play as D, Briefcase as Dt, Plus as E, Building2 as Et, MessageCircle as F, Landmark as G, LayoutDashboard as H, Menu as I, ImagePlus as J, Info as K, MapPin as L, PanelLeftClose as M, ArrowRight as Mt, Minus as N, ArrowLeft as Nt, Phone as O, BookOpen as Ot, MessageSquareText as P, Handshake as Q, Mail as R, Send as S, ChartColumn as St, ReceiptIndianRupee as T, CalendarClock as Tt, Layers as U, Lock as V, Languages as W, HeartPulse as X, House as Y, Headset as Z, Tag as _, ChevronRight as _t, WalletCards as a, Ellipsis as at, SlidersHorizontal as b, Check as bt, UsersRound as c, Copy as ct, UserRoundPlus as d, ClipboardCheck as dt, FileUp as et, UserCog as f, Circle as ft, Tags as g, ChevronUp as gt, Ticket as h, CircleAlert as ht, Wallet as i, ExternalLink as it, PanelLeftOpen as j, ArrowUpRight as jt, PhoneCall as k, Banknote as kt, User as l, Clock8 as lt, Trash2 as m, CircleCheck as mt, Waypoints as n, Eye as nt, Video as o, Download as ot, TriangleAlert as p, CircleQuestionMark as pt, IndianRupee as q, WandSparkles as r, EyeOff as rt, Users as s, Database as st, X as t, FileText as tt, UserRound as u, ClipboardList as ut, Store as v, ChevronLeft as vt, RefreshCw as w, CalendarDays as wt, ShieldCheck as x, ChartNoAxesColumn as xt, Smartphone as y, ChevronDown as yt, LogOut as z };

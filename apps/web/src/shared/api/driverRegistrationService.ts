@@ -14,6 +14,7 @@ export interface DriverRegistration {
   phone: string;
   licenseNumber: string;
   planName: string;
+  salesSource: "direct" | "agent" | "franchise" | "unassigned";
   couponCode: string | null; // null when no coupon was used
   subtotalAmount: number;
   discountAmount: number;
