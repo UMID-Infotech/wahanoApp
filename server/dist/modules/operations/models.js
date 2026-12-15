@@ -37,6 +37,7 @@ export const Login = model("LoginActivity", new Schema({
     .index({ at: -1, _id: -1 }));
 export const Activity = model("AdminActivity", new Schema({
     actor: ref("User"),
+    emailPending: { type: String, enum: ["simulate", "smtp"], select: false },
     identity: String,
     before: Schema.Types.Mixed,
     after: Schema.Types.Mixed,
@@ -47,6 +48,7 @@ export const Activity = model("AdminActivity", new Schema({
     at: date,
 }, timestamps)
     .index({ actor: 1, at: -1 })
+    .index({ emailPending: 1, at: 1 }, { sparse: true })
     .index({ at: -1, _id: -1 }));
 export const Restriction = model("MobileRestriction", new Schema({
     phone: { ...label, unique: true, match: /^[6-9]\d{9}$/ },
@@ -127,8 +129,20 @@ export const Notification = model("Notification", new Schema({
 export const Email = model("EmailLog", new Schema({
     recipient: label,
     event: label,
-    status: choice("sent", "failed", "simulated"),
+    key: { type: String, unique: true, sparse: true },
+    mode: { type: String, enum: ["simulate", "smtp"] },
+    title: String,
+    summary: String,
+    occurredAt: Date,
+    attempts: Number,
+    nextAt: Date,
+    lease: String,
+    leaseUntil: Date,
+    history: [{ at: Date, result: String, _id: false }],
+    status: choice("queued", "sending", "sent", "failed", "simulated"),
     sentAt: Date,
     errorCode: String,
-}, timestamps).index({ status: 1, createdAt: -1 }));
+}, timestamps)
+    .index({ status: 1, createdAt: -1 })
+    .index({ mode: 1, status: 1, nextAt: 1, _id: 1 }));
 //# sourceMappingURL=models.js.map

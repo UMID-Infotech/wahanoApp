@@ -1,3 +1,4 @@
+import { startNotificationWorker } from "./modules/notifications/worker.js";
 //
 // One Node app that serves BOTH:
 //   /api/*  -> this Express API
@@ -330,6 +331,7 @@ const startServer = async () => {
         void selfTestWebsite();
         if (!env.demo)
             startLawyeredRetryWorker();
+        startNotificationWorker();
     });
 };
 void startServer();

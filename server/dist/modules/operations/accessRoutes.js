@@ -1,3 +1,4 @@
+import { settings as mailSettings } from "../notifications/settings.js";
 import { collections as safar } from "../../config/safarSurakshaCollections.js";
 import { readEducationCategories } from "../education/educationCategoryStore.js";
 import express from "express";
@@ -101,6 +102,10 @@ accessRoutes.get("/history", async (req, res) => {
         query.$or = (auth
             ? ["identity", "ip", "browser", "device"]
             : ["identity", "module", "target", "action"]).map((k) => ({ [k]: regex }));
+        if (!auth && mongoose.isObjectIdOrHexString(q.trim()))
+            query.$or.push({
+                _id: new mongoose.Types.ObjectId(q.trim()),
+            });
     }
     if (typeof filter === "string" && filter)
         query[auth ? "result" : "action"] = filter;
@@ -239,6 +244,7 @@ export const recordChanges = async (req, res, next) => {
                         : undefined,
                 };
                 await Activity.create({
+                    emailPending: mailSettings.mode === "disabled" ? undefined : mailSettings.mode,
                     actor,
                     identity,
                     at: new Date(),

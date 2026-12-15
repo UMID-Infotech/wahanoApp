@@ -49,6 +49,7 @@ export const Activity = model(
   new Schema(
     {
       actor: ref("User"),
+      emailPending: { type: String, enum: ["simulate", "smtp"], select: false },
       identity: String,
       before: Schema.Types.Mixed,
       after: Schema.Types.Mixed,
@@ -61,6 +62,7 @@ export const Activity = model(
     timestamps,
   )
     .index({ actor: 1, at: -1 })
+    .index({ emailPending: 1, at: 1 }, { sparse: true })
     .index({ at: -1, _id: -1 }),
 );
 export const Restriction = model(
@@ -199,10 +201,22 @@ export const Email = model(
     {
       recipient: label,
       event: label,
-      status: choice("sent", "failed", "simulated"),
+      key: { type: String, unique: true, sparse: true },
+      mode: { type: String, enum: ["simulate", "smtp"] },
+      title: String,
+      summary: String,
+      occurredAt: Date,
+      attempts: Number,
+      nextAt: Date,
+      lease: String,
+      leaseUntil: Date,
+      history: [{ at: Date, result: String, _id: false }],
+      status: choice("queued", "sending", "sent", "failed", "simulated"),
       sentAt: Date,
       errorCode: String,
     },
     timestamps,
-  ).index({ status: 1, createdAt: -1 }),
+  )
+    .index({ status: 1, createdAt: -1 })
+    .index({ mode: 1, status: 1, nextAt: 1, _id: 1 }),
 );
