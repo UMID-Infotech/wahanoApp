@@ -72,14 +72,14 @@ function BecomeAgentPage() {
 
   return (
     <div
-      className="min-h-screen bg-[#f8fbf9] text-slate-950"
+      className="min-h-screen bg-section text-ink"
       style={{ colorScheme: "light" }}
     >
       <SafarSurakshaHeader />
 
       <main className="mx-auto max-w-6xl px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-7 sm:px-6 sm:pt-12 lg:px-8 lg:pb-20">
         <div className="mx-auto max-w-2xl">
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-2 text-sm font-black uppercase tracking-[0.08em] text-emerald-700">
+          <div className="inline-flex items-center gap-2 rounded-full border border-brand-100 bg-brand-50 px-3 py-2 text-sm font-black uppercase tracking-[0.08em] text-brand-700">
             <BadgeCheck className="h-4 w-4" />
             {getText({
               hinglish: "Wahano Agent",
@@ -96,7 +96,7 @@ function BecomeAgentPage() {
             })}
           </h1>
           <AgentRequestForm />
-          <p className="mt-3 text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
+          <p className="mt-3 text-sm leading-6 text-copy-600 sm:text-base sm:leading-7">
             {getText({
               hinglish:
                 "Driver protection plans ke saath kaam karne ke liye Wahano team se connect karein.",
@@ -112,18 +112,18 @@ function BecomeAgentPage() {
               return (
                 <article
                   key={step.title}
-                  className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-col sm:p-5"
+                  className="flex items-start gap-3 rounded-2xl border border-copy-200 bg-paper p-4 shadow-sm sm:flex-col sm:p-5"
                 >
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
                     <Icon className="h-5 w-5" />
                   </div>
 
                   <div>
-                    <h2 className="text-base font-black text-slate-950">
+                    <h2 className="text-base font-black text-ink">
                       {step.title}
                     </h2>
 
-                    <p className="mt-1 text-sm leading-5 text-slate-600">
+                    <p className="mt-1 text-sm leading-5 text-copy-600">
                       {step.description}
                     </p>
                   </div>
@@ -132,7 +132,7 @@ function BecomeAgentPage() {
             })}
           </div>
 
-          <div className="mt-6 rounded-[24px] bg-emerald-700 p-5 text-white shadow-lg shadow-emerald-900/10 sm:p-7">
+          <div className="mt-6 rounded-[24px] bg-brand-700 p-5 text-paper shadow-lg shadow-brand-900/10 sm:p-7">
             <p className="text-lg font-black leading-6">
               {getText({
                 hinglish: "Agent banna chahte hain?",
@@ -141,7 +141,7 @@ function BecomeAgentPage() {
               })}
             </p>
 
-            <p className="mt-2 text-sm leading-6 text-emerald-50">
+            <p className="mt-2 text-sm leading-6 text-brand-50">
               {getText({
                 hinglish:
                   "Apna naam aur mobile number share karein. Wahano team aapse baat karegi.",
@@ -152,7 +152,7 @@ function BecomeAgentPage() {
 
             <a
               href="/#callback-request"
-              className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-black text-emerald-700 transition hover:bg-emerald-50 sm:w-auto"
+              className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-paper px-5 text-sm font-black text-brand-700 transition hover:bg-brand-50 sm:w-auto"
             >
               {getText({
                 hinglish: "Callback Request Karein",

@@ -132,7 +132,7 @@ export function AgentSidebar({ open, onOpenChange }: AgentSidebarProps) {
   return (
     <>
       {/* Desktop: fixed sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-border bg-surface lg:block">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-border panel-sidebar bg-surface lg:block">
         <SidebarContent />
       </aside>
 
@@ -140,7 +140,7 @@ export function AgentSidebar({ open, onOpenChange }: AgentSidebarProps) {
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent
           side="left"
-          className="w-64 gap-0 bg-surface p-0 sm:max-w-64"
+          className="w-64 gap-0 panel-sidebar bg-surface p-0 sm:max-w-64"
         >
           <SheetHeader className="sr-only">
             <SheetTitle>Navigation</SheetTitle>

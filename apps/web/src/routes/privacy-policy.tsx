@@ -11,10 +11,10 @@ function PrivacyPolicyPage() {
   return (
     <SafarSurakshaLanguageProvider>
       <div
-        className="min-h-screen bg-white text-slate-800"
+        className="min-h-screen bg-paper text-copy-800"
         style={{ colorScheme: "light" }}
       >
-        <header className="border-b border-slate-200">
+        <header className="border-b border-copy-200">
           <div className="mx-auto flex max-w-3xl items-center justify-between px-5 py-4">
             <Link to="/" aria-label="Wahano home">
               <img
@@ -23,14 +23,14 @@ function PrivacyPolicyPage() {
                 className="h-10 w-auto"
               />
             </Link>
-            <Link to="/" className="text-sm font-semibold text-emerald-800">
+            <Link to="/" className="text-sm font-semibold text-brand-800">
               Home
             </Link>
           </div>
         </header>
         <main className="mx-auto max-w-3xl px-5 pb-32 pt-8 leading-7 sm:pt-12">
           <article lang="en">
-            <h1 className="mb-6 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+            <h1 className="mb-6 text-3xl font-bold tracking-tight text-ink sm:text-4xl">
               WAHANO – PRIVACY POLICY
             </h1>
             <p className="my-3">Effective Date: 19 November 2026</p>
@@ -38,13 +38,13 @@ function PrivacyPolicyPage() {
             <p className="my-3">
               Website:{" "}
               <a
-                className="text-emerald-800 underline underline-offset-2"
+                className="text-brand-800 underline underline-offset-2"
                 href="https://www.wahano.in"
               >
                 https://www.wahano.in
               </a>
             </p>
-            <h2 className="mb-3 mt-9 text-xl font-bold text-slate-950">
+            <h2 className="mb-3 mt-9 text-xl font-bold text-ink">
               1. Introduction
             </h2>
             <p className="my-3">
@@ -57,7 +57,7 @@ function PrivacyPolicyPage() {
               This Privacy Policy explains how we collect, use, store, access,
               disclose and protect personal information when you visit{" "}
               <a
-                className="text-emerald-800 underline underline-offset-2"
+                className="text-brand-800 underline underline-offset-2"
                 href="https://www.wahano.in"
               >
                 www.wahano.in
@@ -75,7 +75,7 @@ function PrivacyPolicyPage() {
               This Privacy Policy should be read together with our Terms &amp;
               Conditions.
             </p>
-            <h2 className="mb-3 mt-9 text-xl font-bold text-slate-950">
+            <h2 className="mb-3 mt-9 text-xl font-bold text-ink">
               2. Information We Collect
             </h2>
             <p className="my-3">
@@ -83,7 +83,7 @@ function PrivacyPolicyPage() {
               membership registration, we may collect the following categories
               of personal information.
             </p>
-            <h3 className="mb-2 mt-6 text-lg font-semibold text-slate-900">
+            <h3 className="mb-2 mt-6 text-lg font-semibold text-copy-900">
               2.1 Personal Information
             </h3>
             <ul className="my-4 list-disc space-y-1 pl-6">
@@ -96,7 +96,7 @@ function PrivacyPolicyPage() {
                 insurance eligibility or verification.
               </li>
             </ul>
-            <h3 className="mb-2 mt-6 text-lg font-semibold text-slate-900">
+            <h3 className="mb-2 mt-6 text-lg font-semibold text-copy-900">
               2.2 Vehicle and Document Information
             </h3>
             <ul className="my-4 list-disc space-y-1 pl-6">
@@ -108,7 +108,7 @@ function PrivacyPolicyPage() {
               <li>Other vehicle-related documents.</li>
               <li>Traffic challan information.</li>
             </ul>
-            <h3 className="mb-2 mt-6 text-lg font-semibold text-slate-900">
+            <h3 className="mb-2 mt-6 text-lg font-semibold text-copy-900">
               2.3 Payment and Transaction Information
             </h3>
             <ul className="my-4 list-disc space-y-1 pl-6">
@@ -127,7 +127,7 @@ function PrivacyPolicyPage() {
               debit card details, credit card security codes, UPI PINs or
               banking passwords.
             </p>
-            <h3 className="mb-2 mt-6 text-lg font-semibold text-slate-900">
+            <h3 className="mb-2 mt-6 text-lg font-semibold text-copy-900">
               2.4 Dashboard and Membership Information
             </h3>
             <p className="my-3">
@@ -145,7 +145,7 @@ function PrivacyPolicyPage() {
               </li>
               <li>Insurance enrolment and policy-related information.</li>
             </ul>
-            <h3 className="mb-2 mt-6 text-lg font-semibold text-slate-900">
+            <h3 className="mb-2 mt-6 text-lg font-semibold text-copy-900">
               2.5 Technical Information
             </h3>
             <p className="my-3">
@@ -161,7 +161,7 @@ function PrivacyPolicyPage() {
               <li>Cookies and similar technologies.</li>
               <li>Website interaction and diagnostic information.</li>
             </ul>
-            <h2 className="mb-3 mt-9 text-xl font-bold text-slate-950">
+            <h2 className="mb-3 mt-9 text-xl font-bold text-ink">
               3. How We Use Personal Information
             </h2>
             <p className="my-3">
@@ -194,14 +194,14 @@ function PrivacyPolicyPage() {
               Marketing communications shall be subject to applicable consent
               and communication preference requirements.
             </p>
-            <h2 className="mb-3 mt-9 text-xl font-bold text-slate-950">
+            <h2 className="mb-3 mt-9 text-xl font-bold text-ink">
               4. Sharing of Personal Information
             </h2>
             <p className="my-3">
               Wahano may share relevant personal information with the following
               entities where necessary for membership and service delivery.
             </p>
-            <h3 className="mb-2 mt-6 text-lg font-semibold text-slate-900">
+            <h3 className="mb-2 mt-6 text-lg font-semibold text-copy-900">
               4.1 Sproutech Solutions Private Limited / Lawyered LOTS24x7
             </h3>
             <p className="my-3">
@@ -215,7 +215,7 @@ function PrivacyPolicyPage() {
             <p className="my-3">
               Website:{" "}
               <a
-                className="text-emerald-800 underline underline-offset-2"
+                className="text-brand-800 underline underline-offset-2"
                 href="https://www.lawyered.in"
               >
                 www.lawyered.in
@@ -224,7 +224,7 @@ function PrivacyPolicyPage() {
             <p className="my-3">
               Email:{" "}
               <a
-                className="text-emerald-800 underline underline-offset-2"
+                className="text-brand-800 underline underline-offset-2"
                 href="mailto:info@lawyered.in"
               >
                 info@lawyered.in
@@ -266,7 +266,7 @@ function PrivacyPolicyPage() {
               access relevant information for their respective authorised
               business and service-delivery purposes.
             </p>
-            <h3 className="mb-2 mt-6 text-lg font-semibold text-slate-900">
+            <h3 className="mb-2 mt-6 text-lg font-semibold text-copy-900">
               4.2 Insurance Provider
             </h3>
             <p className="my-3">
@@ -298,7 +298,7 @@ function PrivacyPolicyPage() {
               applicable insurance regulations and their respective privacy
               policies.
             </p>
-            <h3 className="mb-2 mt-6 text-lg font-semibold text-slate-900">
+            <h3 className="mb-2 mt-6 text-lg font-semibold text-copy-900">
               4.3 Payment Gateway and Financial Service Providers
             </h3>
             <p className="my-3">
@@ -307,7 +307,7 @@ function PrivacyPolicyPage() {
               payment processing, verification, reconciliation and legally
               required refunds.
             </p>
-            <h3 className="mb-2 mt-6 text-lg font-semibold text-slate-900">
+            <h3 className="mb-2 mt-6 text-lg font-semibold text-copy-900">
               4.4 Technology and Hosting Providers
             </h3>
             <p className="my-3">
@@ -315,7 +315,7 @@ function PrivacyPolicyPage() {
               infrastructure, security, communication, analytics and technical
               support.
             </p>
-            <h3 className="mb-2 mt-6 text-lg font-semibold text-slate-900">
+            <h3 className="mb-2 mt-6 text-lg font-semibold text-copy-900">
               4.5 Franchise and Travel Partners
             </h3>
             <p className="my-3">
@@ -327,7 +327,7 @@ function PrivacyPolicyPage() {
               Such information must be used only for authorised purposes and in
               accordance with applicable privacy requirements.
             </p>
-            <h3 className="mb-2 mt-6 text-lg font-semibold text-slate-900">
+            <h3 className="mb-2 mt-6 text-lg font-semibold text-copy-900">
               4.6 Government and Regulatory Authorities
             </h3>
             <p className="my-3">
@@ -339,7 +339,7 @@ function PrivacyPolicyPage() {
               Wahano does not sell customers’ personal information to third
               parties for their independent marketing purposes.
             </p>
-            <h2 className="mb-3 mt-9 text-xl font-bold text-slate-950">
+            <h2 className="mb-3 mt-9 text-xl font-bold text-ink">
               5. Role of Wahano and Third-Party Service Providers
             </h2>
             <p className="my-3">
@@ -367,7 +367,7 @@ function PrivacyPolicyPage() {
               Customers should also review the applicable privacy policies of
               the respective service providers.
             </p>
-            <h2 className="mb-3 mt-9 text-xl font-bold text-slate-950">
+            <h2 className="mb-3 mt-9 text-xl font-bold text-ink">
               6. Data-Sharing Arrangement Between Wahano and Sproutech Solutions
               Private Limited
             </h2>
@@ -404,7 +404,7 @@ function PrivacyPolicyPage() {
               organisation’s independent legal responsibilities for the personal
               information it processes.
             </p>
-            <h2 className="mb-3 mt-9 text-xl font-bold text-slate-950">
+            <h2 className="mb-3 mt-9 text-xl font-bold text-ink">
               7. Consent and Lawful Processing
             </h2>
             <p className="my-3">
@@ -429,7 +429,7 @@ function PrivacyPolicyPage() {
               before the withdrawal or processing otherwise permitted or
               required by law.
             </p>
-            <h2 className="mb-3 mt-9 text-xl font-bold text-slate-950">
+            <h2 className="mb-3 mt-9 text-xl font-bold text-ink">
               8. Data Storage and Retention
             </h2>
             <p className="my-3">
@@ -480,7 +480,7 @@ function PrivacyPolicyPage() {
               an insurer, TPA or other service provider is also subject to that
               entity’s retention policies and applicable laws.
             </p>
-            <h2 className="mb-3 mt-9 text-xl font-bold text-slate-950">
+            <h2 className="mb-3 mt-9 text-xl font-bold text-ink">
               9. Data Security
             </h2>
             <p className="my-3">
@@ -506,7 +506,7 @@ function PrivacyPolicyPage() {
               electronic transmission or storage system can be guaranteed to be
               completely secure.
             </p>
-            <h2 className="mb-3 mt-9 text-xl font-bold text-slate-950">
+            <h2 className="mb-3 mt-9 text-xl font-bold text-ink">
               10. Cookies and Website Technologies
             </h2>
             <p className="my-3">
@@ -527,7 +527,7 @@ function PrivacyPolicyPage() {
               Where legally required, appropriate notice and consent mechanisms
               will be provided.
             </p>
-            <h2 className="mb-3 mt-9 text-xl font-bold text-slate-950">
+            <h2 className="mb-3 mt-9 text-xl font-bold text-ink">
               11. Customer Privacy Rights
             </h2>
             <p className="my-3">
@@ -559,7 +559,7 @@ function PrivacyPolicyPage() {
               Limited or the TPA may also need to be submitted directly to the
               relevant organisation.
             </p>
-            <h2 className="mb-3 mt-9 text-xl font-bold text-slate-950">
+            <h2 className="mb-3 mt-9 text-xl font-bold text-ink">
               12. Children’s Personal Information
             </h2>
             <p className="my-3">
@@ -575,7 +575,7 @@ function PrivacyPolicyPage() {
               required, applicable parental consent and other legal requirements
               shall be followed.
             </p>
-            <h2 className="mb-3 mt-9 text-xl font-bold text-slate-950">
+            <h2 className="mb-3 mt-9 text-xl font-bold text-ink">
               13. Third-Party Websites and Applications
             </h2>
             <p className="my-3">
@@ -590,7 +590,7 @@ function PrivacyPolicyPage() {
               Customers should review the relevant privacy policies before
               submitting personal information to such platforms.
             </p>
-            <h2 className="mb-3 mt-9 text-xl font-bold text-slate-950">
+            <h2 className="mb-3 mt-9 text-xl font-bold text-ink">
               14. Marketing and Communication
             </h2>
             <p className="my-3">
@@ -616,7 +616,7 @@ function PrivacyPolicyPage() {
               continue where necessary to fulfil the membership or comply with
               legal obligations.
             </p>
-            <h2 className="mb-3 mt-9 text-xl font-bold text-slate-950">
+            <h2 className="mb-3 mt-9 text-xl font-bold text-ink">
               15. Personal Data Breaches
             </h2>
             <p className="my-3">
@@ -634,7 +634,7 @@ function PrivacyPolicyPage() {
               an independent service provider, the relevant contractual and
               statutory incident-response responsibilities shall apply.
             </p>
-            <h2 className="mb-3 mt-9 text-xl font-bold text-slate-950">
+            <h2 className="mb-3 mt-9 text-xl font-bold text-ink">
               16. Changes to This Privacy Policy
             </h2>
             <p className="my-3">
@@ -645,7 +645,7 @@ function PrivacyPolicyPage() {
             <p className="my-3">
               Updated versions will be published on{" "}
               <a
-                className="text-emerald-800 underline underline-offset-2"
+                className="text-brand-800 underline underline-offset-2"
                 href="https://www.wahano.in"
               >
                 www.wahano.in
@@ -655,7 +655,7 @@ function PrivacyPolicyPage() {
             <p className="my-3">
               Customers are encouraged to review this policy periodically.
             </p>
-            <h2 className="mb-3 mt-9 text-xl font-bold text-slate-950">
+            <h2 className="mb-3 mt-9 text-xl font-bold text-ink">
               17. Privacy and Grievance Contact
             </h2>
             <p className="my-3">
@@ -675,7 +675,7 @@ function PrivacyPolicyPage() {
             <p className="my-3">
               Email:{" "}
               <a
-                className="text-emerald-800 underline underline-offset-2"
+                className="text-brand-800 underline underline-offset-2"
                 href="mailto:support@wahano.in"
               >
                 support@wahano.in
@@ -689,7 +689,7 @@ function PrivacyPolicyPage() {
             <p className="my-3">
               Website:{" "}
               <a
-                className="text-emerald-800 underline underline-offset-2"
+                className="text-brand-800 underline underline-offset-2"
                 href="https://www.wahano.in"
               >
                 www.wahano.in
@@ -705,7 +705,7 @@ function PrivacyPolicyPage() {
               also contact the respective organisations through their published
               privacy and grievance channels.
             </p>
-            <h2 className="mb-3 mt-9 text-xl font-bold text-slate-950">
+            <h2 className="mb-3 mt-9 text-xl font-bold text-ink">
               18. Governing Law
             </h2>
             <p className="my-3">
@@ -726,7 +726,7 @@ function PrivacyPolicyPage() {
             <p className="my-3">
               Website:{" "}
               <a
-                className="text-emerald-800 underline underline-offset-2"
+                className="text-brand-800 underline underline-offset-2"
                 href="https://www.wahano.in"
               >
                 www.wahano.in
@@ -735,7 +735,7 @@ function PrivacyPolicyPage() {
             <p className="my-3">
               Email:{" "}
               <a
-                className="text-emerald-800 underline underline-offset-2"
+                className="text-brand-800 underline underline-offset-2"
                 href="mailto:support@wahano.in"
               >
                 support@wahano.in

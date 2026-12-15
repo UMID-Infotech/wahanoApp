@@ -56,10 +56,10 @@ export function StepDriver({
 
   return (
     <form onSubmit={handleSubmit} noValidate>
-      <h2 className="text-xl font-black leading-tight tracking-[-0.02em] text-slate-950 sm:text-2xl">
+      <h2 className="text-xl font-black leading-tight tracking-[-0.02em] text-ink sm:text-2xl">
         {getText(COPY.driverStep.title)}
       </h2>
-      <p className="mt-1.5 text-sm leading-6 text-slate-600">
+      <p className="mt-1.5 text-sm leading-6 text-copy-600">
         {getText(COPY.driverStep.text)}
       </p>
 
@@ -71,7 +71,7 @@ export function StepDriver({
             error={error("firstName")}
           >
             <div className={wrapper("firstName")}>
-              <User className="h-4 w-4 shrink-0 text-slate-400" />
+              <User className="h-4 w-4 shrink-0 text-copy-400" />
               <input
                 id="gi-first-name"
                 type="text"
@@ -96,7 +96,7 @@ export function StepDriver({
             error={error("lastName")}
           >
             <div className={wrapper("lastName")}>
-              <User className="h-4 w-4 shrink-0 text-slate-400" />
+              <User className="h-4 w-4 shrink-0 text-copy-400" />
               <input
                 id="gi-last-name"
                 type="text"
@@ -123,8 +123,8 @@ export function StepDriver({
             error={error("phone")}
           >
             <div className={wrapper("phone")}>
-              <PhoneCall className="h-4 w-4 shrink-0 text-slate-400" />
-              <span className="border-r border-slate-200 pr-3 text-sm font-bold text-slate-600">
+              <PhoneCall className="h-4 w-4 shrink-0 text-copy-400" />
+              <span className="border-r border-copy-200 pr-3 text-sm font-bold text-copy-600">
                 +91
               </span>
               <input
@@ -155,7 +155,7 @@ export function StepDriver({
             error={error("email")}
           >
             <div className={wrapper("email")}>
-              <Mail className="h-4 w-4 shrink-0 text-slate-400" />
+              <Mail className="h-4 w-4 shrink-0 text-copy-400" />
               <input
                 id="gi-email"
                 type="email"
@@ -182,7 +182,7 @@ export function StepDriver({
             error={error("businessName")}
           >
             <div className={wrapper("businessName")}>
-              <Building2 className="h-4 w-4 shrink-0 text-slate-400" />
+              <Building2 className="h-4 w-4 shrink-0 text-copy-400" />
               <input
                 id="gi-business-name"
                 type="text"
@@ -209,7 +209,7 @@ export function StepDriver({
             error={error("businessType")}
           >
             <div className={wrapper("businessType")}>
-              <Briefcase className="h-4 w-4 shrink-0 text-slate-400" />
+              <Briefcase className="h-4 w-4 shrink-0 text-copy-400" />
               <select
                 id="gi-business-type"
                 value={driver.businessType}

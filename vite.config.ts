@@ -29,7 +29,10 @@ const createConfig = defineConfig({
     publicDir: "apps/web/public",
     resolve: {
       tsconfigPaths: true,
-      alias: { "@": fileURLToPath(new URL("./apps/web/src", import.meta.url)) },
+      alias: {
+        "@theme": fileURLToPath(new URL("./packages/theme", import.meta.url)),
+        "@": fileURLToPath(new URL("./apps/web/src", import.meta.url)),
+      },
     },
     server: {
       port: 5173,

@@ -154,7 +154,7 @@ export function DriverPlansContent() {
                             {item.isRenewed ? "Renewed" : "Expired"}
                           </Badge>
                         ) : item.isExpiringSoon && !item.isRenewed ? (
-                          <Badge variant="destructive" className="text-white">
+                          <Badge variant="destructive" className="text-paper">
                             Expires in {formatDays(item.daysLeft)}
                           </Badge>
                         ) : (

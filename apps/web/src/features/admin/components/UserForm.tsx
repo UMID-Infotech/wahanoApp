@@ -219,7 +219,7 @@ export function UserForm({
           >
             {ROLE_OPTIONS.map((option) => (
               <option
-                className="text-slate-600"
+                className="text-copy-600"
                 key={option.value}
                 value={option.value}
               >
@@ -240,7 +240,7 @@ export function UserForm({
           >
             {STATUS_OPTIONS.map((option) => (
               <option
-                className="text-slate-600"
+                className="text-copy-600"
                 key={option.value}
                 value={option.value}
               >

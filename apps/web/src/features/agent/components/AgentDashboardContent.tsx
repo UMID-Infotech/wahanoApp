@@ -91,7 +91,7 @@ function ReferralCodeRow({ referral }: { referral: AgentReferralCode }) {
         className="gap-2"
         aria-live="polite"
       >
-        {copied ? <Check className="text-green-600" /> : <Copy />}
+        {copied ? <Check className="text-success-600" /> : <Copy />}
         {copied ? "Copied!" : copyFailed ? "Press Ctrl+C" : "Copy"}
       </Button>
 

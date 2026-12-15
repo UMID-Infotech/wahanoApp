@@ -15,7 +15,7 @@ export function SafarSurakshaHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/95 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 border-b border-copy-200/80 bg-paper/95 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:h-[72px] lg:px-8">
         {/* Brand logo: mobile and desktop. Clicking it goes to the home page ("/") */}
         <Link
@@ -42,7 +42,7 @@ export function SafarSurakshaHeader() {
               key={item.key}
               type="button"
               onClick={() => scrollToSection(item.sectionId)}
-              className="whitespace-nowrap text-sm font-semibold text-slate-600 transition hover:text-emerald-600"
+              className="whitespace-nowrap text-sm font-semibold text-copy-600 transition hover:text-brand-600"
             >
               {getText(item.label)}
             </button>
@@ -50,7 +50,7 @@ export function SafarSurakshaHeader() {
 
           <a
             href={siteData.routes.externalLogin}
-            className="whitespace-nowrap text-sm font-semibold text-slate-700 transition hover:text-emerald-600"
+            className="whitespace-nowrap text-sm font-semibold text-copy-700 transition hover:text-brand-600"
           >
             {getText(headerData.login.label)}
           </a>

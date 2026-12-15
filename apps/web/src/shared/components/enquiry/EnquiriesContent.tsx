@@ -89,14 +89,14 @@ const CALLED_BY_FILTER_OPTIONS: Array<{
 ];
 
 const STATUS_BADGE_CLASS: Record<EnquiryStatus, string> = {
-  new: "border-sky-300 bg-sky-50 text-sky-800",
-  connected: "border-emerald-300 bg-emerald-50 text-emerald-800",
-  not_connected: "border-amber-300 bg-amber-50 text-amber-800",
-  busy: "border-amber-300 bg-amber-50 text-amber-800",
-  switched_off: "border-amber-300 bg-amber-50 text-amber-800",
-  call_back_later: "border-violet-300 bg-violet-50 text-violet-800",
-  wrong_number: "border-red-300 bg-red-50 text-red-800",
-  not_interested: "border-red-300 bg-red-50 text-red-800",
+  new: "border-info-300 bg-info-50 text-info-800",
+  connected: "border-success-300 bg-success-50 text-success-800",
+  not_connected: "border-warning-300 bg-warning-50 text-warning-800",
+  busy: "border-warning-300 bg-warning-50 text-warning-800",
+  switched_off: "border-warning-300 bg-warning-50 text-warning-800",
+  call_back_later: "border-review-300 bg-review-50 text-review-800",
+  wrong_number: "border-danger-300 bg-danger-50 text-danger-800",
+  not_interested: "border-danger-300 bg-danger-50 text-danger-800",
 };
 
 // Same look as the Input component, for a native <select>
@@ -645,7 +645,7 @@ export function EnquiriesContent({
                         <Button
                           size="sm"
                           variant="outline"
-                          className="border-emerald-300 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                          className="border-success-300 text-success-700 hover:bg-success-50 hover:text-success-800"
                           onClick={() => whatsappLead(enquiry)}
                           aria-label={`WhatsApp ${enquiry.name}`}
                           title={`WhatsApp +91 ${enquiry.phone}`}

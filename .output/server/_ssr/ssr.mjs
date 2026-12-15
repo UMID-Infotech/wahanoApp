@@ -61,6 +61,127 @@ function consumeLastCapturedError() {
 	lastCapturedError = void 0;
 	return error;
 }
+var brand = {
+	50: "#F5F8FF",
+	100: "#EBF1FF",
+	200: "#DBE5FF",
+	300: "#B3C7FF",
+	400: "#8DA9FF",
+	500: "#6388FA",
+	600: "#2455E6",
+	700: "#1348F3",
+	800: "#103ACB",
+	900: "#102E91",
+	950: "#081B52"
+};
+var colors = {
+	brand,
+	paper: "#FFFFFF",
+	canvas: "#F4F7FC",
+	ink: "#0B183B",
+	overlay: "#030B24",
+	whatsapp: "#15803D",
+	copy: {
+		50: "#F7F9FD",
+		100: "#EFF3FA",
+		200: "#DFE6F3",
+		300: "#C5CFE3",
+		400: "#69778F",
+		500: "#586681",
+		600: "#455571",
+		700: "#34435F",
+		800: "#243452",
+		900: "#142447"
+	},
+	success: {
+		50: "#ECFDF5",
+		100: "#D1FAE5",
+		200: "#A7F3D0",
+		300: "#6EE7B7",
+		600: "#047857",
+		700: "#046C50",
+		800: "#065F46"
+	},
+	warning: {
+		50: "#FFFBEB",
+		200: "#FDE68A",
+		300: "#FCD34D",
+		800: "#92400E"
+	},
+	danger: {
+		50: "#FEF2F2",
+		100: "#FEE2E2",
+		200: "#FECACA",
+		300: "#FCA5A5",
+		400: "#F87171",
+		500: "#EF4444",
+		600: "#DC2626",
+		700: "#B91C1C",
+		800: "#991B1B"
+	},
+	info: {
+		50: "#EFF6FF",
+		100: "#DBEAFE",
+		200: "#BFDBFE",
+		300: "#93C5FD",
+		600: "#2563EB",
+		700: "#1D4ED8",
+		800: "#1E40AF"
+	},
+	review: {
+		50: "#FAF5FF",
+		100: "#F3E8FF",
+		200: "#E9D5FF",
+		300: "#D8B4FE",
+		600: "#9333EA",
+		700: "#7E22CE",
+		800: "#6B21A8"
+	},
+	highlight: {
+		50: "#FFF7ED",
+		100: "#FFEDD5",
+		200: "#FED7AA",
+		300: "#FDBA74",
+		500: "#F97316",
+		600: "#EA580C",
+		700: "#C2410C"
+	}
+};
+brand[600], brand[700], brand[500], brand[200], colors.paper;
+var tokens = {
+	background: colors.paper,
+	surface: colors.paper,
+	card: colors.paper,
+	"card-elevated": colors.paper,
+	foreground: colors.ink,
+	"muted-foreground": colors.copy[500],
+	border: colors.copy[200],
+	brand: brand[600],
+	"brand-hover": brand[800],
+	"brand-foreground": colors.paper,
+	accent: brand[100],
+	"accent-foreground": brand[900],
+	whatsapp: colors.whatsapp,
+	danger: colors.danger[700],
+	primary: brand[600],
+	"primary-foreground": colors.paper,
+	secondary: brand[100],
+	"secondary-foreground": brand[900],
+	muted: colors.copy[100],
+	popover: colors.paper,
+	"popover-foreground": colors.ink,
+	"card-foreground": colors.ink,
+	destructive: colors.danger[700],
+	"destructive-foreground": colors.paper,
+	input: colors.copy[300],
+	ring: brand[600],
+	sidebar: brand[950],
+	"sidebar-label": brand[200],
+	"sidebar-hover": brand[900],
+	"table-header": brand[100],
+	footer: brand[950],
+	section: brand[50]
+};
 function renderErrorPage() {
 	return `<!doctype html>
 <html lang="en">
@@ -69,14 +190,14 @@ function renderErrorPage() {
     <title>This page didn't load</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <style>
-      body { font: 15px/1.5 system-ui, -apple-system, sans-serif; background: #fafafa; color: #111; display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 1.5rem; }
+      body { font: 15px/1.5 system-ui, -apple-system, sans-serif; background: ${tokens.section}; color: ${tokens.foreground}; display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 1.5rem; }
       .card { max-width: 28rem; width: 100%; text-align: center; padding: 2rem; }
       h1 { font-size: 1.25rem; margin: 0 0 0.5rem; }
-      p { color: #4b5563; margin: 0 0 1.5rem; }
+      p { color: ${tokens["muted-foreground"]}; margin: 0 0 1.5rem; }
       .actions { display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap; }
       a, button { padding: 0.5rem 1rem; border-radius: 0.375rem; font: inherit; cursor: pointer; text-decoration: none; border: 1px solid transparent; }
-      .primary { background: #111; color: #fff; }
-      .secondary { background: #fff; color: #111; border-color: #d1d5db; }
+      .primary { background: ${tokens.brand}; color: ${tokens.surface}; }
+      .secondary { background: ${tokens.surface}; color: ${tokens.foreground}; border-color: ${tokens.input}; }
     </style>
   </head>
   <body>
@@ -93,7 +214,7 @@ function renderErrorPage() {
 }
 var serverEntryPromise;
 async function getServerEntry() {
-	if (!serverEntryPromise) serverEntryPromise = import("./server-Cpgczv0F.mjs").then((m) => m.default ?? m);
+	if (!serverEntryPromise) serverEntryPromise = import("./server-DP6cHFT8.mjs").then((m) => m.default ?? m);
 	return serverEntryPromise;
 }
 async function normalizeCatastrophicSsrResponse(response) {
@@ -139,4 +260,4 @@ var server_default = { async fetch(request, env, ctx) {
 	}
 } };
 //#endregion
-export { server_default as default, renderErrorPage as t };
+export { server_default as default, tokens as n, renderErrorPage as t };

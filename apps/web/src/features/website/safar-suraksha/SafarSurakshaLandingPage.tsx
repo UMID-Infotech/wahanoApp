@@ -34,7 +34,7 @@ export function SafarSurakshaLandingPage() {
   return (
     <div
       id="wahano-safar-suraksha-home"
-      className="min-h-screen bg-white text-slate-950"
+      className="min-h-screen bg-paper text-ink"
       style={{ colorScheme: "light" }}
     >
       <SafarSurakshaHeader />

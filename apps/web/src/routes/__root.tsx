@@ -220,14 +220,7 @@ export const Route = createRootRouteWithContext<{
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html
-      lang="en-IN"
-      className="dark"
-      style={{
-        colorScheme: "dark",
-      }}
-      suppressHydrationWarning
-    >
+    <html lang="en-IN">
       <head>
         <HeadContent />
       </head>

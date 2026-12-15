@@ -43,8 +43,8 @@ const STATUS_OPTIONS: Array<{ value: CouponStatus; label: string }> = [
 ];
 
 const STATUS_BADGE_CLASS: Record<CouponStatus, string> = {
-  active: "border-emerald-300 bg-emerald-50 text-emerald-800",
-  inactive: "border-red-300 bg-red-50 text-red-800",
+  active: "border-success-300 bg-success-50 text-success-800",
+  inactive: "border-danger-300 bg-danger-50 text-danger-800",
 };
 
 const formatRupees = (amount: number | null | undefined): string =>

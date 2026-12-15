@@ -1,3 +1,4 @@
+import { tokens } from "@theme/colors";
 //
 // Loads Razorpay's checkout.js on demand and opens the payment popup.
 // Only the PUBLIC key id is used here (it comes from our server) — the secret stays on the server.
@@ -108,7 +109,7 @@ export const openRazorpayCheckout = (
         email: input.prefill.email,
         contact: `+91${input.prefill.phone}`,
       },
-      theme: { color: "#059669" },
+      theme: { color: tokens.brand },
       handler: (response) =>
         resolve({
           razorpayOrderId: response.razorpay_order_id,

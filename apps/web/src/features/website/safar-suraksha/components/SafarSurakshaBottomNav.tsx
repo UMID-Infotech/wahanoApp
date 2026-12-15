@@ -206,8 +206,8 @@ export function SafarSurakshaBottomNav() {
         <span
           className={`absolute left-1/2 flex -translate-x-1/2 items-center justify-center transition-all duration-300 ${
             active
-              ? "-top-4 h-14 w-14 rounded-full border-4 border-white bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-[0_8px_18px_rgba(0,150,100,0.28)]"
-              : "top-1 h-10 w-10 rounded-full text-slate-500"
+              ? "-top-4 h-14 w-14 rounded-full border-4 border-paper bg-gradient-to-br from-brand-500 to-brand-700 text-paper shadow-nav-active"
+              : "top-1 h-10 w-10 rounded-full text-copy-500"
           }`}
         >
           <Icon className="h-6 w-6" strokeWidth={active ? 2.3 : 2} />
@@ -215,7 +215,7 @@ export function SafarSurakshaBottomNav() {
 
         <span
           className={`absolute inset-x-0 bottom-2 truncate text-center text-xs font-bold transition-colors duration-300 ${
-            active ? "text-emerald-700" : "text-slate-500"
+            active ? "text-brand-700" : "text-copy-500"
           }`}
         >
           {getText(item.label)}
@@ -225,11 +225,11 @@ export function SafarSurakshaBottomNav() {
   };
 
   const tabClass =
-    "relative block h-[72px] min-w-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500";
+    "relative block h-[72px] min-w-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500";
 
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-[60] rounded-t-[24px] border-t border-slate-200 bg-white/95 shadow-[0_-8px_28px_rgba(15,23,42,0.08)] backdrop-blur-xl lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-[60] rounded-t-[24px] border-t border-copy-200 bg-paper/95 shadow-nav-bar backdrop-blur-xl lg:hidden"
       style={{
         paddingBottom: "env(safe-area-inset-bottom)",
       }}

@@ -30,35 +30,35 @@ function getBenefitAppearance(type: string) {
     case "shield":
       return {
         Icon: ReceiptIndianRupee,
-        tile: "border-red-200 bg-red-50 hover:border-red-300",
-        icon: "bg-red-600 shadow-red-600/20",
+        tile: "border-danger-200 bg-danger-50 hover:border-danger-300",
+        icon: "bg-danger-600 shadow-danger-600/20",
       };
     case "medical":
       return {
         Icon: HandHelping,
-        tile: "border-purple-200 bg-purple-50 hover:border-purple-300",
-        icon: "bg-purple-600 shadow-purple-600/20",
+        tile: "border-review-200 bg-review-50 hover:border-review-300",
+        icon: "bg-review-600 shadow-review-600/20",
       };
 
     case "disability":
       return {
         Icon: Waypoints,
-        tile: "border-blue-200 bg-blue-50 hover:border-blue-300",
-        icon: "bg-blue-600 shadow-blue-600/20",
+        tile: "border-info-200 bg-info-50 hover:border-info-300",
+        icon: "bg-info-600 shadow-info-600/20",
       };
 
     case "family":
       return {
         Icon: Users,
-        tile: "border-orange-200 bg-orange-50 hover:border-orange-300",
-        icon: "bg-orange-500 shadow-orange-500/20",
+        tile: "border-highlight-200 bg-highlight-50 hover:border-highlight-300",
+        icon: "bg-highlight-500 shadow-highlight-500/20",
       };
 
     default:
       return {
         Icon: ShieldCheck,
-        tile: "border-red-200 bg-red-50 hover:border-red-300",
-        icon: "bg-red-600 shadow-red-600/20",
+        tile: "border-danger-200 bg-danger-50 hover:border-danger-300",
+        icon: "bg-danger-600 shadow-danger-600/20",
       };
   }
 }
@@ -183,7 +183,7 @@ export function SafarSurakshaPlansSection() {
     <section
       ref={sectionRef}
       id="wahano-safar-suraksha-plans"
-      className="scroll-mt-16 overflow-hidden bg-white py-4 sm:py-6 lg:scroll-mt-24 lg:py-24"
+      className="scroll-mt-16 overflow-hidden bg-paper py-4 sm:py-6 lg:scroll-mt-24 lg:py-24"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div
@@ -191,15 +191,15 @@ export function SafarSurakshaPlansSection() {
             isVisible ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
           }`}
         >
-          <p className="text-sm font-black uppercase tracking-[0.12em] text-emerald-600 lg:text-xs lg:tracking-[0.18em]">
+          <p className="text-sm font-black uppercase tracking-[0.12em] text-brand-600 lg:text-xs lg:tracking-[0.18em]">
             {getText(SECTION_TEXT.eyebrow)}
           </p>
 
-          <h2 className="mt-4 hidden text-[2.8rem] font-black leading-[1.08] tracking-[-0.035em] text-slate-950 lg:block">
+          <h2 className="mt-4 hidden text-[2.8rem] font-black leading-[1.08] tracking-[-0.035em] text-ink lg:block">
             {getText(SECTION_TEXT.title)}
           </h2>
 
-          <p className="mt-5 hidden text-base leading-7 text-slate-600 lg:mx-auto lg:block lg:max-w-2xl">
+          <p className="mt-5 hidden text-base leading-7 text-copy-600 lg:mx-auto lg:block lg:max-w-2xl">
             {getText(SECTION_TEXT.description)}
           </p>
         </div>
@@ -207,11 +207,11 @@ export function SafarSurakshaPlansSection() {
         <div className="mx-auto mt-3 max-w-5xl space-y-4 lg:mt-10 lg:space-y-7">
           {isPending ? (
             <div
-              className="h-[300px] animate-pulse rounded-[22px] border border-slate-200 bg-slate-50 lg:h-[470px] lg:rounded-[28px]"
+              className="h-[300px] animate-pulse rounded-[22px] border border-copy-200 bg-copy-50 lg:h-[470px] lg:rounded-[28px]"
               aria-busy="true"
             />
           ) : isError ? (
-            <div className="rounded-2xl border border-slate-200 bg-[#f8fbf9] p-6 text-center text-sm font-semibold text-slate-600">
+            <div className="rounded-2xl border border-copy-200 bg-section p-6 text-center text-sm font-semibold text-copy-600">
               {getText(SECTION_TEXT.loadError)}
             </div>
           ) : (
@@ -244,13 +244,13 @@ function PlanCard({
 }) {
   return (
     <article
-      className={`group overflow-hidden rounded-[22px] border border-slate-200 bg-white shadow-md shadow-slate-200/50 transition-all duration-700 ease-out motion-reduce:transform-none motion-reduce:transition-none lg:rounded-[28px] lg:shadow-sm lg:hover:border-emerald-200 lg:hover:shadow-xl lg:hover:shadow-emerald-100/40 ${
+      className={`group overflow-hidden rounded-[22px] border border-copy-200 bg-paper shadow-md shadow-copy-200/50 transition-all duration-700 ease-out motion-reduce:transform-none motion-reduce:transition-none lg:rounded-[28px] lg:shadow-sm lg:hover:border-brand-200 lg:hover:shadow-xl lg:hover:shadow-brand-100/40 ${
         isVisible ? "translate-y-0 opacity-100" : "translate-y-5 opacity-0"
       }`}
       style={{ transitionDelay: `${120 + planIndex * 100}ms` }}
     >
       <div className="grid lg:grid-cols-[0.9fr_1.1fr]">
-        <div className="relative h-[clamp(110px,17svh,145px)] overflow-hidden bg-emerald-50 lg:aspect-auto lg:h-auto lg:min-h-[470px]">
+        <div className="relative h-[clamp(110px,17svh,145px)] overflow-hidden bg-brand-50 lg:aspect-auto lg:h-auto lg:min-h-[470px]">
           {plan.image.card ? (
             <img
               src={plan.image.card}
@@ -260,37 +260,37 @@ function PlanCard({
             />
           ) : (
             <div className="absolute inset-0 flex items-center justify-center">
-              <ShieldCheck className="h-16 w-16 text-emerald-200 lg:h-20 lg:w-20" />
+              <ShieldCheck className="h-16 w-16 text-brand-200 lg:h-20 lg:w-20" />
             </div>
           )}
 
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-slate-950/10 to-transparent lg:h-20" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-ink/10 to-transparent lg:h-20" />
         </div>
 
-        <div className="flex flex-col justify-center bg-white p-3.5 lg:bg-[#f8fbf9] lg:p-10">
+        <div className="flex flex-col justify-center bg-paper p-3.5 lg:bg-section lg:p-10">
           <div className="flex flex-wrap items-center gap-1.5 lg:gap-2">
             {plan.featured && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-black uppercase leading-4 tracking-wide text-emerald-700 lg:px-3 lg:py-1.5 lg:text-[9px]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-brand-100 px-2.5 py-1 text-xs font-black uppercase leading-4 tracking-wide text-brand-700 lg:px-3 lg:py-1.5 lg:text-[9px]">
                 <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
                 {getText(plan.audience)}
               </span>
             )}
 
-            <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold leading-4 text-slate-600 lg:px-3 lg:py-1.5 lg:text-[9px]">
+            <span className="rounded-full border border-copy-200 bg-paper px-2.5 py-1 text-xs font-bold leading-4 text-copy-600 lg:px-3 lg:py-1.5 lg:text-[9px]">
               {plan.provider.name}
             </span>
           </div>
 
-          <h3 className="mt-2 text-xl font-black leading-tight tracking-[-0.035em] text-slate-950 lg:mt-5 lg:text-3xl">
+          <h3 className="mt-2 text-xl font-black leading-tight tracking-[-0.035em] text-ink lg:mt-5 lg:text-3xl">
             {getText(plan.name)}
           </h3>
 
-          <p className="mt-0.5 text-[13px] font-bold leading-[1.15rem] text-emerald-700 lg:mt-2 lg:text-sm lg:leading-6">
+          <p className="mt-0.5 text-[13px] font-bold leading-[1.15rem] text-brand-700 lg:mt-2 lg:text-sm lg:leading-6">
             {getText(plan.tagline)}
           </p>
 
           {plan.summary && (
-            <p className="mt-4 hidden max-w-xl text-sm leading-6 text-slate-600 lg:block">
+            <p className="mt-4 hidden max-w-xl text-sm leading-6 text-copy-600 lg:block">
               {getText(plan.summary)}
             </p>
           )}
@@ -306,7 +306,7 @@ function PlanCard({
                   className={`flex min-w-0 items-start gap-2 rounded-xl border p-2.5 transition-[border-color,box-shadow] duration-200 hover:shadow-sm lg:items-center lg:gap-2.5 lg:px-3 lg:py-3 ${appearance.tile}`}
                 >
                   <div
-                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-white shadow-sm lg:h-9 lg:w-9 lg:rounded-xl ${appearance.icon}`}
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-paper shadow-sm lg:h-9 lg:w-9 lg:rounded-xl ${appearance.icon}`}
                   >
                     <BenefitIcon
                       aria-hidden="true"
@@ -315,7 +315,7 @@ function PlanCard({
                     />
                   </div>
 
-                  <span className="min-w-0 break-words text-[12px] font-bold leading-[1.1rem] text-slate-900 lg:text-[11px] lg:leading-4">
+                  <span className="min-w-0 break-words text-[12px] font-bold leading-[1.1rem] text-copy-900 lg:text-[11px] lg:leading-4">
                     {getText(item.text)}
                   </span>
                 </div>
@@ -323,23 +323,23 @@ function PlanCard({
             })}
           </div>
 
-          <div className="mt-3 border-t border-slate-100 pt-2.5 lg:mt-6 lg:border-0 lg:pt-0">
+          <div className="mt-3 border-t border-copy-100 pt-2.5 lg:mt-6 lg:border-0 lg:pt-0">
             <div className="flex items-end gap-1">
-              <span className="pb-1 text-sm font-black text-slate-700 lg:text-base">
+              <span className="pb-1 text-sm font-black text-copy-700 lg:text-base">
                 ₹
               </span>
 
-              <span className="text-[1.9rem] font-black leading-none tracking-[-0.045em] text-slate-950 lg:text-4xl">
+              <span className="text-[1.9rem] font-black leading-none tracking-[-0.045em] text-ink lg:text-4xl">
                 {plan.price.amount.toLocaleString("en-IN")}
               </span>
 
-              <span className="pb-0.5 text-sm font-semibold text-slate-500 lg:pb-1 lg:text-xs">
+              <span className="pb-0.5 text-sm font-semibold text-copy-500 lg:pb-1 lg:text-xs">
                 /{plan.price.period}
               </span>
             </div>
 
             {plan.price.isPlaceholder && (
-              <p className="mt-1 text-[11px] leading-4 text-slate-500 lg:text-[9px]">
+              <p className="mt-1 text-[11px] leading-4 text-copy-500 lg:text-[9px]">
                 {getText(SECTION_TEXT.labels.priceNote)}
               </p>
             )}
@@ -349,7 +349,7 @@ function PlanCard({
             <Link
               to="/$slug"
               params={{ slug: plan.slug }}
-              className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-emerald-600 bg-white px-2 text-center text-sm font-black text-emerald-700 transition hover:bg-emerald-50 lg:min-h-12 lg:gap-2 lg:px-6 lg:text-xs"
+              className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-brand-600 bg-paper px-2 text-center text-sm font-black text-brand-700 transition hover:bg-brand-50 lg:min-h-12 lg:gap-2 lg:px-6 lg:text-xs"
             >
               {getText(plan.ctas.explore.label)}
               <ArrowRight className="h-4 w-4 shrink-0" />
@@ -358,16 +358,16 @@ function PlanCard({
             <Link
               to="/$slug/apply"
               params={{ slug: plan.slug }}
-              className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl bg-emerald-600 px-2 text-center text-sm font-black text-white shadow-md shadow-emerald-600/15 transition hover:bg-emerald-700 lg:min-h-12 lg:gap-2 lg:px-6 lg:text-xs"
+              className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl bg-brand-600 px-2 text-center text-sm font-black text-paper shadow-md shadow-brand-600/15 transition hover:bg-brand-hover lg:min-h-12 lg:gap-2 lg:px-6 lg:text-xs"
             >
               {getText(plan.ctas.purchase.label)}
               <ArrowRight className="h-4 w-4 shrink-0" />
             </Link>
           </div>
 
-          <div className="mt-5 hidden items-start gap-2.5 rounded-xl border border-emerald-100 bg-emerald-50 p-3 lg:flex">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-            <p className="text-[10px] leading-5 text-slate-600">
+          <div className="mt-5 hidden items-start gap-2.5 rounded-xl border border-brand-100 bg-brand-50 p-3 lg:flex">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />
+            <p className="text-[10px] leading-5 text-copy-600">
               {getText(SECTION_TEXT.labels.detailsNote)}
             </p>
           </div>

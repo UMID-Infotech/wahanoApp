@@ -262,7 +262,7 @@ function AdminFaqsPage() {
             {/* Plain Button (not AlertDialogAction) so the dialog stays open while the request runs */}
             <Button
               variant="destructive"
-              className="text-white"
+              className="text-paper"
               onClick={handleConfirmDelete}
               disabled={isDeleting}
             >

@@ -252,27 +252,27 @@ export function SafarSurakshaCheckout({ slug }: { slug: string }) {
       <Link
         to="/wahano-safar-suraksha"
         hash="wahano-safar-suraksha-plans"
-        className="inline-flex items-center gap-2 text-sm font-bold text-emerald-700 transition hover:text-emerald-800"
+        className="inline-flex items-center gap-2 text-sm font-bold text-brand-700 transition hover:text-brand-800"
       >
         <ArrowLeft className="h-4 w-4" />
         {getText(COPY.back)}
       </Link>
 
-      <h1 className="mt-4 text-[2rem] font-black leading-[1.1] tracking-[-0.04em] text-slate-950 sm:text-4xl">
+      <h1 className="mt-4 text-[2rem] font-black leading-[1.1] tracking-[-0.04em] text-ink sm:text-4xl">
         {getText(COPY.title)}
       </h1>
-      <p className="mt-2 text-sm leading-6 text-slate-600 sm:text-base">
+      <p className="mt-2 text-sm leading-6 text-copy-600 sm:text-base">
         {getText(COPY.subtitle)}
       </p>
 
-      <div className="mt-6 rounded-[24px] border border-slate-200 bg-white p-4 shadow-lg shadow-slate-200/40 sm:p-7">
+      <div className="mt-6 rounded-[24px] border border-copy-200 bg-paper p-4 shadow-lg shadow-copy-200/40 sm:p-7">
         {application ? (
           <OrderSuccess application={application} />
         ) : (
           <>
             <StepIndicator current={step} labels={stepLabels} />
 
-            <div className="mt-7 border-t border-slate-100 pt-6">
+            <div className="mt-7 border-t border-copy-100 pt-6">
               {step === 1 && (
                 <StepDriver
                   driver={driver}

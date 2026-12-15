@@ -357,7 +357,7 @@ export function AgentForm({ mode, initialAgent, onSubmit }: AgentFormProps) {
           >
             {ROLE_OPTIONS.map((option) => (
               <option
-                className="text-slate-600"
+                className="text-copy-600"
                 key={option.value}
                 value={option.value}
               >
@@ -378,7 +378,7 @@ export function AgentForm({ mode, initialAgent, onSubmit }: AgentFormProps) {
           >
             {STATUS_OPTIONS.map((option) => (
               <option
-                className="text-slate-600"
+                className="text-copy-600"
                 key={option.value}
                 value={option.value}
               >
@@ -401,7 +401,7 @@ export function AgentForm({ mode, initialAgent, onSubmit }: AgentFormProps) {
           >
             <option value="">Select state</option>
             {INDIA_STATES.map((item) => (
-              <option className="text-slate-600" key={item} value={item}>
+              <option className="text-copy-600" key={item} value={item}>
                 {item}
               </option>
             ))}
@@ -421,7 +421,7 @@ export function AgentForm({ mode, initialAgent, onSubmit }: AgentFormProps) {
               {state ? "Select city" : "Select a state first"}
             </option>
             {cities.map((item) => (
-              <option className="text-slate-600" key={item} value={item}>
+              <option className="text-copy-600" key={item} value={item}>
                 {item}
               </option>
             ))}

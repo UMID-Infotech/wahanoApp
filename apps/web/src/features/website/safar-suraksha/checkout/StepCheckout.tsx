@@ -107,15 +107,15 @@ export function StepCheckout({
 
   return (
     <div>
-      <h2 className="text-xl font-black leading-tight tracking-[-0.02em] text-slate-950 sm:text-2xl">
+      <h2 className="text-xl font-black leading-tight tracking-[-0.02em] text-ink sm:text-2xl">
         {getText(COPY.checkoutStep.title)}
       </h2>
-      <p className="mt-1.5 text-sm leading-6 text-slate-600">
+      <p className="mt-1.5 text-sm leading-6 text-copy-600">
         {getText(COPY.checkoutStep.text)}
       </p>
 
-      <section className="mt-5 rounded-2xl border border-slate-200 p-4 sm:p-5">
-        <h3 className="text-base font-black text-slate-950">
+      <section className="mt-5 rounded-2xl border border-copy-200 p-4 sm:p-5">
+        <h3 className="text-base font-black text-ink">
           {getText(COPY.checkoutStep.driverTitle)}
         </h3>
         <div className="mt-2">
@@ -123,16 +123,16 @@ export function StepCheckout({
         </div>
       </section>
 
-      <section className="mt-4 rounded-2xl border border-slate-200 p-4 sm:p-5">
-        <h3 className="mb-3 text-base font-black text-slate-950">
+      <section className="mt-4 rounded-2xl border border-copy-200 p-4 sm:p-5">
+        <h3 className="mb-3 text-base font-black text-ink">
           {getText(COPY.checkoutStep.planTitle)}
         </h3>
         <PlanSummary plan={plan} />
       </section>
 
       {/* Coupon: input with the Apply button beside it */}
-      <section className="mt-4 rounded-2xl border border-slate-200 p-4 sm:p-5">
-        <h3 className="text-base font-black text-slate-950">
+      <section className="mt-4 rounded-2xl border border-copy-200 p-4 sm:p-5">
+        <h3 className="text-base font-black text-ink">
           {getText(COPY.checkoutStep.couponTitle)}
         </h3>
 
@@ -142,13 +142,13 @@ export function StepCheckout({
           className="mt-3 flex flex-col gap-3 sm:flex-row"
         >
           <div
-            className={`flex flex-1 items-center gap-3 rounded-xl border bg-slate-50 px-4 transition-all duration-300 focus-within:bg-white focus-within:ring-4 ${
+            className={`flex flex-1 items-center gap-3 rounded-xl border bg-copy-50 px-4 transition-all duration-300 focus-within:bg-paper focus-within:ring-4 ${
               couponError
-                ? "border-red-400 focus-within:border-red-500 focus-within:ring-red-100"
-                : "border-slate-200 focus-within:border-emerald-500 focus-within:ring-emerald-100"
+                ? "border-danger-400 focus-within:border-danger-500 focus-within:ring-danger-100"
+                : "border-copy-200 focus-within:border-brand-500 focus-within:ring-brand-100"
             }`}
           >
-            <Tag className="h-4 w-4 shrink-0 text-slate-400" />
+            <Tag className="h-4 w-4 shrink-0 text-copy-400" />
             <input
               type="text"
               value={coupon ? coupon.coupon.code : code}
@@ -176,7 +176,7 @@ export function StepCheckout({
           <button
             type="submit"
             disabled={Boolean(coupon) || isApplying}
-            className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-slate-900 px-5 text-sm font-black text-white transition hover:bg-slate-800 focus:outline-none focus:ring-4 focus:ring-slate-200 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+            className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-copy-900 px-5 text-sm font-black text-paper transition hover:bg-copy-800 focus:outline-none focus:ring-4 focus:ring-copy-200 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
           >
             {isApplying
               ? getText(COPY.checkoutStep.applying)
@@ -190,22 +190,22 @@ export function StepCheckout({
           <p
             id="gi-coupon-error"
             role="alert"
-            className="mt-2 text-xs font-semibold text-red-600"
+            className="mt-2 text-xs font-semibold text-danger-600"
           >
             {couponError}
           </p>
         )}
 
         {coupon && (
-          <div className="mt-3 flex items-start justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+          <div className="mt-3 flex items-start justify-between gap-3 rounded-xl border border-success-200 bg-success-50 p-3">
             <div className="flex min-w-0 items-start gap-2">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success-600" />
               <div className="min-w-0">
-                <p className="text-sm font-black text-emerald-800">
+                <p className="text-sm font-black text-success-800">
                   {getText(COPY.checkoutStep.couponApplied)}:{" "}
                   {coupon.coupon.code}
                 </p>
-                <p className="mt-0.5 text-xs leading-5 text-emerald-700">
+                <p className="mt-0.5 text-xs leading-5 text-success-700">
                   {getText(COPY.checkoutStep.couponAppliedNote)}{" "}
                   <span className="font-black">
                     (−{formatRupees(discountAmount)})
@@ -218,7 +218,7 @@ export function StepCheckout({
               type="button"
               onClick={handleRemove}
               disabled={isPlacing}
-              className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-black text-emerald-800 transition hover:bg-emerald-100 focus:outline-none focus:ring-4 focus:ring-emerald-100 disabled:opacity-60"
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-black text-success-800 transition hover:bg-success-100 focus:outline-none focus:ring-4 focus:ring-success-100 disabled:opacity-60"
             >
               <X className="h-3.5 w-3.5" />
               {getText(COPY.checkoutStep.removeCoupon)}
@@ -228,18 +228,18 @@ export function StepCheckout({
       </section>
 
       {/* Price breakdown */}
-      <section className="mt-4 rounded-2xl border border-slate-200 p-4 sm:p-5">
-        <h3 className="text-base font-black text-slate-950">
+      <section className="mt-4 rounded-2xl border border-copy-200 p-4 sm:p-5">
+        <h3 className="text-base font-black text-ink">
           {getText(COPY.checkoutStep.priceTitle)}
         </h3>
 
-        <div className="mt-3 flex items-center justify-between gap-4 text-sm font-bold text-slate-700">
+        <div className="mt-3 flex items-center justify-between gap-4 text-sm font-bold text-copy-700">
           <span>{getText(COPY.checkoutStep.subtotal)}</span>
           <span>{formatRupees(plan.price.amount)}</span>
         </div>
 
         {coupon && (
-          <div className="mt-2 flex items-center justify-between gap-4 text-sm font-bold text-emerald-700">
+          <div className="mt-2 flex items-center justify-between gap-4 text-sm font-bold text-success-700">
             <span>
               {getText(COPY.checkoutStep.discount)} ({coupon.coupon.code})
             </span>
@@ -247,18 +247,18 @@ export function StepCheckout({
           </div>
         )}
 
-        <div className="mt-2 flex items-center justify-between gap-4 text-sm font-bold text-slate-700">
+        <div className="mt-2 flex items-center justify-between gap-4 text-sm font-bold text-copy-700">
           <span>
             {getText(GST_LABEL)} ({gstPercent}%)
           </span>
           <span>+{formatRupees(gstAmount)}</span>
         </div>
 
-        <div className="mt-3 flex items-center justify-between gap-4 border-t border-slate-100 pt-3">
-          <span className="text-base font-black text-slate-950">
+        <div className="mt-3 flex items-center justify-between gap-4 border-t border-copy-100 pt-3">
+          <span className="text-base font-black text-ink">
             {getText(COPY.checkoutStep.total)}
           </span>
-          <span className="text-2xl font-black tracking-tight text-slate-950">
+          <span className="text-2xl font-black tracking-tight text-ink">
             {formatRupees(totalPayable)}
           </span>
         </div>
@@ -267,7 +267,7 @@ export function StepCheckout({
       {orderError && (
         <div
           role="alert"
-          className="mt-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm font-semibold leading-5 text-red-700"
+          className="mt-4 flex items-start gap-2 rounded-xl border border-danger-200 bg-danger-50 px-3.5 py-3 text-sm font-semibold leading-5 text-danger-700"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{orderError}</span>
@@ -299,7 +299,7 @@ export function StepCheckout({
         </button>
       </div>
 
-      <p className="mt-3 text-center text-xs leading-5 text-slate-500">
+      <p className="mt-3 text-center text-xs leading-5 text-copy-500">
         {getText(COPY.checkoutStep.note)}
       </p>
     </div>

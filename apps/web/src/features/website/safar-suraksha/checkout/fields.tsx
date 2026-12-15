@@ -14,7 +14,7 @@ export function Field({
     <div className="min-w-0">
       <label
         htmlFor={id}
-        className="mb-2 block text-sm font-bold text-slate-700"
+        className="mb-2 block text-sm font-bold text-copy-700"
       >
         {label}
       </label>
@@ -25,7 +25,7 @@ export function Field({
         <p
           id={`${id}-error`}
           role="alert"
-          className="mt-1.5 text-xs font-semibold text-red-600"
+          className="mt-1.5 text-xs font-semibold text-danger-600"
         >
           {error}
         </p>
@@ -38,10 +38,10 @@ export function Field({
 export function DetailRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col gap-0.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-      <dt className="text-xs font-bold uppercase tracking-wide text-slate-500">
+      <dt className="text-xs font-bold uppercase tracking-wide text-copy-500">
         {label}
       </dt>
-      <dd className="break-words text-sm font-bold text-slate-900 sm:text-right">
+      <dd className="break-words text-sm font-bold text-copy-900 sm:text-right">
         {value}
       </dd>
     </div>

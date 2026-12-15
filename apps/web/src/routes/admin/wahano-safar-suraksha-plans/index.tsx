@@ -235,8 +235,8 @@ function AdminSafarSurakshaPlansPage() {
                         variant="outline"
                         className={
                           plan.status === "active"
-                            ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                            : "border-slate-300 bg-slate-50 text-slate-700"
+                            ? "border-success-300 bg-success-50 text-success-800"
+                            : "border-copy-300 bg-copy-50 text-copy-700"
                         }
                       >
                         {plan.status === "active" ? "Active" : "Inactive"}
@@ -324,7 +324,7 @@ function AdminSafarSurakshaPlansPage() {
             {/* Plain Button (not AlertDialogAction) so the dialog stays open while the request runs */}
             <Button
               variant="destructive"
-              className="text-white"
+              className="text-paper"
               onClick={handleConfirmDelete}
               disabled={isDeleting}
             >

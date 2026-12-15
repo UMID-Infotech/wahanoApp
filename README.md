@@ -57,4 +57,17 @@ Run all existing npm commands from the repository root. The root package, lockfi
 
 The apps/mobile directory only contains placeholders for screens, navigation, components, services, hooks, context, types, utilities and assets. It has no Expo project, native dependencies, screens or start command. Mobile development is waiting for the revised Figma design.
 
-The directories packages/theme, packages/contracts and packages/utils reserve space for future shared code. No theme or runtime changes are included.
+The packages/contracts and packages/utils folders are reserved for future shared code.
+
+## Shared theme
+
+Edit `packages/theme/colors.ts` to change brand shades, the five banner stops,
+surfaces, text, navigation and status colors. The file is platform independent.
+Web UI uses Tailwind utilities such as `bg-brand-600`, `text-ink`,
+`bg-section` and `bg-success-50`. Use the semantic tokens for checkout and
+standalone error pages. The web adapter in `apps/web/src/theme.config.ts`
+exposes the palette and assembles gradients at build time. Rebuild for production.
+Do not add literal colors or default Tailwind palette classes to components.
+
+Run `node --import tsx --test tests/theme.test.mjs` to check theme usage and
+contrast. Uploaded media, thumbnails and the original logo retain their artwork.

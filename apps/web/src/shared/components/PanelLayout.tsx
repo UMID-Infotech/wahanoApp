@@ -12,7 +12,7 @@ interface PanelProps {
 export function PanelLayout({ Sidebar, Header, children }: PanelProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-canvas text-foreground">
       <Sidebar open={sidebarOpen} onOpenChange={setSidebarOpen} />
       <div className="min-w-0 lg:ml-64">
         <Header onMenuClick={() => setSidebarOpen(true)} />

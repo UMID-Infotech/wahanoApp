@@ -173,8 +173,8 @@ function AdminCouponUsagePage() {
                             variant="outline"
                             className={`capitalize ${
                               coupon.status === "active"
-                                ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                                : "border-red-300 bg-red-50 text-red-800"
+                                ? "border-success-300 bg-success-50 text-success-800"
+                                : "border-danger-300 bg-danger-50 text-danger-800"
                             }`}
                           >
                             {coupon.status}

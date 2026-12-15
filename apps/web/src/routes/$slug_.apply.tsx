@@ -29,7 +29,7 @@ function SafarSurakshaCheckoutRoute() {
   return (
     <SafarSurakshaLanguageProvider>
       <div
-        className="min-h-screen bg-[#f8fbf9] text-slate-950"
+        className="min-h-screen bg-section text-ink"
         style={{ colorScheme: "light" }}
       >
         <SafarSurakshaHeader />

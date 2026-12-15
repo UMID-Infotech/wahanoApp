@@ -35,7 +35,7 @@ export function DriverSummary({ driver }: { driver: DriverDetails }) {
   const { getText } = useSafarSurakshaText();
 
   return (
-    <dl className="divide-y divide-slate-100">
+    <dl className="divide-y divide-copy-100">
       <DetailRow
         label={getText(COPY.fields.name.label)}
         value={fullName(driver)}
@@ -68,8 +68,8 @@ export function PlanSummary({ plan }: { plan: SafarSurakshaPlan }) {
   const { getText } = useSafarSurakshaText();
 
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/60 p-3.5 sm:gap-4 sm:p-4">
-      <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-emerald-100 sm:h-20 sm:w-20">
+    <div className="flex items-center gap-3 rounded-2xl border border-brand-100 bg-brand-50/60 p-3.5 sm:gap-4 sm:p-4">
+      <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand-100 sm:h-20 sm:w-20">
         {plan.image.card ? (
           <img
             src={plan.image.card}
@@ -77,20 +77,20 @@ export function PlanSummary({ plan }: { plan: SafarSurakshaPlan }) {
             className="h-full w-full object-cover"
           />
         ) : (
-          <ShieldCheck className="h-7 w-7 text-emerald-600" />
+          <ShieldCheck className="h-7 w-7 text-brand-600" />
         )}
       </div>
 
       <div className="min-w-0 flex-1">
-        <p className="truncate text-base font-black leading-5 text-slate-950">
+        <p className="truncate text-base font-black leading-5 text-ink">
           {getText(plan.name)}
         </p>
-        <p className="mt-0.5 text-xs font-bold text-slate-500">
+        <p className="mt-0.5 text-xs font-bold text-copy-500">
           {plan.provider.name}
         </p>
-        <p className="mt-1.5 text-sm font-black text-emerald-700">
+        <p className="mt-1.5 text-sm font-black text-brand-700">
           {formatRupees(plan.price.amount)}
-          <span className="font-semibold text-slate-500">
+          <span className="font-semibold text-copy-500">
             {" "}
             /{plan.price.period}
           </span>
@@ -128,24 +128,24 @@ export function StepReview({
 
   return (
     <div>
-      <h2 className="text-xl font-black leading-tight tracking-[-0.02em] text-slate-950 sm:text-2xl">
+      <h2 className="text-xl font-black leading-tight tracking-[-0.02em] text-ink sm:text-2xl">
         {getText(COPY.reviewStep.title)}
       </h2>
-      <p className="mt-1.5 text-sm leading-6 text-slate-600">
+      <p className="mt-1.5 text-sm leading-6 text-copy-600">
         {getText(COPY.reviewStep.text)}
       </p>
 
       {/* Driver details preview */}
-      <section className="mt-5 rounded-2xl border border-slate-200 p-4 sm:p-5">
+      <section className="mt-5 rounded-2xl border border-copy-200 p-4 sm:p-5">
         <div className="flex items-center justify-between gap-3">
-          <h3 className="text-base font-black text-slate-950">
+          <h3 className="text-base font-black text-ink">
             {getText(COPY.reviewStep.driverTitle)}
           </h3>
 
           <button
             type="button"
             onClick={onEdit}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-black text-emerald-700 transition hover:bg-emerald-50 focus:outline-none focus:ring-4 focus:ring-emerald-100"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-black text-brand-700 transition hover:bg-brand-50 focus:outline-none focus:ring-4 focus:ring-brand-100"
           >
             <Pencil className="h-3.5 w-3.5" />
             {getText(COPY.reviewStep.edit)}
@@ -158,8 +158,8 @@ export function StepReview({
       </section>
 
       {/* Plan dropdown (all active plans from the database) */}
-      <section className="mt-4 rounded-2xl border border-slate-200 p-4 sm:p-5">
-        <h3 className="text-base font-black text-slate-950">
+      <section className="mt-4 rounded-2xl border border-copy-200 p-4 sm:p-5">
+        <h3 className="text-base font-black text-ink">
           {getText(COPY.reviewStep.planTitle)}
         </h3>
 

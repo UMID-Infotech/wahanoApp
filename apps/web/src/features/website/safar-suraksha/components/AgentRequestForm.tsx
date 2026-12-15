@@ -168,15 +168,15 @@ const COPY = {
 };
 
 const inputWrapperClass =
-  "flex items-center gap-3 rounded-xl border bg-slate-50 px-4 transition-all duration-300 focus-within:bg-white focus-within:ring-4";
+  "flex items-center gap-3 rounded-xl border bg-copy-50 px-4 transition-all duration-300 focus-within:bg-paper focus-within:ring-4";
 
 const inputClass =
-  "h-12 w-full min-w-0 bg-transparent text-base text-slate-950 outline-none placeholder:text-slate-400";
+  "h-12 w-full min-w-0 bg-transparent text-base text-ink outline-none placeholder:text-copy-400";
 
 const wrapperTone = (hasError: boolean) =>
   hasError
-    ? "border-red-400 focus-within:border-red-500 focus-within:ring-red-100"
-    : "border-slate-200 focus-within:border-emerald-500 focus-within:ring-emerald-100";
+    ? "border-danger-400 focus-within:border-danger-500 focus-within:ring-danger-100"
+    : "border-copy-200 focus-within:border-brand-500 focus-within:ring-brand-100";
 
 export function AgentRequestForm() {
   const { getText } = useSafarSurakshaText();
@@ -297,29 +297,29 @@ export function AgentRequestForm() {
     <section
       id="agent-request-form"
       aria-labelledby="agent-request-title"
-      className="mt-6 scroll-mt-20 rounded-[24px] border border-slate-200 bg-white p-4 shadow-lg shadow-slate-200/40 sm:p-7"
+      className="mt-6 scroll-mt-20 rounded-[24px] border border-copy-200 bg-paper p-4 shadow-lg shadow-copy-200/40 sm:p-7"
     >
       {isSubmitted ? (
         <div
           className="flex flex-col items-center py-6 text-center sm:py-8"
           role="status"
         >
-          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-50 text-brand-600">
             <CheckCircle2 className="h-7 w-7" />
           </div>
 
-          <h2 className="mt-4 text-xl font-black tracking-[-0.02em] text-slate-950">
+          <h2 className="mt-4 text-xl font-black tracking-[-0.02em] text-ink">
             {getText(COPY.success.title)}
           </h2>
 
-          <p className="mt-2 max-w-sm text-sm leading-6 text-slate-600">
+          <p className="mt-2 max-w-sm text-sm leading-6 text-copy-600">
             {getText(COPY.success.text)}
           </p>
 
           <button
             type="button"
             onClick={() => setIsSubmitted(false)}
-            className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-emerald-200 px-5 text-sm font-black text-emerald-700 transition hover:bg-emerald-50 focus:outline-none focus:ring-4 focus:ring-emerald-100 sm:w-auto"
+            className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-brand-200 px-5 text-sm font-black text-brand-700 transition hover:bg-brand-50 focus:outline-none focus:ring-4 focus:ring-brand-100 sm:w-auto"
           >
             {getText(COPY.success.again)}
           </button>
@@ -328,12 +328,12 @@ export function AgentRequestForm() {
         <form onSubmit={handleSubmit} noValidate>
           <h2
             id="agent-request-title"
-            className="text-xl font-black leading-tight tracking-[-0.02em] text-slate-950 sm:text-2xl"
+            className="text-xl font-black leading-tight tracking-[-0.02em] text-ink sm:text-2xl"
           >
             {getText(COPY.title)}
           </h2>
 
-          <p className="mt-1.5 text-sm leading-6 text-slate-600">
+          <p className="mt-1.5 text-sm leading-6 text-copy-600">
             {getText(COPY.subtitle)}
           </p>
 
@@ -346,7 +346,7 @@ export function AgentRequestForm() {
               <div
                 className={`${inputWrapperClass} ${wrapperTone(Boolean(errors.name))}`}
               >
-                <User className="h-4 w-4 shrink-0 text-slate-400" />
+                <User className="h-4 w-4 shrink-0 text-copy-400" />
                 <input
                   id="agent-name"
                   type="text"
@@ -378,7 +378,7 @@ export function AgentRequestForm() {
                 <div
                   className={`${inputWrapperClass} ${wrapperTone(Boolean(errors.email))}`}
                 >
-                  <Mail className="h-4 w-4 shrink-0 text-slate-400" />
+                  <Mail className="h-4 w-4 shrink-0 text-copy-400" />
                   <input
                     id="agent-email"
                     type="email"
@@ -411,8 +411,8 @@ export function AgentRequestForm() {
                 <div
                   className={`${inputWrapperClass} ${wrapperTone(Boolean(errors.phone))}`}
                 >
-                  <PhoneCall className="h-4 w-4 shrink-0 text-slate-400" />
-                  <span className="border-r border-slate-200 pr-3 text-sm font-bold text-slate-600">
+                  <PhoneCall className="h-4 w-4 shrink-0 text-copy-400" />
+                  <span className="border-r border-copy-200 pr-3 text-sm font-bold text-copy-600">
                     +91
                   </span>
                   <input
@@ -444,7 +444,7 @@ export function AgentRequestForm() {
               <div
                 className={`${inputWrapperClass} ${wrapperTone(Boolean(errors.password))}`}
               >
-                <Lock className="h-4 w-4 shrink-0 text-slate-400" />
+                <Lock className="h-4 w-4 shrink-0 text-copy-400" />
                 <input
                   id="agent-password"
                   type="password"
@@ -467,7 +467,7 @@ export function AgentRequestForm() {
               </div>
 
               {!errors.password && (
-                <p className="mt-1.5 text-xs text-slate-500">
+                <p className="mt-1.5 text-xs text-copy-500">
                   {getText(COPY.password.hint)}
                 </p>
               )}
@@ -481,7 +481,7 @@ export function AgentRequestForm() {
               <div
                 className={`${inputWrapperClass} ${wrapperTone(Boolean(errors.message))} items-start py-3`}
               >
-                <MessageSquareText className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                <MessageSquareText className="mt-0.5 h-4 w-4 shrink-0 text-copy-400" />
                 <textarea
                   id="agent-message"
                   value={message}
@@ -497,11 +497,11 @@ export function AgentRequestForm() {
                     errors.message ? "agent-message-error" : undefined
                   }
                   disabled={isSubmitting}
-                  className="min-h-24 w-full min-w-0 resize-none bg-transparent text-base leading-6 text-slate-950 outline-none placeholder:text-slate-400"
+                  className="min-h-24 w-full min-w-0 resize-none bg-transparent text-base leading-6 text-ink outline-none placeholder:text-copy-400"
                 />
               </div>
 
-              <p className="mt-1 text-right text-[11px] font-semibold text-slate-400">
+              <p className="mt-1 text-right text-[11px] font-semibold text-copy-400">
                 {message.length}/{LIMITS.messageMax}
               </p>
             </Field>
@@ -528,7 +528,7 @@ export function AgentRequestForm() {
           {submitError && (
             <div
               role="alert"
-              className="mt-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm font-semibold leading-5 text-red-700"
+              className="mt-4 flex items-start gap-2 rounded-xl border border-danger-200 bg-danger-50 px-3.5 py-3 text-sm font-semibold leading-5 text-danger-700"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{submitError}</span>
@@ -538,13 +538,13 @@ export function AgentRequestForm() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 text-base font-black text-white shadow-lg shadow-emerald-600/20 transition-all duration-300 hover:bg-emerald-700 focus:outline-none focus:ring-4 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:opacity-70 sm:mt-6"
+            className="mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 text-base font-black text-paper shadow-lg shadow-brand-600/20 transition-all duration-300 hover:bg-brand-hover focus:outline-none focus:ring-4 focus:ring-brand-100 disabled:cursor-not-allowed disabled:opacity-70 sm:mt-6"
           >
             <Send className="h-4 w-4" />
             {isSubmitting ? getText(COPY.submitting) : getText(COPY.button)}
           </button>
 
-          <p className="mt-3 text-center text-xs leading-5 text-slate-500">
+          <p className="mt-3 text-center text-xs leading-5 text-copy-500">
             {getText(COPY.privacy)}
           </p>
         </form>
@@ -568,7 +568,7 @@ function Field({
     <div className="min-w-0">
       <label
         htmlFor={id}
-        className="mb-2 block text-sm font-bold text-slate-700"
+        className="mb-2 block text-sm font-bold text-copy-700"
       >
         {label}
       </label>
@@ -579,7 +579,7 @@ function Field({
         <p
           id={`${id}-error`}
           role="alert"
-          className="mt-1.5 text-xs font-semibold text-red-600"
+          className="mt-1.5 text-xs font-semibold text-danger-600"
         >
           {error}
         </p>

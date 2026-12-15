@@ -35,9 +35,9 @@ export const Route = createFileRoute("/admin/drivers/")({
 });
 
 const STATUS_BADGE_CLASS: Record<DriverRegistration["status"], string> = {
-  pending: "border-amber-300 bg-amber-50 text-amber-800",
-  confirmed: "border-emerald-300 bg-emerald-50 text-emerald-800",
-  cancelled: "border-red-300 bg-red-50 text-red-800",
+  pending: "border-warning-300 bg-warning-50 text-warning-800",
+  confirmed: "border-success-300 bg-success-50 text-success-800",
+  cancelled: "border-danger-300 bg-danger-50 text-danger-800",
 };
 
 const formatRupees = (amount: number | null | undefined): string =>

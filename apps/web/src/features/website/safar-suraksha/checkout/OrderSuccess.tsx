@@ -22,19 +22,19 @@ export function OrderSuccess({
       className="flex flex-col items-center py-4 text-center sm:py-8"
       role="status"
     >
-      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-success-50 text-success-600">
         <CheckCircle2 className="h-7 w-7" />
       </div>
 
-      <h2 className="mt-4 text-xl font-black tracking-[-0.02em] text-slate-950 sm:text-2xl">
+      <h2 className="mt-4 text-xl font-black tracking-[-0.02em] text-ink sm:text-2xl">
         {getText(COPY.success.title)}
       </h2>
 
-      <p className="mt-2 max-w-md text-sm leading-6 text-slate-600">
+      <p className="mt-2 max-w-md text-sm leading-6 text-copy-600">
         {getText(COPY.success.text)}
       </p>
 
-      <dl className="mt-6 w-full max-w-md divide-y divide-slate-100 rounded-2xl border border-slate-200 px-4 text-left">
+      <dl className="mt-6 w-full max-w-md divide-y divide-copy-100 rounded-2xl border border-copy-200 px-4 text-left">
         <DetailRow
           label={getText(COPY.success.number)}
           value={application.applicationNumber}
@@ -70,7 +70,7 @@ export function OrderSuccess({
       <Link
         to="/wahano-safar-suraksha"
         hash="wahano-safar-suraksha-plans"
-        className="mt-6 inline-flex min-h-12 w-full max-w-md items-center justify-center rounded-xl border border-emerald-200 px-5 text-sm font-black text-emerald-700 transition hover:bg-emerald-50 focus:outline-none focus:ring-4 focus:ring-emerald-100"
+        className="mt-6 inline-flex min-h-12 w-full max-w-md items-center justify-center rounded-xl border border-brand-200 px-5 text-sm font-black text-brand-700 transition hover:bg-brand-50 focus:outline-none focus:ring-4 focus:ring-brand-100"
       >
         {getText(COPY.success.done)}
       </Link>

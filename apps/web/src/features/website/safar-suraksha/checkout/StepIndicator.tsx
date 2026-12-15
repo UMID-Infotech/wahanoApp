@@ -27,7 +27,7 @@ export function StepIndicator({
               <span
                 aria-hidden="true"
                 className={`absolute right-1/2 top-4 h-0.5 w-full ${
-                  number <= current ? "bg-emerald-500" : "bg-slate-200"
+                  number <= current ? "bg-brand-500" : "bg-copy-200"
                 }`}
               />
             )}
@@ -35,10 +35,10 @@ export function StepIndicator({
             <span
               className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full border-2 text-sm font-black transition-colors ${
                 isDone
-                  ? "border-emerald-600 bg-emerald-600 text-white"
+                  ? "border-brand-600 bg-brand-600 text-paper"
                   : isCurrent
-                    ? "border-emerald-600 bg-white text-emerald-700"
-                    : "border-slate-200 bg-white text-slate-400"
+                    ? "border-brand-600 bg-paper text-brand-700"
+                    : "border-copy-200 bg-paper text-copy-400"
               }`}
             >
               {isDone ? <Check className="h-4 w-4" /> : number}
@@ -46,7 +46,7 @@ export function StepIndicator({
 
             <span
               className={`mt-2 px-1 text-[11px] font-bold leading-4 sm:text-xs ${
-                isCurrent || isDone ? "text-slate-900" : "text-slate-400"
+                isCurrent || isDone ? "text-copy-900" : "text-copy-400"
               }`}
             >
               {label}

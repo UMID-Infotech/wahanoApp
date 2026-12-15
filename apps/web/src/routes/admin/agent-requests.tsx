@@ -55,9 +55,9 @@ const STATUS_LABEL: Record<FollowUpStatus, string> = {
 };
 
 const STATUS_BADGE_CLASS: Record<FollowUpStatus, string> = {
-  pending: "border-amber-300 bg-amber-50 text-amber-800",
-  connected: "border-emerald-300 bg-emerald-50 text-emerald-800",
-  not_connected: "border-red-300 bg-red-50 text-red-800",
+  pending: "border-warning-300 bg-warning-50 text-warning-800",
+  connected: "border-success-300 bg-success-50 text-success-800",
+  not_connected: "border-danger-300 bg-danger-50 text-danger-800",
 };
 
 const FILTERS: Array<{ value: Filter; label: string }> = [

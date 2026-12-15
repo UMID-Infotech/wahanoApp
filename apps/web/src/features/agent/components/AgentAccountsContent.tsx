@@ -458,7 +458,7 @@ export function AgentAccountsContent() {
             <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
             <Button
               variant="destructive"
-              className="text-white"
+              className="text-paper"
               onClick={() => void handleConfirmDelete()}
               disabled={isDeleting}
             >

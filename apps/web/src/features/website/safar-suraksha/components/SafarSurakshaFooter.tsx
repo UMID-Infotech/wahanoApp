@@ -68,7 +68,7 @@ export function SafarSurakshaFooter() {
   );
 
   return (
-    <footer ref={footerRef} className="overflow-hidden bg-slate-950 text-white">
+    <footer ref={footerRef} className="overflow-hidden bg-footer text-paper">
       {/* =================================
           MAIN FOOTER
       ================================= */}
@@ -89,22 +89,22 @@ export function SafarSurakshaFooter() {
             `}
           >
             <div className="inline-flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-lg shadow-emerald-950/30">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-600 text-paper shadow-lg shadow-brand-950/30">
                 <ShieldCheck className="h-5 w-5" />
               </div>
 
               <div>
-                <div className="text-lg font-black tracking-[-0.025em] text-emerald-400">
+                <div className="text-lg font-black tracking-[-0.025em] text-brand-300">
                   WAHANO
                 </div>
 
-                <div className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
+                <div className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-brand-200">
                   {getText(footerData.brand.name)}
                 </div>
               </div>
             </div>
 
-            <p className="mt-5 max-w-sm text-sm leading-7 text-slate-400">
+            <p className="mt-5 max-w-sm text-sm leading-7 text-brand-200">
               {getText(footerData.brand.description)}
             </p>
 
@@ -112,26 +112,26 @@ export function SafarSurakshaFooter() {
                 COMPANY DETAILS
             ============================= */}
 
-            <div className="mt-5 space-y-2.5 text-sm text-slate-400">
-              <p className="font-bold text-white">{footerData.company.name}</p>
+            <div className="mt-5 space-y-2.5 text-sm text-brand-200">
+              <p className="font-bold text-paper">{footerData.company.name}</p>
 
               <a
                 href={`mailto:${footerData.company.email}`}
-                className="flex items-center gap-2 transition-colors duration-300 hover:text-emerald-400"
+                className="flex items-center gap-2 transition-colors duration-300 hover:text-brand-300"
               >
-                <Mail className="h-4 w-4 shrink-0 text-emerald-500" />
+                <Mail className="h-4 w-4 shrink-0 text-brand-400" />
                 {footerData.company.email}
               </a>
 
               <a
                 href={`tel:${footerData.company.phone.replace(/[^+\d]/g, "")}`}
-                className="flex items-center gap-2 transition-colors duration-300 hover:text-emerald-400"
+                className="flex items-center gap-2 transition-colors duration-300 hover:text-brand-300"
               >
-                <Phone className="h-4 w-4 shrink-0 text-emerald-500" />
+                <Phone className="h-4 w-4 shrink-0 text-brand-400" />
                 {footerData.company.phone}
               </a>
 
-              <p className="text-xs font-semibold tracking-wide text-slate-500">
+              <p className="text-xs font-semibold tracking-wide text-brand-300">
                 {footerData.company.cin}
               </p>
             </div>
@@ -155,7 +155,7 @@ export function SafarSurakshaFooter() {
                 transitionDelay: `${120 + columnIndex * 100}ms`,
               }}
             >
-              <h3 className="text-xs font-black uppercase tracking-[0.16em] text-white">
+              <h3 className="text-xs font-black uppercase tracking-[0.16em] text-paper">
                 {getText(column.title)}
               </h3>
 
@@ -165,7 +165,7 @@ export function SafarSurakshaFooter() {
                     key={link.href}
                     type="button"
                     onClick={() => scrollToSection(link.href)}
-                    className="group flex items-center gap-1.5 text-left text-sm text-slate-400 transition-colors duration-300 hover:text-emerald-400"
+                    className="group flex items-center gap-1.5 text-left text-sm text-brand-200 transition-colors duration-300 hover:text-brand-300"
                   >
                     {getText(link.label)}
 
@@ -190,23 +190,23 @@ export function SafarSurakshaFooter() {
               ${isVisible ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"}
             `}
           >
-            <div className="rounded-[22px] border border-white/10 bg-white/[0.05] p-5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600/15 text-emerald-400">
+            <div className="rounded-[22px] border border-paper/10 bg-paper/[0.05] p-5">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600/15 text-brand-300">
                 <PhoneCall className="h-5 w-5" />
               </div>
 
-              <h3 className="mt-4 text-sm font-black leading-6 text-white">
+              <h3 className="mt-4 text-sm font-black leading-6 text-paper">
                 {getText(footerData.callback.title)}
               </h3>
 
-              <p className="mt-2 text-xs leading-5 text-slate-400">
+              <p className="mt-2 text-xs leading-5 text-brand-200">
                 {getText(footerData.callback.description)}
               </p>
 
               <button
                 type="button"
                 onClick={() => scrollToSection(footerData.callback.href)}
-                className="mt-5 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-xs font-black text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-emerald-500"
+                className="mt-5 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 text-xs font-black text-paper transition-all duration-300 hover:-translate-y-0.5 hover:bg-brand-500"
               >
                 <PhoneCall className="h-3.5 w-3.5" />
 
@@ -225,8 +225,8 @@ export function SafarSurakshaFooter() {
             mt-12
             rounded-2xl
             border
-            border-white/10
-            bg-white/[0.03]
+            border-paper/10
+            bg-paper/[0.03]
             px-5
             py-4
 
@@ -239,9 +239,9 @@ export function SafarSurakshaFooter() {
           `}
         >
           <div className="flex items-start gap-3">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-400" />
 
-            <p className="text-[10px] leading-5 text-slate-500 sm:text-xs sm:leading-6">
+            <p className="text-[10px] leading-5 text-brand-300 sm:text-xs sm:leading-6">
               {getText(footerData.disclaimer)}
             </p>
           </div>
@@ -252,16 +252,16 @@ export function SafarSurakshaFooter() {
     COPYRIGHT + DEVELOPMENT CREDIT
 ================================= */}
 
-      <div className="border-t border-white/10 bg-black/20">
+      <div className="border-t border-paper/10 bg-overlay/20">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-4 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
           {/* LEFT SIDE */}
           <div className="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5">
             {/* COPYRIGHT */}
-            <p className="text-xs font-semibold text-slate-400">{copyright}</p>
+            <p className="text-xs font-semibold text-brand-200">{copyright}</p>
 
             <Link
               to="/privacy-policy"
-              className="inline-flex min-h-11 w-fit items-center text-xs font-semibold text-slate-300 underline underline-offset-4 hover:text-emerald-300"
+              className="inline-flex min-h-11 w-fit items-center text-xs font-semibold text-copy-300 underline underline-offset-4 hover:text-paper"
             >
               {getText({
                 hinglish: "Privacy Policy",
@@ -271,16 +271,16 @@ export function SafarSurakshaFooter() {
             </Link>
 
             {/* SEPARATOR */}
-            <span className="hidden text-xs text-slate-700 sm:inline">•</span>
+            <span className="hidden text-xs text-copy-700 sm:inline">•</span>
 
             {/* DEVELOPMENT CREDIT */}
-            <p className="text-xs font-semibold text-slate-400">
+            <p className="text-xs font-semibold text-brand-200">
               {getText(footerData.developerCredit.prefix)}{" "}
               <a
                 href={footerData.developerCredit.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-black text-emerald-400 transition-colors duration-300 hover:text-emerald-300"
+                className="font-black text-brand-300 transition-colors duration-300 hover:text-paper"
               >
                 {footerData.developerCredit.name}
               </a>

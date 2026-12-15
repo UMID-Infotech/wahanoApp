@@ -53,11 +53,11 @@ export function LanguageSwitcher() {
       <button
         type="button"
         onClick={() => setOpen((current) => !current)}
-        className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50"
+        className="inline-flex h-10 items-center gap-2 rounded-xl border border-copy-200 bg-paper px-3 text-sm font-semibold text-copy-700 shadow-sm transition hover:border-brand-300 hover:bg-brand-50"
         aria-haspopup="listbox"
         aria-expanded={open}
       >
-        <Languages className="h-4 w-4 text-emerald-600" />
+        <Languages className="h-4 w-4 text-brand-600" />
 
         <span className="hidden sm:inline">
           {selectedLanguage?.nativeLabel}
@@ -69,9 +69,9 @@ export function LanguageSwitcher() {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-[calc(100%+8px)] z-[100] w-52 overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
+        <div className="absolute right-0 top-[calc(100%+8px)] z-[100] w-52 overflow-hidden rounded-2xl border border-copy-200 bg-paper p-2 shadow-xl">
           <div className="px-3 py-2">
-            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-400">
+            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-copy-400">
               {getText(headerData.languageDropdown.title)}
             </p>
           </div>
@@ -93,7 +93,7 @@ export function LanguageSwitcher() {
                       px-3 py-2.5
                       text-left
                       transition
-                      ${active ? "bg-emerald-50 text-emerald-700" : "text-slate-700 hover:bg-slate-50"}
+                      ${active ? "bg-brand-50 text-brand-700" : "text-copy-700 hover:bg-copy-50"}
                     `}
                 >
                   <div>
@@ -102,13 +102,13 @@ export function LanguageSwitcher() {
                     </div>
 
                     {option.nativeLabel !== option.label && (
-                      <div className="mt-0.5 text-[10px] text-slate-400">
+                      <div className="mt-0.5 text-[10px] text-copy-400">
                         {option.label}
                       </div>
                     )}
                   </div>
 
-                  {active && <Check className="h-4 w-4 text-emerald-600" />}
+                  {active && <Check className="h-4 w-4 text-brand-600" />}
                 </button>
               );
             })}
