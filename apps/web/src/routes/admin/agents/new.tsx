@@ -16,10 +16,20 @@ import {
 import { createAgent } from "@/shared/api/agentService";
 
 export const Route = createFileRoute("/admin/agents/new")({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { partner?: "off_role_agent" | "on_role_agent" } => ({
+    partner:
+      search["partner"] === "off_role_agent"
+        ? "off_role_agent"
+        : "on_role_agent",
+  }),
   component: AddAgentPage,
 });
 
 function AddAgentPage() {
+  const { partner = "on_role_agent" } = Route.useSearch();
+  const franchise = partner === "off_role_agent";
   const navigate = useNavigate();
 
   return (
@@ -31,24 +41,25 @@ function AddAgentPage() {
           size="sm"
           className="-ml-3 text-muted-foreground"
         >
-          <Link to="/admin/agents">
+          <Link to={franchise ? "/admin/franchises" : "/admin/agents"}>
             <ArrowLeft />
-            Back to Agents
+            Back to {franchise ? "Franchises" : "Agents"}
           </Link>
         </Button>
 
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Add Agent</h1>
+          <h1 className="text-3xl font-bold tracking-tight">
+            Add {franchise ? "franchise" : "agent"}
+          </h1>
           <p className="mt-1 text-muted-foreground">
-            Create an on-role or off-role agent together with their coupon. New
-            agents and coupons are active by default.
+            Create a partner account and its coupon. Both are active by default.
           </p>
         </div>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Agent details</CardTitle>
+          <CardTitle>Partner details</CardTitle>
           <CardDescription>
             Fill in the agent&apos;s details and choose a role.
           </CardDescription>
@@ -57,13 +68,19 @@ function AddAgentPage() {
         <CardContent>
           <AgentForm
             mode="create"
+            defaultRole={partner}
             onSubmit={async (payload) => {
               // Password is always present when adding (the form requires it)
               await createAgent({
                 ...payload,
                 password: payload.password ?? "",
               });
-              await navigate({ to: "/admin/agents" });
+              await navigate({
+                to:
+                  payload.role === "off_role_agent"
+                    ? "/admin/franchises"
+                    : "/admin/agents",
+              });
             }}
           />
         </CardContent>

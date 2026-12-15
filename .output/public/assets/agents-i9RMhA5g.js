@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-CFD9_TfC.js";import{t}from"./PartnerDirectory-Dx8dSD4q.js";var n=e(),r=()=>(0,n.jsx)(t,{role:`on_role_agent`});export{r as component};

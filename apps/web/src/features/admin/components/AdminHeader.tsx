@@ -1,5 +1,14 @@
-import { useNavigate } from "@tanstack/react-router";
-import { ChevronDown, LogOut, Menu } from "lucide-react";
+import { currentPage } from "../navigation";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import {
+  ChevronDown,
+  LogOut,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  House,
+  ChevronRight,
+} from "lucide-react";
 
 import { Avatar, AvatarFallback } from "@/shared/components/ui/avatar";
 import { Button } from "@/shared/components/ui/button";
@@ -15,10 +24,23 @@ import { useAuth } from "@/shared/context/AuthContext";
 import { ROLE_LABELS } from "@/shared/types/auth";
 
 interface AdminHeaderProps {
+  compact: boolean;
+  toggle: () => void;
   onMenuClick: () => void;
 }
 
-export function AdminHeader({ onMenuClick }: AdminHeaderProps) {
+export function AdminHeader({
+  onMenuClick,
+  compact,
+  toggle,
+}: AdminHeaderProps) {
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  const page = currentPage(path);
+  const action = path.endsWith("/edit")
+    ? "Edit"
+    : path.endsWith("/new")
+      ? "New"
+      : "";
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -35,8 +57,8 @@ export function AdminHeader({ onMenuClick }: AdminHeaderProps) {
     .toUpperCase();
 
   return (
-    <header className="sticky top-0 z-30 flex h-20 items-center justify-between border-b border-border bg-surface px-4 sm:px-8">
-      <div className="flex items-center gap-3">
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-surface px-4 sm:px-8">
+      <div className="flex min-w-0 items-center gap-3">
         <Button
           variant="outline"
           size="icon"
@@ -47,17 +69,51 @@ export function AdminHeader({ onMenuClick }: AdminHeaderProps) {
           <Menu />
         </Button>
 
-        <div>
-          <h2 className="text-xl font-semibold">Administration</h2>
-          <p className="hidden text-sm text-muted-foreground sm:block">
-            Wahano Management Panel
-          </p>
-        </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={toggle}
+          className="hidden lg:flex"
+          aria-label={compact ? "Expand sidebar" : "Collapse sidebar"}
+        >
+          {compact ? <PanelLeftOpen /> : <PanelLeftClose />}
+        </Button>
+        <nav
+          aria-label="Breadcrumb"
+          className="flex min-w-0 items-center gap-2 text-sm text-copy-500"
+        >
+          <Link
+            to="/admin/dashboard"
+            aria-label="Home"
+            className="hidden sm:block"
+          >
+            <House className="size-4" />
+          </Link>
+          <ChevronRight className="hidden size-4 sm:block" />
+          <span className="hidden sm:inline">{page.group}</span>
+          <ChevronRight className="hidden size-4 sm:block" />
+          <Link
+            to={page.link.path}
+            className="truncate font-semibold text-primary"
+          >
+            {page.link.label}
+          </Link>
+          {action && (
+            <>
+              <ChevronRight className="size-4" />
+              {action}
+            </>
+          )}
+        </nav>
       </div>
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" className="h-auto gap-3 px-2 py-2">
+          <Button
+            aria-label="Account menu"
+            variant="ghost"
+            className="h-auto gap-3 px-2 py-2"
+          >
             <Avatar>
               <AvatarFallback className="bg-primary font-bold text-primary-foreground">
                 {initials}

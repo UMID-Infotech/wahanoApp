@@ -206,34 +206,6 @@ var BookOpen = createLucideIcon("book-open", [["path", {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
-var BriefcaseBusiness = createLucideIcon("briefcase-business", [
-	["path", {
-		d: "M12 12h.01",
-		key: "1mp3jc"
-	}],
-	["path", {
-		d: "M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2",
-		key: "1ksdt3"
-	}],
-	["path", {
-		d: "M22 13a18.15 18.15 0 0 1-20 0",
-		key: "12hx5q"
-	}],
-	["rect", {
-		width: "20",
-		height: "14",
-		x: "2",
-		y: "6",
-		rx: "2",
-		key: "i6l2r4"
-	}]
-]);
-/**
-* @license lucide-react v0.575.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
 var Briefcase = createLucideIcon("briefcase", [["path", {
 	d: "M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16",
 	key: "jecpp"
@@ -279,38 +251,6 @@ var Building2 = createLucideIcon("building-2", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
-var CalendarCheck = createLucideIcon("calendar-check", [
-	["path", {
-		d: "M8 2v4",
-		key: "1cmpym"
-	}],
-	["path", {
-		d: "M16 2v4",
-		key: "4m81vk"
-	}],
-	["rect", {
-		width: "18",
-		height: "18",
-		x: "3",
-		y: "4",
-		rx: "2",
-		key: "1hopcy"
-	}],
-	["path", {
-		d: "M3 10h18",
-		key: "8toen8"
-	}],
-	["path", {
-		d: "m9 16 2 2 4-4",
-		key: "19s6y9"
-	}]
-]);
-/**
-* @license lucide-react v0.575.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
 var CalendarClock = createLucideIcon("calendar-clock", [
 	["path", {
 		d: "M16 14v2.2l1.6 1",
@@ -337,6 +277,58 @@ var CalendarClock = createLucideIcon("calendar-clock", [
 		cy: "16",
 		r: "6",
 		key: "qoo3c4"
+	}]
+]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var CalendarDays = createLucideIcon("calendar-days", [
+	["path", {
+		d: "M8 2v4",
+		key: "1cmpym"
+	}],
+	["path", {
+		d: "M16 2v4",
+		key: "4m81vk"
+	}],
+	["rect", {
+		width: "18",
+		height: "18",
+		x: "3",
+		y: "4",
+		rx: "2",
+		key: "1hopcy"
+	}],
+	["path", {
+		d: "M3 10h18",
+		key: "8toen8"
+	}],
+	["path", {
+		d: "M8 14h.01",
+		key: "6423bh"
+	}],
+	["path", {
+		d: "M12 14h.01",
+		key: "1etili"
+	}],
+	["path", {
+		d: "M16 14h.01",
+		key: "1gbofw"
+	}],
+	["path", {
+		d: "M8 18h.01",
+		key: "lrp35t"
+	}],
+	["path", {
+		d: "M12 18h.01",
+		key: "mhygvu"
+	}],
+	["path", {
+		d: "M16 18h.01",
+		key: "kzsmim"
 	}]
 ]);
 /**
@@ -410,6 +402,16 @@ var Check = createLucideIcon("check", [["path", {
 var ChevronDown = createLucideIcon("chevron-down", [["path", {
 	d: "m6 9 6 6 6-6",
 	key: "qrunsl"
+}]]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var ChevronLeft = createLucideIcon("chevron-left", [["path", {
+	d: "m15 18-6-6 6-6",
+	key: "1wnfg3"
 }]]);
 /**
 * @license lucide-react v0.575.0 - ISC
@@ -539,6 +541,43 @@ var ClipboardCheck = createLucideIcon("clipboard-check", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var ClipboardList = createLucideIcon("clipboard-list", [
+	["rect", {
+		width: "8",
+		height: "4",
+		x: "8",
+		y: "2",
+		rx: "1",
+		ry: "1",
+		key: "tgr4d6"
+	}],
+	["path", {
+		d: "M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2",
+		key: "116196"
+	}],
+	["path", {
+		d: "M12 11h4",
+		key: "1jrz19"
+	}],
+	["path", {
+		d: "M12 16h4",
+		key: "n85exb"
+	}],
+	["path", {
+		d: "M8 11h.01",
+		key: "1dfujw"
+	}],
+	["path", {
+		d: "M8 16h.01",
+		key: "18s6g9"
+	}]
+]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Clock8 = createLucideIcon("clock-8", [["circle", {
 	cx: "12",
 	cy: "12",
@@ -584,6 +623,32 @@ var Download = createLucideIcon("download", [
 	["path", {
 		d: "m7 10 5 5 5-5",
 		key: "brsn70"
+	}]
+]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Ellipsis = createLucideIcon("ellipsis", [
+	["circle", {
+		cx: "12",
+		cy: "12",
+		r: "1",
+		key: "41hilf"
+	}],
+	["circle", {
+		cx: "19",
+		cy: "12",
+		r: "1",
+		key: "1wjl8i"
+	}],
+	["circle", {
+		cx: "5",
+		cy: "12",
+		r: "1",
+		key: "1pcz8c"
 	}]
 ]);
 /**
@@ -695,28 +760,6 @@ var FileUp = createLucideIcon("file-up", [
 	["path", {
 		d: "m15 15-3-3-3 3",
 		key: "15xj92"
-	}]
-]);
-/**
-* @license lucide-react v0.575.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Globe = createLucideIcon("globe", [
-	["circle", {
-		cx: "12",
-		cy: "12",
-		r: "10",
-		key: "1mglay"
-	}],
-	["path", {
-		d: "M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20",
-		key: "13o1zl"
-	}],
-	["path", {
-		d: "M2 12h20",
-		key: "9i4pu4"
 	}]
 ]);
 /**
@@ -1170,6 +1213,54 @@ var Minus = createLucideIcon("minus", [["path", {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var PanelLeftClose = createLucideIcon("panel-left-close", [
+	["rect", {
+		width: "18",
+		height: "18",
+		x: "3",
+		y: "3",
+		rx: "2",
+		key: "afitv7"
+	}],
+	["path", {
+		d: "M9 3v18",
+		key: "fh3hqa"
+	}],
+	["path", {
+		d: "m16 15-3-3 3-3",
+		key: "14y99z"
+	}]
+]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var PanelLeftOpen = createLucideIcon("panel-left-open", [
+	["rect", {
+		width: "18",
+		height: "18",
+		x: "3",
+		y: "3",
+		rx: "2",
+		key: "afitv7"
+	}],
+	["path", {
+		d: "M9 3v18",
+		key: "fh3hqa"
+	}],
+	["path", {
+		d: "m14 9 3 3-3 3",
+		key: "8010ee"
+	}]
+]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Pencil = createLucideIcon("pencil", [["path", {
 	d: "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z",
 	key: "1a8usu"
@@ -1284,6 +1375,21 @@ var RefreshCw = createLucideIcon("refresh-cw", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var Search = createLucideIcon("search", [["path", {
+	d: "m21 21-4.34-4.34",
+	key: "14j7rj"
+}], ["circle", {
+	cx: "11",
+	cy: "11",
+	r: "8",
+	key: "4ej97u"
+}]]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Send = createLucideIcon("send", [["path", {
 	d: "M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z",
 	key: "1ffxy3"
@@ -1366,6 +1472,26 @@ var Smartphone = createLucideIcon("smartphone", [["rect", {
 	d: "M12 18h.01",
 	key: "mhygvu"
 }]]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Store = createLucideIcon("store", [
+	["path", {
+		d: "M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5",
+		key: "slp6dd"
+	}],
+	["path", {
+		d: "M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244",
+		key: "o0xfot"
+	}],
+	["path", {
+		d: "M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05",
+		key: "wn3emo"
+	}]
+]);
 /**
 * @license lucide-react v0.575.0 - ISC
 *
@@ -1531,38 +1657,6 @@ var UserCog = createLucideIcon("user-cog", [
 		cy: "7",
 		r: "4",
 		key: "nufk8"
-	}]
-]);
-/**
-* @license lucide-react v0.575.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var UserPlus = createLucideIcon("user-plus", [
-	["path", {
-		d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",
-		key: "1yyitq"
-	}],
-	["circle", {
-		cx: "9",
-		cy: "7",
-		r: "4",
-		key: "nufk8"
-	}],
-	["line", {
-		x1: "19",
-		x2: "19",
-		y1: "8",
-		y2: "14",
-		key: "1bvyxn"
-	}],
-	["line", {
-		x1: "22",
-		x2: "16",
-		y1: "11",
-		y2: "11",
-		key: "1shjgl"
 	}]
 ]);
 /**
@@ -1821,4 +1915,4 @@ var X = createLucideIcon("x", [["path", {
 	key: "d8bk6v"
 }]]);
 //#endregion
-export { FileText as $, Minus as A, Layers as B, RefreshCw as C, Banknote as Ct, Phone as D, ArrowLeft as Dt, Play as E, ArrowRight as Et, Mail as F, ImagePlus as G, Landmark as H, LogOut as I, Headset as J, House as K, LogIn as L, MessageCircle as M, Menu as N, PhoneCall as O, MapPin as P, FileUp as Q, Lock as R, Send as S, BookOpen as St, Plus as T, ArrowUpRight as Tt, Info as U, Languages as V, IndianRupee as W, HandHelping as X, Handshake as Y, Globe as Z, Tags as _, CalendarClock as _t, WalletCards as a, Clock8 as at, SlidersHorizontal as b, Briefcase as bt, UsersRound as c, CircleQuestionMark as ct, UserRoundPlus as d, ChevronUp as dt, Eye as et, UserPlus as f, ChevronRight as ft, Ticket as g, Car as gt, Trash2 as h, ChartColumn as ht, Wallet as i, Copy as it, MessageSquareText as j, Pencil as k, User as l, CircleCheck as lt, TriangleAlert as m, Check as mt, Waypoints as n, ExternalLink as nt, Video as o, ClipboardCheck as ot, UserCog as p, ChevronDown as pt, HeartPulse as q, WandSparkles as r, Download as rt, Users as s, Circle as st, X as t, EyeOff as tt, UserRound as u, CircleAlert as ut, Tag as v, CalendarCheck as vt, ReceiptIndianRupee as w, BadgeCheck as wt, ShieldCheck as x, BriefcaseBusiness as xt, Smartphone as y, Building2 as yt, LayoutDashboard as z };
+export { HandHelping as $, Pencil as A, ArrowRight as At, LogIn as B, Search as C, CalendarClock as Ct, Play as D, Banknote as Dt, Plus as E, BookOpen as Et, MessageCircle as F, Landmark as G, LayoutDashboard as H, Menu as I, ImagePlus as J, Info as K, MapPin as L, PanelLeftClose as M, Minus as N, Phone as O, BadgeCheck as Ot, MessageSquareText as P, Handshake as Q, Mail as R, Send as S, CalendarDays as St, ReceiptIndianRupee as T, Briefcase as Tt, Layers as U, Lock as V, Languages as W, HeartPulse as X, House as Y, Headset as Z, Tag as _, ChevronLeft as _t, WalletCards as a, Ellipsis as at, SlidersHorizontal as b, ChartColumn as bt, UsersRound as c, Clock8 as ct, UserRoundPlus as d, Circle as dt, FileUp as et, UserCog as f, CircleQuestionMark as ft, Tags as g, ChevronRight as gt, Ticket as h, ChevronUp as ht, Wallet as i, ExternalLink as it, PanelLeftOpen as j, ArrowLeft as jt, PhoneCall as k, ArrowUpRight as kt, User as l, ClipboardList as lt, Trash2 as m, CircleAlert as mt, Waypoints as n, Eye as nt, Video as o, Download as ot, TriangleAlert as p, CircleCheck as pt, IndianRupee as q, WandSparkles as r, EyeOff as rt, Users as s, Copy as st, X as t, FileText as tt, UserRound as u, ClipboardCheck as ut, Store as v, ChevronDown as vt, RefreshCw as w, Building2 as wt, ShieldCheck as x, Car as xt, Smartphone as y, Check as yt, LogOut as z };

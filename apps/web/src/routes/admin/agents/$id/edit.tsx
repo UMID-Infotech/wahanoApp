@@ -69,26 +69,34 @@ function EditAgentPage() {
           size="sm"
           className="-ml-3 text-muted-foreground"
         >
-          <Link to="/admin/agents">
+          <Link
+            to={
+              agent?.role === "off_role_agent"
+                ? "/admin/franchises"
+                : "/admin/agents"
+            }
+          >
             <ArrowLeft />
-            Back to Agents
+            Back to {agent?.role === "off_role_agent" ? "Franchises" : "Agents"}
           </Link>
         </Button>
 
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Edit Agent</h1>
+          <h1 className="text-3xl font-bold tracking-tight">
+            Edit {agent?.role === "off_role_agent" ? "franchise" : "agent"}
+          </h1>
           <p className="mt-1 text-muted-foreground">
-            Update the agent&apos;s details and coupon. Leave the password blank
-            to keep the current one.
+            Update the partner&apos;s details and coupon. Leave the password
+            blank to keep the current one.
           </p>
         </div>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Agent details</CardTitle>
+          <CardTitle>Partner details</CardTitle>
           <CardDescription>
-            Change the agent&apos;s details, role or status.
+            Change the partner&apos;s details, role or status.
           </CardDescription>
         </CardHeader>
 
@@ -113,7 +121,12 @@ function EditAgentPage() {
               initialAgent={agent}
               onSubmit={async (payload) => {
                 await updateAgent(agent._id, payload);
-                await navigate({ to: "/admin/agents" });
+                await navigate({
+                  to:
+                    payload.role === "off_role_agent"
+                      ? "/admin/franchises"
+                      : "/admin/agents",
+                });
               }}
             />
           )}

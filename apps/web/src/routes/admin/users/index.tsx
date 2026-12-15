@@ -1,3 +1,4 @@
+import { PagedList } from "@/features/admin/components/AdminControls";
 //
 // /admin/users — every user of every role (admin, on-role agent, off-role agent, driver) with a
 // "Filter" button above the table (same panel as /admin/agents). Filters can be combined:
@@ -63,8 +64,8 @@ const NO_FILTERS: Filters = { role: "all", name: "" };
 const ROLE_FILTER_OPTIONS: Array<{ value: Filters["role"]; label: string }> = [
   { value: "all", label: "All roles" },
   { value: "admin", label: ROLE_LABELS.admin },
-  { value: "on_role_agent", label: ROLE_LABELS.on_role_agent },
-  { value: "off_role_agent", label: ROLE_LABELS.off_role_agent },
+  { value: "on_role_agent", label: "Agent" },
+  { value: "off_role_agent", label: "Franchise" },
   { value: "driver", label: ROLE_LABELS.driver },
 ];
 
@@ -158,8 +159,7 @@ function AdminUsersPage() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Users</h1>
         <p className="mt-1 text-muted-foreground">
-          Everyone who has an account: admins, on-role agents, off-role agents
-          and drivers.
+          All accounts including admins, agents, franchises and drivers.
         </p>
       </div>
 
@@ -299,120 +299,134 @@ function AdminUsersPage() {
               </p>
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-12">#</TableHead>
-                  <TableHead>Registered</TableHead>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Contact number</TableHead>
-                  <TableHead>Role</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Last login</TableHead>
-                  <TableHead className="w-48 text-right">Action</TableHead>
-                </TableRow>
-              </TableHeader>
-
-              <TableBody>
-                {visibleUsers.map((user, index) => {
-                  const isSelf = currentAdmin?.id === user._id;
-
-                  return (
-                    <TableRow key={user._id}>
-                      <TableCell className="text-muted-foreground">
-                        {index + 1}
-                      </TableCell>
-
-                      <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
-                        {formatDate(user.createdAt)}
-                      </TableCell>
-
-                      <TableCell className="min-w-36 font-medium">
-                        {user.name}
-                        {isSelf && (
-                          <span className="ml-2 text-xs font-normal text-muted-foreground">
-                            (you)
-                          </span>
-                        )}
-                      </TableCell>
-
-                      <TableCell>
-                        <a
-                          href={`mailto:${user.email}`}
-                          className="text-sm underline-offset-4 hover:underline"
-                        >
-                          {user.email}
-                        </a>
-                      </TableCell>
-
-                      <TableCell className="whitespace-nowrap">
-                        {user.phone ? (
-                          <a
-                            href={`tel:+91${user.phone}`}
-                            className="text-sm underline-offset-4 hover:underline"
-                          >
-                            +91 {user.phone}
-                          </a>
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
-                        )}
-                      </TableCell>
-
-                      <TableCell className="whitespace-nowrap">
-                        {ROLE_LABELS[user.role]}
-                      </TableCell>
-
-                      <TableCell>
-                        <Badge
-                          variant="outline"
-                          className={`capitalize ${STATUS_BADGE_CLASS[user.status]}`}
-                        >
-                          {user.status}
-                        </Badge>
-                      </TableCell>
-
-                      <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
-                        {user.lastLogin ? formatDate(user.lastLogin) : "Never"}
-                      </TableCell>
-
-                      <TableCell className="text-right">
-                        <div className="inline-flex items-center gap-2">
-                          {/* Edit: opens the pre-filled edit page (password can be changed there) */}
-                          <Button asChild size="sm" variant="outline">
-                            <Link
-                              to="/admin/users/$id/edit"
-                              params={{ id: user._id }}
-                            >
-                              <Pencil />
-                              Edit
-                            </Link>
-                          </Button>
-
-                          {/* Delete: asks for confirmation first. Not possible for your own account. */}
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="destructive"
-                            className="text-paper"
-                            disabled={isSelf}
-                            title={
-                              isSelf
-                                ? "You cannot delete your own account"
-                                : undefined
-                            }
-                            onClick={() => setUserToDelete(user)}
-                          >
-                            <Trash2 />
-                            Delete
-                          </Button>
-                        </div>
-                      </TableCell>
+            <PagedList
+              rows={visibleUsers}
+              key={JSON.stringify(filters)}
+              empty="No users found"
+            >
+              {(rows, offset) => (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-12">#</TableHead>
+                      <TableHead>Registered</TableHead>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Email</TableHead>
+                      <TableHead>Contact number</TableHead>
+                      <TableHead>Role</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Last login</TableHead>
+                      <TableHead className="w-48 text-right">Action</TableHead>
                     </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+                  </TableHeader>
+
+                  <TableBody>
+                    {rows.map((user, index) => {
+                      const isSelf = currentAdmin?.id === user._id;
+
+                      return (
+                        <TableRow key={user._id}>
+                          <TableCell className="text-muted-foreground">
+                            {offset + index + 1}
+                          </TableCell>
+
+                          <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
+                            {formatDate(user.createdAt)}
+                          </TableCell>
+
+                          <TableCell className="min-w-36 font-medium">
+                            {user.name}
+                            {isSelf && (
+                              <span className="ml-2 text-xs font-normal text-muted-foreground">
+                                (you)
+                              </span>
+                            )}
+                          </TableCell>
+
+                          <TableCell>
+                            <a
+                              href={`mailto:${user.email}`}
+                              className="text-sm underline-offset-4 hover:underline"
+                            >
+                              {user.email}
+                            </a>
+                          </TableCell>
+
+                          <TableCell className="whitespace-nowrap">
+                            {user.phone ? (
+                              <a
+                                href={`tel:+91${user.phone}`}
+                                className="text-sm underline-offset-4 hover:underline"
+                              >
+                                +91 {user.phone}
+                              </a>
+                            ) : (
+                              <span className="text-muted-foreground">—</span>
+                            )}
+                          </TableCell>
+
+                          <TableCell className="whitespace-nowrap">
+                            {user.role === "on_role_agent"
+                              ? "Agent"
+                              : user.role === "off_role_agent"
+                                ? "Franchise"
+                                : ROLE_LABELS[user.role]}
+                          </TableCell>
+
+                          <TableCell>
+                            <Badge
+                              variant="outline"
+                              className={`capitalize ${STATUS_BADGE_CLASS[user.status]}`}
+                            >
+                              {user.status}
+                            </Badge>
+                          </TableCell>
+
+                          <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
+                            {user.lastLogin
+                              ? formatDate(user.lastLogin)
+                              : "Never"}
+                          </TableCell>
+
+                          <TableCell className="text-right">
+                            <div className="inline-flex items-center gap-2">
+                              {/* Edit: opens the pre-filled edit page (password can be changed there) */}
+                              <Button asChild size="sm" variant="outline">
+                                <Link
+                                  to="/admin/users/$id/edit"
+                                  params={{ id: user._id }}
+                                >
+                                  <Pencil />
+                                  Edit
+                                </Link>
+                              </Button>
+
+                              {/* Delete: asks for confirmation first. Not possible for your own account. */}
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="destructive"
+                                className="text-paper"
+                                disabled={isSelf}
+                                title={
+                                  isSelf
+                                    ? "You cannot delete your own account"
+                                    : undefined
+                                }
+                                onClick={() => setUserToDelete(user)}
+                              >
+                                <Trash2 />
+                                Delete
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              )}
+            </PagedList>
           )}
         </CardContent>
       </Card>

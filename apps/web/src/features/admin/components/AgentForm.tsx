@@ -47,8 +47,8 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_PATTERN = /^[6-9]\d{9}$/;
 
 const ROLE_OPTIONS: Array<{ value: AgentRole; label: string }> = [
-  { value: "off_role_agent", label: "Off-role" },
-  { value: "on_role_agent", label: "On-role" },
+  { value: "off_role_agent", label: "Franchise" },
+  { value: "on_role_agent", label: "Agent" },
 ];
 
 const STATUS_OPTIONS: Array<{ value: AgentStatus; label: string }> = [
@@ -83,6 +83,7 @@ const buildCouponCode = (name: string, digits: string): string => {
 };
 
 interface AgentFormProps {
+  defaultRole?: AgentRole;
   mode: "create" | "edit";
   // Required for mode="edit": the agent whose values pre-fill the form
   initialAgent?: AdminAgent;
@@ -92,7 +93,12 @@ interface AgentFormProps {
   onSubmit: (payload: UpdateAgentInput) => Promise<void>;
 }
 
-export function AgentForm({ mode, initialAgent, onSubmit }: AgentFormProps) {
+export function AgentForm({
+  mode,
+  initialAgent,
+  onSubmit,
+  defaultRole,
+}: AgentFormProps) {
   const isEdit = mode === "edit";
 
   const [name, setName] = useState(initialAgent?.name ?? "");
@@ -100,7 +106,7 @@ export function AgentForm({ mode, initialAgent, onSubmit }: AgentFormProps) {
   const [phone, setPhone] = useState(initialAgent?.phone ?? "");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<AgentRole>(
-    initialAgent?.role ?? "off_role_agent",
+    initialAgent?.role ?? defaultRole ?? "on_role_agent",
   );
   // Only active / inactive can be chosen; any other status is shown as inactive
   const [status, setStatus] = useState<AgentStatus>(
@@ -340,8 +346,8 @@ export function AgentForm({ mode, initialAgent, onSubmit }: AgentFormProps) {
         />
         <p className="text-xs text-muted-foreground">
           {isEdit
-            ? "Only fill this in to set a new password for the agent."
-            : "The agent uses this password to log in."}
+            ? "Only fill this in to set a new password for the partner."
+            : "The partner uses this password to log in."}
         </p>
       </div>
 
@@ -432,7 +438,7 @@ export function AgentForm({ mode, initialAgent, onSubmit }: AgentFormProps) {
       {/* ---- Coupon (saved in the same coupons collection as /admin/coupons) ---- */}
       <div className="space-y-5 rounded-lg border p-4">
         <div>
-          <h2 className="text-sm font-semibold">Agent coupon</h2>
+          <h2 className="text-sm font-semibold">Partner coupon</h2>
           <p className="text-xs text-muted-foreground">
             Drivers enter this code at checkout. The code is generated from the
             agent&apos;s name, but you can type your own.
@@ -532,11 +538,19 @@ export function AgentForm({ mode, initialAgent, onSubmit }: AgentFormProps) {
 
       <div className="flex justify-end gap-3 pt-2">
         <Button asChild type="button" variant="outline" disabled={isSaving}>
-          <Link to="/admin/agents">Cancel</Link>
+          <Link
+            to={
+              (initialAgent?.role ?? defaultRole) === "off_role_agent"
+                ? "/admin/franchises"
+                : "/admin/agents"
+            }
+          >
+            Cancel
+          </Link>
         </Button>
 
         <Button type="submit" disabled={isSaving}>
-          {isSaving ? "Saving..." : isEdit ? "Update agent" : "Save agent"}
+          {isSaving ? "Saving..." : isEdit ? "Update partner" : "Save partner"}
         </Button>
       </div>
     </form>
