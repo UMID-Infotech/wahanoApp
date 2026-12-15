@@ -49,4 +49,8 @@ export default tseslint.config(
     },
   },
   eslintPluginPrettier,
+  {
+    // Existing Windows checkouts may still have CRLF until Git rewrites them.
+    rules: { "prettier/prettier": ["error", { endOfLine: "auto" }] },
+  },
 );

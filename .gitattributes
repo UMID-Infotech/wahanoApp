@@ -1,0 +1,2 @@
+# Keep text checkouts consistent even with core.autocrlf=true on Windows.
+* text=auto eol=lf
