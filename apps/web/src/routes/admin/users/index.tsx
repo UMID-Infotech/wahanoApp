@@ -1,465 +1,350 @@
-import { PagedList } from "@/features/admin/components/AdminControls";
-//
-// /admin/users — every user of every role (admin, on-role agent, off-role agent, driver) with a
-// "Filter" button above the table (same panel as /admin/agents). Filters can be combined:
-// role + name (both optional). The Action column has Edit (opens /admin/users/:id/edit,
-// where the password can be changed too) and Delete (asks for confirmation first).
+import { stamp, select } from "@/features/admin/accessFormat";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { CircleAlert, Pencil, SlidersHorizontal, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
-
-import { Alert, AlertDescription } from "@/shared/components/ui/alert";
+import { useEffect, useState } from "react";
 import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/shared/components/ui/alert-dialog";
-import { Badge } from "@/shared/components/ui/badge";
+  Pencil,
+  Trash2,
+  ShieldCheck,
+  History as Clock,
+  Users,
+  ClipboardList,
+} from "lucide-react";
+import { useAuth } from "@/shared/context/AuthContext";
+import { getUsers, deleteUser, type AdminUser } from "@/shared/api/userService";
+import { apiRequest } from "@/shared/api/api";
 import { Button } from "@/shared/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/shared/components/ui/card";
 import { Input } from "@/shared/components/ui/input";
-import { Label } from "@/shared/components/ui/label";
 import {
   Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
   SheetHeader,
   SheetTitle,
-  SheetTrigger,
+  SheetDescription,
+  SheetContent,
 } from "@/shared/components/ui/sheet";
-import { Skeleton } from "@/shared/components/ui/skeleton";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/shared/components/ui/table";
-import { useAuth } from "@/shared/context/AuthContext";
-import { deleteUser, getUsers, type AdminUser } from "@/shared/api/userService";
-import { ROLE_LABELS, type Role, type UserStatus } from "@/shared/types/auth";
-
-export const Route = createFileRoute("/admin/users/")({
-  component: AdminUsersPage,
-});
-
-interface Filters {
-  role: "all" | Role;
-  name: string; // "" = any name
-}
-
-const NO_FILTERS: Filters = { role: "all", name: "" };
-
-const ROLE_FILTER_OPTIONS: Array<{ value: Filters["role"]; label: string }> = [
-  { value: "all", label: "All roles" },
-  { value: "admin", label: ROLE_LABELS.admin },
-  { value: "on_role_agent", label: "Agent" },
-  { value: "off_role_agent", label: "Franchise" },
-  { value: "driver", label: ROLE_LABELS.driver },
-];
-
-const STATUS_BADGE_CLASS: Record<UserStatus, string> = {
-  active: "border-success-300 bg-success-50 text-success-800",
-  inactive: "border-danger-300 bg-danger-50 text-danger-800",
-  pending: "border-warning-300 bg-warning-50 text-warning-800",
-  suspended: "border-danger-300 bg-danger-50 text-danger-800",
+  AdminSearch,
+  ConfirmAction,
+  PagedList,
+} from "@/features/admin/components/AdminControls";
+import {
+  Numbers,
+  History,
+  Dates,
+} from "@/features/admin/components/AccessHistory";
+import { dayIST } from "@/features/admin/period";
+export const Route = createFileRoute("/admin/users/")({ component: UsersPage });
+const tabs = [
+  ["Accounts", Users],
+  ["Mobile access", ShieldCheck],
+  ["Login history", Clock],
+  ["Admin activity", ClipboardList],
+] as const;
+const roles = {
+  admin: "Admin",
+  on_role_agent: "Agent",
+  off_role_agent: "Franchise",
+  driver: "Driver",
 };
-
-const formatDate = (iso: string): string =>
-  new Date(iso).toLocaleString("en-IN", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
-
-function AdminUsersPage() {
-  const { user: currentAdmin } = useAuth();
-
-  const [users, setUsers] = useState<AdminUser[]>([]);
-  const [error, setError] = useState("");
-  const [isLoading, setIsLoading] = useState(true);
-
-  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
-  const [isFilterOpen, setIsFilterOpen] = useState(false);
-
-  // User waiting for the "Yes, delete" confirmation
-  const [userToDelete, setUserToDelete] = useState<AdminUser | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
-
-  const loadUsers = useCallback(async () => {
-    try {
-      setUsers(await getUsers());
-      setError("");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load users.");
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadUsers();
-  }, [loadUsers]);
-
-  const trimmedName = filters.name.trim().toLowerCase();
-
-  // How many filters are switched on (shown on the Filter button)
-  const activeFilterCount = [filters.role !== "all", trimmedName !== ""].filter(
-    Boolean,
-  ).length;
-
-  // Every chosen filter has to match (role AND name)
-  const visibleUsers = users.filter((user) => {
-    if (filters.role !== "all" && user.role !== filters.role) return false;
-    if (trimmedName && !user.name.toLowerCase().includes(trimmedName))
-      return false;
-
-    return true;
-  });
-
-  const updateFilter = <K extends keyof Filters>(key: K, value: Filters[K]) => {
-    setFilters((current) => ({ ...current, [key]: value }));
-  };
-
-  const handleConfirmDelete = async () => {
-    if (!userToDelete || isDeleting) return;
-
-    setIsDeleting(true);
-    setError("");
-
-    try {
-      await deleteUser(userToDelete._id);
-
-      setUsers((current) =>
-        current.filter((item) => item._id !== userToDelete._id),
-      );
-      setUserToDelete(null);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to delete the user.",
-      );
-      setUserToDelete(null);
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
+function UsersPage() {
+  const [tab, setTab] = useState(0);
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Users</h1>
-        <p className="mt-1 text-muted-foreground">
-          All accounts including admins, agents, franchises and drivers.
-        </p>
+    <div className="min-w-0 space-y-5">
+      <h1 className="text-3xl font-bold tracking-tight">Users & access</h1>
+      <div className="flex flex-wrap gap-2">
+        {tabs.map(([name, Icon], i) => (
+          <Button
+            key={name}
+            aria-pressed={tab === i}
+            variant={tab === i ? "default" : "outline"}
+            onClick={() => setTab(i)}
+          >
+            <Icon />
+            {name}
+          </Button>
+        ))}
       </div>
-
+      <section className="rounded-2xl border bg-surface p-4 shadow-sm sm:p-6">
+        {tab === 0 ? (
+          <Accounts />
+        ) : tab === 1 ? (
+          <Numbers />
+        ) : (
+          <History key={tab} login={tab === 2} />
+        )}
+      </section>
+    </div>
+  );
+}
+function Accounts() {
+  const { user } = useAuth();
+  const [rows, setRows] = useState<AdminUser[]>(),
+    [q, setQ] = useState(""),
+    [role, setRole] = useState(""),
+    [status, setStatus] = useState(""),
+    [from, setFrom] = useState(""),
+    [to, setTo] = useState(""),
+    [error, setError] = useState(""),
+    [detail, setDetail] = useState<AdminUser>(),
+    [remove, setRemove] = useState<AdminUser>(),
+    [reason, setReason] = useState(""),
+    [busy, setBusy] = useState(false);
+  useEffect(() => {
+    void getUsers()
+      .then(setRows)
+      .catch((e) => setError(e.message));
+  }, []);
+  const match = q.trim().toLowerCase();
+  const filtered = (rows ?? []).filter(
+    (r) =>
+      (!role || r.role === role) &&
+      (!status || (r.blockedAt ? "blocked" : r.status) === status) &&
+      (!from || dayIST(r.createdAt) >= from) &&
+      (!to || dayIST(r.createdAt) <= to) &&
+      (!match ||
+        [r.name, r.email, r.phone].some((v) =>
+          v.toLowerCase().includes(match),
+        ) ||
+        (/^[+\d ()-]+$/.test(match) &&
+          !!match.match(/\d/) &&
+          ("91" + r.phone).includes(match.replace(/\D/g, "")))),
+  );
+  async function change(r: AdminUser, deleting = false) {
+    setBusy(true);
+    setError("");
+    try {
+      if (deleting) await deleteUser(r._id);
+      else
+        await apiRequest("/api/admin/access/users/" + r._id, {
+          method: "PATCH",
+          body: { blocked: !r.blockedAt, reason },
+        });
+      setDetail(undefined);
+      setRows(await getUsers());
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  function open(r: AdminUser) {
+    setDetail(r);
+    setReason("");
+    setError("");
+  }
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-bold">
+          Accounts {rows && "(" + filtered.length + " of " + rows.length + ")"}
+        </h2>
+        <AdminSearch
+          value={q}
+          onChange={setQ}
+          placeholder="Search name, email or mobile"
+        />
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <select
+          className={select}
+          aria-label="Role"
+          value={role}
+          onChange={(e) => setRole(e.target.value)}
+        >
+          <option value="">All roles</option>
+          {Object.entries(roles).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v}
+            </option>
+          ))}
+        </select>
+        <select
+          className={select}
+          aria-label="Account status"
+          value={status}
+          onChange={(e) => setStatus(e.target.value)}
+        >
+          <option value="">All statuses</option>
+          {["active", "blocked", "inactive", "pending", "suspended"].map(
+            (s) => (
+              <option value={s} key={s}>
+                {s[0]?.toUpperCase() + s.slice(1)}
+              </option>
+            ),
+          )}
+        </select>
+        <Dates from={from} to={to} setFrom={setFrom} setTo={setTo} />
+        <Button
+          variant="ghost"
+          onClick={() => {
+            setQ("");
+            setRole("");
+            setStatus("");
+            setFrom("");
+            setTo("");
+          }}
+        >
+          Reset
+        </Button>
+      </div>
+      <p className="text-xs text-copy-500">
+        Dates filter registrations in IST. Select a name to view the profile.
+      </p>
       {error && (
-        <Alert variant="destructive">
-          <CircleAlert />
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
+        <p role="alert" className="text-danger-700">
+          {error}
+        </p>
       )}
-
-      <Card>
-        <CardHeader className="space-y-4">
-          <div className="flex flex-row flex-wrap items-center justify-between gap-3">
-            <CardTitle>
-              {activeFilterCount > 0 ? "Filtered users" : "All users"}{" "}
-              {!isLoading && (
-                <span className="font-normal text-muted-foreground">
-                  (
-                  {activeFilterCount > 0
-                    ? `${visibleUsers.length} of ${users.length}`
-                    : users.length}
-                  )
-                </span>
-              )}
-            </CardTitle>
-
-            {/* Filter button: opens a panel where role and name can be combined */}
-            <Sheet open={isFilterOpen} onOpenChange={setIsFilterOpen}>
-              <SheetTrigger asChild>
-                <Button type="button" variant="outline">
-                  <SlidersHorizontal />
-                  Filter
-                  {activeFilterCount > 0 && (
-                    <span className="ml-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">
-                      {activeFilterCount}
-                    </span>
-                  )}
-                </Button>
-              </SheetTrigger>
-
-              <SheetContent className="flex w-full flex-col sm:max-w-sm">
-                <SheetHeader>
-                  <SheetTitle>Filter users</SheetTitle>
-                  <SheetDescription>
-                    Choose one or more filters. Users must match all of them.
-                  </SheetDescription>
-                </SheetHeader>
-
-                <div className="flex-1 space-y-5 overflow-y-auto py-6">
-                  <div className="space-y-2 space-x-2">
-                    <Label htmlFor="filter-role">Role</Label>
-                    <select
-                      id="filter-role"
-                      value={filters.role}
-                      onChange={(e) =>
-                        updateFilter("role", e.target.value as Filters["role"])
-                      }
-                      className="{selectClass}"
+      {!rows ? (
+        !error && <p>Loading accounts…</p>
+      ) : (
+        <PagedList
+          key={JSON.stringify([q, status, role, from, to])}
+          rows={filtered}
+          empty="No matching accounts."
+        >
+          {(items) => (
+            <div className="divide-y border-t">
+              {items.map((r) => (
+                <div
+                  key={r._id}
+                  className="grid items-center gap-3 py-4 text-sm md:grid-cols-[minmax(0,1.4fr)_1fr_auto]"
+                >
+                  <div className="min-w-0">
+                    <button
+                      className="text-left font-semibold break-all text-primary hover:underline"
+                      onClick={() => open(r)}
                     >
-                      {ROLE_FILTER_OPTIONS.map((option) => (
-                        <option
-                          className="bg-surface"
-                          key={option.value}
-                          value={option.value}
-                        >
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
+                      {r.name}
+                      {user?.id === r._id ? " (you)" : ""}
+                    </button>
+                    <p className="break-all text-xs text-copy-600">{r.email}</p>
+                    <p className="text-xs text-copy-600">{r.phone}</p>
                   </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="filter-name">Name</Label>
-                    <Input
-                      id="filter-name"
-                      value={filters.name}
-                      onChange={(e) => updateFilter("name", e.target.value)}
-                      placeholder="Search by user name"
-                      autoComplete="off"
-                    />
+                  <div>
+                    <b>{roles[r.role]}</b>{" "}
+                    <span
+                      className={
+                        r.blockedAt ? "text-danger-700" : "text-copy-600"
+                      }
+                    >
+                      · {r.blockedAt ? "Blocked" : r.status}
+                    </span>
+                    <p className="mt-1 text-xs text-copy-500">
+                      Joined {stamp(r.createdAt)}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="outline" size="sm" onClick={() => open(r)}>
+                      {user?.id === r._id
+                        ? "Profile"
+                        : r.blockedAt
+                          ? "Unblock"
+                          : "Block"}
+                    </Button>
+                    {!r.blockedAt && (
+                      <Button asChild variant="outline" size="sm">
+                        <Link
+                          aria-label={"Edit " + r.name}
+                          to="/admin/users/$id/edit"
+                          params={{ id: r._id }}
+                        >
+                          <Pencil />
+                          Edit
+                        </Link>
+                      </Button>
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-danger-700"
+                      disabled={busy || user?.id === r._id}
+                      aria-label={"Delete " + r.name}
+                      onClick={() => setRemove(r)}
+                    >
+                      <Trash2 />
+                    </Button>
                   </div>
                 </div>
-
-                <SheetFooter className="gap-2 sm:space-x-0">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={activeFilterCount === 0}
-                    onClick={() => setFilters(NO_FILTERS)}
-                  >
-                    Clear all
-                  </Button>
-                  <Button type="button" onClick={() => setIsFilterOpen(false)}>
-                    Show {visibleUsers.length}{" "}
-                    {visibleUsers.length === 1 ? "user" : "users"}
-                  </Button>
-                </SheetFooter>
-              </SheetContent>
-            </Sheet>
-          </div>
-
-          {activeFilterCount > 0 && (
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              <span className="text-muted-foreground">Filters:</span>
-              {filters.role !== "all" && (
-                <Badge variant="secondary">{ROLE_LABELS[filters.role]}</Badge>
-              )}
-              {trimmedName && (
-                <Badge variant="secondary">Name: {filters.name.trim()}</Badge>
-              )}
-              <Button
-                type="button"
-                variant="link"
-                size="sm"
-                className="h-auto p-0"
-                onClick={() => setFilters(NO_FILTERS)}
-              >
-                Clear all
-              </Button>
-            </div>
-          )}
-        </CardHeader>
-
-        <CardContent>
-          {isLoading ? (
-            <div className="space-y-3">
-              {[0, 1, 2, 3].map((row) => (
-                <Skeleton key={row} className="h-12 w-full bg-muted" />
               ))}
             </div>
-          ) : visibleUsers.length === 0 ? (
-            <div className="flex min-h-40 items-center justify-center rounded-lg border border-dashed">
-              <p className="text-sm text-muted-foreground">
-                {users.length === 0
-                  ? "No users yet."
-                  : "No users match these filters."}
-              </p>
-            </div>
-          ) : (
-            <PagedList
-              rows={visibleUsers}
-              key={JSON.stringify(filters)}
-              empty="No users found"
-            >
-              {(rows, offset) => (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-12">#</TableHead>
-                      <TableHead>Registered</TableHead>
-                      <TableHead>Name</TableHead>
-                      <TableHead>Email</TableHead>
-                      <TableHead>Contact number</TableHead>
-                      <TableHead>Role</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Last login</TableHead>
-                      <TableHead className="w-48 text-right">Action</TableHead>
-                    </TableRow>
-                  </TableHeader>
-
-                  <TableBody>
-                    {rows.map((user, index) => {
-                      const isSelf = currentAdmin?.id === user._id;
-
-                      return (
-                        <TableRow key={user._id}>
-                          <TableCell className="text-muted-foreground">
-                            {offset + index + 1}
-                          </TableCell>
-
-                          <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
-                            {formatDate(user.createdAt)}
-                          </TableCell>
-
-                          <TableCell className="min-w-36 font-medium">
-                            {user.name}
-                            {isSelf && (
-                              <span className="ml-2 text-xs font-normal text-muted-foreground">
-                                (you)
-                              </span>
-                            )}
-                          </TableCell>
-
-                          <TableCell>
-                            <a
-                              href={`mailto:${user.email}`}
-                              className="text-sm underline-offset-4 hover:underline"
-                            >
-                              {user.email}
-                            </a>
-                          </TableCell>
-
-                          <TableCell className="whitespace-nowrap">
-                            {user.phone ? (
-                              <a
-                                href={`tel:+91${user.phone}`}
-                                className="text-sm underline-offset-4 hover:underline"
-                              >
-                                +91 {user.phone}
-                              </a>
-                            ) : (
-                              <span className="text-muted-foreground">—</span>
-                            )}
-                          </TableCell>
-
-                          <TableCell className="whitespace-nowrap">
-                            {user.role === "on_role_agent"
-                              ? "Agent"
-                              : user.role === "off_role_agent"
-                                ? "Franchise"
-                                : ROLE_LABELS[user.role]}
-                          </TableCell>
-
-                          <TableCell>
-                            <Badge
-                              variant="outline"
-                              className={`capitalize ${STATUS_BADGE_CLASS[user.status]}`}
-                            >
-                              {user.status}
-                            </Badge>
-                          </TableCell>
-
-                          <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
-                            {user.lastLogin
-                              ? formatDate(user.lastLogin)
-                              : "Never"}
-                          </TableCell>
-
-                          <TableCell className="text-right">
-                            <div className="inline-flex items-center gap-2">
-                              {/* Edit: opens the pre-filled edit page (password can be changed there) */}
-                              <Button asChild size="sm" variant="outline">
-                                <Link
-                                  to="/admin/users/$id/edit"
-                                  params={{ id: user._id }}
-                                >
-                                  <Pencil />
-                                  Edit
-                                </Link>
-                              </Button>
-
-                              {/* Delete: asks for confirmation first. Not possible for your own account. */}
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="destructive"
-                                className="text-paper"
-                                disabled={isSelf}
-                                title={
-                                  isSelf
-                                    ? "You cannot delete your own account"
-                                    : undefined
-                                }
-                                onClick={() => setUserToDelete(user)}
-                              >
-                                <Trash2 />
-                                Delete
-                              </Button>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              )}
-            </PagedList>
           )}
-        </CardContent>
-      </Card>
-
-      <AlertDialog
-        open={userToDelete !== null}
-        onOpenChange={(open) => !open && !isDeleting && setUserToDelete(null)}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete this user?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {userToDelete?.name} (
-              {userToDelete ? ROLE_LABELS[userToDelete.role] : ""}) will be
-              permanently removed and will no longer be able to log in. Sold
-              plans and payment records are kept. This action cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
-            {/* Plain Button (not AlertDialogAction) so the dialog stays open while the request runs */}
-            <Button
-              variant="destructive"
-              className="text-paper"
-              onClick={handleConfirmDelete}
-              disabled={isDeleting}
-            >
-              {isDeleting ? "Deleting..." : "Yes, delete"}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        </PagedList>
+      )}
+      {remove && (
+        <ConfirmAction
+          title={"Delete " + remove.name + "?"}
+          description="This permanently removes the account. This action cannot be undone."
+          action="Delete"
+          close={() => setRemove(undefined)}
+          confirm={() => {
+            void change(remove, true);
+            setRemove(undefined);
+          }}
+        />
+      )}
+      {detail && (
+        <Sheet
+          open
+          onOpenChange={(v) => {
+            if (!v) setDetail(undefined);
+          }}
+        >
+          <SheetContent className="overflow-y-auto p-6">
+            <SheetHeader className="px-0">
+              <SheetTitle>{detail.name}</SheetTitle>
+              <SheetDescription>
+                {roles[detail.role]} ·{" "}
+                {detail.blockedAt ? "Blocked" : detail.status}
+              </SheetDescription>
+            </SheetHeader>
+            <dl className="space-y-3 text-sm">
+              {Object.entries({
+                Email: detail.email,
+                Mobile: detail.phone || "—",
+                Registered: stamp(detail.createdAt),
+                "Last login": stamp(detail.lastLogin),
+                Updated: stamp(detail.updatedAt),
+                ...(detail.blockedAt
+                  ? {
+                      "Blocked on": stamp(detail.blockedAt),
+                      Reason: detail.blockReason,
+                    }
+                  : {}),
+              }).map(([key, val]) => (
+                <div key={key}>
+                  <dt className="text-xs text-copy-500">{key}</dt>
+                  <dd className="break-all">{val}</dd>
+                </div>
+              ))}
+            </dl>
+            {user?.id !== detail._id && (
+              <div className="mt-6 space-y-3 border-t pt-5">
+                <p className="text-sm">
+                  {detail.blockedAt
+                    ? "Restore the previous account status. Mobile restrictions still apply."
+                    : "Blocking signs this user out of all sessions."}
+                </p>
+                {!detail.blockedAt && (
+                  <Input
+                    placeholder="Reason for blocking"
+                    maxLength={200}
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                  />
+                )}
+                <Button
+                  variant={detail.blockedAt ? "default" : "destructive"}
+                  disabled={busy || (!detail.blockedAt && !reason.trim())}
+                  onClick={() => void change(detail)}
+                >
+                  {detail.blockedAt ? "Unblock account" : "Block account"}
+                </Button>
+              </div>
+            )}
+            {error && <p className="text-danger-700">{error}</p>}
+          </SheetContent>
+        </Sheet>
+      )}
     </div>
   );
 }

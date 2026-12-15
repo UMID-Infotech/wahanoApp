@@ -2,7 +2,7 @@ import { r as __toESM } from "../_runtime.mjs";
 import { u as require_react } from "../_libs/@floating-ui/react-dom+[...].mjs";
 import { g as Link, v as useNavigate } from "../_libs/@tanstack/react-router+[...].mjs";
 import { N as require_jsx_runtime } from "../_libs/@radix-ui/react-alert-dialog+[...].mjs";
-import { Nt as ArrowLeft, ht as CircleAlert } from "../_libs/lucide-react.mjs";
+import { Pt as ArrowLeft, gt as CircleAlert } from "../_libs/lucide-react.mjs";
 import { r as getAdminSafarSurakshaPlanById, s as updateSafarSurakshaPlan } from "./safarSurakshaPlanService-PXrmU21B.mjs";
 import { t as Button } from "./button-CCy6fQ-1.mjs";
 import { n as AlertDescription, t as Alert } from "./card-BXHB6AHf.mjs";

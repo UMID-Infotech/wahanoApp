@@ -1,3 +1,4 @@
+import { isRestricted } from "../operations/accessPolicy.js";
 import type { RequestHandler } from "express";
 import mongoose from "mongoose";
 
@@ -212,6 +213,8 @@ const createAgentAccount = async (
   role: Role,
   status: UserStatus,
 ): Promise<{ user: UserDocument; agent: AgentDocument }> => {
+  if (await isRestricted(fields.phone))
+    throw new ValidationError("This mobile number is blocked.");
   // Friendly duplicate check (the unique indexes on User are the real safety net)
   const existing = await User.exists({
     $or: [{ email: fields.email }, { phone: fields.phone }],
@@ -438,7 +441,9 @@ const findAgentUser = async (id: unknown): Promise<UserDocument | null> => {
     throw new ValidationError("Invalid agent id.");
   }
 
-  return User.findOne({ _id: id, role: { $in: AGENT_ROLES } });
+  const query = User.findOne({ _id: id, role: { $in: AGENT_ROLES } });
+  query.select("+blockedAt");
+  return query;
 };
 
 // GET /api/admin/agents/:id   (admin — one agent, used to pre-fill the edit form)
@@ -486,7 +491,11 @@ export const updateAgentByAdmin: RequestHandler = async (req, res) => {
 
     const body = asRecord(req.body);
 
+    if (user.blockedAt)
+      throw new ValidationError("Unblock the account before editing.");
     const fields = readAgentFields(body, false);
+    if (await isRestricted(fields.phone))
+      throw new ValidationError("This mobile number is blocked.");
 
     const role = readString(body["role"]) as Role;
 
@@ -534,6 +543,10 @@ export const updateAgentByAdmin: RequestHandler = async (req, res) => {
     // ---- Save ----
     user.name = fields.name;
     user.email = fields.email;
+    if (fields.password || status !== user.status || role !== user.role) {
+      user.sessionsInvalidBefore = new Date();
+      user.$inc("sessionVersion", 1);
+    }
     user.phone = fields.phone;
     user.role = role;
     user.status = status;
@@ -607,8 +620,13 @@ export const updateAgentStatus: RequestHandler = async (req, res) => {
 
     // The role filter makes sure this endpoint can only change agents, never admins / drivers
     const user = await User.findOneAndUpdate(
-      { _id: id, role: { $in: AGENT_ROLES } },
-      { status },
+      { _id: id, role: { $in: AGENT_ROLES }, blockedAt: null },
+      status === "inactive"
+        ? {
+            $set: { status, sessionsInvalidBefore: new Date() },
+            $inc: { sessionVersion: 1 },
+          }
+        : { status },
       { new: true, runValidators: true },
     );
 

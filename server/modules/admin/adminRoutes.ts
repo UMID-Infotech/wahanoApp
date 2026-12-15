@@ -72,10 +72,12 @@ import { uploadDocument } from "../../middleware/documentUploadMiddleware.js";
 import { uploadPlanImages } from "../../middleware/planUploadMiddleware.js";
 import { uploadThumbnail } from "../../middleware/uploadMiddleware.js";
 
+import { accessRoutes, recordChanges } from "../operations/accessRoutes.js";
 const router = express.Router();
 
 // Every route below requires a logged-in admin
-router.use(protect, authorizeRoles(ROLES.ADMIN));
+router.use(protect, authorizeRoles(ROLES.ADMIN), recordChanges);
+router.use("/access", accessRoutes);
 
 router.get("/agent-requests", getAgentRequests);
 router.patch("/agent-requests/:id/follow-up", updateAgentRequestFollowUp);

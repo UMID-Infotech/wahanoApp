@@ -6,6 +6,8 @@ import { apiRequest } from "./api";
 
 // One row in the admin "Users" table
 export interface AdminUser {
+  blockedAt?: string;
+  blockReason?: string;
   _id: string;
   name: string;
   email: string;

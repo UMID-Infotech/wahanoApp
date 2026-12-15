@@ -1,4 +1,5 @@
 import type { RequestHandler } from "express";
+import { isRestricted } from "../modules/operations/accessPolicy.js";
 import jwt from "jsonwebtoken";
 
 import { env } from "../config/env.js";
@@ -9,6 +10,7 @@ export const AUTH_COOKIE_NAME = "token";
 
 export interface AuthTokenPayload {
   userId: string;
+  version?: number;
 }
 
 // Verifies the JWT cookie and attaches the user to req.user
@@ -26,9 +28,17 @@ export const protect: RequestHandler = async (req, res, next) => {
 
     const decoded = jwt.verify(token, env.JWT_SECRET) as AuthTokenPayload;
 
-    const user = await User.findById(decoded.userId);
+    const user = await User.findById(decoded.userId).select(
+      "+sessionVersion +blockedAt",
+    );
 
-    if (!user || user.status !== USER_STATUS.ACTIVE) {
+    if (
+      !user ||
+      user.status !== USER_STATUS.ACTIVE ||
+      user.blockedAt ||
+      (decoded.version ?? 0) !== (user.sessionVersion ?? 0) ||
+      (await isRestricted(user.phone))
+    ) {
       res.status(401).json({
         success: false,
         message: "Account not available.",

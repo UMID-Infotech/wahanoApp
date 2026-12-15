@@ -1,3 +1,4 @@
+import { isRestricted } from "../operations/accessPolicy.js";
 //
 // Admin "Users" tab: every user of every role (admin, on-role agent, off-role agent, driver).
 //   GET    /api/admin/users        list all users (the page filters by role + name)
@@ -63,6 +64,8 @@ const formatUser = (user: UserDocument) => ({
   phone: user.phone ?? "",
   role: user.role,
   status: user.status,
+  blockedAt: user.blockedAt,
+  blockReason: user.blockReason,
   lastLogin: user.lastLogin,
   createdAt: user.createdAt,
   updatedAt: user.updatedAt,
@@ -108,7 +111,9 @@ const findUser = async (id: unknown): Promise<UserDocument | null> => {
     throw new ValidationError("Invalid user id.");
   }
 
-  return User.findById(id);
+  const query = User.findById(id);
+  query.select("+blockedAt +blockReason");
+  return query;
 };
 
 // True when `user` is the only active admin left (so they must not be removed / demoted)
@@ -127,7 +132,9 @@ const isLastActiveAdmin = async (user: UserDocument): Promise<boolean> => {
 // GET /api/admin/users   (newest first)
 export const getUsers: RequestHandler = async (_req, res) => {
   try {
-    const users = await User.find().sort({ createdAt: -1 });
+    const users = await User.find()
+      .select("+blockedAt +blockReason")
+      .sort({ createdAt: -1 });
 
     res.status(200).json({ success: true, users: users.map(formatUser) });
   } catch (error) {
@@ -230,6 +237,14 @@ export const updateUserByAdmin: RequestHandler = async (req, res) => {
 
     if (duplicate) throw new ConflictError(DUPLICATE_MESSAGE);
 
+    if (user.blockedAt)
+      throw new ValidationError("Unblock the account before editing.");
+    if (phone && (await isRestricted(phone)))
+      throw new ValidationError("This mobile number is blocked.");
+    if (password || status !== user.status || role !== user.role) {
+      user.sessionsInvalidBefore = new Date();
+      user.$inc("sessionVersion", 1);
+    }
     user.name = name;
     user.email = email;
     user.role = role;

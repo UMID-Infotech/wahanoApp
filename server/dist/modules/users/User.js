@@ -41,6 +41,9 @@ const userSchema = new mongoose.Schema({
         required: true,
         index: true,
     },
+    priorStatus: { type: String, enum: USER_STATUS_VALUES, select: false },
+    blockReason: { type: String, select: false },
+    sessionVersion: { type: Number, select: false },
     blockedAt: { type: Date, select: false },
     sessionsInvalidBefore: { type: Date, select: false },
     status: {

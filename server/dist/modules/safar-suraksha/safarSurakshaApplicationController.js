@@ -1,3 +1,4 @@
+import { isRestricted } from "../operations/accessPolicy.js";
 //
 // Public endpoints behind the "Buy Plan" page (/safar-suraksha/:slug/apply).
 // Flow: 1 driver details (the fields of Lawyered's Register Subscriber API) -> 2 review + plan ->
@@ -159,6 +160,8 @@ export const validateCoupon = async (req, res) => {
 // — nothing money-related is taken from the browser. Total = (price - discount) + GST.
 const prepareOrder = async (body) => {
     const driver = readDriver(body["driver"]);
+    if (await isRestricted(driver.phone))
+        throw new ValidationError("This mobile number is blocked.");
     const plan = await findActivePlan(body["planId"]);
     // A driver is also a user. Check for an existing account NOW (before any payment is taken).
     const matches = await User.find({
@@ -189,6 +192,8 @@ const prepareOrder = async (body) => {
                 throw new ValidationError(PHONE_EXISTS_MESSAGE);
             throw new ValidationError(ACCOUNT_EXISTS_MESSAGE);
         }
+        if (sameDriver.status === "suspended")
+            throw new ValidationError("This account is blocked.");
         existingUser = sameDriver;
     }
     const couponCode = normalizeCouponCode(body["couponCode"]);

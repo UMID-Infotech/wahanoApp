@@ -1,3 +1,4 @@
+import { isRestricted } from "../operations/accessPolicy.js";
 import mongoose from "mongoose";
 import { ROLE_VALUES, ROLES, USER_STATUS, USER_STATUS_VALUES, } from "../../constants/roles.js";
 import Agent, { AGENT_LIMITS, EMAIL_PATTERN, PHONE_PATTERN, } from "../agents/Agent.js";
@@ -33,6 +34,8 @@ const formatUser = (user) => ({
     phone: user.phone ?? "",
     role: user.role,
     status: user.status,
+    blockedAt: user.blockedAt,
+    blockReason: user.blockReason,
     lastLogin: user.lastLogin,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
@@ -65,7 +68,9 @@ const findUser = async (id) => {
     if (typeof id !== "string" || !mongoose.isValidObjectId(id)) {
         throw new ValidationError("Invalid user id.");
     }
-    return User.findById(id);
+    const query = User.findById(id);
+    query.select("+blockedAt +blockReason");
+    return query;
 };
 // True when `user` is the only active admin left (so they must not be removed / demoted)
 const isLastActiveAdmin = async (user) => {
@@ -81,7 +86,9 @@ const isLastActiveAdmin = async (user) => {
 // GET /api/admin/users   (newest first)
 export const getUsers = async (_req, res) => {
     try {
-        const users = await User.find().sort({ createdAt: -1 });
+        const users = await User.find()
+            .select("+blockedAt +blockReason")
+            .sort({ createdAt: -1 });
         res.status(200).json({ success: true, users: users.map(formatUser) });
     }
     catch (error) {
@@ -160,6 +167,14 @@ export const updateUserByAdmin = async (req, res) => {
         });
         if (duplicate)
             throw new ConflictError(DUPLICATE_MESSAGE);
+        if (user.blockedAt)
+            throw new ValidationError("Unblock the account before editing.");
+        if (phone && (await isRestricted(phone)))
+            throw new ValidationError("This mobile number is blocked.");
+        if (password || status !== user.status || role !== user.role) {
+            user.sessionsInvalidBefore = new Date();
+            user.$inc("sessionVersion", 1);
+        }
         user.name = name;
         user.email = email;
         user.role = role;

@@ -29,26 +29,39 @@ export const Login = model(
   "LoginActivity",
   new Schema(
     {
-      user: ref("User"),
-      result: choice("success", "failed", "blocked"),
+      user: ref("User", false),
+      identity: String,
+      ip: String,
+      device: String,
+      browser: String,
+      method: String,
+      result: choice("success", "failed", "blocked", "logout"),
       platform: choice("web", "mobile"),
       at: date,
     },
     timestamps,
-  ).index({ user: 1, at: -1 }),
+  )
+    .index({ user: 1, at: -1 })
+    .index({ at: -1, _id: -1 }),
 );
 export const Activity = model(
   "AdminActivity",
   new Schema(
     {
       actor: ref("User"),
+      identity: String,
+      before: Schema.Types.Mixed,
+      after: Schema.Types.Mixed,
+      target: String,
       action: label,
       module: label,
       subjectId: Schema.Types.ObjectId,
       at: date,
     },
     timestamps,
-  ).index({ actor: 1, at: -1 }),
+  )
+    .index({ actor: 1, at: -1 })
+    .index({ at: -1, _id: -1 }),
 );
 export const Restriction = model(
   "MobileRestriction",

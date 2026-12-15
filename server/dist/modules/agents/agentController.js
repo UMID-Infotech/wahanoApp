@@ -1,3 +1,4 @@
+import { isRestricted } from "../operations/accessPolicy.js";
 import mongoose from "mongoose";
 import { ROLES, USER_STATUS, } from "../../constants/roles.js";
 import Agent, { AGENT_LIMITS, EMAIL_PATTERN, PHONE_PATTERN, } from "./Agent.js";
@@ -118,6 +119,8 @@ const readCouponFields = (body) => {
 // Creates the User + the Agent document. If the Agent document fails, the User is
 // removed again, so there are never half-created agents.
 const createAgentAccount = async (fields, role, status) => {
+    if (await isRestricted(fields.phone))
+        throw new ValidationError("This mobile number is blocked.");
     // Friendly duplicate check (the unique indexes on User are the real safety net)
     const existing = await User.exists({
         $or: [{ email: fields.email }, { phone: fields.phone }],
@@ -296,7 +299,9 @@ const findAgentUser = async (id) => {
     if (typeof id !== "string" || !mongoose.isValidObjectId(id)) {
         throw new ValidationError("Invalid agent id.");
     }
-    return User.findOne({ _id: id, role: { $in: AGENT_ROLES } });
+    const query = User.findOne({ _id: id, role: { $in: AGENT_ROLES } });
+    query.select("+blockedAt");
+    return query;
 };
 // GET /api/admin/agents/:id   (admin — one agent, used to pre-fill the edit form)
 export const getAgentById = async (req, res) => {
@@ -337,7 +342,11 @@ export const updateAgentByAdmin = async (req, res) => {
             return;
         }
         const body = asRecord(req.body);
+        if (user.blockedAt)
+            throw new ValidationError("Unblock the account before editing.");
         const fields = readAgentFields(body, false);
+        if (await isRestricted(fields.phone))
+            throw new ValidationError("This mobile number is blocked.");
         const role = readString(body["role"]);
         if (!AGENT_ROLES.includes(role)) {
             throw new ValidationError("Please choose On-role or Off-role.");
@@ -370,6 +379,10 @@ export const updateAgentByAdmin = async (req, res) => {
         // ---- Save ----
         user.name = fields.name;
         user.email = fields.email;
+        if (fields.password || status !== user.status || role !== user.role) {
+            user.sessionsInvalidBefore = new Date();
+            user.$inc("sessionVersion", 1);
+        }
         user.phone = fields.phone;
         user.role = role;
         user.status = status;
@@ -434,7 +447,12 @@ export const updateAgentStatus = async (req, res) => {
             throw new ValidationError("Status must be active or inactive.");
         }
         // The role filter makes sure this endpoint can only change agents, never admins / drivers
-        const user = await User.findOneAndUpdate({ _id: id, role: { $in: AGENT_ROLES } }, { status }, { new: true, runValidators: true });
+        const user = await User.findOneAndUpdate({ _id: id, role: { $in: AGENT_ROLES }, blockedAt: null }, status === "inactive"
+            ? {
+                $set: { status, sessionsInvalidBefore: new Date() },
+                $inc: { sessionVersion: 1 },
+            }
+            : { status }, { new: true, runValidators: true });
         if (!user) {
             res.status(404).json({
                 success: false,

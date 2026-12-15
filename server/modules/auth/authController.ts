@@ -1,3 +1,4 @@
+import { isRestricted } from "../operations/accessPolicy.js";
 import type { CookieOptions, RequestHandler } from "express";
 import jwt, { type SignOptions } from "jsonwebtoken";
 import type { Types } from "mongoose";
@@ -18,8 +19,8 @@ const cookieOptions = (): CookieOptions => ({
   sameSite: "lax",
 });
 
-const createToken = (userId: Types.ObjectId): string => {
-  const payload: AuthTokenPayload = { userId: userId.toString() };
+const createToken = (userId: Types.ObjectId, version = 0): string => {
+  const payload: AuthTokenPayload = { userId: userId.toString(), version };
 
   return jwt.sign(payload, env.JWT_SECRET, {
     expiresIn: env.JWT_EXPIRES_IN as SignOptions["expiresIn"],
@@ -59,7 +60,8 @@ export const login: RequestHandler = async (req, res) => {
 
     const user = await User.findOne({
       email: email.toLowerCase().trim(),
-    }).select("+password");
+    }).select("+password +blockedAt +sessionVersion");
+    res.locals.account = user?._id;
 
     if (!user || !(await user.comparePassword(password))) {
       res.status(401).json({
@@ -69,7 +71,11 @@ export const login: RequestHandler = async (req, res) => {
       return;
     }
 
-    if (user.status !== USER_STATUS.ACTIVE) {
+    if (
+      user.status !== USER_STATUS.ACTIVE ||
+      user.blockedAt ||
+      (await isRestricted(user.phone))
+    ) {
       res.status(403).json({
         success: false,
         message:
@@ -83,7 +89,7 @@ export const login: RequestHandler = async (req, res) => {
     user.lastLogin = new Date();
     await user.save();
 
-    res.cookie(AUTH_COOKIE_NAME, createToken(user._id), {
+    res.cookie(AUTH_COOKIE_NAME, createToken(user._id, user.sessionVersion), {
       ...cookieOptions(),
       maxAge: COOKIE_MAX_AGE,
     });
@@ -153,7 +159,10 @@ export const loginWithMobile: RequestHandler = async (req, res) => {
       return;
     }
 
-    const user = await User.findOne({ phone: mobile }).select("+password");
+    const user = await User.findOne({ phone: mobile }).select(
+      "+password +blockedAt +sessionVersion",
+    );
+    res.locals.account = user?._id;
 
     // Same message for "no user", "wrong password" and "admin account" so nothing is leaked.
     if (
@@ -168,7 +177,11 @@ export const loginWithMobile: RequestHandler = async (req, res) => {
       return;
     }
 
-    if (user.status !== USER_STATUS.ACTIVE) {
+    if (
+      user.status !== USER_STATUS.ACTIVE ||
+      user.blockedAt ||
+      (await isRestricted(user.phone))
+    ) {
       res.status(403).json({
         success: false,
         message:
@@ -182,7 +195,7 @@ export const loginWithMobile: RequestHandler = async (req, res) => {
     user.lastLogin = new Date();
     await user.save();
 
-    res.cookie(AUTH_COOKIE_NAME, createToken(user._id), {
+    res.cookie(AUTH_COOKIE_NAME, createToken(user._id, user.sessionVersion), {
       ...cookieOptions(),
       maxAge: COOKIE_MAX_AGE,
     });

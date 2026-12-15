@@ -3,7 +3,9 @@ import express from "express";
 import { getMe, login, loginWithMobile, logout } from "./authController.js";
 import { protect } from "../../middleware/authMiddleware.js";
 
+import { recordLogin } from "../operations/accessPolicy.js";
 const router = express.Router();
+router.use(recordLogin);
 
 router.post("/login", login);
 

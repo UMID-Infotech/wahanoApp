@@ -23,18 +23,31 @@ const rules = new Schema({
 rules.index({ effectiveAt: -1, version: -1 });
 export const Rules = model("BusinessRule", rules);
 export const Login = model("LoginActivity", new Schema({
-    user: ref("User"),
-    result: choice("success", "failed", "blocked"),
+    user: ref("User", false),
+    identity: String,
+    ip: String,
+    device: String,
+    browser: String,
+    method: String,
+    result: choice("success", "failed", "blocked", "logout"),
     platform: choice("web", "mobile"),
     at: date,
-}, timestamps).index({ user: 1, at: -1 }));
+}, timestamps)
+    .index({ user: 1, at: -1 })
+    .index({ at: -1, _id: -1 }));
 export const Activity = model("AdminActivity", new Schema({
     actor: ref("User"),
+    identity: String,
+    before: Schema.Types.Mixed,
+    after: Schema.Types.Mixed,
+    target: String,
     action: label,
     module: label,
     subjectId: Schema.Types.ObjectId,
     at: date,
-}, timestamps).index({ actor: 1, at: -1 }));
+}, timestamps)
+    .index({ actor: 1, at: -1 })
+    .index({ at: -1, _id: -1 }));
 export const Restriction = model("MobileRestriction", new Schema({
     phone: { ...label, unique: true, match: /^[6-9]\d{9}$/ },
     blocked: { type: Boolean, required: true },

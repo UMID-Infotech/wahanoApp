@@ -1,3 +1,4 @@
+import { isRestricted } from "../modules/operations/accessPolicy.js";
 import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
 import { USER_STATUS } from "../constants/roles.js";
@@ -15,8 +16,12 @@ export const protect = async (req, res, next) => {
             return;
         }
         const decoded = jwt.verify(token, env.JWT_SECRET);
-        const user = await User.findById(decoded.userId);
-        if (!user || user.status !== USER_STATUS.ACTIVE) {
+        const user = await User.findById(decoded.userId).select("+sessionVersion +blockedAt");
+        if (!user ||
+            user.status !== USER_STATUS.ACTIVE ||
+            user.blockedAt ||
+            (decoded.version ?? 0) !== (user.sessionVersion ?? 0) ||
+            (await isRestricted(user.phone))) {
             res.status(401).json({
                 success: false,
                 message: "Account not available.",

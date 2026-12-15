@@ -23,6 +23,9 @@ import {
 
 export interface IUser {
   blockedAt?: Date;
+  priorStatus?: UserStatus;
+  blockReason?: string;
+  sessionVersion?: number;
   sessionsInvalidBefore?: Date;
   name: string;
   email: string;
@@ -96,6 +99,9 @@ const userSchema = new mongoose.Schema<IUser, UserModel, IUserMethods>(
       index: true,
     },
 
+    priorStatus: { type: String, enum: USER_STATUS_VALUES, select: false },
+    blockReason: { type: String, select: false },
+    sessionVersion: { type: Number, select: false },
     blockedAt: { type: Date, select: false },
     sessionsInvalidBefore: { type: Date, select: false },
     status: {
