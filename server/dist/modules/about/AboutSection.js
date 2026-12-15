@@ -1,12 +1,12 @@
 //
 // The "About Wahano Protection" section of the Safar Suraksha website
-// (src/features/website/safar-suraksha/sections/AboutSection.tsx), managed from /admin/about.
+// (apps/web/src/features/website/safar-suraksha/sections/AboutSection.tsx), managed from /admin/about.
 //
 // There is only ONE About section on the page, so this collection holds a single document
 // (identified by the fixed `key` "home"). The admin edits that document; it is created the first
 // time it is saved (or by `npm run seed:about`).
 //
-// The shape mirrors the old static file src/shared/data/about.json:
+// The shape mirrors the old static file apps/web/src/shared/data/about.json:
 //
 //   {
 //     "eyebrow":     { "en": "...", "hi": "...", "hinglish": "..." },
@@ -23,7 +23,7 @@ export const ABOUT_LANGUAGES = ["en", "hi", "hinglish"];
 // The one and only About document
 export const ABOUT_SECTION_KEY = "home";
 // Sections of /wahano-safar-suraksha the About button can scroll to. Keep in sync with the dropdown in
-// src/features/admin/components/AboutForm.tsx (and the `id` attributes of the sections).
+// apps/web/src/features/admin/components/AboutForm.tsx (and the `id` attributes of the sections).
 export const ABOUT_CTA_TARGETS = [
     "wahano-safar-suraksha-plans",
     "wahano-safar-suraksha-education",

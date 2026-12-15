@@ -1,7 +1,7 @@
 //
 // One document per video in the /wahano-safar-suraksha "Learn / Education" section.
 // The fields mirror the objects inside "videos" in
-// src/shared/data/education.json:
+// apps/web/src/shared/data/education.json:
 //
 //   id, category, episode, duration,
 //   title / description / meta  -> { hinglish, hi, en }
@@ -14,7 +14,7 @@
 // NOTE: the section-level keys of education.json (eyebrow, title, description,
 // categories) are NOT stored per video, so they stay in the JSON file.
 import mongoose from "mongoose";
-// Keep in sync with the category ids in src/shared/data/education.json
+// Keep in sync with the category ids in apps/web/src/shared/data/education.json
 // (everything except "all").
 export const EDUCATION_CATEGORY_IDS = [
     "protection",

@@ -39,7 +39,7 @@ export const LAWYERED_SYNC_STATUSES = [
 export type LawyeredSyncStatus = (typeof LAWYERED_SYNC_STATUSES)[number];
 
 // "businessType" values Lawyered's Register Subscriber API is known to accept. Keep in sync with
-// BUSINESS_TYPES in src/features/website/safar-suraksha/checkout/validation.ts (the website's dropdown).
+// BUSINESS_TYPES in apps/web/src/features/website/safar-suraksha/checkout/validation.ts (the website's dropdown).
 export const BUSINESS_TYPES = ["individual"] as const;
 
 export type BusinessType = (typeof BUSINESS_TYPES)[number];

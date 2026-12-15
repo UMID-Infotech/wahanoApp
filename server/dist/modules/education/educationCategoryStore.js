@@ -11,7 +11,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { EDUCATION_CATEGORY_IDS, } from "./EducationVideo.js";
-// Same names as the categories in src/shared/data/education.json
+// Same names as the categories in apps/web/src/shared/data/education.json
 export const DEFAULT_EDUCATION_CATEGORIES = [
     {
         id: "protection",

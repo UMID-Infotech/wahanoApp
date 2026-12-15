@@ -22,7 +22,7 @@ export interface EducationCategory {
   label: ILocalizedText;
 }
 
-// Same names as the categories in src/shared/data/education.json
+// Same names as the categories in apps/web/src/shared/data/education.json
 export const DEFAULT_EDUCATION_CATEGORIES: readonly EducationCategory[] = [
   {
     id: "protection",

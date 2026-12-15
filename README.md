@@ -25,17 +25,17 @@ For separate terminals use `npm run dev:server` and `npm run dev`. Use [direct h
 
 | Directory | Responsibility |
 | --- | --- |
-| src/routes | TanStack route declarations and page composition. File paths mirror public URLs. Regenerate routeTree.gen.ts via Vite. |
-| src/features/website/safar-suraksha | Public website sections, translations and plan checkout |
-| src/features/admin | Admin shell, forms and dashboard API |
-| src/features/agent | Shared agent screens and layout. Each route passes its own role. |
-| src/features/driver | Driver dashboard, plans, documents and layout |
-| src/shared | Shared UI, panel shell, session context, API clients, hooks, types and fallback data |
+| apps/web/src/routes | TanStack route declarations and page composition. File paths mirror public URLs. Regenerate routeTree.gen.ts via Vite. |
+| apps/web/src/features/website/safar-suraksha | Public website sections, translations and plan checkout |
+| apps/web/src/features/admin | Admin shell, forms and dashboard API |
+| apps/web/src/features/agent | Shared agent screens and layout. Each route passes its own role. |
+| apps/web/src/features/driver | Driver dashboard, plans, documents and layout |
+| apps/web/src/shared | Shared UI, panel shell, session context, API clients, hooks, types and fallback data |
 | server/modules | Business modules containing their own models, controllers, routes and domain helpers |
 | server/integrations | ImageKit, Lawyered and Razorpay clients |
 | server/config, server/middleware | Runtime configuration, database bootstrap, authorization and uploads |
 | server/seed, server/migrations | Explicit offline commands. See [migration notes](docs/safar-suraksha-migration.md). |
-| public | Website assets |
+| apps/web/public | Website assets |
 | scripts, tests | Development checks and integration tests |
 
 Keep role authorization on the server. The admin router mounts protected operations after the admin role check. Keep the common FAQ and service catalogue in their respective modules.
@@ -51,6 +51,10 @@ npm run build:deploy
 
 The FAQ test needs local MongoDB and creates a separate disposable database. The deployment build updates the tracked server/dist and .output directories. Commit both with the matching sources. Hosting starts the compiled Express entry via `npm run start:server`. Production reads its own port, origins and database settings.
 
-## Mobile planning
+## Platform folders
 
-Reserve apps/mobile for the future Expo app in this repository. Give it its own navigation and UI. Keep browser-specific and native code separate. Extract transport-independent contracts into packages/contracts when a native consumer is introduced. No Expo dependencies or review workflows are enabled in this phase.
+Run all existing npm commands from the repository root. The root package, lockfile, Vite and TypeScript configurations, .env, server and deployment output stay in place. Web source and static assets live in apps/web. The website includes its responsive mobile browser layout.
+
+The apps/mobile directory only contains placeholders for screens, navigation, components, services, hooks, context, types, utilities and assets. It has no Expo project, native dependencies, screens or start command. Mobile development is waiting for the revised Figma design.
+
+The directories packages/theme, packages/contracts and packages/utils reserve space for future shared code. No theme or runtime changes are included.

@@ -1,5 +1,5 @@
 //
-// Standalone script that puts the content of src/shared/data/about.json (English, Hindi
+// Standalone script that puts the content of apps/web/src/shared/data/about.json (English, Hindi
 // and Hinglish) into the "aboutsections" collection. It is NOT run by server.ts. Run it manually
 // from the project root:
 //
@@ -13,7 +13,7 @@
 import mongoose from "mongoose";
 import connectDB from "../config/db.js";
 import AboutSection, { ABOUT_SECTION_KEY, } from "../modules/about/AboutSection.js";
-// Copied from src/shared/data/about.json
+// Copied from apps/web/src/shared/data/about.json
 const ABOUT = {
     eyebrow: {
         en: "ABOUT WAHANO PROTECTION",

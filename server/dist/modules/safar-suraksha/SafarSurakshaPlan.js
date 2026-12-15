@@ -4,7 +4,7 @@ import { collections } from "../../config/safarSurakshaCollections.js";
 // and on the plan detail page (/safar-suraksha/:slug). Stored in the "safar_suraksha_plans" collection.
 //
 // The fields mirror the objects inside "plans" in
-// src/features/website/safar-suraksha/data/plans.json:
+// apps/web/src/features/website/safar-suraksha/data/plans.json:
 //
 //   slug, status, featured, provider.name,
 //   name / tagline / audience / summary   -> { hinglish, hi, en }

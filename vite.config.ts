@@ -3,6 +3,7 @@
 // Nitro, VITE_* environment injection, React/TanStack deduplication,
 // error logging, and development sandbox configuration.
 
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 // ---------------------------------------------------------------------------------------------
@@ -25,7 +26,11 @@ const nodePreset = { preset: "node-server", noExternals: true };
 
 const createConfig = defineConfig({
   vite: {
-    resolve: { tsconfigPaths: true },
+    publicDir: "apps/web/public",
+    resolve: {
+      tsconfigPaths: true,
+      alias: { "@": fileURLToPath(new URL("./apps/web/src", import.meta.url)) },
+    },
     server: {
       port: 5173,
       strictPort: true,
@@ -33,7 +38,8 @@ const createConfig = defineConfig({
     },
   },
   tanstackStart: {
-    // Use src/server.ts as the TanStack Start server entry.
+    srcDirectory: "apps/web/src",
+    // Use apps/web/src/server.ts as the TanStack Start server entry.
     server: {
       entry: "server",
     },

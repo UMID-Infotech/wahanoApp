@@ -1,6 +1,6 @@
 //
 // Single source of truth for role + status enums on the backend.
-// The frontend mirrors the ROLES values in src/types/auth.ts — keep them in sync.
+// The frontend mirrors the ROLES values in apps/web/src/shared/types/auth.ts — keep them in sync.
 export const ROLES = Object.freeze({
     ADMIN: "admin",
     ON_ROLE_AGENT: "on_role_agent",
@@ -15,7 +15,7 @@ export const USER_STATUS = Object.freeze({
     PENDING: "pending", // e.g. driver / agent waiting for admin approval
 });
 export const USER_STATUS_VALUES = Object.values(USER_STATUS);
-// Matches the vehicle categories used on the public site (src/data/vehicles.json)
+// Matches the vehicle categories used on the public site
 export const VEHICLE_TYPES = Object.freeze({
     HATCHBACK: "hatchback",
     SEDAN: "sedan",

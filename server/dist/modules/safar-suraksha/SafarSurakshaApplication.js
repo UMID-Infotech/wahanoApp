@@ -27,7 +27,7 @@ export const LAWYERED_SYNC_STATUSES = [
     "skipped", // not sent on purpose (not configured, or no Lawyered plan for this Wahano plan)
 ];
 // "businessType" values Lawyered's Register Subscriber API is known to accept. Keep in sync with
-// BUSINESS_TYPES in src/features/website/safar-suraksha/checkout/validation.ts (the website's dropdown).
+// BUSINESS_TYPES in apps/web/src/features/website/safar-suraksha/checkout/validation.ts (the website's dropdown).
 export const BUSINESS_TYPES = ["individual"];
 export const DRIVER_LIMITS = Object.freeze({
     NAME_MIN: 2,

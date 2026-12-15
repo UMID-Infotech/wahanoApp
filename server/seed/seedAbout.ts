@@ -1,5 +1,5 @@
 //
-// Standalone script that puts the content of src/shared/data/about.json (English, Hindi
+// Standalone script that puts the content of apps/web/src/shared/data/about.json (English, Hindi
 // and Hinglish) into the "aboutsections" collection. It is NOT run by server.ts. Run it manually
 // from the project root:
 //
@@ -30,7 +30,7 @@ interface SeedAbout {
   stats: IAboutStat[];
 }
 
-// Copied from src/shared/data/about.json
+// Copied from apps/web/src/shared/data/about.json
 const ABOUT: SeedAbout = {
   eyebrow: {
     en: "ABOUT WAHANO PROTECTION",

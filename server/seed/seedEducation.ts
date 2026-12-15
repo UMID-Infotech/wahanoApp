@@ -1,6 +1,6 @@
 //
 // Standalone script that imports the videos from
-// src/shared/data/education.json into the "educationvideos" collection.
+// apps/web/src/shared/data/education.json into the "educationvideos" collection.
 // It is NOT run by server.ts — run it manually from the project root:
 //
 //   npm run seed:education
@@ -15,7 +15,6 @@
 
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 import mongoose from "mongoose";
 
@@ -42,8 +41,8 @@ interface EducationJson {
 }
 
 const EDUCATION_JSON_PATH = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "../../src/shared/data/education.json",
+  process.cwd(),
+  "apps/web/src/shared/data/education.json",
 );
 
 const readEducationJson = (): EducationJson => {

@@ -1,6 +1,6 @@
 # Safar Suraksha migration
 
-The web module lives in `src/safar-suraksha`. Public pages keep their current entry points at `/`, `/wahano-safar-suraksha`, `/:slug` and `/:slug/apply`. Login stays at `/wahano-safar-suraksha/login`. The checkout component is `checkout/SafarSurakshaCheckout.tsx`. Newly seeded plans use the existing plan artwork and a Buy Plan label.
+The web module lives in `apps/web/src/features/website/safar-suraksha`. Public pages keep their current entry points at `/`, `/wahano-safar-suraksha`, `/:slug` and `/:slug/apply`. Login stays at `/wahano-safar-suraksha/login`. The checkout component is `checkout/SafarSurakshaCheckout.tsx`. Newly seeded plans use the existing plan artwork and a Buy Plan label.
 
 ## API routes
 
