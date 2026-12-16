@@ -30,6 +30,7 @@ export interface CouponResult {
 }
 
 export interface PlacedApplication {
+  walletDiscountPaise?: number;
   applicationNumber: string;
   planName: string;
   couponCode: string | null;
@@ -44,9 +45,12 @@ export interface PlacedApplication {
 }
 
 export interface CreateApplicationInput {
+  useWallet?: boolean;
+  walletVersion?: string;
+  checkout?: string | undefined;
   driver: DriverDetails;
   planId: string; // the plan's MongoDB _id
-  couponCode?: string;
+  couponCode?: string | undefined;
 }
 
 // "Apply coupon" button — the server checks that the code exists, is active and belongs to an active agent
@@ -75,6 +79,7 @@ export interface RazorpayPaymentDetails {
 }
 
 export interface PaymentOrder {
+  checkout?: string | undefined;
   paymentRequired: boolean;
   payment?: RazorpayPaymentDetails;
 }
@@ -95,6 +100,7 @@ export const createPaymentOrder = async (
   );
 
   return {
+    checkout: data.checkout,
     paymentRequired: data.paymentRequired,
     ...(data.payment ? { payment: data.payment } : {}),
   };
@@ -129,3 +135,22 @@ export const createSafarSurakshaApplication = async (
 
   return data.application;
 };
+
+export type WalletQuote = {
+  version: string;
+  spent: number;
+  discount: number;
+  credit: number;
+  gst: number;
+  total: number;
+};
+export const previewWallet = (body: CreateApplicationInput) =>
+  apiRequest<WalletQuote>("/api/safar-suraksha/applications/wallet-quote", {
+    method: "POST",
+    body,
+  });
+export const cancelWallet = (checkout: string) =>
+  apiRequest("/api/safar-suraksha/applications/cancel-wallet", {
+    method: "POST",
+    body: { checkout },
+  });

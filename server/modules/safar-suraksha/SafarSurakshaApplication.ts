@@ -70,6 +70,7 @@ export const AADHAAR_PATTERN = /^[2-9]\d{11}$/;
 export const PAN_PATTERN = /^[A-Z]{5}\d{4}[A-Z]$/;
 
 export interface ISafarSurakshaApplication {
+  walletCheckout?: Types.ObjectId;
   walletDiscountPaise?: number;
   activatedAt?: Date;
   expiresAt?: Date;
@@ -288,6 +289,11 @@ const safarSurakshaApplicationSchema = new mongoose.Schema<
 
     activatedAt: Date,
     expiresAt: Date,
+    walletCheckout: {
+      type: mongoose.Schema.Types.ObjectId,
+      unique: true,
+      sparse: true,
+    },
     walletDiscountPaise: {
       type: Number,
       min: 0,

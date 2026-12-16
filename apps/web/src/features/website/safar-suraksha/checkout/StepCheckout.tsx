@@ -1,3 +1,6 @@
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/shared/context/AuthContext";
+import { cleanDriver } from "./validation";
 //
 // Step 3 — checkout: all details, the selected plan, a coupon box with an "Apply coupon"
 // button beside it, the price breakdown and the "Place order" button.
@@ -9,6 +12,7 @@ import { ApiError } from "@/shared/api/api";
 import type { SafarSurakshaPlan } from "@/shared/api/safarSurakshaPlanService";
 import {
   validateCoupon,
+  previewWallet,
   type CouponResult,
   type DriverDetails,
 } from "@/shared/api/safarSurakshaApplicationService";
@@ -30,7 +34,7 @@ interface StepCheckoutProps {
   isPlacing: boolean;
   orderError: string;
   onBack: () => void;
-  onPlaceOrder: () => void;
+  onPlaceOrder: (version: string, useWallet: boolean) => Promise<void>;
 }
 
 // "GST" label (kept here so the shared copy file does not need to change)
@@ -52,6 +56,27 @@ export function StepCheckout({
 }: StepCheckoutProps) {
   const { getText } = useSafarSurakshaText();
 
+  const { user, status } = useAuth();
+  const useWallet = user?.role === "driver";
+  const {
+    data: quote,
+    error: quoteError,
+    isFetching,
+    refetch,
+  } = useQuery({
+    queryKey: ["wallet-quote", user?.id, plan._id, coupon?.coupon.code, driver],
+    queryFn: () =>
+      previewWallet({
+        driver: cleanDriver(driver),
+        planId: plan._id,
+        couponCode: coupon?.coupon.code,
+        useWallet,
+      }),
+    enabled: status !== "loading" && !isPlacing,
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
   const [code, setCode] = useState("");
   const [couponError, setCouponError] = useState("");
   const [isApplying, setIsApplying] = useState(false);
@@ -96,8 +121,9 @@ export function StepCheckout({
     0,
   );
   const gstPercent = plan.price.gstPercent ?? 0;
-  const gstAmount = roundMoney((taxableAmount * gstPercent) / 100);
-  const totalPayable = roundMoney(taxableAmount + gstAmount);
+  const gstAmount =
+    quote?.gst ?? roundMoney((taxableAmount * gstPercent) / 100);
+  const totalPayable = quote?.total ?? roundMoney(taxableAmount + gstAmount);
 
   const handleRemove = () => {
     onCouponChange(null);
@@ -161,7 +187,7 @@ export function StepCheckout({
                 );
                 setCouponError("");
               }}
-              disabled={Boolean(coupon) || isApplying}
+              disabled={Boolean(coupon) || isApplying || isPlacing}
               autoComplete="off"
               autoCapitalize="characters"
               enterKeyHint="go"
@@ -175,7 +201,7 @@ export function StepCheckout({
 
           <button
             type="submit"
-            disabled={Boolean(coupon) || isApplying}
+            disabled={Boolean(coupon) || isApplying || isPlacing}
             className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-copy-900 px-5 text-sm font-black text-paper transition hover:bg-copy-800 focus:outline-none focus:ring-4 focus:ring-copy-200 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
           >
             {isApplying
@@ -247,6 +273,19 @@ export function StepCheckout({
           </div>
         )}
 
+        {!!quote?.spent && (
+          <div className="mt-2 flex justify-between text-sm font-semibold text-success-800">
+            <span>
+              {getText({
+                en: "Wallet coins",
+                hi: "वॉलेट कॉइन",
+                hinglish: "Wallet coins",
+              })}{" "}
+              ({quote.spent})
+            </span>
+            <span>−{formatRupees(quote.discount / 100)}</span>
+          </div>
+        )}
         <div className="mt-2 flex items-center justify-between gap-4 text-sm font-bold text-copy-700">
           <span>
             {getText(GST_LABEL)} ({gstPercent}%)
@@ -262,6 +301,29 @@ export function StepCheckout({
             {formatRupees(totalPayable)}
           </span>
         </div>
+        {quoteError ? (
+          <div role="alert" className="mt-3 text-sm text-danger-800">
+            {quoteError.message}{" "}
+            <button
+              type="button"
+              className="underline"
+              onClick={() => void refetch()}
+            >
+              Retry
+            </button>
+          </div>
+        ) : (
+          !!quote?.credit && (
+            <p className="mt-3 text-sm font-medium text-primary">
+              {getText({
+                en: "Coins after successful payment",
+                hi: "भुगतान के बाद मिलने वाले कॉइन",
+                hinglish: "Payment ke baad milne wale coins",
+              })}{" "}
+              · {quote.credit}
+            </p>
+          )
+        )}
       </section>
 
       {orderError && (
@@ -287,8 +349,15 @@ export function StepCheckout({
 
         <button
           type="button"
-          onClick={onPlaceOrder}
-          disabled={isPlacing}
+          onClick={async () => {
+            if (quote) {
+              await onPlaceOrder(quote.version, useWallet);
+              void refetch();
+            }
+          }}
+          disabled={
+            isPlacing || isApplying || !quote || !!quoteError || isFetching
+          }
           className={primaryButtonClass}
         >
           {isPlacing

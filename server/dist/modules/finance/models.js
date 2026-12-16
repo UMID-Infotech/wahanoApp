@@ -14,7 +14,7 @@ export const Payment = model("PaymentTransaction", new Schema({
     application: ref("SafarSurakshaApplication", false),
     subscription: ref("DriverSubscription", false),
     request: ref("PaymentRequest", false),
-    gateway: choice("razorpay"),
+    gateway: choice("razorpay", "wallet"),
     orderId: { ...label, unique: true },
     paymentId: { type: String, unique: true, sparse: true },
     status: choice("successful", "pending", "failed", "free"),
@@ -68,7 +68,18 @@ export const Commission = model("Commission", new Schema({
 }, timestamps)
     .index({ payment: 1, partner: 1 }, { unique: true })
     .index({ partner: 1, month: 1, ordinal: 1 }, { unique: true }));
-export const Wallet = model("Wallet", new Schema({ driver: { ...driver, unique: true }, unused: count() }, timestamps));
+export const Wallet = model("Wallet", new Schema({
+    driver: { ...driver, unique: true },
+    unused: count(),
+    hold: Schema.Types.ObjectId,
+    holdUntil: Date,
+    reserved: Number,
+    applied: {
+        type: [Schema.Types.ObjectId],
+        select: false,
+        default: undefined,
+    },
+}, timestamps));
 const wallet = ref("Wallet");
 const batch = new Schema({
     wallet,
@@ -77,6 +88,12 @@ const batch = new Schema({
     issued: count(1),
     remaining: count(),
     unlockAt: date,
+    expiresAt: Date,
+    redeemedBy: {
+        type: [Schema.Types.ObjectId],
+        select: false,
+        default: undefined,
+    },
 }, timestamps);
 batch.pre("validate", function () {
     if (this.remaining > this.issued)

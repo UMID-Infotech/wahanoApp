@@ -17,6 +17,7 @@ import { getSafarSurakshaPlans } from "@/shared/api/safarSurakshaPlanService";
 import {
   createSafarSurakshaApplication,
   createPaymentOrder,
+  cancelWallet,
   verifyPayment,
   type CouponResult,
   type PlacedApplication,
@@ -157,7 +158,10 @@ export function SafarSurakshaCheckout({ slug }: { slug: string }) {
     goTo(3);
   };
 
-  const handlePlaceOrder = async () => {
+  const handlePlaceOrder = async (
+    walletVersion: string,
+    useWallet: boolean,
+  ) => {
     if (!selectedPlan || isPlacing) return;
 
     setOrderError("");
@@ -165,10 +169,13 @@ export function SafarSurakshaCheckout({ slug }: { slug: string }) {
 
     // Set once the money has been taken, so a later problem can show the payment id
     let paidPaymentId = "";
+    let reserved: string | undefined;
 
     try {
       const payload = {
         driver: cleanDriver(driver),
+        walletVersion,
+        useWallet,
         planId: selectedPlan._id,
         ...(coupon ? { couponCode: coupon.coupon.code } : {}),
       };
@@ -176,11 +183,15 @@ export function SafarSurakshaCheckout({ slug }: { slug: string }) {
       // The server works out the amount (plan price - coupon) and creates the Razorpay order
       const order = await createPaymentOrder(payload);
 
+      reserved = order.checkout;
       let placed: PlacedApplication;
 
       if (!order.paymentRequired || !order.payment) {
         // Total is ₹0 after the coupon — nothing to pay
-        placed = await createSafarSurakshaApplication(payload);
+        placed = await createSafarSurakshaApplication({
+          ...payload,
+          checkout: order.checkout,
+        });
       } else {
         const details = order.payment;
 
@@ -209,6 +220,7 @@ export function SafarSurakshaCheckout({ slug }: { slug: string }) {
       }
 
       // Paid and saved: the order is complete, send the customer to the dashboard login
+      reserved = undefined;
       setApplication(placed);
       window.location.assign(POST_PAYMENT_REDIRECT_URL);
       return;
@@ -231,12 +243,17 @@ export function SafarSurakshaCheckout({ slug }: { slug: string }) {
         // 400 = a problem the person can fix (e.g. coupon no longer valid) — show the server's message
         setOrderError(
           error instanceof ApiError &&
-            (error.status === 400 || error.status === 502)
+            (error.status === 400 ||
+              error.status === 409 ||
+              error.status === 401 ||
+              error.status === 502)
             ? error.message
             : getText(COPY.errors.orderGeneric),
         );
       }
     } finally {
+      if (reserved && !paidPaymentId)
+        await cancelWallet(reserved).catch(() => undefined);
       setIsPlacing(false);
     }
   };
@@ -322,7 +339,7 @@ export function SafarSurakshaCheckout({ slug }: { slug: string }) {
                   isPlacing={isPlacing}
                   orderError={orderError}
                   onBack={() => goTo(2)}
-                  onPlaceOrder={() => void handlePlaceOrder()}
+                  onPlaceOrder={handlePlaceOrder}
                 />
               )}
             </div>

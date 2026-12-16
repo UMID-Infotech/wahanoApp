@@ -55,6 +55,12 @@ export function OrderSuccess({
             />
           </>
         )}
+        {!!application.walletDiscountPaise && (
+          <DetailRow
+            label={getText({ en: "Wallet", hi: "वॉलेट", hinglish: "Wallet" })}
+            value={"−" + formatRupees(application.walletDiscountPaise / 100)}
+          />
+        )}
         <DetailRow
           label={getText(COPY.success.total)}
           value={formatRupees(application.totalAmount)}

@@ -1,9 +1,9 @@
 import { g as Link, v as useNavigate } from "../_libs/@tanstack/react-router+[...].mjs";
 import { N as require_jsx_runtime } from "../_libs/@radix-ui/react-alert-dialog+[...].mjs";
-import { I as MessageSquareText, R as Menu, S as ShieldCheck, V as LogOut, W as LayoutDashboard, i as Wallet, q as Landmark, wt as ChevronDown } from "../_libs/lucide-react.mjs";
+import { Et as ChevronDown, G as LayoutDashboard, I as MessageSquareText, J as Landmark, R as Menu, S as ShieldCheck, V as LogOut, i as Wallet } from "../_libs/lucide-react.mjs";
+import { n as useAuth } from "./AuthContext-z4wOfcob.mjs";
 import { t as Button } from "./button-CCy6fQ-1.mjs";
 import { n as ROLE_HOME, r as ROLE_LABELS, t as ROLES } from "./auth-C1kPm0Sp.mjs";
-import { n as useAuth } from "./AuthContext-z4wOfcob.mjs";
 import { n as AvatarFallback, r as PrivateRoute, t as Avatar } from "./avatar-BXUYupVC.mjs";
 import { a as SheetHeader, n as SheetContent, o as SheetTitle, r as SheetDescription, t as Sheet } from "./sheet-F1mG_lbj.mjs";
 import { a as DropdownMenuSeparator, i as DropdownMenuLabel, n as DropdownMenuContent, o as DropdownMenuTrigger, r as DropdownMenuItem, t as DropdownMenu } from "./dropdown-menu-CyD5Uj2I.mjs";

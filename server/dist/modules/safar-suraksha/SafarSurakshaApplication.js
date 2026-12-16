@@ -181,6 +181,11 @@ const safarSurakshaApplicationSchema = new mongoose.Schema({
     },
     activatedAt: Date,
     expiresAt: Date,
+    walletCheckout: {
+        type: mongoose.Schema.Types.ObjectId,
+        unique: true,
+        sparse: true,
+    },
     walletDiscountPaise: {
         type: Number,
         min: 0,

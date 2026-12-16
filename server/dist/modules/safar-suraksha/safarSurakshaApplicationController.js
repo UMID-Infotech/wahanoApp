@@ -1,3 +1,4 @@
+import { Checkout, WalletError, calculate, claim, release, settle, fingerprint, } from "../finance/wallet.js";
 import { priceReferral } from "../agents/agentCommission.js";
 import { isRestricted } from "../operations/accessPolicy.js";
 //
@@ -111,6 +112,10 @@ const makeApplicationNumber = () => {
     return `WAH-${date}-${randomBytes(3).toString("hex").toUpperCase()}`;
 };
 const sendError = (res, error, label) => {
+    if (error instanceof WalletError) {
+        res.status(409).json({ success: false, message: error.message });
+        return;
+    }
     if (error instanceof ValidationError || error instanceof CouponError) {
         res.status(400).json({ success: false, message: error.message });
         return;
@@ -165,12 +170,11 @@ export const validateCoupon = async (req, res) => {
 // Validates the driver, the plan and the coupon and works out the amount to pay.
 // The price and GST rate come from the database and the discount from the coupon
 // — nothing money-related is taken from the browser. Total = (price - discount) + GST.
-const prepareOrder = async (body, verifyingExistingPayment = false) => {
+const prepareOrder = async (body) => {
     const driver = readDriver(body["driver"]);
     if (await isRestricted(driver.phone))
         throw new ValidationError("This mobile number is blocked.");
-    if (!verifyingExistingPayment &&
-        !(await safarAvailability())?.purchaseEnabled)
+    if (!(await safarAvailability())?.purchaseEnabled)
         throw new ValidationError("New purchases are currently unavailable.");
     const plan = await findActivePlan(body["planId"]);
     // A driver is also a user. Check for an existing account NOW (before any payment is taken).
@@ -243,6 +247,7 @@ const prepareOrder = async (body, verifyingExistingPayment = false) => {
     };
 };
 const formatApplication = (application) => ({
+    walletDiscountPaise: application.walletDiscountPaise ?? 0,
     applicationNumber: application.applicationNumber,
     planName: application.plan.name,
     couponCode: application.coupon?.code ?? null,
@@ -310,6 +315,8 @@ const saveApplication = async (order, payment) => {
                 commissionVersion: snapshot?.commissionVersion,
                 commissionMonth: snapshot?.commissionMonth,
                 commissionRole: snapshot?.commissionRole,
+                walletCheckout: order.ticket?._id,
+                walletDiscountPaise: order.ticket?.discount ?? 0,
                 applicationNumber: makeApplicationNumber(),
                 user: user ? user._id : null,
                 driver: order.driver,
@@ -364,28 +371,60 @@ const saveApplication = async (order, payment) => {
 // body: { driver, planId, couponCode? }
 // -> { paymentRequired: false }                                   when the total is ₹0
 // -> { paymentRequired: true, payment: { gateway: "razorpay", keyId, orderId, amount, currency } }
-export const createPaymentOrder = async (req, res) => {
+export const previewWallet = async (req, res) => {
     try {
         const order = await prepareOrder(asRecord(req.body));
-        if (order.totalAmount <= 0) {
-            res.status(200).json({ success: true, paymentRequired: false });
+        const { result } = await calculate(order, req.user?.role === "driver" ? String(req.user._id) : undefined, false);
+        res.set("Cache-Control", "private, no-store").json(result);
+    }
+    catch (error) {
+        sendError(res, error, "Preview wallet");
+    }
+};
+export const cancelWallet = async (req, res) => {
+    const id = readString(req.body?.checkout);
+    if (mongoose.isObjectIdOrHexString(id)) {
+        const ticket = await Checkout.findOne({
+            _id: id,
+            driver: req.user._id,
+            state: "open",
+            wallet: { $exists: true },
+        });
+        if (ticket)
+            await release(ticket._id);
+    }
+    res.json({ success: true });
+};
+export const createPaymentOrder = async (req, res) => {
+    let ticket;
+    try {
+        const body = asRecord(req.body), order = await prepareOrder(body);
+        const calc = await calculate(order, req.user?.role === "driver" ? String(req.user._id) : undefined, true, body.walletVersion);
+        ticket = calc.ticket;
+        const checkout = ticket?.wallet ? ticket.id : undefined;
+        if (calc.result.total <= 0) {
+            res.status(200).json({ success: true, paymentRequired: false, checkout });
             return;
         }
-        const notes = {
-            plan: order.plan.slug,
-            phone: order.driver.phone,
-            ...(order.couponSnapshot ? { coupon: order.couponSnapshot.code } : {}),
-        };
-        if (!isRazorpayConfigured()) {
+        if (!isRazorpayConfigured())
             throw new PaymentError("Online payment is not available right now. Please try again later.");
-        }
         const razorpayOrder = await createRazorpayOrder({
-            amountInPaise: toPaise(order.totalAmount),
+            amountInPaise: toPaise(calc.result.total),
             receipt: makeApplicationNumber(),
-            notes,
+            notes: {
+                plan: order.plan.slug,
+                phone: order.driver.phone,
+                ...(order.couponSnapshot ? { coupon: order.couponSnapshot.code } : {}),
+            },
         });
-        res.status(200).json({
+        if (!ticket ||
+            razorpayOrder.amount !== toPaise(ticket.total) ||
+            razorpayOrder.currency !== "INR")
+            throw new PaymentError("Payment order mismatch.");
+        await Checkout.updateOne({ _id: ticket._id, state: "open" }, { orderId: razorpayOrder.id }).orFail();
+        res.json({
             success: true,
+            checkout,
             paymentRequired: true,
             payment: {
                 gateway: "razorpay",
@@ -397,9 +436,35 @@ export const createPaymentOrder = async (req, res) => {
         });
     }
     catch (error) {
+        if (ticket)
+            await release(ticket._id);
         sendError(res, error, "Create payment order error");
     }
 };
+async function restore(t, body) {
+    const driver = readDriver(body.driver);
+    if (t.fingerprint !==
+        fingerprint(driver, readString(body.planId), normalizeCouponCode(body.couponCode)))
+        throw new ValidationError("Order details changed. Use the original order.");
+    const plan = SafarSurakshaPlan.hydrate(t.plan);
+    const existingUser = t.driver
+        ? await User.findOne({ _id: t.driver, role: "driver" })
+        : null;
+    if (t.driver && !existingUser)
+        throw new WalletError("Driver no longer available. Contact support.");
+    return {
+        driver,
+        existingUser,
+        plan,
+        couponSnapshot: t.coupon ?? null,
+        partnerRole: t.partnerRole,
+        subtotalAmount: plan.price.amount,
+        gstPercent: plan.price.gstPercent ?? 0,
+        gstAmount: t.gst,
+        totalAmount: t.total,
+        ticket: t,
+    };
+}
 const sendExisting = (res, application) => {
     res.status(200).json({
         success: true,
@@ -412,6 +477,8 @@ const sendExisting = (res, application) => {
 const finishPayment = async (res, order, payment) => {
     let application;
     try {
+        if (order.ticket)
+            await claim(order.ticket);
         application = await saveApplication(order, payment);
     }
     catch (error) {
@@ -420,12 +487,16 @@ const finishPayment = async (res, order, payment) => {
                 "payment.paymentId": payment.paymentId,
             });
             if (saved) {
+                if (order.ticket)
+                    await settle(order.ticket, saved);
                 sendExisting(res, saved);
                 return;
             }
         }
         throw error;
     }
+    if (order.ticket)
+        await settle(order.ticket, application);
     res.status(201).json({
         success: true,
         message: "Payment successful. Your application has been received.",
@@ -447,27 +518,40 @@ export const verifyPaymentAndCreateApplication = async (req, res) => {
         if (!orderId || !paymentId || !signature) {
             throw new ValidationError("Payment details are missing.");
         }
-        // Same payment submitted twice -> return the application that already exists
+        if (!isValidPaymentSignature(orderId, paymentId, signature))
+            throw new ValidationError("Payment verification failed. Please contact support.");
+        const ticket = await Checkout.findOne({ orderId });
         const existing = await SafarSurakshaApplication.findOne({
             "payment.paymentId": paymentId,
+            "payment.orderId": orderId,
         });
         if (existing) {
+            if (ticket)
+                await settle(ticket, existing);
             sendExisting(res, existing);
             return;
         }
-        if (!isValidPaymentSignature(orderId, paymentId, signature)) {
-            throw new ValidationError("Payment verification failed. Please contact support.");
-        }
-        const order = await prepareOrder(body, true);
+        if (!ticket || ticket.total <= 0)
+            throw new ValidationError("Payment order unavailable. Contact support with your payment ID.");
+        const order = await restore(ticket, body);
         const expectedPaise = toPaise(order.totalAmount);
         let payment = await fetchRazorpayPayment(paymentId);
-        if (payment.order_id !== orderId || payment.amount !== expectedPaise) {
+        if (payment.id !== paymentId ||
+            payment.currency !== "INR" ||
+            payment.order_id !== orderId ||
+            payment.amount !== expectedPaise) {
             throw new ValidationError("Payment amount did not match the order. Please contact support.");
         }
         if (payment.status === "authorized") {
             payment = await captureRazorpayPayment(paymentId, expectedPaise);
         }
-        if (payment.status !== "captured") {
+        if (payment.status !== "captured" ||
+            payment.amount !== expectedPaise ||
+            payment.currency !== "INR" ||
+            payment.order_id !== orderId ||
+            payment.id !== paymentId) {
+            if (payment.status === "failed")
+                await release(ticket._id);
             throw new ValidationError("Your payment was not completed. Please try again.");
         }
         await finishPayment(res, order, {
@@ -485,11 +569,54 @@ export const verifyPaymentAndCreateApplication = async (req, res) => {
 // through payment-order + verify-payment above.
 export const createSafarSurakshaApplication = async (req, res) => {
     try {
-        const order = await prepareOrder(asRecord(req.body));
-        if (order.totalAmount > 0) {
-            throw new ValidationError("Payment is required to place this order.");
+        const body = asRecord(req.body);
+        const key = readString(body.checkout);
+        const ticket = key && mongoose.isObjectIdOrHexString(key) && req.user?.role === "driver"
+            ? await Checkout.findOne({ _id: key, driver: req.user._id, total: 0 })
+            : null;
+        if (key && !ticket)
+            throw new WalletError("Checkout unavailable.");
+        if (ticket) {
+            const saved = await SafarSurakshaApplication.findOne({
+                walletCheckout: ticket._id,
+            });
+            if (saved) {
+                await settle(ticket, saved);
+                sendExisting(res, saved);
+                return;
+            }
+            if (ticket.state === "cancelled" ||
+                (ticket.state === "open" &&
+                    ticket.expires &&
+                    ticket.expires <= new Date()))
+                throw new WalletError("Checkout expired. Refresh your total.");
         }
-        const application = await saveApplication(order, null);
+        const order = ticket
+            ? await restore(ticket, body)
+            : await prepareOrder(body);
+        if (order.totalAmount > 0)
+            throw new ValidationError("Payment is required to place this order.");
+        if (ticket)
+            await claim(ticket);
+        let application;
+        try {
+            application = await saveApplication(order, null);
+        }
+        catch (error) {
+            if (ticket && error.code === 11000) {
+                const saved = await SafarSurakshaApplication.findOne({
+                    walletCheckout: ticket._id,
+                });
+                if (saved) {
+                    await settle(ticket, saved);
+                    sendExisting(res, saved);
+                    return;
+                }
+            }
+            throw error;
+        }
+        if (ticket)
+            await settle(ticket, application);
         res.status(201).json({
             success: true,
             message: "Your application has been received.",

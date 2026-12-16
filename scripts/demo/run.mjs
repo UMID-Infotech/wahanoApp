@@ -58,6 +58,7 @@ try {
       _id: "phase42",
       token,
       status: "writing",
+      walletBasis: "pre-tax",
       createdAt: new Date(),
       legacyOrphans,
       collections: [...tables.keys()],

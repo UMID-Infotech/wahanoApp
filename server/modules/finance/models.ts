@@ -8,7 +8,7 @@ import {
   driver,
   service,
 } from "../operations/fields.js";
-const timestamps = { timestamps: true };
+const timestamps = { timestamps: true } as const;
 // All currency fields in the new ledger are integer paise. Legacy application fields stay in INR.
 const payment = ref("PaymentTransaction");
 const rules = ref("BusinessRule");
@@ -25,7 +25,7 @@ export const Payment = model(
       application: ref("SafarSurakshaApplication", false),
       subscription: ref("DriverSubscription", false),
       request: ref("PaymentRequest", false),
-      gateway: choice("razorpay"),
+      gateway: choice("razorpay", "wallet"),
       orderId: { ...label, unique: true },
       paymentId: { type: String, unique: true, sparse: true },
       status: choice("successful", "pending", "failed", "free"),
@@ -109,7 +109,18 @@ export const Commission = model(
 export const Wallet = model(
   "Wallet",
   new Schema(
-    { driver: { ...driver, unique: true }, unused: count() },
+    {
+      driver: { ...driver, unique: true },
+      unused: count(),
+      hold: Schema.Types.ObjectId,
+      holdUntil: Date,
+      reserved: Number,
+      applied: {
+        type: [Schema.Types.ObjectId],
+        select: false,
+        default: undefined,
+      },
+    },
     timestamps,
   ),
 );
@@ -122,6 +133,12 @@ const batch = new Schema(
     issued: count(1),
     remaining: count(),
     unlockAt: date,
+    expiresAt: Date,
+    redeemedBy: {
+      type: [Schema.Types.ObjectId],
+      select: false,
+      default: undefined,
+    },
   },
   timestamps,
 );

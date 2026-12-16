@@ -485,10 +485,7 @@ export async function generate(source, names) {
             ? rule.aboveTargetPaise
             : rule.franchisePaise;
     }
-    const taxPaise = isSafar
-      ? Math.round(((pricePaise - discountPaise) * plan.price.gstPercent) / 100)
-      : 0;
-    const gross = pricePaise - discountPaise + taxPaise;
+    const net = pricePaise - discountPaise;
     let walletPaise = 0;
     async function move(batch, kind, coins) {
       await add(
@@ -510,14 +507,18 @@ export async function generate(source, names) {
         if (b.unlockAt > at || !b.remaining) continue;
         const coins = Math.min(
           b.remaining,
-          Math.floor((gross - walletPaise) / rule.coinPaise),
+          Math.floor((net - walletPaise) / rule.coinPaise),
         );
         if (!coins) break;
         b.remaining -= coins;
         walletPaise += coins * rule.coinPaise;
         await move(b, "redeem", coins);
       }
-    const amountPaise = gross - walletPaise;
+    const taxable = net - walletPaise;
+    const taxPaise = isSafar
+      ? Math.round((taxable * plan.price.gstPercent) / 100)
+      : 0;
+    const amountPaise = taxable + taxPaise;
     assert(!paid || amountPaise > 0);
     const orderId = "order_" + key,
       paymentId = paid ? "pay_" + key : undefined;
@@ -655,7 +656,7 @@ export async function generate(source, names) {
       );
     }
     const issued = paid
-      ? Math.floor(amountPaise / rule.spendPaise) * rule.coins
+      ? Math.floor(taxable / rule.spendPaise) * rule.coins
       : 0;
     if (issued) {
       const local = new Date(+at + ist),

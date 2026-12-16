@@ -4,6 +4,7 @@
 import { Link } from "@tanstack/react-router";
 import {
   FileText,
+  Wallet,
   LayoutDashboard,
   ShieldCheck,
   type LucideIcon,
@@ -23,6 +24,7 @@ interface MenuItem {
   title: string;
   icon: LucideIcon;
   path:
+    | "/driver/wallet"
     | "/driver/dashboard"
     | "/driver/plans"
     | "/driver/documents"
@@ -31,6 +33,7 @@ interface MenuItem {
 
 const menuItems: MenuItem[] = [
   { title: "Dashboard", path: "/driver/dashboard", icon: LayoutDashboard },
+  { title: "My Wallet", path: "/driver/wallet", icon: Wallet },
   { title: "Verification", path: "/driver/verification", icon: ShieldCheck },
   { title: "Plans", path: "/driver/plans", icon: ShieldCheck },
   { title: "View Doc", path: "/driver/documents", icon: FileText },

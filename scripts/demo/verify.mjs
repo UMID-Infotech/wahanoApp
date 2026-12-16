@@ -125,7 +125,10 @@ export async function verify(db, run) {
       const r = rules.get(String(b.rules));
       assert.equal(
         b.issued,
-        Math.floor(p.amountPaise / r.spendPaise) * r.coins,
+        Math.floor(
+          (p.amountPaise - (run.walletBasis === "pre-tax" ? p.taxPaise : 0)) /
+            r.spendPaise,
+        ) * r.coins,
       );
       assert.equal(t.coins, b.issued);
       const from = new Date(+p.verifiedAt + 19800000),
