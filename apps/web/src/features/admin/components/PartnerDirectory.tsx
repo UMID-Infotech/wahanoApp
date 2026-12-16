@@ -1,3 +1,5 @@
+import { Metrics } from "./PartnerReport";
+import { useSales, totals } from "./useSales";
 import { AdminSearch, ConfirmAction, PagedList } from "./AdminControls";
 import {
   DropdownMenu,
@@ -72,19 +74,13 @@ const STATUS_BADGE_CLASS: Record<UserStatus, string> = {
 const selectClass =
   "flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm";
 
-const formatDate = (iso: string): string =>
-  new Date(iso).toLocaleString("en-IN", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
-
 const formatRupees = (amount: number): string =>
   `₹${amount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
 export function PartnerDirectory({ role }: { role: AgentRole }) {
   const [query, setQuery] = useState("");
   const [all, setAll] = useState(false);
-  const [detail, setDetail] = useState<AdminAgent | null>(null);
+  const report = useSales();
   const [changing, setChanging] = useState<AdminAgent | null>(null);
   const franchise = role === "off_role_agent";
   const noun = franchise ? "franchise" : "agent";
@@ -157,6 +153,10 @@ export function PartnerDirectory({ role }: { role: AgentRole }) {
     return true;
   });
 
+  const summary = totals(
+    visibleAgents.flatMap((a) => report.grouped.get(a._id) ?? []),
+  );
+  const active = visibleAgents.filter((a) => a.status === "active").length;
   const updateFilter = <K extends keyof Filters>(key: K, value: Filters[K]) => {
     setFilters((current) => ({
       ...current,
@@ -230,6 +230,21 @@ export function PartnerDirectory({ role }: { role: AgentRole }) {
           All {!isLoading && agents.length}
         </Button>
       </div>
+      {report.controls}
+      {!report.isPending && !report.error && (
+        <Metrics
+          values={{
+            Partners: visibleAgents.length,
+            Active: active,
+            Inactive: visibleAgents.length - active,
+            Sales: summary.count,
+            Revenue: formatRupees(summary.revenue),
+            Earned: formatRupees(summary.earned),
+            Paid: formatRupees(summary.paid),
+            Unpaid: formatRupees(summary.unpaid),
+          }}
+        />
+      )}
       {error && (
         <Alert variant="destructive">
           <CircleAlert />
@@ -401,12 +416,13 @@ export function PartnerDirectory({ role }: { role: AgentRole }) {
                         className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 py-4 text-sm sm:grid-cols-[1.8fr_1fr_auto_auto] xl:grid-cols-[2fr_1.15fr_1fr_1fr_7rem_3rem] xl:px-3"
                       >
                         <div className="col-start-1 row-start-1 min-w-0">
-                          <button
+                          <Link
+                            to="/admin/partners/$id"
+                            params={{ id: a._id }}
                             className="max-w-full truncate text-left font-semibold hover:text-primary hover:underline"
-                            onClick={() => setDetail(a)}
                           >
                             {a.name}
-                          </button>
+                          </Link>
                           <span className="ml-2 text-xs text-copy-500">
                             {a.role === "on_role_agent" ? "Agent" : "Franchise"}
                           </span>
@@ -416,6 +432,15 @@ export function PartnerDirectory({ role }: { role: AgentRole }) {
                           >
                             {a.email}
                           </a>
+                          {!report.isPending && !report.error && (
+                            <p className="text-xs font-medium text-primary">
+                              {report.grouped.get(a._id)?.length ?? 0} sales ·{" "}
+                              {formatRupees(
+                                totals(report.grouped.get(a._id) ?? []).earned,
+                              )}{" "}
+                              earned
+                            </p>
+                          )}
                         </div>
                         <div className="min-w-0 sm:col-start-2 sm:row-start-1">
                           {a.phone ? (
@@ -484,8 +509,13 @@ export function PartnerDirectory({ role }: { role: AgentRole }) {
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
-                              <DropdownMenuItem onSelect={() => setDetail(a)}>
-                                View details
+                              <DropdownMenuItem asChild>
+                                <Link
+                                  to="/admin/partners/$id"
+                                  params={{ id: a._id }}
+                                >
+                                  View details
+                                </Link>
                               </DropdownMenuItem>
                               <DropdownMenuItem asChild>
                                 <Link
@@ -508,60 +538,6 @@ export function PartnerDirectory({ role }: { role: AgentRole }) {
           )}
         </CardContent>
       </Card>
-      <Sheet
-        open={!!detail}
-        onOpenChange={(open) => {
-          if (!open) setDetail(null);
-        }}
-      >
-        <SheetContent className="w-full overflow-y-auto sm:max-w-md">
-          {detail && (
-            <>
-              <SheetHeader>
-                <SheetTitle>{detail.name}</SheetTitle>
-                <SheetDescription>
-                  {detail.role === "on_role_agent" ? "Agent" : "Franchise"}
-                </SheetDescription>
-              </SheetHeader>
-              <Badge
-                className={
-                  "mt-4 capitalize " + STATUS_BADGE_CLASS[detail.status]
-                }
-              >
-                {detail.status}
-              </Badge>
-              <dl className="my-6 divide-y text-sm">
-                {[
-                  ["Registered", formatDate(detail.createdAt)],
-                  ["Email", detail.email],
-                  ["Contact", detail.phone],
-                  [
-                    "Location",
-                    [detail.city, detail.state].filter(Boolean).join(", "),
-                  ],
-                  ["Coupon", detail.coupon?.code],
-                  [
-                    "Discount",
-                    detail.coupon && formatRupees(detail.coupon.discountAmount),
-                  ],
-                  ["Message", detail.message],
-                ].map(([label, value]) => (
-                  <div key={label} className="py-3">
-                    <dt className="text-xs text-copy-500">{label}</dt>
-                    <dd className="mt-1 break-words">{value || "—"}</dd>
-                  </div>
-                ))}
-              </dl>
-              <Button asChild>
-                <Link to="/admin/agents/$id/edit" params={{ id: detail._id }}>
-                  <Pencil />
-                  Edit details
-                </Link>
-              </Button>
-            </>
-          )}
-        </SheetContent>
-      </Sheet>
       {changing && (
         <ConfirmAction
           title={next + " " + changing.name + "?"}

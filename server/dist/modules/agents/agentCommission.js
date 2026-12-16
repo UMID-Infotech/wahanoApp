@@ -1,5 +1,5 @@
 import { ROLES } from "../../constants/roles.js";
-import { Payment } from "../finance/models.js";
+import { Commission, Payment } from "../finance/models.js";
 import Withdrawal from "../withdrawals/Withdrawal.js";
 import Application from "../safar-suraksha/SafarSurakshaApplication.js";
 import { commission, defaults, nextMonth } from "../rules/policy.js";
@@ -37,6 +37,7 @@ const verifiedLedger = [
                             cond: {
                                 $and: [
                                     { $eq: ["$$p.status", "successful"] },
+                                    { $eq: ["$$p.partner", "$coupon.agent"] },
                                     { $eq: [{ $type: "$$p.verifiedAt" }, "date"] },
                                     { $eq: ["$$p.paymentId", "$payment.paymentId"] },
                                     { $eq: ["$$p.orderId", "$payment.orderId"] },
@@ -111,6 +112,10 @@ export async function partnerSales(partners) {
         {
             $project: {
                 applicationNumber: 1,
+                totalAmount: 1,
+                "receipt._id": 1,
+                "receipt.rules": 1,
+                "receipt.partner": 1,
                 createdAt: 1,
                 "driver.name": 1,
                 "plan.name": 1,
@@ -124,17 +129,25 @@ export async function partnerSales(partners) {
         { $sort: { "payment.paidAt": 1, _id: 1 } },
     ]);
     const withdrawals = await Withdrawal.find({
+        status: "paid",
         application: { $in: sales.map((s) => s._id) },
     })
         .select("application amount")
         .lean();
     const requests = new Map(withdrawals.map((w) => [String(w.application), w.amount]));
+    const commissions = await Commission.find({
+        payment: { $in: sales.flatMap((s) => (s.receipt ? [s.receipt._id] : [])) },
+    })
+        .select("payment partner status ordinal")
+        .lean();
+    const entries = new Map(commissions.map((c) => [String(c.payment) + String(c.partner), c]));
     const counts = new Map();
     return sales
         .flatMap((s) => {
         const id = String(s._id), partner = String(s.coupon.agent), month = getMonthKey(s.payment.paidAt);
         const key = partner + month;
-        const ordinal = s.commissionOrdinal ?? (counts.get(key) ?? 0) + 1;
+        const entry = entries.get(String(s.receipt?._id) + partner);
+        const ordinal = s.commissionOrdinal ?? entry?.ordinal ?? (counts.get(key) ?? 0) + 1;
         counts.set(key, Math.max(ordinal, counts.get(key) ?? 0));
         // Never use legacy coupon.commissionAmount: it held the customer discount.
         const amount = requests.get(id) ??
@@ -143,7 +156,11 @@ export async function partnerSales(partners) {
                 ? s.coupon.commissionAmount
                 : commission(defaults.commission, roles.get(partner) === ROLES.OFF_ROLE_AGENT, ordinal) / 100);
         return [
-            { ...s, commission: { amount, month, saleNumberInMonth: ordinal } },
+            {
+                ...s,
+                settled: entry?.status === "paid",
+                commission: { amount, month, saleNumberInMonth: ordinal },
+            },
         ];
     })
         .reverse();

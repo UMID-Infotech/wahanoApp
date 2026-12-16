@@ -1,3 +1,4 @@
+import { partnerNotice } from "../notifications/partner.js";
 import { isRestricted } from "../operations/accessPolicy.js";
 import type { RequestHandler } from "express";
 import mongoose from "mongoose";
@@ -212,6 +213,7 @@ const createAgentAccount = async (
   fields: AgentFields,
   role: Role,
   status: UserStatus,
+  registering = false,
 ): Promise<{ user: UserDocument; agent: AgentDocument }> => {
   if (await isRestricted(fields.phone))
     throw new ValidationError("This mobile number is blocked.");
@@ -231,6 +233,7 @@ const createAgentAccount = async (
       email: fields.email,
       phone: fields.phone,
       password: fields.password,
+      ...(registering ? { registration: "pending" } : {}),
       role,
       status,
     });
@@ -306,7 +309,20 @@ export const registerAgent: RequestHandler = async (req, res) => {
 
     const fields = readAgentFields(body);
 
-    await createAgentAccount(fields, PUBLIC_SIGNUP_ROLE, USER_STATUS.INACTIVE); // admin activates later
+    const { user } = await createAgentAccount(
+      fields,
+      PUBLIC_SIGNUP_ROLE,
+      USER_STATUS.INACTIVE,
+      true,
+    );
+    await partnerNotice(
+      user,
+      "registration.requested",
+      String(user._id),
+      "Franchise registration received",
+      "Your registration is awaiting review.",
+      true,
+    );
 
     res.status(201).json({
       success: true,
@@ -388,7 +404,10 @@ export const createAgentByAdmin: RequestHandler = async (req, res) => {
 // GET /api/admin/agents   (admin — every on-role + off-role agent, newest first)
 export const getAgents: RequestHandler = async (_req, res) => {
   try {
-    const users = await User.find({ role: { $in: AGENT_ROLES } }).sort({
+    const users = await User.find({
+      role: { $in: AGENT_ROLES },
+      registration: { $nin: ["pending", "rejected"] },
+    }).sort({
       createdAt: -1,
     });
 
@@ -491,6 +510,10 @@ export const updateAgentByAdmin: RequestHandler = async (req, res) => {
 
     const body = asRecord(req.body);
 
+    if (user.registration === "pending" || user.registration === "rejected")
+      throw new ValidationError(
+        "Review this application in Registration requests.",
+      );
     if (user.blockedAt)
       throw new ValidationError("Unblock the account before editing.");
     const fields = readAgentFields(body, false);
@@ -620,14 +643,19 @@ export const updateAgentStatus: RequestHandler = async (req, res) => {
 
     // The role filter makes sure this endpoint can only change agents, never admins / drivers
     const user = await User.findOneAndUpdate(
-      { _id: id, role: { $in: AGENT_ROLES }, blockedAt: null },
+      {
+        _id: id,
+        role: { $in: AGENT_ROLES },
+        blockedAt: null,
+        registration: { $nin: ["pending", "rejected"] },
+      },
       status === "inactive"
         ? {
             $set: { status, sessionsInvalidBefore: new Date() },
             $inc: { sessionVersion: 1 },
           }
         : { status },
-      { new: true, runValidators: true },
+      { returnDocument: "after", runValidators: true },
     );
 
     if (!user) {
@@ -660,5 +688,123 @@ export const updateAgentStatus: RequestHandler = async (req, res) => {
       success: false,
       message: "Internal server error.",
     });
+  }
+};
+
+export const registrations: RequestHandler = async (_req, res) => {
+  const users = await User.find({
+    registration: { $in: ["pending", "approved", "rejected"] },
+  })
+    .select("+registrationReason")
+    .sort({ createdAt: -1 });
+  const profiles = await Agent.find({
+    user: { $in: users.map((u) => u._id) },
+  }).lean();
+  const map = new Map(profiles.map((p) => [String(p.user), p]));
+  res.json({
+    rows: users.map((u) => {
+      const p = map.get(String(u._id));
+      return {
+        _id: u._id,
+        name: u.name,
+        email: u.email,
+        phone: u.phone,
+        city: p?.city,
+        state: p?.state,
+        message: p?.message,
+        registration: u.registration,
+        reason: u.registrationReason,
+        createdAt: u.createdAt,
+        reviewedAt: u.reviewedAt,
+      };
+    }),
+  });
+};
+export const decideRegistration: RequestHandler = async (req, res) => {
+  const id = req.params["id"],
+    body = asRecord(req.body),
+    decision = body["decision"],
+    reason = readString(body["reason"]);
+  if (
+    !mongoose.isObjectIdOrHexString(id) ||
+    !["approved", "rejected"].includes(String(decision)) ||
+    typeof decision !== "string" ||
+    (decision === "rejected" && (!reason || reason.length > 500))
+  ) {
+    res.status(400).json({
+      message:
+        "Choose a decision and provide a rejection reason (1–500 characters).",
+    });
+    return;
+  }
+  const filter = {
+    _id: id,
+    role: PUBLIC_SIGNUP_ROLE,
+    registration: "pending",
+    status: "inactive",
+    blockedAt: null,
+  } as const;
+  const pending = await User.findOne(filter);
+  if (!pending) {
+    res
+      .status(409)
+      .json({ message: "This registration has been reviewed or blocked." });
+    return;
+  }
+  let created: CouponDocument | undefined;
+  try {
+    if (decision === "approved") {
+      if (await isRestricted(pending.phone))
+        throw new ValidationError("This mobile number is blocked.");
+      const fields = readCouponFields(body);
+      created = await Coupon.create({
+        agent: pending._id,
+        code: fields.code,
+        commissionAmount: fields.discountAmount,
+        status: "active",
+      });
+    }
+    const account = await User.findOneAndUpdate(
+      filter,
+      {
+        $set: {
+          registration: decision,
+          registrationReason: created ? "" : reason,
+          reviewedAt: new Date(),
+          status: created ? "active" : "inactive",
+        },
+      },
+      { returnDocument: "after" },
+    );
+    if (!account)
+      throw new ConflictError("Registration already reviewed or blocked.");
+    res.locals.change = {
+      subjectId: account._id,
+      target: account.name,
+      action: decision,
+      before: { registration: "pending" },
+      after: {
+        registration: decision,
+        code: created?.code,
+        reason: created ? undefined : reason,
+      },
+    };
+    await partnerNotice(
+      account,
+      "registration." + decision,
+      String(id),
+      "Franchise registration " + decision,
+      created
+        ? "Your account is active. Your referral code is " + created.code + "."
+        : "Reason: " + reason,
+    );
+    res.json({ success: true });
+  } catch (e) {
+    if (created) await Coupon.deleteOne({ _id: created._id });
+    if ((e as { code?: number }).code === 11000) {
+      res.status(409).json({ message: "Referral code already in use." });
+      return;
+    }
+    sendError(res, e, "Review franchise registration");
   }
 };

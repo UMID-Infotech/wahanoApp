@@ -41,9 +41,9 @@ type FieldErrors = Partial<Record<FieldName, LocalizedText>>;
 
 const COPY = {
   title: {
-    hinglish: "Agent Request Form",
-    hi: "एजेंट अनुरोध फ़ॉर्म",
-    en: "Agent Request Form",
+    hinglish: "Franchise Request Form",
+    hi: "फ्रेंचाइज़ी अनुरोध फ़ॉर्म",
+    en: "Franchise Request Form",
   },
   subtitle: {
     hinglish: "Apni details bharein. Wahano team aapse jald contact karegi.",
@@ -111,9 +111,9 @@ const COPY = {
     en: "Submitting...",
   },
   privacy: {
-    hinglish: "Aapki details sirf agent request ke liye use ki jayengi.",
-    hi: "आपकी जानकारी केवल एजेंट अनुरोध के लिए उपयोग की जाएगी।",
-    en: "Your details will only be used for your agent request.",
+    hinglish: "Aapki details sirf franchise request ke liye use ki jayengi.",
+    hi: "आपकी जानकारी केवल फ्रेंचाइज़ी अनुरोध के लिए उपयोग की जाएगी।",
+    en: "Your details will only be used for your franchise request.",
   },
   errors: {
     name: {

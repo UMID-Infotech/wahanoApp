@@ -1,3 +1,4 @@
+import { partnerReport } from "../agents/report.js";
 import { websiteAdmin } from "../services/website.js";
 import { ruleRoutes } from "../rules/routes.js";
 import {
@@ -28,6 +29,8 @@ import {
   getDriverRegistrations,
 } from "../drivers/driverRegistrationController.js";
 import {
+  registrations,
+  decideRegistration,
   createAgentByAdmin,
   getAgentById,
   getAgents,
@@ -113,6 +116,9 @@ router.get("/education-categories", getEducationCategories);
 router.put("/education-categories", updateEducationCategories);
 
 // Agents (on-role + off-role) — list, add, edit, and activate / deactivate
+router.get("/partner-report", partnerReport);
+router.get("/registrations", registrations);
+router.patch("/registrations/:id", decideRegistration);
 router.get("/agents", getAgents);
 router.post("/agents", createAgentByAdmin);
 router.get("/agents/:id", getAgentById);

@@ -1,3 +1,4 @@
+import { partnerReport } from "../agents/report.js";
 import { websiteAdmin } from "../services/website.js";
 import { ruleRoutes } from "../rules/routes.js";
 import { getAgentRequests, updateAgentRequestFollowUp, } from "../agents/agentRequestController.js";
@@ -8,7 +9,7 @@ import { getWithdrawals, updateWithdrawalStatus, } from "../withdrawals/adminWit
 import { createCoupon, getCouponById, getCoupons, updateCoupon, updateCouponStatus, } from "../coupons/couponController.js";
 import { getDriverDocument, uploadDriverDocument, } from "../drivers/driverDocumentController.js";
 import { getCouponUsage, getDriverRegistrations, } from "../drivers/driverRegistrationController.js";
-import { createAgentByAdmin, getAgentById, getAgents, updateAgentByAdmin, updateAgentStatus, } from "../agents/agentController.js";
+import { registrations, decideRegistration, createAgentByAdmin, getAgentById, getAgents, updateAgentByAdmin, updateAgentStatus, } from "../agents/agentController.js";
 import { getEducationCategories, updateEducationCategories, } from "../education/educationCategoryController.js";
 import { createEducationVideo, deleteEducationVideo, getEducationVideoById, getEducationVideos, updateEducationVideo, } from "../education/educationController.js";
 import { addFollowUp, getEnquiries } from "../enquiries/enquiryController.js";
@@ -53,6 +54,9 @@ router.delete("/education/:id", deleteEducationVideo);
 router.get("/education-categories", getEducationCategories);
 router.put("/education-categories", updateEducationCategories);
 // Agents (on-role + off-role) — list, add, edit, and activate / deactivate
+router.get("/partner-report", partnerReport);
+router.get("/registrations", registrations);
+router.patch("/registrations/:id", decideRegistration);
 router.get("/agents", getAgents);
 router.post("/agents", createAgentByAdmin);
 router.get("/agents/:id", getAgentById);

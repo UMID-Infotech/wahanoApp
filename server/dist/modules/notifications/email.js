@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import nodemailer from "nodemailer";
+import User from "../users/User.js";
 import { Email } from "../operations/models.js";
 import { renderEmail } from "./template.js";
 export function smtpChannel(config) {
@@ -29,7 +30,7 @@ export function smtpChannel(config) {
     };
 }
 // Stable business key, independent of a retry, process restart or repeated callback.
-export async function enqueueEmail(event, channel) {
+export async function enqueueEmail(event, channel, partnerRecipient) {
     if (!event.key.trim() ||
         !event.event.trim() ||
         !event.title.trim() ||
@@ -47,6 +48,7 @@ export async function enqueueEmail(event, channel) {
                     updatedAt: new Date(),
                     key,
                     recipient,
+                    partnerRecipient,
                     event: event.event,
                     title: event.title,
                     summary: event.summary,
@@ -93,7 +95,15 @@ export async function processOne(channel, now = new Date()) {
     const attempt = job.attempts;
     try {
         if (channel.mode === "smtp") {
-            if (!channel.recipients.includes(job.recipient))
+            const permitted = job.partnerRecipient
+                ? job.event.startsWith("partner.") &&
+                    (await User.exists({
+                        _id: job.partnerRecipient,
+                        email: job.recipient,
+                        role: { $in: ["on_role_agent", "off_role_agent"] },
+                    }))
+                : channel.recipients.includes(job.recipient);
+            if (!permitted)
                 throw Object.assign(Error(), { code: "REMOVED" });
             await channel.deliver({
                 ...msg,

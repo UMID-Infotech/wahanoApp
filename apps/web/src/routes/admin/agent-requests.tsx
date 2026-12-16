@@ -176,12 +176,10 @@ function AdminAgentRequestsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">
-          Agent Request Enquiries
-        </h1>
+        <h1 className="text-3xl font-bold tracking-tight">Partner enquiries</h1>
         <p className="mt-1 text-muted-foreground">
-          People who asked to become an agent from the Wahano Safar Suraksha
-          page. Update each one after you contact them.
+          People who asked about a partnership. Review completed applications in
+          Registration requests. Update each one after you contact them.
         </p>
       </div>
 

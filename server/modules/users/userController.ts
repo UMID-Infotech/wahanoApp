@@ -16,12 +16,8 @@ import {
   type Role,
   type UserStatus,
 } from "../../constants/roles.js";
-import Agent, {
-  AGENT_LIMITS,
-  EMAIL_PATTERN,
-  PHONE_PATTERN,
-} from "../agents/Agent.js";
-import Coupon from "../coupons/Coupon.js";
+import { AGENT_LIMITS, EMAIL_PATTERN, PHONE_PATTERN } from "../agents/Agent.js";
+
 import User, { type UserDocument } from "./User.js";
 
 class ValidationError extends Error {}
@@ -179,6 +175,17 @@ export const updateUserByAdmin: RequestHandler = async (req, res) => {
     const phone = rawPhone ? normalizePhone(rawPhone) : "";
     const password = readRaw(body["password"]);
     const role = readString(body["role"]) as Role;
+    if (user.registration === "pending" || user.registration === "rejected")
+      throw new ValidationError(
+        "Use Registration requests to review this applicant.",
+      );
+    if (
+      role !== user.role &&
+      [user.role, role].some(
+        (r) => r === ROLES.ON_ROLE_AGENT || r === ROLES.OFF_ROLE_AGENT,
+      )
+    )
+      throw new ValidationError("Use partner management for partner roles.");
     const status = (readString(body["status"]) || user.status) as UserStatus;
 
     if (
@@ -296,8 +303,7 @@ export const deleteUserByAdmin: RequestHandler = async (req, res) => {
       user.role === ROLES.ON_ROLE_AGENT ||
       user.role === ROLES.OFF_ROLE_AGENT
     ) {
-      await Agent.deleteOne({ user: user._id });
-      await Coupon.updateMany({ agent: user._id }, { status: "inactive" });
+      throw new ValidationError("Partner accounts can only be deactivated.");
     }
 
     await User.deleteOne({ _id: user._id });

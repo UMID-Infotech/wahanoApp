@@ -37,23 +37,24 @@ import {
 } from "@/shared/components/ui/table";
 import {
   getWithdrawals,
-  markWithdrawalPaid,
+  decideWithdrawal,
   TRANSACTION_ID_PATTERN,
   type AdminWithdrawal,
   type WithdrawalAccount,
   type WithdrawalsData,
 } from "@/shared/api/withdrawalService";
-import { ROLE_LABELS } from "@/shared/types/auth";
 
 export const Route = createFileRoute("/admin/withdraw-requests")({
   component: AdminWithdrawRequestsPage,
 });
 
-type Filter = "all" | "pending" | "paid";
+type Filter = "all" | "pending" | "approved" | "rejected" | "paid";
 
 const FILTERS: { value: Filter; label: string }[] = [
   { value: "all", label: "All" },
   { value: "pending", label: "Pending" },
+  { value: "approved", label: "Approved" },
+  { value: "rejected", label: "Rejected" },
   { value: "paid", label: "Paid" },
 ];
 
@@ -105,7 +106,13 @@ function AdminWithdrawRequestsPage() {
   const [transactionId, setTransactionId] = useState("");
   const [transactionError, setTransactionError] = useState("");
 
-  const openPaidDialog = (item: AdminWithdrawal) => {
+  const [action, act] = useState<"approved" | "paid" | "rejected">("approved");
+  const [remarks, note] = useState(""),
+    [paidAt, when] = useState("");
+  const openDialog = (item: AdminWithdrawal, status: typeof action) => {
+    act(status);
+    note("");
+    when("");
     setTransactionId("");
     setTransactionError("");
     setTarget(item);
@@ -138,7 +145,11 @@ function AdminWithdrawRequestsPage() {
 
     const trimmed = transactionId.trim();
 
-    if (!TRANSACTION_ID_PATTERN.test(trimmed)) {
+    if (action === "rejected" && !trimmed) {
+      setTransactionError("Give a rejection reason.");
+      return;
+    }
+    if (action === "paid" && !TRANSACTION_ID_PATTERN.test(trimmed)) {
       setTransactionError(
         "Enter the transaction ID (3 to 100 letters, numbers or . _ - / with no spaces).",
       );
@@ -150,9 +161,9 @@ function AdminWithdrawRequestsPage() {
     setIsUpdating(true);
 
     try {
-      await markWithdrawalPaid(target._id, trimmed);
+      await decideWithdrawal(target, action, trimmed, remarks, paidAt);
       setMessage(
-        `${formatRupees(target.amount)} marked as paid to ${target.agent?.name ?? "the agent"}.`,
+        `${formatRupees(target.amount)} ${action} for ${target.agent?.name ?? "the agent"}.`,
       );
       setTarget(null);
       await load();
@@ -175,8 +186,8 @@ function AdminWithdrawRequestsPage() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Withdraw Requests</h1>
         <p className="mt-1 text-muted-foreground">
-          Commission withdrawals requested by on-role and off-role agents. After
-          you pay an agent, mark the request as paid.
+          Approve or reject requests. Record a payment only after transferring
+          funds manually.
         </p>
       </div>
 
@@ -194,7 +205,7 @@ function AdminWithdrawRequestsPage() {
         </Alert>
       )}
 
-      <div className="grid gap-5 sm:grid-cols-3">
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
         {[
           {
             title: "Pending requests",
@@ -203,6 +214,10 @@ function AdminWithdrawRequestsPage() {
           {
             title: "Pending amount",
             value: formatRupees(data?.summary.pendingAmount ?? 0),
+          },
+          {
+            title: "Approved, awaiting payment",
+            value: formatRupees(data?.summary.approvedAmount ?? 0),
           },
           {
             title: "Total paid",
@@ -296,7 +311,9 @@ function AdminWithdrawRequestsPage() {
                     <TableCell>
                       {item.agent && (
                         <Badge variant="outline">
-                          {ROLE_LABELS[item.agent.role] ?? item.agent.role}
+                          {item.agent.role === "on_role_agent"
+                            ? "Agent"
+                            : "Franchise"}
                         </Badge>
                       )}
                     </TableCell>
@@ -336,22 +353,50 @@ function AdminWithdrawRequestsPage() {
                           <Badge>Paid</Badge>
                           {item.processedAt && (
                             <div className="text-xs text-muted-foreground">
-                              {formatDate(item.processedAt)}
+                              {formatDate(item.paidAt || item.processedAt)}
                             </div>
                           )}
                         </div>
                       ) : item.status === "rejected" ? (
-                        <Badge variant="destructive">Rejected</Badge>
+                        <>
+                          <Badge variant="destructive">Rejected</Badge>
+                          <p className="max-w-48 whitespace-normal break-words">
+                            {item.reason}
+                          </p>
+                        </>
                       ) : (
-                        <Badge variant="secondary">Pending</Badge>
+                        <Badge variant="secondary">
+                          {item.status === "approved" ? "Approved" : "Pending"}
+                        </Badge>
                       )}
                     </TableCell>
 
                     <TableCell className="text-right">
-                      {item.status === "pending" && (
-                        <Button size="sm" onClick={() => openPaidDialog(item)}>
+                      {item.status === "pending" ? (
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            size="sm"
+                            onClick={() => openDialog(item, "approved")}
+                          >
+                            Approve
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => openDialog(item, "rejected")}
+                          >
+                            Reject
+                          </Button>
+                        </div>
+                      ) : item.status === "approved" ? (
+                        <Button
+                          size="sm"
+                          onClick={() => openDialog(item, "paid")}
+                        >
                           Mark as Paid
                         </Button>
+                      ) : (
+                        item.remarks
                       )}
                     </TableCell>
                   </TableRow>
@@ -374,31 +419,62 @@ function AdminWithdrawRequestsPage() {
             className="space-y-4"
           >
             <AlertDialogHeader>
-              <AlertDialogTitle>Mark as paid</AlertDialogTitle>
+              <AlertDialogTitle>
+                {action === "paid"
+                  ? "Record payment"
+                  : action === "approved"
+                    ? "Approve withdrawal?"
+                    : "Reject withdrawal?"}
+              </AlertDialogTitle>
               <AlertDialogDescription>
-                Enter the transaction ID of the{" "}
-                {target ? formatRupees(target.amount) : ""} payment you made to{" "}
-                {target?.agent?.name ?? "the agent"}. The status will change
-                from Pending to Paid and the agent will see this transaction ID.
+                {target?.agent?.name} · {formatRupees(target?.amount ?? 0)} ·{" "}
+                {target?.sale?.applicationNumber}.{" "}
+                {action === "approved"
+                  ? "Approval does not transfer funds. Verify the account before continuing."
+                  : action === "paid"
+                    ? "Confirm a completed manual transfer."
+                    : "The partner will see this reason and can resubmit."}
               </AlertDialogDescription>
             </AlertDialogHeader>
-
-            <div className="space-y-2">
-              <Label htmlFor="transactionId">Transaction ID</Label>
-              <Input
-                id="transactionId"
-                value={transactionId}
-                onChange={(event) => {
-                  setTransactionId(event.target.value);
-                  setTransactionError("");
-                }}
-                placeholder="e.g. UTR123456789012"
-                maxLength={100}
-                autoComplete="off"
-                autoFocus
-                disabled={isUpdating}
-                aria-invalid={Boolean(transactionError)}
-              />
+            <div className="space-y-3">
+              {action !== "approved" && (
+                <>
+                  <Label htmlFor="transactionId">
+                    {action === "paid" ? "Transaction ID" : "Rejection reason"}
+                  </Label>
+                  <Input
+                    id="transactionId"
+                    value={transactionId}
+                    onChange={(e) => {
+                      setTransactionId(e.target.value);
+                      setTransactionError("");
+                    }}
+                    autoFocus
+                    maxLength={action === "paid" ? 100 : 500}
+                  />
+                </>
+              )}
+              {action === "paid" && (
+                <>
+                  <Label htmlFor="paidAt">
+                    Payment time (IST, blank for now)
+                  </Label>
+                  <Input
+                    type="datetime-local"
+                    step={1}
+                    id="paidAt"
+                    value={paidAt}
+                    onChange={(e) => when(e.target.value)}
+                  />
+                  <Label htmlFor="remarks">Remarks (optional)</Label>
+                  <Input
+                    id="remarks"
+                    maxLength={500}
+                    value={remarks}
+                    onChange={(e) => note(e.target.value)}
+                  />
+                </>
+              )}
               {transactionError && (
                 <p role="alert" className="text-sm text-destructive">
                   {transactionError}

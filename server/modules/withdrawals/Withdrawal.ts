@@ -22,7 +22,12 @@ import mongoose, {
 // Letters, digits and . _ - / (3 to 100 characters), e.g. "UTR123456789012" or "4231/AB-77"
 export const TRANSACTION_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._\-/]{2,99}$/;
 
-export const WITHDRAWAL_STATUSES = ["pending", "paid", "rejected"] as const;
+export const WITHDRAWAL_STATUSES = [
+  "pending",
+  "approved",
+  "paid",
+  "rejected",
+] as const;
 
 export type WithdrawalStatus = (typeof WITHDRAWAL_STATUSES)[number];
 
@@ -41,6 +46,13 @@ export interface IWithdrawal {
   amount: number;
   account: WithdrawalAccount | null;
   status: WithdrawalStatus;
+  approvedAt?: Date | null;
+  paidAt?: Date | null;
+  reason?: string;
+  remarks?: string;
+  attempt?: number;
+  previous?: { requestedAt: Date; processedAt: Date | null; reason: string }[];
+  paymentKey?: string;
   transactionId: string;
   requestedAt: Date;
   processedAt: Date | null;
@@ -92,6 +104,15 @@ const withdrawalSchema = new mongoose.Schema<IWithdrawal, WithdrawalModel>(
       index: true,
     },
 
+    approvedAt: Date,
+    paidAt: Date,
+    reason: String,
+    remarks: String,
+    attempt: { type: Number, default: 1 },
+    previous: [
+      { requestedAt: Date, processedAt: Date, reason: String, _id: false },
+    ],
+    paymentKey: { type: String, unique: true, sparse: true },
     transactionId: { type: String, trim: true, maxlength: 100, default: "" },
 
     requestedAt: { type: Date, default: Date.now },

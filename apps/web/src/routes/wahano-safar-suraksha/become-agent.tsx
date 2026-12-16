@@ -32,14 +32,14 @@ function BecomeAgentPage() {
     {
       icon: UserRoundPlus,
       title: getText({
-        hinglish: "Agent Registration",
-        hi: "एजेंट रजिस्ट्रेशन",
-        en: "Agent Registration",
+        hinglish: "Franchise Registration",
+        hi: "फ्रेंचाइज़ी रजिस्ट्रेशन",
+        en: "Franchise Registration",
       }),
       description: getText({
-        hinglish: "Apni details share karke agent process start karein.",
-        hi: "अपनी जानकारी साझा करके एजेंट प्रक्रिया शुरू करें।",
-        en: "Share your details to start the agent process.",
+        hinglish: "Apni details share karke franchise process start karein.",
+        hi: "अपनी जानकारी साझा करके फ्रेंचाइज़ी प्रक्रिया शुरू करें।",
+        en: "Share your details to start the franchise process.",
       }),
     },
     {
@@ -82,17 +82,17 @@ function BecomeAgentPage() {
           <div className="inline-flex items-center gap-2 rounded-full border border-brand-100 bg-brand-50 px-3 py-2 text-sm font-black uppercase tracking-[0.08em] text-brand-700">
             <BadgeCheck className="h-4 w-4" />
             {getText({
-              hinglish: "Wahano Agent",
-              hi: "वाहनो एजेंट",
-              en: "Wahano Agent",
+              hinglish: "Wahano Franchise",
+              hi: "वाहनो फ्रेंचाइज़ी",
+              en: "Wahano Franchise",
             })}
           </div>
 
           <h1 className="mt-4 text-[2rem] font-black leading-[1.08] tracking-[-0.04em] sm:text-4xl">
             {getText({
-              hinglish: "Wahano Agent Banein",
-              hi: "वाहनो एजेंट बनें",
-              en: "Become a Wahano Agent",
+              hinglish: "Wahano Franchise Banein",
+              hi: "वाहनो फ्रेंचाइज़ी बनें",
+              en: "Become a Wahano Franchise",
             })}
           </h1>
           <AgentRequestForm />
@@ -135,9 +135,9 @@ function BecomeAgentPage() {
           <div className="mt-6 rounded-[24px] bg-brand-700 p-5 text-paper shadow-lg shadow-brand-900/10 sm:p-7">
             <p className="text-lg font-black leading-6">
               {getText({
-                hinglish: "Agent banna chahte hain?",
-                hi: "एजेंट बनना चाहते हैं?",
-                en: "Interested in becoming an agent?",
+                hinglish: "Franchise banna chahte hain?",
+                hi: "फ्रेंचाइज़ी बनना चाहते हैं?",
+                en: "Interested in becoming a franchise?",
               })}
             </p>
 

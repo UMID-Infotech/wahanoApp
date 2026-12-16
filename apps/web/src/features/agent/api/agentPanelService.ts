@@ -3,7 +3,7 @@
 // the commission earned for each, and withdrawal requests.
 import { apiRequest } from "../../../shared/api/api";
 
-export type WithdrawalStatus = "pending" | "paid" | "rejected";
+export type WithdrawalStatus = "pending" | "approved" | "paid" | "rejected";
 
 export interface AgentSale {
   applicationId: string;
@@ -17,6 +17,8 @@ export interface AgentSale {
   // transactionId = the payment reference the admin entered when paying ("" until paid)
   withdrawal: {
     status: WithdrawalStatus;
+    reason?: string;
+    paidAt?: string;
     requestedAt: string;
     transactionId: string;
   } | null;

@@ -18,6 +18,7 @@ const labels: Record<string, string> = {
   "business-rules": "Business rules",
   numbers: "Mobile access",
   agents: "Partner",
+  registrations: "Franchise registration",
   faqs: "FAQ",
   plans: "Safar Suraksha plan",
   services: "Service",
@@ -35,6 +36,9 @@ const labels: Record<string, string> = {
   about: "Website content",
 };
 const actions: Record<string, string> = {
+  approved: "approved",
+  paid: "paid",
+  rejected: "rejected",
   create: "created",
   update: "updated",
   delete: "deleted",

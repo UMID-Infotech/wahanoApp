@@ -146,6 +146,7 @@ export const Notification = model("Notification", new Schema({
     readAt: Date,
 }, timestamps).index({ user: 1, createdAt: -1 }));
 export const Email = model("EmailLog", new Schema({
+    partnerRecipient: { type: Schema.Types.ObjectId, ref: "User" },
     recipient: label,
     event: label,
     key: { type: String, unique: true, sparse: true },

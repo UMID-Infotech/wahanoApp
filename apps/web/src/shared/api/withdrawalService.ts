@@ -4,7 +4,11 @@ import type { Role } from "@/shared/types/auth";
 
 import { apiRequest } from "./api";
 
-export type AdminWithdrawalStatus = "pending" | "paid" | "rejected";
+export type AdminWithdrawalStatus =
+  | "pending"
+  | "approved"
+  | "paid"
+  | "rejected";
 
 export interface WithdrawalAccount {
   type: "bank" | "upi";
@@ -19,6 +23,11 @@ export interface AdminWithdrawal {
   _id: string;
   amount: number;
   status: AdminWithdrawalStatus;
+  attempt: number;
+  reason?: string;
+  remarks?: string;
+  approvedAt?: string;
+  paidAt?: string;
   transactionId: string; // entered by the admin when marking the request as paid ("" until then)
   requestedAt: string;
   processedAt: string | null;
@@ -38,7 +47,12 @@ export interface AdminWithdrawal {
 }
 
 export interface WithdrawalsData {
-  summary: { pendingCount: number; pendingAmount: number; paidAmount: number };
+  summary: {
+    approvedAmount: number;
+    pendingCount: number;
+    pendingAmount: number;
+    paidAmount: number;
+  };
   withdrawals: AdminWithdrawal[];
 }
 
@@ -53,13 +67,29 @@ export const getWithdrawals = async (): Promise<WithdrawalsData> => {
 // Same rule as server/modules/withdrawals/Withdrawal.ts
 export const TRANSACTION_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._\-/]{2,99}$/;
 
-// After paying the agent, the admin marks the request as paid with the payment's transaction ID
-export const markWithdrawalPaid = async (
-  withdrawalId: string,
-  transactionId: string,
-): Promise<void> => {
-  await apiRequest(`/api/admin/withdrawals/${withdrawalId}/status`, {
+export async function decideWithdrawal(
+  item: AdminWithdrawal,
+  status: "approved" | "rejected" | "paid",
+  value: string,
+  remarks: string,
+  paidAt: string,
+) {
+  return apiRequest("/api/admin/withdrawals/" + item._id + "/status", {
     method: "PATCH",
-    body: { status: "paid", transactionId },
+    body: {
+      status,
+      attempt: item.attempt,
+      ...(status === "rejected"
+        ? { reason: value }
+        : status === "paid"
+          ? {
+              transactionId: value,
+              remarks,
+              paidAt: paidAt
+                ? new Date(paidAt + "+05:30").toISOString()
+                : undefined,
+            }
+          : {}),
+    },
   });
-};
+}

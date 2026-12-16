@@ -1,0 +1,1 @@
+import{h as e}from"./index-CCm0HcaO.js";var t=async()=>{let t=await e(`/api/admin/driver-registrations`);return{registrations:t.registrations,stats:t.stats}},n=async()=>{let t=await e(`/api/admin/coupon-usage`);return{coupons:t.coupons,stats:t.stats}};export{t as n,n as t};

@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import nodemailer from "nodemailer";
+import User from "../users/User.js";
 import { Email } from "../operations/models.js";
 import { renderEmail, type BusinessEvent } from "./template.js";
 import type { SmtpConfig } from "./settings.js";
@@ -38,7 +39,11 @@ export function smtpChannel(config: SmtpConfig): Channel {
   };
 }
 // Stable business key, independent of a retry, process restart or repeated callback.
-export async function enqueueEmail(event: BusinessEvent, channel: Channel) {
+export async function enqueueEmail(
+  event: BusinessEvent,
+  channel: Pick<Channel, "mode" | "recipients">,
+  partnerRecipient?: string,
+) {
   if (
     !event.key.trim() ||
     !event.event.trim() ||
@@ -60,6 +65,7 @@ export async function enqueueEmail(event: BusinessEvent, channel: Channel) {
             updatedAt: new Date(),
             key,
             recipient,
+            partnerRecipient,
             event: event.event,
             title: event.title,
             summary: event.summary,
@@ -116,8 +122,15 @@ export async function processOne(channel: Channel, now = new Date()) {
   const attempt = job.attempts!;
   try {
     if (channel.mode === "smtp") {
-      if (!channel.recipients.includes(job.recipient))
-        throw Object.assign(Error(), { code: "REMOVED" });
+      const permitted = job.partnerRecipient
+        ? job.event.startsWith("partner.") &&
+          (await User.exists({
+            _id: job.partnerRecipient,
+            email: job.recipient,
+            role: { $in: ["on_role_agent", "off_role_agent"] },
+          }))
+        : channel.recipients.includes(job.recipient);
+      if (!permitted) throw Object.assign(Error(), { code: "REMOVED" });
       await channel.deliver({
         ...msg,
         to: job.recipient,

@@ -1,3 +1,7 @@
+import User from "../users/User.js";
+import { partnerNotice } from "../notifications/partner.js";
+import { partnerSales } from "../agents/agentCommission.js";
+import { Commission } from "../finance/models.js";
 import mongoose from "mongoose";
 import Withdrawal, { TRANSACTION_ID_PATTERN } from "./Withdrawal.js";
 // GET /api/admin/withdrawals
@@ -8,10 +12,13 @@ export const getWithdrawals = async (_req, res) => {
             .populate("agent", "name email phone role")
             .populate("application", "applicationNumber driver.name plan.name")
             .lean();
+        let approvedAmount = 0;
         let pendingCount = 0;
         let pendingAmount = 0;
         let paidAmount = 0;
         const rows = withdrawals.map((item) => {
+            if (item.status === "approved")
+                approvedAmount += item.amount;
             if (item.status === "pending") {
                 pendingCount += 1;
                 pendingAmount += item.amount;
@@ -22,6 +29,11 @@ export const getWithdrawals = async (_req, res) => {
                 _id: item._id.toString(),
                 amount: item.amount,
                 status: item.status,
+                attempt: item.attempt ?? 1,
+                reason: item.reason,
+                remarks: item.remarks,
+                approvedAt: item.approvedAt,
+                paidAt: item.paidAt,
                 transactionId: item.transactionId ?? "",
                 requestedAt: item.requestedAt,
                 processedAt: item.processedAt,
@@ -46,7 +58,7 @@ export const getWithdrawals = async (_req, res) => {
         });
         res.status(200).json({
             success: true,
-            summary: { pendingCount, pendingAmount, paidAmount },
+            summary: { approvedAmount, pendingCount, pendingAmount, paidAmount },
             withdrawals: rows,
         });
     }
@@ -55,61 +67,135 @@ export const getWithdrawals = async (_req, res) => {
         res.status(500).json({ success: false, message: "Internal server error." });
     }
 };
-// PATCH /api/admin/withdrawals/:id/status   body: { status: "paid", transactionId }
 export const updateWithdrawalStatus = async (req, res) => {
-    try {
-        const id = String(req.params["id"]);
-        if (!mongoose.isValidObjectId(id)) {
-            res
-                .status(400)
-                .json({ success: false, message: "Invalid withdrawal request." });
-            return;
-        }
-        const body = typeof req.body === "object" && req.body !== null
-            ? req.body
-            : {};
-        const status = String(body["status"] ?? "");
-        const transactionId = String(body["transactionId"] ?? "").trim();
-        if (status !== "paid") {
-            res.status(400).json({
-                success: false,
-                message: 'Status can only be changed to "paid".',
-            });
-            return;
-        }
-        if (!TRANSACTION_ID_PATTERN.test(transactionId)) {
-            res.status(400).json({
-                success: false,
-                message: "Please enter the transaction ID (3 to 100 letters, numbers or . _ - / with no spaces).",
-            });
-            return;
-        }
-        // Only a pending request can be marked as paid (checked and changed in one step)
-        const updated = await Withdrawal.findOneAndUpdate({ _id: id, status: "pending" }, { status: "paid", processedAt: new Date(), transactionId }, { new: true });
-        if (!updated) {
-            const existing = await Withdrawal.exists({ _id: id });
-            res.status(existing ? 409 : 404).json({
-                success: false,
-                message: existing
-                    ? "Only a pending request can be marked as paid."
-                    : "Withdrawal request not found.",
-            });
-            return;
-        }
-        res.status(200).json({
-            success: true,
-            message: "Marked as paid.",
-            withdrawal: {
-                _id: updated._id.toString(),
-                status: updated.status,
-                transactionId: updated.transactionId,
-                processedAt: updated.processedAt,
-            },
-        });
+    const id = req.params["id"];
+    const { status, attempt, paidAt } = req.body ?? {};
+    const text = (v) => (typeof v === "string" ? v.trim() : "");
+    const reason = text(req.body?.reason), transactionId = text(req.body?.transactionId), remarks = text(req.body?.remarks);
+    const paying = status === "paid", reject = status === "rejected", now = new Date();
+    if (!mongoose.isObjectIdOrHexString(id) ||
+        (!paying && !reject && status !== "approved") ||
+        (reject && (!reason || reason.length > 500)) ||
+        remarks.length > 500 ||
+        (paying && !TRANSACTION_ID_PATTERN.test(transactionId))) {
+        res
+            .status(400)
+            .json({ message: "Check status, rejection reason or transaction ID." });
+        return;
     }
-    catch (error) {
-        console.error("Update withdrawal status error:", error);
-        res.status(500).json({ success: false, message: "Internal server error." });
+    const record = await Withdrawal.findById(id);
+    if (!record) {
+        res.status(404).json({ message: "Withdrawal not found." });
+        return;
+    }
+    const expected = paying ? "approved" : "pending";
+    if (record.status !== expected || attempt !== (record.attempt ?? 1)) {
+        res.status(409).json({ message: "Request changed. Refresh the list." });
+        return;
+    }
+    const partner = await User.findById(record.agent);
+    if (!partner) {
+        res.status(409).json({ message: "Partner unavailable." });
+        return;
+    }
+    const sale = reject
+        ? null
+        : (await partnerSales([partner])).find((s) => s._id.equals(record.application));
+    const ledger = sale?.receipt
+        ? await Commission.findOne({
+            payment: sale.receipt._id,
+            partner: partner._id,
+        })
+        : null;
+    if (!reject &&
+        (!sale ||
+            !record.account ||
+            sale.commission.amount !== record.amount ||
+            (ledger &&
+                (ledger.status === "paid" ||
+                    ledger.amountPaise !== Math.round(record.amount * 100))))) {
+        res.status(409).json({
+            message: "Verify the payment, commission amount and payout account before approval.",
+        });
+        return;
+    }
+    const date = paying && typeof paidAt === "string" ? new Date(paidAt) : now;
+    if (paying &&
+        (!Number.isFinite(+date) ||
+            date > now ||
+            date < record.requestedAt ||
+            date < (record.approvedAt ?? record.requestedAt))) {
+        res.status(400).json({
+            message: "Payment must be after approval and cannot be in the future.",
+        });
+        return;
+    }
+    if (paying &&
+        (await Withdrawal.exists({ status: "paid", transactionId }).collation({
+            locale: "en",
+            strength: 2,
+        }))) {
+        res.status(409).json({ message: "Transaction ID already recorded." });
+        return;
+    }
+    const fields = paying
+        ? {
+            status,
+            transactionId,
+            paymentKey: transactionId.toUpperCase(),
+            remarks,
+            processedAt: now,
+            paidAt: date,
+        }
+        : reject
+            ? { status, reason, processedAt: now }
+            : { status, approvedAt: now };
+    try {
+        const updated = await Withdrawal.findOneAndUpdate({
+            _id: id,
+            status: expected,
+            requestedAt: record.requestedAt,
+            amount: record.amount,
+        }, { $set: fields }, { returnDocument: "after", runValidators: true });
+        if (!updated) {
+            res.status(409).json({ message: "Request already updated." });
+            return;
+        }
+        res.locals.change = {
+            subjectId: updated._id,
+            target: partner.name,
+            action: status,
+            before: { status: expected },
+            after: {
+                status,
+                amount: record.amount,
+                attempt,
+                reason: reject ? reason : undefined,
+            },
+        };
+        if (ledger)
+            await Commission.updateOne({ _id: ledger._id, status: "pending" }, {
+                $set: {
+                    withdrawal: updated._id,
+                    status: paying ? "paid" : "pending",
+                },
+            }).catch(() => console.error("Commission sync failed", updated.id));
+        await partnerNotice(partner, "withdrawal." + status, id + "-" + attempt, "Withdrawal " + status, "Your ₹" +
+            updated.amount +
+            " withdrawal was " +
+            status +
+            "." +
+            (reject
+                ? " Reason: " + reason
+                : paying
+                    ? " Reference: " + transactionId
+                    : ""));
+        res.json({ success: true, status });
+    }
+    catch (e) {
+        if (e.code !== 11000)
+            throw e;
+        res.status(409).json({ message: "Transaction ID already recorded." });
     }
 };
 //# sourceMappingURL=adminWithdrawalController.js.map

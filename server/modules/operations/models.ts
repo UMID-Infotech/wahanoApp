@@ -218,6 +218,7 @@ export const Email = model(
   "EmailLog",
   new Schema(
     {
+      partnerRecipient: { type: Schema.Types.ObjectId, ref: "User" },
       recipient: label,
       event: label,
       key: { type: String, unique: true, sparse: true },

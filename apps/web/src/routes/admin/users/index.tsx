@@ -253,16 +253,19 @@ function Accounts() {
                         </Link>
                       </Button>
                     )}
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-danger-700"
-                      disabled={busy || user?.id === r._id}
-                      aria-label={"Delete " + r.name}
-                      onClick={() => setRemove(r)}
-                    >
-                      <Trash2 />
-                    </Button>
+                    {r.role !== "on_role_agent" &&
+                      r.role !== "off_role_agent" && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-danger-700"
+                          disabled={busy || user?.id === r._id}
+                          aria-label={"Delete " + r.name}
+                          onClick={() => setRemove(r)}
+                        >
+                          <Trash2 />
+                        </Button>
+                      )}
                   </div>
                 </div>
               ))}

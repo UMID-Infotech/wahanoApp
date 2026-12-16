@@ -12,6 +12,7 @@
 //
 // A "sale" is a confirmed (paid / free) Safar Suraksha order whose coupon belongs to this agent.
 // The commission follows the rules in utils/agentCommission.ts.
+import { partnerNotice } from "../notifications/partner.js";
 import type { RequestHandler } from "express";
 import mongoose from "mongoose";
 
@@ -160,21 +161,26 @@ export const getMyEarnings: RequestHandler = async (req, res) => {
         applicationNumber: sale.applicationNumber,
         driverName: sale.driver.name,
         planName: sale.plan.name,
-        soldAt: sale.createdAt,
+        soldAt: sale.payment!.paidAt,
         month: commission?.month ?? getMonthKey(sale.createdAt),
         saleNumberInMonth: commission?.saleNumberInMonth ?? 0,
         commission: amount,
-        withdrawal: withdrawal
-          ? {
-              status: withdrawal.status,
-              requestedAt: withdrawal.requestedAt,
-              // the payment reference the admin entered when paying (empty until paid)
-              transactionId:
-                withdrawal.status === "paid"
-                  ? (withdrawal.transactionId ?? "")
-                  : "",
-            }
-          : null,
+        withdrawal:
+          !withdrawal && sale.settled
+            ? { status: "paid", transactionId: "" }
+            : withdrawal
+              ? {
+                  status: withdrawal.status,
+                  reason: withdrawal.reason,
+                  paidAt: withdrawal.paidAt ?? withdrawal.processedAt,
+                  requestedAt: withdrawal.requestedAt,
+                  // the payment reference the admin entered when paying (empty until paid)
+                  transactionId:
+                    withdrawal.status === "paid"
+                      ? (withdrawal.transactionId ?? "")
+                      : "",
+                }
+              : null,
       };
     });
 
@@ -226,6 +232,12 @@ export const requestWithdrawal: RequestHandler = async (req, res) => {
       return;
     }
 
+    if (sale.settled) {
+      res
+        .status(409)
+        .json({ message: "This commission has already been paid." });
+      return;
+    }
     const commission = sale.commission;
     // The admin needs to know where to pay: the agent's active account is copied onto the request
     const account = await AgentAccount.findOne({
@@ -256,16 +268,7 @@ export const requestWithdrawal: RequestHandler = async (req, res) => {
       return;
     }
 
-    const withdrawal =
-      existing ??
-      new Withdrawal({
-        agent: user._id,
-        application: sale._id,
-        amount: commission.amount,
-      });
-
-    withdrawal.amount = commission.amount;
-    withdrawal.account = {
+    const snapshot = {
       type: account.type,
       holderName: account.holderName,
       bankName: account.bankName,
@@ -273,12 +276,53 @@ export const requestWithdrawal: RequestHandler = async (req, res) => {
       ifsc: account.ifsc,
       upiId: account.upiId,
     };
-    withdrawal.status = "pending";
-    withdrawal.requestedAt = new Date();
-    withdrawal.processedAt = null;
-    withdrawal.transactionId = "";
-
-    await withdrawal.save();
+    const fields = {
+      amount: commission.amount,
+      account: snapshot,
+      status: "pending" as const,
+      requestedAt: new Date(),
+      processedAt: null,
+      approvedAt: null,
+      reason: "",
+      transactionId: "",
+    };
+    const withdrawal = existing
+      ? await Withdrawal.findOneAndUpdate(
+          {
+            _id: existing._id,
+            agent: user._id,
+            status: "rejected",
+            requestedAt: existing.requestedAt,
+          },
+          {
+            $set: { ...fields, attempt: (existing.attempt ?? 1) + 1 },
+            $push: {
+              previous: {
+                requestedAt: existing.requestedAt,
+                processedAt: existing.processedAt,
+                reason: existing.reason ?? "",
+              },
+            },
+          },
+          { returnDocument: "after", runValidators: true },
+        )
+      : await Withdrawal.create({
+          ...fields,
+          agent: user._id,
+          application: sale._id,
+        });
+    if (!withdrawal) {
+      res.status(409).json({ message: "Withdrawal already changed." });
+      return;
+    }
+    await partnerNotice(
+      user,
+      "withdrawal.requested",
+      withdrawal.id + "-" + withdrawal.attempt,
+      "Withdrawal requested",
+      "Your request for ₹" + withdrawal.amount + " is awaiting approval.",
+      true,
+    );
 
     res.status(201).json({
       success: true,

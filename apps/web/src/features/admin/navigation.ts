@@ -19,6 +19,8 @@ import {
   Video,
   Store,
   ClipboardList,
+  UserPlus,
+  Wallet,
 } from "lucide-react";
 export const groups = [
   {
@@ -38,9 +40,14 @@ export const groups = [
     links: [
       { label: "Users", path: "/admin/users", icon: Users },
       { label: "Agents", path: "/admin/agents", icon: UserCog },
+      {
+        label: "Registration requests",
+        path: "/admin/registrations",
+        icon: UserPlus,
+      },
       { label: "Franchises", path: "/admin/franchises", icon: Store },
       {
-        label: "Agent requests",
+        label: "Partner enquiries",
         path: "/admin/agent-requests",
         icon: ClipboardList,
       },
@@ -49,6 +56,11 @@ export const groups = [
   {
     title: "Sales & services",
     links: [
+      {
+        label: "Partner commissions",
+        path: "/admin/partner-commissions",
+        icon: Wallet,
+      },
       { label: "Purchases", path: "/admin/drivers", icon: Car },
       {
         label: "Withdrawals",
@@ -83,6 +95,7 @@ export const groups = [
   },
 ] as const;
 export function currentPage(path: string) {
+  if (path.startsWith("/admin/partners/")) path = "/admin/partner-commissions";
   for (const group of groups) {
     const link = group.links.find(
       (item) => path === item.path || path.startsWith(item.path + "/"),

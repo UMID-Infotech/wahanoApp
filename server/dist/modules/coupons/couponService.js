@@ -24,6 +24,8 @@ export const findUsableCoupon = async (rawCode) => {
         _id: coupon.agent,
         role: { $in: [ROLES.ON_ROLE_AGENT, ROLES.OFF_ROLE_AGENT] },
         status: USER_STATUS.ACTIVE,
+        blockedAt: null,
+        registration: { $nin: ["pending", "rejected"] },
     });
     if (!agent)
         throw new CouponError("This coupon code is not valid.");

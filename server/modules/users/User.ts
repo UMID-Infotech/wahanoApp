@@ -32,6 +32,9 @@ export interface IUser {
   phone?: string;
   password: string;
   role: Role;
+  registration?: "pending" | "approved" | "rejected";
+  registrationReason?: string;
+  reviewedAt?: Date;
   status: UserStatus;
   referredBy: Types.ObjectId | null;
   agentProfile?: {
@@ -99,6 +102,9 @@ const userSchema = new mongoose.Schema<IUser, UserModel, IUserMethods>(
       index: true,
     },
 
+    registration: { type: String, enum: ["pending", "approved", "rejected"] },
+    registrationReason: { type: String, select: false, maxlength: 500 },
+    reviewedAt: Date,
     priorStatus: { type: String, enum: USER_STATUS_VALUES, select: false },
     blockReason: { type: String, select: false },
     sessionVersion: { type: Number, select: false },

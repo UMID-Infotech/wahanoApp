@@ -10,6 +10,7 @@ const labels = {
     "business-rules": "Business rules",
     numbers: "Mobile access",
     agents: "Partner",
+    registrations: "Franchise registration",
     faqs: "FAQ",
     plans: "Safar Suraksha plan",
     services: "Service",
@@ -27,6 +28,9 @@ const labels = {
     about: "Website content",
 };
 const actions = {
+    approved: "approved",
+    paid: "paid",
+    rejected: "rejected",
     create: "created",
     update: "updated",
     delete: "deleted",

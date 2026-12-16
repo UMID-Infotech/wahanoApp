@@ -36,11 +36,13 @@ export function AdminHeader({
 }: AdminHeaderProps) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const page = currentPage(path);
-  const action = path.endsWith("/edit")
-    ? "Edit"
-    : path.endsWith("/new")
-      ? "New"
-      : "";
+  const action = path.startsWith("/admin/partners/")
+    ? "Partner profile"
+    : path.endsWith("/edit")
+      ? "Edit"
+      : path.endsWith("/new")
+        ? "New"
+        : "";
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 

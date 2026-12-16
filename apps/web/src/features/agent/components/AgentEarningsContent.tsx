@@ -66,12 +66,18 @@ function WithdrawCell({
 }) {
   const status = sale.withdrawal?.status;
 
+  if (status === "approved")
+    return <Badge variant="secondary">Approved · Awaiting payment</Badge>;
   if (status === "pending") return <Badge variant="secondary">Requested</Badge>;
   if (status === "paid") return <Badge>Paid</Badge>;
 
   return (
     <div className="flex items-center justify-end gap-2">
-      {status === "rejected" && <Badge variant="destructive">Rejected</Badge>}
+      {status === "rejected" && (
+        <span className="max-w-52 whitespace-normal break-words text-xs text-destructive">
+          Rejected · {sale.withdrawal?.reason || "You can request again"}
+        </span>
+      )}
 
       <Button size="sm" disabled={isBusy} onClick={() => onRequest(sale)}>
         {isBusy ? "Requesting..." : "Request Withdraw"}
@@ -127,6 +133,12 @@ export function AgentEarningsContent() {
 
   const sales = data?.sales ?? [];
   const summary = data?.summary;
+  const balance = { paid: 0, pending: 0, approved: 0, available: 0 };
+  for (const sale of data?.sales ?? []) {
+    const status = sale.withdrawal?.status;
+    balance[!status || status === "rejected" ? "available" : status] +=
+      Math.round(sale.commission * 100);
+  }
   const isOffRole = user?.role === ROLES.OFF_ROLE_AGENT;
 
   return (
@@ -139,6 +151,24 @@ export function AgentEarningsContent() {
         </p>
       </div>
 
+      {summary && (
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
+          {Object.entries({
+            "Total earned": summary.totalEarned,
+            "Available to request": balance.available / 100,
+            Requested: balance.pending / 100,
+            "Approved, awaiting payment": balance.approved / 100,
+            Paid: balance.paid / 100,
+            "Total unpaid":
+              (balance.available + balance.pending + balance.approved) / 100,
+          }).map(([k, v]) => (
+            <div key={k} className="rounded-xl border bg-card p-4">
+              <p className="text-sm text-muted-foreground">{k}</p>
+              <strong className="text-lg">{formatRupees(v)}</strong>
+            </div>
+          ))}
+        </div>
+      )}
       {error && (
         <Alert variant="destructive">
           <CircleAlert />
