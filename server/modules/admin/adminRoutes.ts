@@ -48,7 +48,11 @@ import {
   getEducationVideos,
   updateEducationVideo,
 } from "../education/educationController.js";
-import { addFollowUp, getEnquiries } from "../enquiries/enquiryController.js";
+import {
+  assignEnquiries,
+  addFollowUp,
+  getEnquiries,
+} from "../enquiries/enquiryController.js";
 import { getLawyeredStatus, retryLawyered } from "./lawyeredAdminController.js";
 import {
   deleteService,
@@ -150,7 +154,7 @@ router.post(
 );
 router.get("/driver-registrations/:id/document", getDriverDocument);
 
-// Contact-form enquiries from /wahano-safar-suraksha — list (with the FULL follow-up history) + add a follow-up
+router.patch("/enquiries/assignment", assignEnquiries);
 router.get("/enquiries", getEnquiries);
 router.post("/enquiries/:id/follow-ups", addFollowUp);
 

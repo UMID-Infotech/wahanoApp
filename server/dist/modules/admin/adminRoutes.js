@@ -12,7 +12,7 @@ import { getCouponUsage, getDriverRegistrations, } from "../drivers/driverRegist
 import { registrations, decideRegistration, createAgentByAdmin, getAgentById, getAgents, updateAgentByAdmin, updateAgentStatus, } from "../agents/agentController.js";
 import { getEducationCategories, updateEducationCategories, } from "../education/educationCategoryController.js";
 import { createEducationVideo, deleteEducationVideo, getEducationVideoById, getEducationVideos, updateEducationVideo, } from "../education/educationController.js";
-import { addFollowUp, getEnquiries } from "../enquiries/enquiryController.js";
+import { assignEnquiries, addFollowUp, getEnquiries, } from "../enquiries/enquiryController.js";
 import { getLawyeredStatus, retryLawyered } from "./lawyeredAdminController.js";
 import { deleteService, listServices, saveService, } from "../services/serviceController.js";
 import { adminFaqs } from "../faqs/faqRoutes.js";
@@ -79,7 +79,7 @@ router.get("/coupon-usage", getCouponUsage);
 // Document uploaded by the admin for a driver registration (stored in ImageKit; re-upload replaces it)
 router.post("/driver-registrations/:id/document", uploadDocument, uploadDriverDocument);
 router.get("/driver-registrations/:id/document", getDriverDocument);
-// Contact-form enquiries from /wahano-safar-suraksha — list (with the FULL follow-up history) + add a follow-up
+router.patch("/enquiries/assignment", assignEnquiries);
 router.get("/enquiries", getEnquiries);
 router.post("/enquiries/:id/follow-ups", addFollowUp);
 // Agent withdrawal requests — list, and mark as paid

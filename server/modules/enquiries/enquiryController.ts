@@ -1,14 +1,9 @@
-//
-// Contact-form leads ("Need help? We'll call you" on /wahano-safar-suraksha) and their follow-ups.
-//
-//   POST /api/enquiries                           public  — the form on /wahano-safar-suraksha
-//   GET  /api/admin/enquiries                     admin   — every lead + the FULL follow-up history
-//   POST /api/admin/enquiries/:id/follow-ups      admin   — add a follow-up
-//   GET  /api/agent/enquiries                     agents  — every lead + ONLY the latest follow-up
-//   POST /api/agent/enquiries/:id/follow-ups      agents  — add a follow-up
-//
-// The list and follow-up handlers are shared by the admin and agent routes. What a caller may
-// see is decided here from req.user.role, never from anything the browser sends.
+import { randomUUID } from "node:crypto";
+import User from "../users/User.js";
+import Agent from "../agents/Agent.js";
+import { settings } from "../notifications/settings.js";
+import { enqueueEmail } from "../notifications/email.js";
+import { partnerNotice } from "../notifications/partner.js";
 import type { RequestHandler } from "express";
 import mongoose from "mongoose";
 
@@ -19,7 +14,6 @@ import CallbackEnquiry, {
   FOLLOW_UP_STATUSES,
   type CallbackEnquiryDocument,
   type FollowUpStatus,
-  type IFollowUp,
 } from "./CallbackEnquiry.js";
 
 class ValidationError extends Error {}
@@ -47,43 +41,31 @@ const DUPLICATE_WINDOW_MS = 10 * 60 * 1000;
 
 const SUCCESS_MESSAGE = "Thank you! Our team will call you shortly.";
 
-const formatFollowUp = (followUp: IFollowUp & { _id?: unknown }) => ({
-  _id: followUp._id,
-  status: followUp.status,
-  remark: followUp.remark,
-  calledBy: followUp.calledBy,
-  calledByName: followUp.calledByName,
-  calledByRole: followUp.calledByRole,
-  createdAt: followUp.createdAt,
-});
+const scope = (user: NonNullable<Parameters<RequestHandler>[0]["user"]>) =>
+  user.role === ROLES.ADMIN || user.role === ROLES.ON_ROLE_AGENT
+    ? {}
+    : { assignedFranchise: user._id };
 
-// Shape sent to the panels.
-//   includeHistory = true  (admin)  -> `followUps` holds every call attempt, newest first
-//   includeHistory = false (agents) -> only `lastFollowUp` is sent, never the older entries
-const formatEnquiry = (
-  enquiry: CallbackEnquiryDocument,
-  includeHistory: boolean,
-) => {
-  const newest = enquiry.followUps[enquiry.followUps.length - 1];
-
+const formatEnquiry = (e: CallbackEnquiryDocument) => {
+  const legacy = e.followUps?.at(-1);
   return {
-    _id: enquiry._id,
-    name: enquiry.name,
-    phone: enquiry.phone,
-    status: enquiry.status,
-    lastFollowUp: newest ? formatFollowUp(newest) : null,
-    ...(includeHistory
-      ? {
-          followUps: [...enquiry.followUps]
-            .reverse()
-            .map((item) => formatFollowUp(item)),
-        }
-      : {}),
-    createdAt: enquiry.createdAt,
-    updatedAt: enquiry.updatedAt,
+    _id: e._id,
+    name: e.name,
+    phone: e.phone,
+    status: e.status,
+    assignedFranchise: e.assignedFranchise ?? null,
+    comment: e.comment ?? legacy?.remark ?? "",
+    lastUpdatedByName: e.lastUpdatedByName ?? legacy?.calledByName ?? "",
+    createdAt: e.createdAt,
+    updatedAt: e.updatedAt,
   };
 };
-
+const eligible = {
+  role: ROLES.OFF_ROLE_AGENT,
+  status: "active" as const,
+  blockedAt: null,
+  registration: { $nin: ["pending", "rejected"] as const },
+};
 const sendError = (
   res: Parameters<RequestHandler>[1],
   error: unknown,
@@ -144,7 +126,24 @@ export const createEnquiry: RequestHandler = async (req, res) => {
     });
 
     if (!recentlySent) {
-      await CallbackEnquiry.create({ name, phone });
+      const item = await CallbackEnquiry.create({ name, phone });
+      if (settings.mode !== "disabled")
+        await enqueueEmail(
+          {
+            key: String(item._id),
+            event: "admin.enquiry.created",
+            title: "New callback enquiry",
+            summary:
+              "Open Enquiries in the Wahano admin panel to review and assign this request.",
+            at: item.createdAt,
+          },
+          settings,
+        ).catch(() =>
+          console.error(
+            "[notifications] Enquiry notice could not be queued",
+            item._id,
+          ),
+        );
     }
 
     res.status(201).json({ success: true, message: SUCCESS_MESSAGE });
@@ -156,18 +155,48 @@ export const createEnquiry: RequestHandler = async (req, res) => {
 // GET /api/admin/enquiries  and  GET /api/agent/enquiries   (newest first)
 export const getEnquiries: RequestHandler = async (req, res) => {
   try {
-    const isAdmin = req.user?.role === ROLES.ADMIN;
-
-    // Agents never need the older call attempts, so they are not even loaded from the database
-    const enquiries = isAdmin
-      ? await CallbackEnquiry.find().sort({ createdAt: -1 })
-      : await CallbackEnquiry.find()
-          .select({ followUps: { $slice: -1 } })
-          .sort({ createdAt: -1 });
-
-    res.status(200).json({
+    const admin = req.user!.role === ROLES.ADMIN;
+    const rows = await CallbackEnquiry.find(scope(req.user!))
+      .slice("followUps", -1)
+      .sort({ createdAt: -1, _id: -1 });
+    const owners = [
+      ...new Set(
+        rows.flatMap((e) =>
+          e.assignedFranchise ? [String(e.assignedFranchise)] : [],
+        ),
+      ),
+    ];
+    const people = await User.find(
+      admin
+        ? { $or: [eligible, { _id: { $in: owners } }] }
+        : { _id: { $in: owners } },
+    ).select("name status role +blockedAt registration");
+    const locations = admin
+      ? await Agent.find({ user: { $in: people.map((p) => p._id) } }).select(
+          "user city state",
+        )
+      : [];
+    const byId = new Map(
+      locations.map((l) => [
+        String(l.user),
+        [l.city, l.state].filter(Boolean).join(", "),
+      ]),
+    );
+    res.set("Cache-Control", "private, no-store").json({
       success: true,
-      enquiries: enquiries.map((enquiry) => formatEnquiry(enquiry, isAdmin)),
+      enquiries: rows.map(formatEnquiry),
+      franchises: people.map((p) => ({
+        _id: p._id,
+        name: p.name,
+        location: byId.get(String(p._id)) ?? "",
+        available:
+          admin &&
+          p.role === eligible.role &&
+          p.status === "active" &&
+          !p.blockedAt &&
+          p.registration !== "pending" &&
+          p.registration !== "rejected",
+      })),
     });
   } catch (error) {
     sendError(res, error, "Get enquiries error");
@@ -218,27 +247,42 @@ export const addFollowUp: RequestHandler = async (req, res) => {
       );
     }
 
-    const calledAt = new Date();
-
-    // One atomic update: two people saving at the same time can never overwrite each other's entry
-    const enquiry = await CallbackEnquiry.findByIdAndUpdate(
-      id,
+    if (typeof body.remark !== "string" && body.remark !== undefined)
+      throw new ValidationError("Invalid comment.");
+    const revision = body.updatedAt;
+    if (
+      revision !== undefined &&
+      (typeof revision !== "string" || !Number.isFinite(Date.parse(revision)))
+    )
+      throw new ValidationError("Invalid revision.");
+    const filter = { _id: id, ...scope(user) };
+    const enquiry = await CallbackEnquiry.findOneAndUpdate(
       {
-        $push: {
-          followUps: {
-            status,
-            remark,
-            calledBy: user._id,
-            calledByName: user.name,
-            calledByRole: user.role,
-            createdAt: calledAt,
-          },
-        },
-        $set: { status, lastFollowUpAt: calledAt },
+        ...filter,
+        ...(typeof revision === "string"
+          ? { updatedAt: new Date(revision) }
+          : {}),
       },
-      { new: true, runValidators: true },
-    );
-
+      {
+        $set: {
+          status,
+          comment: remark,
+          lastFollowUpAt: new Date(),
+          lastUpdatedBy: user._id,
+          lastUpdatedByName: user.name,
+        },
+      },
+      { returnDocument: "after", runValidators: true },
+    ).slice("followUps", -1);
+    if (!enquiry && revision && (await CallbackEnquiry.exists(filter))) {
+      res.status(409).json({
+        success: false,
+        message:
+          "This enquiry changed. Reopen it to review the latest comment.",
+      });
+      return;
+    }
+    res.locals.change = { action: "update", target: id };
     if (!enquiry) {
       res.status(404).json({ success: false, message: "Enquiry not found." });
       return;
@@ -246,10 +290,95 @@ export const addFollowUp: RequestHandler = async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: "Follow-up saved.",
-      enquiry: formatEnquiry(enquiry, user.role === ROLES.ADMIN),
+      message: "Enquiry updated.",
+      enquiry: formatEnquiry(enquiry),
     });
   } catch (error) {
     sendError(res, error, "Add follow-up error");
+  }
+};
+
+// Called only through the protected admin router. Each change returns its actual previous owner.
+export const assignEnquiries: RequestHandler = async (req, res) => {
+  try {
+    const { ids, franchiseId } = asRecord(req.body);
+    const valid = (v: unknown): v is string =>
+      typeof v === "string" && /^[0-9a-f]{24}$/.test(v);
+    if (
+      !Array.isArray(ids) ||
+      !ids.length ||
+      ids.length > 100 ||
+      !ids.every(valid) ||
+      new Set(ids).size !== ids.length ||
+      !(franchiseId === null || valid(franchiseId))
+    )
+      throw new ValidationError(
+        "Choose 1–100 distinct enquiries and a valid franchise.",
+      );
+    const owner = franchiseId
+      ? await User.findOne({ ...eligible, _id: franchiseId }).select(
+          "_id email",
+        )
+      : null;
+    if (franchiseId && !owner)
+      throw new ValidationError("Choose an active franchise.");
+    if (
+      (await CallbackEnquiry.countDocuments({ _id: { $in: ids } })) !==
+      ids.length
+    )
+      throw new ValidationError(
+        "Some enquiries are unavailable. Refresh the list.",
+      );
+    const previous = new Set<string>();
+    const batch = randomUUID();
+    let changed = 0;
+    for (const id of ids) {
+      const old = await CallbackEnquiry.findOneAndUpdate(
+        { _id: id, assignedFranchise: { $ne: franchiseId } },
+        {
+          $set: {
+            assignedFranchise: franchiseId,
+            assignedBy: req.user!._id,
+            assignedAt: new Date(),
+            lastUpdatedBy: req.user!._id,
+            lastUpdatedByName: req.user!.name,
+          },
+        },
+        { returnDocument: "before", projection: { assignedFranchise: 1 } },
+      );
+      if (!old) continue;
+      changed++;
+      if (old.assignedFranchise) previous.add(String(old.assignedFranchise));
+    }
+    if (changed && owner)
+      await partnerNotice(
+        owner,
+        "enquiry.assigned",
+        batch,
+        "New callback assignment",
+        "Open Enquiries in your panel to see your assigned requests.",
+      );
+    if (previous.size) {
+      const removed = await User.find({
+        _id: { $in: [...previous] },
+        role: ROLES.OFF_ROLE_AGENT,
+      }).select("_id email");
+      for (const user of removed)
+        await partnerNotice(
+          user,
+          "enquiry.removed",
+          batch,
+          "Callback assignment removed",
+          "Your assignment list has changed. Check Enquiries for your current requests.",
+        );
+    }
+    res.locals.change = {
+      action: owner ? "assign" : "unassign",
+      target: batch,
+      after: { changed },
+    };
+    res.json({ success: true, changed });
+  } catch (error) {
+    sendError(res, error, "Assignment error");
   }
 };

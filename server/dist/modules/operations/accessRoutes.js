@@ -150,7 +150,6 @@ const collections = {
     plans: safar.plans,
     education: "educationvideos",
     withdrawals: "withdrawals",
-    enquiries: "callbackenquiries",
     "agent-requests": "agentrequestenquiries",
     about: "aboutsections",
     drivers: "driverdocuments",
@@ -263,7 +262,9 @@ export const recordChanges = async (req, res, next) => {
                         : undefined,
                 };
                 await Activity.create({
-                    emailPending: mailSettings.mode === "disabled" ? undefined : mailSettings.mode,
+                    emailPending: mailSettings.mode === "disabled" || module === "enquiries"
+                        ? undefined
+                        : mailSettings.mode,
                     actor,
                     identity,
                     at: new Date(),

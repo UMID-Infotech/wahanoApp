@@ -13,8 +13,7 @@ router.get("/referral-codes", getMyReferralCodes);
 router.get("/earnings", getMyEarnings);
 router.get("/sold-plans", getMySoldPlans);
 router.post("/withdrawals", requestWithdrawal);
-// Contact-form enquiries from /wahano-safar-suraksha — every agent can call a lead and add a follow-up.
-// Agents only receive the LATEST follow-up of each lead (the full history is admin-only).
+// Franchise ownership is enforced on reads and writes by the controller.
 router.get("/enquiries", getEnquiries);
 router.post("/enquiries/:id/follow-ups", addFollowUp);
 // Payment accounts (bank / UPI) — many allowed, one active

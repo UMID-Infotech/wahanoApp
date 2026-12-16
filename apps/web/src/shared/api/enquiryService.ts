@@ -1,7 +1,3 @@
-//
-// Contact-form enquiries ("Need help? We'll call you" on /wahano-safar-suraksha) and their follow-ups.
-import type { Role } from "@/shared/types/auth";
-
 import { apiRequest } from "./api";
 
 export type FollowUpStatus =
@@ -43,24 +39,20 @@ export const ENQUIRY_STATUS_LABELS: Record<EnquiryStatus, string> = {
 
 export const REMARK_MAX = 1000;
 
-// One call attempt. `calledBy*` is saved automatically from the logged-in user.
-export interface EnquiryFollowUp {
+export interface Franchise {
   _id: string;
-  status: FollowUpStatus;
-  remark: string;
-  calledBy: string;
-  calledByName: string;
-  calledByRole: Role;
-  createdAt: string;
+  name: string;
+  location: string;
+  available: boolean;
 }
-
 export interface Enquiry {
   _id: string;
   name: string;
   phone: string;
   status: EnquiryStatus;
-  lastFollowUp: EnquiryFollowUp | null; // newest call attempt — the only one agents receive
-  followUps?: EnquiryFollowUp[]; // full history, newest first — admin only
+  assignedFranchise: string | null;
+  comment: string;
+  lastUpdatedByName: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -68,6 +60,7 @@ export interface Enquiry {
 export interface FollowUpInput {
   status: FollowUpStatus;
   remark: string;
+  updatedAt: string;
 }
 
 export interface SubmitEnquiryInput {
@@ -80,6 +73,7 @@ export interface SubmitEnquiryInput {
 interface EnquiryListResponse {
   success: boolean;
   enquiries: Enquiry[];
+  franchises: Franchise[];
 }
 
 interface EnquiryResponse {
@@ -98,42 +92,23 @@ export const submitEnquiry = async (
   });
 };
 
-// Admin — every enquiry with the full follow-up history
-export const getAdminEnquiries = async (): Promise<Enquiry[]> => {
-  const data = await apiRequest<EnquiryListResponse>("/api/admin/enquiries");
-
-  return data.enquiries;
-};
-
-// Admin — add a follow-up (the admin's name + role are saved as "called by")
-export const addAdminFollowUp = async (
-  _id: string,
-  input: FollowUpInput,
-): Promise<Enquiry> => {
-  const data = await apiRequest<EnquiryResponse>(
-    `/api/admin/enquiries/${encodeURIComponent(_id)}/follow-ups`,
-    { method: "POST", body: input },
+const path = (admin: boolean) =>
+  admin ? "/api/admin/enquiries" : "/api/agent/enquiries";
+export const listEnquiries = (admin: boolean) =>
+  apiRequest<EnquiryListResponse>(path(admin));
+export const updateEnquiry = (
+  admin: boolean,
+  id: string,
+  body: FollowUpInput,
+) =>
+  apiRequest<EnquiryResponse>(
+    path(admin) + "/" + encodeURIComponent(id) + "/follow-ups",
+    { method: "POST", body },
   );
-
-  return data.enquiry;
-};
-
-// Agents (on-role + off-role) — every enquiry with ONLY the latest follow-up
-export const getAgentEnquiries = async (): Promise<Enquiry[]> => {
-  const data = await apiRequest<EnquiryListResponse>("/api/agent/enquiries");
-
-  return data.enquiries;
-};
-
-// Agents — add a follow-up (the agent's name + role are saved as "called by")
-export const addAgentFollowUp = async (
-  _id: string,
-  input: FollowUpInput,
-): Promise<Enquiry> => {
-  const data = await apiRequest<EnquiryResponse>(
-    `/api/agent/enquiries/${encodeURIComponent(_id)}/follow-ups`,
-    { method: "POST", body: input },
-  );
-
-  return data.enquiry;
-};
+export const assignEnquiries = (ids: string[], franchiseId: string | null) =>
+  apiRequest<{ changed: number }>("/api/admin/enquiries/assignment", {
+    method: "PATCH",
+    body: { ids, franchiseId },
+  });
+export const getAdminEnquiries = async () =>
+  (await listEnquiries(true)).enquiries;

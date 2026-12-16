@@ -1,93 +1,34 @@
-//
-// "Enquiry" page body shared by the admin panel and the on-role / off-role agent panels.
-//
-// Table of the leads from the Contact form on /wahano-safar-suraksha. Anybody with access can press
-// "Follow up", choose the call status (connected, not connected, ...) and write a remark.
-// The name and role of whoever saved it are stored automatically and shown as "Called by".
-//
-//   showHistory = true  (admin)  -> extra "History" button with every call attempt
-//   showHistory = false (agents) -> only the latest attempt + remark is visible
-//   showCalledByFilter (admin)   -> extra "Called by" filter (admin / on-role / off-role agent)
-//
-// Every row also has a "Call" button (opens the phone dialer) and a "WhatsApp" button
-// (opens a WhatsApp chat with the lead in a new tab).
-import { CircleAlert, MessageCircle, Phone, PhoneCall } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Phone, MessageCircle } from "lucide-react";
+import { useAuth } from "@/shared/context/AuthContext";
 import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type FormEvent,
-} from "react";
-
-import { Alert, AlertDescription } from "@/shared/components/ui/alert";
-import { Badge } from "@/shared/components/ui/badge";
+  AdminSearch,
+  PagedList,
+} from "@/features/admin/components/AdminControls";
+import { select, stamp } from "@/features/admin/accessFormat";
 import { Button } from "@/shared/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/shared/components/ui/card";
-import { Label } from "@/shared/components/ui/label";
+import { Input } from "@/shared/components/ui/input";
+import { Textarea } from "@/shared/components/ui/textarea";
 import {
   Sheet,
   SheetContent,
-  SheetDescription,
-  SheetFooter,
   SheetHeader,
   SheetTitle,
+  SheetDescription,
 } from "@/shared/components/ui/sheet";
-import { Skeleton } from "@/shared/components/ui/skeleton";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/shared/components/ui/table";
-import { Textarea } from "@/shared/components/ui/textarea";
-import {
-  ENQUIRY_STATUS_LABELS,
+  ENQUIRY_STATUS_LABELS as labels,
   FOLLOW_UP_STATUS_OPTIONS,
   REMARK_MAX,
+  listEnquiries,
+  updateEnquiry,
+  assignEnquiries,
   type Enquiry,
-  type EnquiryFollowUp,
   type EnquiryStatus,
-  type FollowUpInput,
+  type Franchise,
   type FollowUpStatus,
 } from "@/shared/api/enquiryService";
-import { ROLE_LABELS, ROLES, type Role } from "@/shared/types/auth";
-
-interface EnquiriesContentProps {
-  title?: string;
-  description: string;
-  loadEnquiries: () => Promise<Enquiry[]>;
-  saveFollowUp: (id: string, input: FollowUpInput) => Promise<Enquiry>;
-  // Admin only: show the full call history of every lead
-  showHistory: boolean;
-  // Admin only: show the "Called by" filter (admin / on-role agent / off-role agent)
-  showCalledByFilter?: boolean;
-}
-
-// Values of the "Called by" filter. "all" = no filtering.
-type CalledByFilter =
-  | "all"
-  | typeof ROLES.ADMIN
-  | typeof ROLES.ON_ROLE_AGENT
-  | typeof ROLES.OFF_ROLE_AGENT;
-
-const CALLED_BY_FILTER_OPTIONS: Array<{
-  value: CalledByFilter;
-  label: string;
-}> = [
-  { value: "all", label: "All (called by)" },
-  { value: ROLES.ADMIN, label: "Admin" },
-  { value: ROLES.ON_ROLE_AGENT, label: "On-role agent" },
-  { value: ROLES.OFF_ROLE_AGENT, label: "Off-role agent" },
-];
-
 const STATUS_BADGE_CLASS: Record<EnquiryStatus, string> = {
   new: "border-info-300 bg-info-50 text-info-800",
   connected: "border-success-300 bg-success-50 text-success-800",
@@ -98,594 +39,484 @@ const STATUS_BADGE_CLASS: Record<EnquiryStatus, string> = {
   wrong_number: "border-danger-300 bg-danger-50 text-danger-800",
   not_interested: "border-danger-300 bg-danger-50 text-danger-800",
 };
-
-// Same look as the Input component, for a native <select>
-const selectClass =
-  "flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm";
-
-const formatDateTime = (iso: string): string =>
-  new Date(iso).toLocaleString("en-IN", {
-    dateStyle: "medium",
-    timeStyle: "short",
+const dateIST = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Kolkata" });
+const blank = { q: "", status: "", from: "", to: "", owner: "" };
+type Task = { kind: "edit"; row: Enquiry } | { kind: "assign"; ids: string[] };
+export function EnquiriesContent() {
+  const { user } = useAuth();
+  const admin = user?.role === "admin",
+    franchise = user?.role === "off_role_agent";
+  const { data, error, refetch } = useQuery({
+    queryKey: ["callback-enquiries", user?.id, user?.role],
+    enabled: !!user,
+    queryFn: () => listEnquiries(admin),
+    refetchInterval: 20000,
+    refetchOnWindowFocus: "always",
+    gcTime: 0,
+    retry: false,
   });
-
-// The form only accepts 10-digit Indian mobile numbers; keep digits only to be safe.
-const getDialNumber = (phone: string): string => {
-  const digits = phone.replace(/\D/g, "");
-
-  return digits.length > 10 ? digits.slice(-10) : digits;
-};
-
-// Opens a link through a real anchor click. `newTab` keeps the admin panel open
-// while WhatsApp loads in its own tab (wa.me opens the WhatsApp app on phones).
-const openLink = (url: string, newTab: boolean): void => {
-  const anchor = document.createElement("a");
-
-  anchor.href = url;
-
-  if (newTab) {
-    anchor.target = "_blank";
-    anchor.rel = "noopener noreferrer";
+  const [filters, set] = useState(blank),
+    [picked, pick] = useState<string[]>([]),
+    [task, open] = useState<Task | null>(null),
+    [notice, tell] = useState("");
+  function filter(delta: Partial<typeof blank>) {
+    set({ ...filters, ...delta });
+    pick([]);
+    tell("");
   }
-
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-};
-
-// Phone dialer (mobile) or the default calling app (desktop)
-const callLead = (phone: string): void =>
-  openLink(`tel:+91${getDialNumber(phone)}`, false);
-
-// WhatsApp chat with the lead: https://wa.me/91XXXXXXXXXX?text=...
-const whatsappLead = (enquiry: Enquiry): void => {
-  const message = `Hello ${enquiry.name}, this is Vahano. You recently sent us an enquiry on our website. How can we help you?`;
-
-  openLink(
-    `https://wa.me/91${getDialNumber(enquiry.phone)}?text=${encodeURIComponent(message)}`,
-    true,
-  );
-};
-
-function StatusBadge({ status }: { status: EnquiryStatus }) {
-  return (
-    <Badge variant="outline" className={STATUS_BADGE_CLASS[status]}>
-      {ENQUIRY_STATUS_LABELS[status]}
-    </Badge>
-  );
-}
-
-// "Rahul Sharma" + "On-role agent"
-function CalledBy({ followUp }: { followUp: EnquiryFollowUp }) {
-  return (
-    <div className="leading-tight">
-      <span className="font-medium">{followUp.calledByName}</span>
-      <span className="block text-xs text-muted-foreground">
-        {ROLE_LABELS[followUp.calledByRole]}
-      </span>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Follow-up form (opens in a side panel)
-// ---------------------------------------------------------------------------
-
-function FollowUpSheet({
-  enquiry,
-  onClose,
-  onSave,
-}: {
-  enquiry: Enquiry | null;
-  onClose: () => void;
-  onSave: (id: string, input: FollowUpInput) => Promise<void>;
-}) {
-  return (
-    <Sheet open={enquiry !== null} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className="flex w-full flex-col sm:max-w-md">
-        {/* Keyed by enquiry so the form starts empty for every lead */}
-        {enquiry && (
-          <FollowUpForm
-            key={enquiry._id}
-            enquiry={enquiry}
-            onClose={onClose}
-            onSave={onSave}
-          />
-        )}
-      </SheetContent>
-    </Sheet>
-  );
-}
-
-function FollowUpForm({
-  enquiry,
-  onClose,
-  onSave,
-}: {
-  enquiry: Enquiry;
-  onClose: () => void;
-  onSave: (id: string, input: FollowUpInput) => Promise<void>;
-}) {
-  const [status, setStatus] = useState<FollowUpStatus>("connected");
-  const [remark, setRemark] = useState("");
-  const [error, setError] = useState("");
-  const [isSaving, setIsSaving] = useState(false);
-
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-
-    if (isSaving) return;
-
-    const trimmedRemark = remark.trim();
-
-    if (status === "connected" && !trimmedRemark) {
-      setError("Please write a remark about the conversation.");
-      return;
-    }
-
-    setError("");
-    setIsSaving(true);
-
-    try {
-      await onSave(enquiry._id, { status, remark: trimmedRemark });
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to save the follow-up.",
-      );
-      setIsSaving(false);
-    }
+  if (error)
+    return (
+      <div role="alert">
+        {error.message}{" "}
+        <Button variant="outline" onClick={() => void refetch()}>
+          Retry
+        </Button>
+      </div>
+    );
+  if (!data) return <p role="status">Loading enquiries…</p>;
+  const { enquiries, franchises } = data;
+  const names = new Map(franchises.map((f) => [f._id, f.name]));
+  const { q, status, from, to, owner } = filters;
+  const rows = enquiries.filter((e) => {
+    const day = dateIST.format(new Date(e.createdAt));
+    return (
+      (!from || day >= from) &&
+      (!to || day <= to) &&
+      (!status || status === e.status) &&
+      (!owner ||
+        (owner === "assigned"
+          ? !!e.assignedFranchise
+          : owner === "unassigned"
+            ? !e.assignedFranchise
+            : e.assignedFranchise === owner)) &&
+      (e.name + " " + e.phone).toLowerCase().includes(q.trim().toLowerCase())
+    );
+  });
+  const assigned = rows.filter((e) => e.assignedFranchise).length;
+  const count = (s: EnquiryStatus) => rows.filter((e) => e.status === s).length;
+  const totals = {
+    Total: rows.length,
+    New: count("new"),
+    Assigned: assigned,
+    Unassigned: rows.length - assigned,
+    Connected: count("connected"),
+    "Call back later": count("call_back_later"),
   };
-
+  function toggle(ids: string[], on: boolean) {
+    pick(
+      on
+        ? [...new Set([...picked, ...ids])]
+        : picked.filter((id) => !ids.includes(id)),
+    );
+  }
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex h-full flex-col">
-      <SheetHeader>
-        <SheetTitle>Follow up</SheetTitle>
-        <SheetDescription>
-          {enquiry.name} · +91 {enquiry.phone}
-        </SheetDescription>
-      </SheetHeader>
-
-      <div className="flex-1 space-y-5 overflow-y-auto px-4 py-6">
-        {error && (
-          <Alert variant="destructive">
-            <CircleAlert />
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
+    <section className="min-w-0 space-y-5">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">Enquiries</h1>
+          <p className="text-sm text-copy-600">
+            {franchise
+              ? "Callback requests assigned to you"
+              : "Safar Suraksha callback requests"}
+          </p>
+        </div>
+        {admin && picked.length > 0 && (
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" onClick={() => pick([])}>
+              Clear selection
+            </Button>
+            <Button onClick={() => open({ kind: "assign", ids: picked })}>
+              Assign selected ({picked.length})
+            </Button>
+          </div>
         )}
-
-        <div className="space-y-2">
-          <Label htmlFor="follow-up-status">Call status</Label>
+      </header>
+      {admin && (
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+          {Object.entries(totals).map(([label, n]) => (
+            <div
+              key={label}
+              className="rounded-xl border bg-surface p-4 shadow-sm first:bg-primary first:text-primary-foreground"
+            >
+              <p className="text-sm">{label}</p>
+              <strong className="text-2xl">{n}</strong>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="space-y-4 rounded-xl border bg-surface p-4 shadow-sm">
+        <div className="grid items-end gap-3 text-xs sm:grid-cols-2 lg:grid-cols-3">
+          <AdminSearch
+            placeholder="Name or mobile"
+            value={q}
+            onChange={(q) => filter({ q })}
+          />
           <select
-            id="follow-up-status"
+            className={select + " w-full"}
+            aria-label="Filter status"
             value={status}
-            onChange={(e) => setStatus(e.target.value as FollowUpStatus)}
-            disabled={isSaving}
-            className={selectClass}
+            onChange={(e) => filter({ status: e.target.value })}
           >
-            {FOLLOW_UP_STATUS_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
+            <option value="">All statuses</option>
+            {Object.entries(labels).map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
               </option>
             ))}
           </select>
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="follow-up-remark">
-            Remark{" "}
-            <span className="font-normal text-muted-foreground">
-              {status === "connected" ? "(required)" : "(optional)"}
-            </span>
-          </Label>
-          <Textarea
-            id="follow-up-remark"
-            value={remark}
-            onChange={(e) => setRemark(e.target.value)}
-            placeholder={
-              status === "connected"
-                ? "What was the conversation about?"
-                : "Anything worth noting about this call attempt"
-            }
-            rows={6}
-            maxLength={REMARK_MAX}
-            disabled={isSaving}
-          />
-          <p className="text-right text-xs text-muted-foreground">
-            {remark.length}/{REMARK_MAX}
-          </p>
-        </div>
-
-        <p className="text-xs text-muted-foreground">
-          Your name and role are saved automatically as “Called by”.
-        </p>
-      </div>
-
-      <SheetFooter className="gap-2 sm:space-x-0">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onClose}
-          disabled={isSaving}
-        >
-          Cancel
-        </Button>
-        <Button type="submit" disabled={isSaving}>
-          {isSaving ? "Saving..." : "Save follow-up"}
-        </Button>
-      </SheetFooter>
-    </form>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Full call history (admin only)
-// ---------------------------------------------------------------------------
-
-function HistorySheet({
-  enquiry,
-  onClose,
-}: {
-  enquiry: Enquiry | null;
-  onClose: () => void;
-}) {
-  const history = enquiry?.followUps ?? [];
-
-  return (
-    <Sheet open={enquiry !== null} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className="flex w-full flex-col sm:max-w-md">
-        <SheetHeader>
-          <SheetTitle>Call history</SheetTitle>
-          <SheetDescription>
-            {enquiry ? `${enquiry.name} · +91 ${enquiry.phone}` : ""}
-          </SheetDescription>
-        </SheetHeader>
-
-        <div className="flex-1 space-y-4 overflow-y-auto px-4 py-6">
-          {history.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Nobody has called this lead yet.
-            </p>
-          ) : (
-            history.map((item) => (
-              <div key={item._id} className="space-y-2 rounded-lg border p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <StatusBadge status={item.status} />
-                  <span className="text-xs text-muted-foreground">
-                    {formatDateTime(item.createdAt)}
-                  </span>
-                </div>
-
-                <p className="text-sm">
-                  <span className="text-muted-foreground">Called by </span>
-                  <span className="font-medium">{item.calledByName}</span>
-                  <span className="text-muted-foreground">
-                    {" "}
-                    ({ROLE_LABELS[item.calledByRole]})
-                  </span>
-                </p>
-
-                {item.remark ? (
-                  <p className="whitespace-pre-wrap text-sm">{item.remark}</p>
-                ) : (
-                  <p className="text-sm text-muted-foreground">No remark.</p>
-                )}
-              </div>
-            ))
-          )}
-        </div>
-      </SheetContent>
-    </Sheet>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Page
-// ---------------------------------------------------------------------------
-
-export function EnquiriesContent({
-  title = "Enquiry",
-  description,
-  loadEnquiries,
-  saveFollowUp,
-  showHistory,
-  showCalledByFilter = false,
-}: EnquiriesContentProps) {
-  const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
-  const [error, setError] = useState("");
-  const [isLoading, setIsLoading] = useState(true);
-
-  const [statusFilter, setStatusFilter] = useState<"all" | EnquiryStatus>(
-    "all",
-  );
-  const [calledByFilter, setCalledByFilter] = useState<CalledByFilter>("all");
-
-  const [followUpTarget, setFollowUpTarget] = useState<Enquiry | null>(null);
-  const [historyTargetId, setHistoryTargetId] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    try {
-      setEnquiries(await loadEnquiries());
-      setError("");
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to load enquiries.",
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, [loadEnquiries]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  const visibleEnquiries = useMemo(
-    () =>
-      enquiries.filter((enquiry) => {
-        if (statusFilter !== "all" && enquiry.status !== statusFilter)
-          return false;
-
-        // "Called by" = whoever made the latest call (the same person shown in the column)
-        if (
-          showCalledByFilter &&
-          calledByFilter !== "all" &&
-          (enquiry.lastFollowUp?.calledByRole as Role | undefined) !==
-            calledByFilter
-        ) {
-          return false;
-        }
-
-        return true;
-      }),
-    [enquiries, statusFilter, calledByFilter, showCalledByFilter],
-  );
-
-  const isFiltered =
-    statusFilter !== "all" || (showCalledByFilter && calledByFilter !== "all");
-
-  // Looked up from the list so the history panel always shows the freshest data
-  const historyTarget =
-    enquiries.find((enquiry) => enquiry._id === historyTargetId) ?? null;
-
-  const handleSave = async (id: string, input: FollowUpInput) => {
-    const updated = await saveFollowUp(id, input);
-
-    setEnquiries((current) =>
-      current.map((item) => (item._id === updated._id ? updated : item)),
-    );
-    setFollowUpTarget(null);
-  };
-
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
-        <p className="mt-1 text-muted-foreground">{description}</p>
-      </div>
-
-      {error && (
-        <Alert variant="destructive">
-          <CircleAlert />
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )}
-
-      <Card>
-        <CardHeader className="space-y-0">
-          <div className="flex flex-row flex-wrap items-center justify-between gap-3">
-            <CardTitle>
-              All enquiries{" "}
-              {!isLoading && (
-                <span className="font-normal text-muted-foreground">
-                  (
-                  {isFiltered
-                    ? `${visibleEnquiries.length} of ${enquiries.length}`
-                    : enquiries.length}
-                  )
-                </span>
-              )}
-            </CardTitle>
-
-            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-              {showCalledByFilter && (
-                <div className="w-full sm:w-48">
-                  <label htmlFor="enquiry-called-by-filter" className="sr-only">
-                    Filter by called by
-                  </label>
-                  <select
-                    id="enquiry-called-by-filter"
-                    value={calledByFilter}
-                    onChange={(e) =>
-                      setCalledByFilter(e.target.value as CalledByFilter)
-                    }
-                    className={selectClass}
-                  >
-                    {CALLED_BY_FILTER_OPTIONS.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              <div className="w-full sm:w-52">
-                <label htmlFor="enquiry-status-filter" className="sr-only">
-                  Filter by status
-                </label>
-                <select
-                  id="enquiry-status-filter"
-                  value={statusFilter}
-                  onChange={(e) =>
-                    setStatusFilter(e.target.value as "all" | EnquiryStatus)
-                  }
-                  className={selectClass}
-                >
-                  <option value="all">All statuses</option>
-                  {(Object.keys(ENQUIRY_STATUS_LABELS) as EnquiryStatus[]).map(
-                    (value) => (
-                      <option key={value} value={value}>
-                        {ENQUIRY_STATUS_LABELS[value]}
-                      </option>
-                    ),
-                  )}
-                </select>
-              </div>
-            </div>
-          </div>
-        </CardHeader>
-
-        <CardContent>
-          {isLoading ? (
-            <div className="space-y-3">
-              {[0, 1, 2, 3].map((row) => (
-                <Skeleton key={row} className="h-12 w-full bg-muted" />
+          {!franchise && (
+            <select
+              className={select + " w-full"}
+              aria-label="Filter assignment"
+              value={owner}
+              onChange={(e) => filter({ owner: e.target.value })}
+            >
+              <option value="">All assignments</option>
+              <option value="assigned">Assigned</option>
+              <option value="unassigned">Unassigned</option>
+              {franchises.map((f) => (
+                <option value={f._id} key={f._id}>
+                  {f.name}
+                </option>
               ))}
-            </div>
-          ) : visibleEnquiries.length === 0 ? (
-            <div className="flex min-h-40 items-center justify-center rounded-lg border border-dashed">
-              <p className="text-sm text-muted-foreground">
-                {enquiries.length === 0
-                  ? "No enquiries yet. They appear here when a visitor fills the Contact form on the Wahano Safar Suraksha page."
-                  : "No enquiries match the selected filters."}
-              </p>
-            </div>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-12">#</TableHead>
-                  <TableHead>Received</TableHead>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Mobile number</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Called by</TableHead>
-                  <TableHead>Last remark</TableHead>
-                  <TableHead>Last updated</TableHead>
-                  <TableHead className="min-w-72 text-right">Action</TableHead>
-                </TableRow>
-              </TableHeader>
-
-              <TableBody>
-                {visibleEnquiries.map((enquiry, index) => (
-                  <TableRow key={enquiry._id}>
-                    <TableCell className="text-muted-foreground">
-                      {index + 1}
-                    </TableCell>
-
-                    <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
-                      {formatDateTime(enquiry.createdAt)}
-                    </TableCell>
-
-                    <TableCell className="min-w-36 font-medium">
-                      {enquiry.name}
-                    </TableCell>
-
-                    <TableCell className="whitespace-nowrap">
-                      <a
-                        href={`tel:+91${enquiry.phone}`}
-                        className="text-sm underline-offset-4 hover:underline"
-                      >
-                        +91 {enquiry.phone}
-                      </a>
-                    </TableCell>
-
-                    <TableCell>
-                      <StatusBadge status={enquiry.status} />
-                    </TableCell>
-
-                    <TableCell className="whitespace-nowrap">
-                      {enquiry.lastFollowUp ? (
-                        <CalledBy followUp={enquiry.lastFollowUp} />
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
+            </select>
+          )}
+          <label>
+            Received from (IST)
+            <Input
+              type="date"
+              value={from}
+              max={to}
+              onChange={(e) => filter({ from: e.target.value })}
+            />
+          </label>
+          <label>
+            Through (IST)
+            <Input
+              type="date"
+              value={to}
+              min={from}
+              onChange={(e) => filter({ to: e.target.value })}
+            />
+          </label>
+          <Button variant="outline" onClick={() => filter(blank)}>
+            Reset filters
+          </Button>
+        </div>
+        {notice && (
+          <p role="status" className="text-sm text-success-800">
+            {notice}
+          </p>
+        )}
+        <PagedList
+          rows={rows}
+          key={JSON.stringify(filters)}
+          empty="No matching enquiries."
+        >
+          {(items) => (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-muted text-xs text-copy-600">
+                  <tr>
+                    {admin && (
+                      <th className="p-2">
+                        <input
+                          type="checkbox"
+                          aria-label="Select page"
+                          checked={items.every((r) => picked.includes(r._id))}
+                          onChange={(e) =>
+                            toggle(
+                              items.map((r) => r._id),
+                              e.target.checked,
+                            )
+                          }
+                        />
+                      </th>
+                    )}
+                    {[
+                      "Customer",
+                      "Assigned to",
+                      "Status",
+                      "Comment",
+                      "Last updated",
+                      "Actions",
+                    ].map((l) => (
+                      <th className="p-3" key={l}>
+                        {l}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((r) => (
+                    <tr
+                      key={r._id}
+                      className="border-b last:border-0 hover:bg-muted/40"
+                    >
+                      {admin && (
+                        <td className="p-2">
+                          <input
+                            aria-label={"Select " + r.name}
+                            type="checkbox"
+                            checked={picked.includes(r._id)}
+                            onChange={(e) => toggle([r._id], e.target.checked)}
+                          />
+                        </td>
                       )}
-                    </TableCell>
-
-                    <TableCell className="min-w-56 max-w-xs text-muted-foreground">
-                      {enquiry.lastFollowUp?.remark ? (
+                      <td className="min-w-40 max-w-56 break-words p-3">
+                        <strong>{r.name}</strong>
+                        <div className="mt-1 flex items-center gap-3 text-primary">
+                          <a
+                            className="flex items-center gap-1"
+                            href={"tel:+91" + r.phone}
+                          >
+                            <Phone size={14} />
+                            {r.phone}
+                          </a>
+                          <a
+                            aria-label={"WhatsApp " + r.name}
+                            href={"https://wa.me/91" + r.phone}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            <MessageCircle size={16} />
+                          </a>
+                        </div>
+                        <small>{stamp(r.createdAt)}</small>
+                      </td>
+                      <td className="min-w-28 p-3">
+                        {r.assignedFranchise
+                          ? (names.get(r.assignedFranchise) ?? "Unavailable")
+                          : "Unassigned"}
+                      </td>
+                      <td className="p-3">
                         <span
-                          className="line-clamp-2"
-                          title={enquiry.lastFollowUp.remark}
+                          className={
+                            "rounded-full border px-2 py-1 text-xs whitespace-nowrap " +
+                            STATUS_BADGE_CLASS[r.status]
+                          }
                         >
-                          {enquiry.lastFollowUp.remark}
+                          {labels[r.status]}
                         </span>
-                      ) : (
-                        "—"
-                      )}
-                    </TableCell>
-
-                    <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
-                      {enquiry.lastFollowUp
-                        ? formatDateTime(enquiry.lastFollowUp.createdAt)
-                        : "—"}
-                    </TableCell>
-
-                    <TableCell className="text-right">
-                      <div className="flex flex-wrap justify-end gap-2">
-                        <Button
-                          size="sm"
-                          onClick={() => setFollowUpTarget(enquiry)}
-                        >
-                          <PhoneCall />
-                          Follow up
-                        </Button>
-
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => callLead(enquiry.phone)}
-                          aria-label={`Call ${enquiry.name}`}
-                          title={`Call +91 ${enquiry.phone}`}
-                        >
-                          <Phone />
-                          Call
-                        </Button>
-
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="border-success-300 text-success-700 hover:bg-success-50 hover:text-success-800"
-                          onClick={() => whatsappLead(enquiry)}
-                          aria-label={`WhatsApp ${enquiry.name}`}
-                          title={`WhatsApp +91 ${enquiry.phone}`}
-                        >
-                          <MessageCircle />
-                          WhatsApp
-                        </Button>
-
-                        {/* {showHistory && (
+                      </td>
+                      <td className="min-w-36 max-w-64 p-3">
+                        <div className="line-clamp-3 break-words">
+                          {r.comment || "—"}
+                        </div>
+                      </td>
+                      <td className="min-w-32 p-3">
+                        {r.lastUpdatedByName || "—"}
+                        <small className="block">{stamp(r.updatedAt)}</small>
+                      </td>
+                      <td className="p-3">
+                        <div className="flex flex-wrap gap-1">
                           <Button
                             size="sm"
                             variant="outline"
-                            onClick={() => setHistoryTargetId(enquiry._id)}
+                            onClick={() => open({ kind: "edit", row: r })}
                           >
-                            <History />
-                            History
+                            Update
                           </Button>
-                        )} */}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                          {admin && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() =>
+                                open({ kind: "assign", ids: [r._id] })
+                              }
+                            >
+                              {r.assignedFranchise ? "Reassign" : "Assign"}
+                            </Button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
-        </CardContent>
-      </Card>
-
-      <FollowUpSheet
-        enquiry={followUpTarget}
-        onClose={() => setFollowUpTarget(null)}
-        onSave={handleSave}
-      />
-
-      {showHistory && (
-        <HistorySheet
-          enquiry={historyTarget}
-          onClose={() => setHistoryTargetId(null)}
-        />
-      )}
-    </div>
+        </PagedList>
+      </div>
+      {task &&
+        (task.kind === "assign" ||
+          enquiries.some((r) => r._id === task.row._id)) && (
+          <Editor
+            task={task}
+            admin={admin}
+            franchises={franchises}
+            close={() => open(null)}
+            refresh={() => void refetch()}
+            done={(message) => {
+              tell(message);
+              pick([]);
+              open(null);
+              void refetch();
+            }}
+          />
+        )}
+    </section>
+  );
+}
+function Editor({
+  task,
+  admin,
+  franchises,
+  close,
+  done,
+  refresh,
+}: {
+  task: Task;
+  admin: boolean;
+  franchises: Franchise[];
+  close: () => void;
+  done: (message: string) => void;
+  refresh: () => void;
+}) {
+  const [search, find] = useState(""),
+    [owner, choose] = useState(""),
+    [saving, busy] = useState(false),
+    [error, warn] = useState("");
+  const [status, change] = useState<FollowUpStatus | "">(
+    task.kind === "edit" && task.row.status !== "new" ? task.row.status : "",
+  );
+  const [comment, write] = useState(
+    task.kind === "edit" ? task.row.comment : "",
+  );
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (saving) return;
+    busy(true);
+    warn("");
+    try {
+      if (task.kind === "assign" && owner) {
+        const { changed } = await assignEnquiries(
+          task.ids,
+          owner === "none" ? null : owner,
+        );
+        done(
+          changed ? "Assignments updated: " + changed : "Assignment unchanged.",
+        );
+      } else if (task.kind === "edit" && status) {
+        await updateEnquiry(admin, task.row._id, {
+          status,
+          remark: comment,
+          updatedAt: task.row.updatedAt,
+        });
+        done("Enquiry updated.");
+      }
+    } catch (err) {
+      warn(err instanceof Error ? err.message : "Unable to save.");
+      refresh();
+    } finally {
+      busy(false);
+    }
+  }
+  return (
+    <Sheet
+      open
+      onOpenChange={(v) => {
+        if (!v && !saving) close();
+      }}
+    >
+      <SheetContent className="w-full overflow-auto">
+        <SheetHeader>
+          <SheetTitle>
+            {task.kind === "edit" ? "Update enquiry" : "Assign franchise"}
+          </SheetTitle>
+          <SheetDescription>
+            {task.kind === "edit"
+              ? task.row.name + " · " + task.row.phone
+              : task.ids.length +
+                " selected. Changing the assignment removes the previous franchise’s access."}
+          </SheetDescription>
+        </SheetHeader>
+        <form onSubmit={submit} className="mt-6 space-y-4 text-sm">
+          {task.kind === "edit" ? (
+            <>
+              <label className="block">
+                Call status
+                <select
+                  required
+                  className={select + " mt-2 w-full"}
+                  value={status}
+                  onChange={(e) => change(e.target.value as FollowUpStatus)}
+                >
+                  <option value="">Choose a status</option>
+                  {FOLLOW_UP_STATUS_OPTIONS.map((s) => (
+                    <option value={s.value} key={s.value}>
+                      {s.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block">
+                Comment{status === "connected" ? " (required)" : ""}
+                <Textarea
+                  className="mt-2"
+                  rows={6}
+                  required={status === "connected"}
+                  maxLength={REMARK_MAX}
+                  value={comment}
+                  onChange={(e) => write(e.target.value)}
+                />
+              </label>
+              <p className="text-xs">
+                Saving replaces the current comment. {comment.length}/
+                {REMARK_MAX}
+              </p>
+            </>
+          ) : (
+            <>
+              <Input
+                placeholder="Search name, city or state"
+                aria-label="Search franchises"
+                value={search}
+                onChange={(e) => {
+                  find(e.target.value);
+                  choose("");
+                }}
+              />
+              <label className="block">
+                Franchise
+                <select
+                  className={select + " mt-2 w-full"}
+                  required
+                  value={owner}
+                  onChange={(e) => choose(e.target.value)}
+                >
+                  <option value="">Choose a franchise</option>
+                  <option value="none">Remove assignment</option>
+                  {franchises
+                    .filter(
+                      (f) =>
+                        f.available &&
+                        (f.name + " " + f.location)
+                          .toLowerCase()
+                          .includes(search.toLowerCase().trim()),
+                    )
+                    .map((f) => (
+                      <option key={f._id} value={f._id}>
+                        {[f.name, f.location].filter(Boolean).join(" · ")}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            </>
+          )}
+          {error && (
+            <p role="alert" className="text-danger-800">
+              {error}
+            </p>
+          )}
+          <Button
+            disabled={saving || (status === "connected" && !comment.trim())}
+            type="submit"
+          >
+            Save changes
+          </Button>
+        </form>
+      </SheetContent>
+    </Sheet>
   );
 }

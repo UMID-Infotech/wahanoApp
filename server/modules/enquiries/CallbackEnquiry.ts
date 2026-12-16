@@ -1,17 +1,4 @@
-//
-// Leads from the "Need help? We'll call you" form in the Contact section of /wahano-safar-suraksha.
-// Stored in the "callbackenquiries" collection.
-//
-//   name, phone        what the visitor typed in the form
-//   status             "new" until somebody calls; afterwards the status of the LAST follow-up
-//   followUps[]        history of call attempts, oldest first. Each entry keeps the call status,
-//                      the remark (what was discussed) and WHO called (user id + name + role,
-//                      copied from the logged-in user when the follow-up is saved).
-//   lastFollowUpAt     time of the newest follow-up (null while the lead is still "new")
-//
-// Admins see the whole followUps history. Agents (on-role / off-role) only ever receive the
-// newest entry — that is enforced in enquiryController.ts, not here.
-
+// Legacy followUps are read only as a fallback for pre-existing enquiries.
 import mongoose, {
   type HydratedDocument,
   type Model,
@@ -48,6 +35,10 @@ export interface IFollowUp {
 
 export interface ICallbackEnquiry {
   assignedFranchise?: Types.ObjectId | null;
+  assignedBy?: Types.ObjectId;
+  assignedAt?: Date;
+  lastUpdatedBy?: Types.ObjectId;
+  lastUpdatedByName?: string;
   comment?: string;
   name: string;
   phone: string;
@@ -138,6 +129,10 @@ const callbackEnquirySchema = new mongoose.Schema<
       ref: "User",
       index: true,
     },
+    assignedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    assignedAt: Date,
+    lastUpdatedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    lastUpdatedByName: String,
     comment: { type: String, maxlength: ENQUIRY_LIMITS.REMARK_MAX },
     followUps: { type: [followUpSchema], default: [] },
 

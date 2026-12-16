@@ -181,7 +181,7 @@ const collections: Record<string, string> = {
   plans: safar.plans,
   education: "educationvideos",
   withdrawals: "withdrawals",
-  enquiries: "callbackenquiries",
+
   "agent-requests": "agentrequestenquiries",
   about: "aboutsections",
   drivers: "driverdocuments",
@@ -304,7 +304,9 @@ export const recordChanges: RequestHandler = async (req, res, next) => {
         };
         await Activity.create({
           emailPending:
-            mailSettings.mode === "disabled" ? undefined : mailSettings.mode,
+            mailSettings.mode === "disabled" || module === "enquiries"
+              ? undefined
+              : mailSettings.mode,
           actor,
           identity,
           at: new Date(),
