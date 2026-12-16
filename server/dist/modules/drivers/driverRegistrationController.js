@@ -1,4 +1,5 @@
-import { partnerSales } from "../agents/agentCommission.js";
+import { usage, sum } from "../coupons/redemptions.js";
+import { discount } from "../coupons/couponService.js";
 import Coupon from "../coupons/Coupon.js";
 import DriverDocument from "./DriverDocument.js";
 import SafarSurakshaApplication from "../safar-suraksha/SafarSurakshaApplication.js";
@@ -81,44 +82,21 @@ export const getCouponUsage = async (_req, res) => {
         const agentIds = coupons.map((coupon) => coupon.agent).filter(Boolean);
         const agents = agentIds.length > 0 ? await User.find({ _id: { $in: agentIds } }) : [];
         const agentById = new Map(agents.map((agent) => [agent._id.toString(), agent]));
-        const applications = await SafarSurakshaApplication.find({
-            "coupon.couponId": { $in: coupons.map((coupon) => coupon._id) },
-            status: { $ne: "cancelled" },
-        }).sort({ createdAt: -1 });
-        const byCoupon = new Map();
-        for (const application of applications) {
-            const key = (application.coupon?.couponId).toString();
-            byCoupon.set(key, [...(byCoupon.get(key) ?? []), application]);
-        }
-        const amounts = new Map((await partnerSales(agents)).map((s) => [
-            String(s._id),
-            s.commission.amount,
-        ]));
-        const rows = coupons.map((coupon) => {
-            const agent = coupon.agent
-                ? agentById.get(coupon.agent.toString())
-                : undefined;
-            const used = byCoupon.get(coupon._id.toString()) ?? [];
+        const groups = await usage(coupons.map((c) => c._id));
+        const rows = coupons.map((c) => {
+            const agent = agentById.get(String(c.agent)), drivers = groups.get(String(c._id)) ?? [];
             return {
-                _id: coupon._id,
-                code: coupon.code,
-                status: coupon.status,
-                couponAmount: coupon.commissionAmount,
+                _id: c._id,
+                code: c.code,
+                status: c.status,
+                couponAmount: discount(c),
                 agent: agent
-                    ? { _id: agent._id.toString(), name: agent.name, role: agent.role }
+                    ? { _id: agent._id, name: agent.name, role: agent.role }
                     : null,
-                registrations: used.length,
-                totalDiscount: used.reduce((sum, item) => sum + (item.coupon?.discountAmount ?? 0), 0),
-                totalCommission: used.reduce((sum, item) => Math.round((sum + (amounts.get(String(item._id)) ?? 0)) * 100) /
-                    100, 0),
-                drivers: used.map((item) => ({
-                    applicationNumber: item.applicationNumber,
-                    name: item.driver.name,
-                    phone: item.driver.phone,
-                    planName: item.plan.name,
-                    totalAmount: item.totalAmount,
-                    createdAt: item.createdAt,
-                })),
+                registrations: drivers.length,
+                totalDiscount: sum(drivers, "discountAmount"),
+                totalCommission: sum(drivers, "commission"),
+                drivers,
             };
         });
         res.status(200).json({

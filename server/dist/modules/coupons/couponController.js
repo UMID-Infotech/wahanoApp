@@ -1,7 +1,9 @@
 import mongoose from "mongoose";
 import { ROLES, USER_STATUS } from "../../constants/roles.js";
 import Coupon, { COUPON_CODE_PATTERN, COUPON_LIMITS, COUPON_STATUSES, } from "./Coupon.js";
-import SafarSurakshaApplication from "../safar-suraksha/SafarSurakshaApplication.js";
+import Service from "../services/Service.js";
+import { discount, expired } from "./couponService.js";
+import { usage, sum } from "./redemptions.js";
 import User from "../users/User.js";
 const AGENT_ROLES = [ROLES.ON_ROLE_AGENT, ROLES.OFF_ROLE_AGENT];
 class ValidationError extends Error {
@@ -19,15 +21,23 @@ const formatCoupon = (coupon, agent, stats) => ({
     _id: coupon._id,
     code: coupon.code,
     status: coupon.status,
-    commissionAmount: coupon.commissionAmount,
+    discountAmount: discount(coupon),
+    commissionAmount: discount(coupon),
+    serviceIds: coupon.serviceIds ?? [],
+    allServices: !!coupon.allServices,
+    expiresOn: coupon.expiresOn ?? null,
+    maxUses: coupon.maxUses ?? null,
+    perCustomer: coupon.perCustomer ?? null,
+    expired: expired(coupon),
+    totalDiscount: stats?.totalDiscount ?? 0,
+    partnerId: coupon.agent,
     agent: agent ?? null,
     uses: stats?.uses ?? 0,
     totalEarned: stats?.totalEarned ?? 0,
     createdAt: coupon.createdAt,
     updatedAt: coupon.updatedAt,
 });
-// Loads agents (name + role) and usage totals for a list of coupons
-// Loads agents (name + role) and usage totals for a list of coupons
+// Load historical usage by coupon ID even if the code or owner changed.
 const loadRelated = async (coupons) => {
     // Only use valid agent IDs.
     // This prevents old/broken coupon documents with a missing agent
@@ -35,45 +45,73 @@ const loadRelated = async (coupons) => {
     const agentIds = coupons
         .map((coupon) => coupon.agent)
         .filter((agentId) => Boolean(agentId));
-    const agents = agentIds.length > 0 ? await User.find({ _id: { $in: agentIds } }) : [];
+    const agents = agentIds.length > 0
+        ? await User.find({ _id: { $in: agentIds } }).select("name role status registration +blockedAt")
+        : [];
     const agentById = new Map(agents.map((agent) => [
         agent._id.toString(),
         {
             _id: agent._id.toString(),
             name: agent.name,
             role: agent.role,
-            status: agent.status,
+            status: agent.blockedAt ||
+                agent.registration === "pending" ||
+                agent.registration === "rejected"
+                ? "inactive"
+                : agent.status,
         },
     ]));
-    // Orders that used each coupon
-    // Cancelled orders do not count towards earnings.
-    const couponIds = coupons.map((coupon) => coupon._id);
-    const usage = couponIds.length > 0
-        ? await SafarSurakshaApplication.aggregate([
-            {
-                $match: {
-                    "coupon.couponId": { $in: couponIds },
-                    status: { $ne: "cancelled" },
-                },
-            },
-            {
-                $group: {
-                    _id: "$coupon.couponId",
-                    uses: { $sum: 1 },
-                    totalEarned: { $sum: "$coupon.commissionAmount" },
-                },
-            },
-        ])
-        : [];
-    const statsById = new Map(usage.map((row) => [
-        row._id.toString(),
+    const groups = await usage(coupons.map((c) => c._id));
+    const statsById = new Map([...groups].map(([id, rows]) => [
+        id,
         {
-            uses: row.uses,
-            totalEarned: row.totalEarned,
+            uses: rows.length,
+            totalEarned: sum(rows, "commission"),
+            totalDiscount: sum(rows, "discountAmount"),
         },
     ]));
     return { agentById, statsById };
 };
+async function settings(body, previous) {
+    const allServices = body.allServices ?? previous?.allServices ?? false;
+    if (typeof allServices !== "boolean")
+        throw new ValidationError("Invalid service selection.");
+    let ids = body.serviceIds ?? previous?.serviceIds?.map(String);
+    if (ids === undefined ||
+        (!body.serviceIds && Array.isArray(ids) && !ids.length))
+        ids = [String((await Service.findOne({ code: "SAFAR_SURAKSHA" }))?._id)];
+    if (!Array.isArray(ids) ||
+        (!allServices &&
+            (!ids.length ||
+                !ids.every((x) => typeof x === "string" && mongoose.isObjectIdOrHexString(x)) ||
+                (await Service.countDocuments({ _id: { $in: ids } })) !== ids.length)))
+        throw new ValidationError("Select valid services.");
+    const limit = (key) => {
+        const v = body[key] === undefined ? previous?.[key] : body[key];
+        if (v == null)
+            return null;
+        if (typeof v !== "number" || !Number.isSafeInteger(v) || v < 1)
+            throw new ValidationError("Usage limits must be positive whole numbers.");
+        return v;
+    };
+    const maxUses = limit("maxUses"), perCustomer = limit("perCustomer");
+    if (maxUses && perCustomer && perCustomer > maxUses)
+        throw new ValidationError("Customer limit exceeds total uses.");
+    const expiresOn = body.expiresOn === undefined ? previous?.expiresOn : body.expiresOn;
+    if (expiresOn != null &&
+        (typeof expiresOn !== "string" ||
+            !/^\d{4}-\d{2}-\d{2}$/.test(expiresOn) ||
+            !Number.isFinite(Date.parse(expiresOn)) ||
+            new Date(expiresOn).toISOString().slice(0, 10) !== expiresOn))
+        throw new ValidationError("Invalid expiry date.");
+    return {
+        allServices,
+        serviceIds: allServices ? [] : ids,
+        maxUses,
+        perCustomer,
+        expiresOn: expiresOn ?? null,
+    };
+}
 // GET /api/admin/coupons   (newest first)
 export const getCoupons = async (_req, res) => {
     try {
@@ -95,7 +133,7 @@ export const getCoupons = async (_req, res) => {
 // POST /api/admin/coupons
 // body: { owner: "admin" | "agent", code, agentId (only when owner is "agent"), commissionAmount, status? }
 //   - owner "admin": coupon belongs to the admin (no agent, no commission)
-//   - owner "agent": coupon belongs to one active agent who earns the amount on each use
+//   - owner "agent": coupon belongs to one active agent whose commission follows Business Rules
 export const createCoupon = async (req, res) => {
     try {
         const body = asRecord(req.body);
@@ -118,17 +156,21 @@ export const createCoupon = async (req, res) => {
                 _id: agentId,
                 role: { $in: AGENT_ROLES },
                 status: USER_STATUS.ACTIVE,
+                blockedAt: null,
+                registration: { $nin: ["pending", "rejected"] },
             });
             if (!agent) {
                 throw new ValidationError("Please select an active agent.");
             }
         }
-        const rawAmount = body["commissionAmount"];
+        const rawAmount = body.discountAmount ?? body["commissionAmount"];
         const commissionAmount = typeof rawAmount === "number" ? rawAmount : Number(readString(rawAmount));
         if (!Number.isFinite(commissionAmount) ||
-            commissionAmount <= 0 ||
+            commissionAmount < 1 ||
+            Math.abs(commissionAmount * 100 - Math.round(commissionAmount * 100)) >
+                1e-6 ||
             commissionAmount > COUPON_LIMITS.COMMISSION_MAX) {
-            throw new ValidationError("Please enter a valid amount greater than 0.");
+            throw new ValidationError("Enter at least ₹1 with up to two decimal places.");
         }
         // Keep rupees + at most 2 decimals
         const roundedAmount = Math.round(commissionAmount * 100) / 100;
@@ -144,6 +186,8 @@ export const createCoupon = async (req, res) => {
             code,
             agent: agent ? agent._id : null,
             commissionAmount: roundedAmount,
+            discountPaise: Math.round(roundedAmount * 100),
+            ...(await settings(body)),
             status,
         });
         res.status(201).json({
@@ -239,22 +283,31 @@ export const updateCoupon = async (req, res) => {
             if (!agentId || !mongoose.isValidObjectId(agentId)) {
                 throw new ValidationError("Please select an agent.");
             }
-            agent = await User.findOne({ _id: agentId, role: { $in: AGENT_ROLES } });
+            agent = await User.findOne({
+                _id: agentId,
+                role: { $in: AGENT_ROLES },
+            }).select("+blockedAt");
             if (!agent) {
                 throw new ValidationError("Please select a valid agent.");
             }
             // Another agent must be active. The coupon's current agent may stay even if inactive now.
             const isCurrentAgent = coupon.agent?.toString() === agent._id.toString();
-            if (!isCurrentAgent && agent.status !== USER_STATUS.ACTIVE) {
+            if (!isCurrentAgent &&
+                (agent.status !== USER_STATUS.ACTIVE ||
+                    agent.blockedAt ||
+                    agent.registration === "pending" ||
+                    agent.registration === "rejected")) {
                 throw new ValidationError("Please select an active agent.");
             }
         }
-        const rawAmount = body["commissionAmount"];
+        const rawAmount = body.discountAmount ?? body["commissionAmount"];
         const commissionAmount = typeof rawAmount === "number" ? rawAmount : Number(readString(rawAmount));
         if (!Number.isFinite(commissionAmount) ||
-            commissionAmount <= 0 ||
+            commissionAmount < 1 ||
+            Math.abs(commissionAmount * 100 - Math.round(commissionAmount * 100)) >
+                1e-6 ||
             commissionAmount > COUPON_LIMITS.COMMISSION_MAX) {
-            throw new ValidationError("Please enter a valid amount greater than 0.");
+            throw new ValidationError("Enter at least ₹1 with up to two decimal places.");
         }
         // Keep rupees + at most 2 decimals
         const roundedAmount = Math.round(commissionAmount * 100) / 100;
@@ -272,6 +325,8 @@ export const updateCoupon = async (req, res) => {
         coupon.code = code;
         coupon.agent = agent ? agent._id : null;
         coupon.commissionAmount = roundedAmount;
+        coupon.discountPaise = Math.round(roundedAmount * 100);
+        coupon.set(await settings(body, coupon));
         coupon.status = status;
         await coupon.save();
         const { agentById, statsById } = await loadRelated([coupon]);

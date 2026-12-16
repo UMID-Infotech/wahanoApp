@@ -97,7 +97,7 @@ export function StepCheckout({
     setIsApplying(true);
 
     try {
-      onCouponChange(await validateCoupon(trimmed, plan._id));
+      onCouponChange(await validateCoupon(trimmed, plan._id, driver.phone));
     } catch (error) {
       // The server's message ("expired", "minimum plan price", ...) is shown as-is for coupon problems
       setCouponError(

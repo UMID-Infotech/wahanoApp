@@ -1,1 +1,0 @@
-import{t as e}from"./EnquiriesContent-8jPm5mxt.js";var t=e;export{t as component};

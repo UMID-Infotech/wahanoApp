@@ -1,3 +1,4 @@
+import Coupon from "../coupons/Coupon.js";
 import type { RequestHandler } from "express";
 import Faq from "../faqs/Faq.js";
 import { Banner, Content, Complaint, Rules } from "../operations/models.js";
@@ -176,6 +177,7 @@ export const deleteService: RequestHandler = async (req, res) => {
   if (
     (
       await Promise.all([
+        Coupon.exists({ serviceIds: service._id }),
         Banner.exists(ref),
         Content.exists(ref),
         Complaint.exists(ref),

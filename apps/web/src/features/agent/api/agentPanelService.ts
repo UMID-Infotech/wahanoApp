@@ -39,6 +39,8 @@ export interface AgentEarnings {
 // ---- Referral code (the coupon the admin created for this agent) ----
 
 export interface AgentReferralCode {
+  services: string;
+  discountAmount: number;
   code: string;
   status: "active" | "inactive";
 }
@@ -73,6 +75,8 @@ export const requestWithdrawal = async (
 // ---- Sold plans (bought with the agent's referral code) ----
 
 export interface SoldPlan {
+  couponCode?: string;
+  discountAmount?: number;
   applicationId: string;
   applicationNumber: string;
   purchasedAt: string; // date of purchase

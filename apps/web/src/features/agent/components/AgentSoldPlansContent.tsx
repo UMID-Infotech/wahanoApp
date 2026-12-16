@@ -110,6 +110,7 @@ export function AgentSoldPlansContent() {
                 <TableRow>
                   <TableHead>Date of Purchase</TableHead>
                   <TableHead>Driver Name</TableHead>
+                  <TableHead>Coupon / Discount</TableHead>
                   <TableHead>Wahano Safar Suraksha Plan</TableHead>
                   <TableHead>Expires On</TableHead>
                 </TableRow>
@@ -126,6 +127,9 @@ export function AgentSoldPlansContent() {
                       {sold.driverName}
                     </TableCell>
 
+                    <TableCell>
+                      {sold.couponCode ?? "—"} · ₹{sold.discountAmount ?? 0}
+                    </TableCell>
                     <TableCell>{sold.planName}</TableCell>
 
                     <TableCell>

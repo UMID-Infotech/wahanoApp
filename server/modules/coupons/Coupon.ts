@@ -1,16 +1,4 @@
-//
-// Agent referral coupons. Stored in the "coupons" collection.
-//
-// An admin creates a coupon for one agent (on-role or off-role) and sets the amount that
-// agent earns. When a driver enters the code on the "Buy Plan" checkout and places the
-// order, that amount is recorded on the application as the agent's commission.
-//
-//   code              unique, upper-case (what the driver types)
-//   agent             ref -> User (role: on_role_agent / off_role_agent), or null for an
-//                     ADMIN coupon (created by the admin for everyone; no agent earns commission)
-//   commissionAmount  rupees the agent earns each time the coupon is used on an order
-//   status            "active" | "inactive" (inactive coupons are rejected at checkout)
-
+// commissionAmount is a legacy INR discount mirror. Partner earnings are stored on sales.
 import mongoose, {
   type HydratedDocument,
   type Model,
@@ -22,6 +10,12 @@ export const COUPON_STATUSES = ["active", "inactive"] as const;
 export type CouponStatus = (typeof COUPON_STATUSES)[number];
 
 export interface ICoupon {
+  allServices?: boolean;
+  expiresOn?: string | null;
+  maxUses?: number | null;
+  perCustomer?: number | null;
+  revision?: number;
+  holds?: Array<{ key: string; customer: string; until: Date }>;
   serviceIds?: Types.ObjectId[];
   discountPaise?: number;
   code: string;
@@ -72,6 +66,24 @@ const couponSchema = new mongoose.Schema<ICoupon, CouponModel>(
       max: [COUPON_LIMITS.COMMISSION_MAX, "Amount is too high."],
     },
 
+    allServices: Boolean,
+    expiresOn: String,
+    maxUses: {
+      type: Number,
+      min: 1,
+      validate: (v: number | null) => v == null || Number.isSafeInteger(v),
+    },
+    perCustomer: {
+      type: Number,
+      min: 1,
+      validate: (v: number | null) => v == null || Number.isSafeInteger(v),
+    },
+    revision: Number,
+    holds: {
+      type: [{ _id: false, key: String, customer: String, until: Date }],
+      default: undefined,
+      select: false,
+    },
     serviceIds: {
       type: [{ type: mongoose.Schema.Types.ObjectId, ref: "Service" }],
       default: undefined,
@@ -90,6 +102,7 @@ const couponSchema = new mongoose.Schema<ICoupon, CouponModel>(
   },
 );
 
+couponSchema.index({ "holds.key": 1 }, { sparse: true });
 couponSchema.set("toJSON", {
   transform: (_doc, ret) => {
     const { __v: _version, ...safeCoupon } = ret;

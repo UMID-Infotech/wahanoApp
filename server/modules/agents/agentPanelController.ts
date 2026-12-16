@@ -1,3 +1,5 @@
+import { usedUp } from "../coupons/redemptions.js";
+import Service from "../services/Service.js";
 //
 // The logged-in agent's own panel (on-role and off-role agents). Mounted under /api/agent.
 //
@@ -18,6 +20,7 @@ import mongoose from "mongoose";
 
 import { ROLES } from "../../constants/roles.js";
 import AgentAccount from "./AgentAccount.js";
+import { discount, expired } from "../coupons/couponService.js";
 import Coupon from "../coupons/Coupon.js";
 import SafarSurakshaApplication from "../safar-suraksha/SafarSurakshaApplication.js";
 import Withdrawal from "../withdrawals/Withdrawal.js";
@@ -43,8 +46,31 @@ export const getMyReferralCodes: RequestHandler = async (req, res) => {
       createdAt: 1,
     });
 
+    const counts = await usedUp(
+      coupons.filter((c) => c.maxUses).map((c) => c._id),
+    );
+    const services = await Service.find().select("name code").lean();
     const referralCodes = coupons
-      .map((coupon) => ({ code: coupon.code, status: coupon.status }))
+      .map((coupon) => ({
+        code: coupon.code,
+        discountAmount: discount(coupon),
+        services: coupon.allServices
+          ? "All services"
+          : services
+              .filter((s) =>
+                coupon.serviceIds?.length
+                  ? coupon.serviceIds.some((id) => String(id) === String(s._id))
+                  : s.code === "SAFAR_SURAKSHA",
+              )
+              .map((s) => s.name)
+              .join(", "),
+        status:
+          expired(coupon) ||
+          (coupon.maxUses &&
+            (counts.get(String(coupon._id)) ?? 0) >= coupon.maxUses)
+            ? "inactive"
+            : coupon.status,
+      }))
       .sort(
         (a, b) => Number(b.status === "active") - Number(a.status === "active"),
       );
@@ -58,6 +84,7 @@ export const getMyReferralCodes: RequestHandler = async (req, res) => {
 };
 
 interface SoldPlanRecord {
+  coupon?: { code: string; discountAmount: number };
   _id: mongoose.Types.ObjectId;
   applicationNumber: string;
   createdAt: Date;
@@ -80,7 +107,7 @@ export const getMySoldPlans: RequestHandler = async (req, res) => {
       status: "confirmed",
     })
       .select(
-        "applicationNumber createdAt driver.name plan.name plan.pricePeriod plan.validityDays",
+        "applicationNumber coupon.code coupon.discountAmount createdAt driver.name plan.name plan.pricePeriod plan.validityDays",
       )
       .sort({ createdAt: -1 })
       .lean<SoldPlanRecord[]>();
@@ -97,6 +124,8 @@ export const getMySoldPlans: RequestHandler = async (req, res) => {
 
       return {
         applicationId: sale._id.toString(),
+        couponCode: sale.coupon?.code,
+        discountAmount: sale.coupon?.discountAmount,
         applicationNumber: sale.applicationNumber,
         purchasedAt: sale.createdAt,
         driverName: sale.driver.name,

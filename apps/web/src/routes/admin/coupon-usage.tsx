@@ -1,253 +1,270 @@
-//
-// /admin/coupon-usage — for every coupon: how many driver registrations used it.
-// Click a row's "View drivers" button to see which drivers used that coupon.
+import { getServices, type Service } from "@/shared/api/serviceMaster";
 import { createFileRoute } from "@tanstack/react-router";
-import { CircleAlert, ChevronDown, ChevronUp } from "lucide-react";
-import { Fragment, useEffect, useState } from "react";
-
-import { Alert, AlertDescription } from "@/shared/components/ui/alert";
-import { Badge } from "@/shared/components/ui/badge";
+import { useState, useEffect } from "react";
+import {
+  AdminSearch,
+  PagedList,
+} from "@/features/admin/components/AdminControls";
+import { PeriodPicker } from "@/features/admin/components/PeriodPicker";
+import { rangeFor, includesDay } from "@/features/admin/period";
+import { date, money, cell } from "@/features/admin/purchases";
 import { Button } from "@/shared/components/ui/button";
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/shared/components/ui/card";
-import { Skeleton } from "@/shared/components/ui/skeleton";
-import {
   Table,
+  TableHead,
+  TableRow,
+  TableHeader,
   TableBody,
   TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
 } from "@/shared/components/ui/table";
 import {
   getCouponUsage,
   type CouponUsageData,
+  type CouponUsageDriver,
 } from "@/shared/api/driverRegistrationService";
-import { ROLE_LABELS } from "@/shared/types/auth";
 
 export const Route = createFileRoute("/admin/coupon-usage")({
-  component: AdminCouponUsagePage,
+  validateSearch: (s: Record<string, unknown>): { coupon?: string } =>
+    typeof s["coupon"] === "string" ? { coupon: s["coupon"] } : {},
+  component: History,
 });
-
-const formatRupees = (amount: number | null | undefined): string =>
-  `₹${(amount ?? 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
-
-const formatDate = (iso: string): string =>
-  new Date(iso).toLocaleString("en-IN", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
-
-function AdminCouponUsagePage() {
-  const [data, setData] = useState<CouponUsageData | null>(null);
-  const [error, setError] = useState("");
-  const [isLoading, setIsLoading] = useState(true);
-  const [openId, setOpenId] = useState<string | null>(null);
-
+const typeName = (r: CouponUsageDriver) =>
+  r.role === "on_role_agent"
+    ? "Agent"
+    : r.role === "off_role_agent"
+      ? "Wahano Franchise"
+      : r.owner;
+const columns = [
+  "Date (IST)",
+  "Coupon",
+  "Category",
+  "Partner",
+  "Application",
+  "Customer",
+  "Mobile",
+  "Service",
+  "Plan",
+  "Price",
+  "Discount",
+  "GST",
+  "Paid",
+  "Payment",
+  "Commission",
+];
+function values(r: CouponUsageDriver, format = false) {
+  const amount = (n: number) => (format ? money(n) : n);
+  return [
+    date(r.createdAt),
+    r.code,
+    typeName(r),
+    r.partner ?? "—",
+    r.applicationNumber,
+    r.name,
+    r.phone,
+    "Safar Suraksha",
+    r.planName,
+    amount(r.price),
+    amount(r.discountAmount),
+    amount(r.gst),
+    amount(r.totalAmount),
+    r.payment,
+    amount(r.commission),
+  ];
+}
+function download(rows: CouponUsageDriver[]) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob(
+      [
+        "\uFEFF" +
+          [columns, ...rows.map((r) => values(r))]
+            .map((row) => row.map(cell).join(","))
+            .join("\r\n"),
+      ],
+      { type: "text/csv;charset=utf-8" },
+    ),
+  );
+  a.download = "coupon-usage.csv";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function History() {
+  const { coupon } = Route.useSearch();
+  const [services, setServices] = useState<Service[]>([]);
+  const [data, setData] = useState<CouponUsageData>(),
+    [error, setError] = useState(""),
+    [period, setPeriod] = useState(() => rangeFor("all")),
+    [query, setQuery] = useState(""),
+    [kind, setKind] = useState(""),
+    [payment, setPayment] = useState(""),
+    [service, setService] = useState(""),
+    [selected, setSelected] = useState(coupon ?? "");
   useEffect(() => {
-    let active = true;
-
+    getServices(true)
+      .then(setServices)
+      .catch((e) => setError(e.message));
     getCouponUsage()
-      .then((result) => active && setData(result))
-      .catch(
-        (err: unknown) =>
-          active &&
-          setError(
-            err instanceof Error ? err.message : "Failed to load coupon usage.",
-          ),
-      )
-      .finally(() => active && setIsLoading(false));
-
-    return () => {
-      active = false;
-    };
+      .then(setData)
+      .catch((e) => setError(e.message));
   }, []);
-
-  const coupons = data?.coupons ?? [];
-
+  const records = (data?.coupons ?? [])
+    .flatMap((c) => c.drivers)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const rows = records.filter(
+    (r) =>
+      (!selected || r.couponId === selected) &&
+      (!service || r.service === service) &&
+      (!payment || r.payment === payment) &&
+      (!kind || kind === typeName(r)) &&
+      includesDay(r.createdAt, period) &&
+      [r.name, r.phone, r.partner, r.code, r.applicationNumber, r.planName]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+  );
+  const sum = (key: "totalAmount" | "discountAmount" | "commission") =>
+    money(rows.reduce((n, r) => n + Math.round(r[key] * 100), 0) / 100);
+  const field =
+    "min-w-0 max-w-full rounded-lg border bg-surface h-10 px-2 text-sm";
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Coupon Usage</h1>
-        <p className="mt-1 text-muted-foreground">
-          How many driver registrations each agent coupon has been used in.
-          Cancelled orders are not counted.
-        </p>
+    <div className="min-w-0 space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-bold">Coupon usage</h1>
+        <Button disabled={!rows.length} onClick={() => download(rows)}>
+          Export CSV
+        </Button>
       </div>
-
-      {error && (
-        <Alert variant="destructive">
-          <CircleAlert />
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )}
-
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            Coupons{" "}
-            {!isLoading && data && (
-              <span className="font-normal text-muted-foreground">
-                ({data.stats.couponsUsed} of {data.stats.totalCoupons} used ·{" "}
-                {data.stats.totalRegistrations} driver registrations)
-              </span>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {Object.entries({
+          "Confirmed uses": rows.length,
+          "Customer discount": sum("discountAmount"),
+          "Total paid": sum("totalAmount"),
+          Commission: sum("commission"),
+        }).map(([label, n]) => (
+          <div key={label} className="rounded-xl border bg-surface p-4">
+            <p className="text-sm text-muted-foreground">{label}</p>
+            <strong className="break-words text-lg">{n}</strong>
+          </div>
+        ))}
+      </div>
+      <section className="space-y-4 rounded-xl border bg-surface p-4">
+        <div className="flex flex-wrap gap-2">
+          <div className="w-full sm:w-80">
+            <AdminSearch
+              value={query}
+              onChange={setQuery}
+              placeholder="Coupon, partner, customer or application"
+            />
+          </div>
+          <PeriodPicker value={period} onChange={setPeriod} />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <select
+            aria-label="Coupon code"
+            className={field}
+            value={selected}
+            onChange={(e) => setSelected(e.target.value)}
+          >
+            <option value="">All coupons</option>
+            {data?.coupons.map((c) => (
+              <option value={c._id} key={c._id}>
+                {c.code}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Coupon category"
+            className={field}
+            value={kind}
+            onChange={(e) => setKind(e.target.value)}
+          >
+            <option value="">All categories</option>
+            <option>Admin</option>
+            <option>Agent</option>
+            <option>Wahano Franchise</option>
+          </select>
+          <select
+            aria-label="Payment"
+            className={field}
+            value={payment}
+            onChange={(e) => setPayment(e.target.value)}
+          >
+            <option value="">All payments</option>
+            <option>Paid</option>
+            <option>Zero payable</option>
+          </select>
+          <select
+            aria-label="Service"
+            className={field}
+            value={service}
+            onChange={(e) => setService(e.target.value)}
+          >
+            <option value="">All services</option>
+            {services.map((x) => (
+              <option key={x._id} value={x.code}>
+                {x.name}
+              </option>
+            ))}
+          </select>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setSelected("");
+              setKind("");
+              setService("");
+              setPayment("");
+              setQuery("");
+              setPeriod(rangeFor("all"));
+            }}
+          >
+            Clear filters
+          </Button>
+        </div>
+        {error ? (
+          <p role="alert">{error}</p>
+        ) : !data ? (
+          <p>Loading usage…</p>
+        ) : (
+          <PagedList
+            key={JSON.stringify([
+              period,
+              selected,
+              kind,
+              service,
+              payment,
+              query,
+            ])}
+            rows={rows}
+            empty="No confirmed uses match these filters."
+          >
+            {(list) => (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    {columns.map((c) => (
+                      <TableHead key={c}>{c}</TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {list.map((r) => (
+                    <TableRow key={r.applicationNumber}>
+                      {values(r, true).map((v, i) => (
+                        <TableCell
+                          className="whitespace-nowrap"
+                          key={columns[i]}
+                        >
+                          {v}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
             )}
-          </CardTitle>
-        </CardHeader>
-
-        <CardContent>
-          {isLoading ? (
-            <div className="space-y-3">
-              {[0, 1, 2, 3].map((row) => (
-                <Skeleton key={row} className="h-12 w-full bg-muted" />
-              ))}
-            </div>
-          ) : coupons.length === 0 ? (
-            <div className="flex min-h-40 items-center justify-center rounded-lg border border-dashed">
-              <p className="text-sm text-muted-foreground">
-                No coupons created yet.
-              </p>
-            </div>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-12">#</TableHead>
-                  <TableHead>Coupon code</TableHead>
-                  <TableHead>Agent</TableHead>
-                  <TableHead>Role</TableHead>
-                  <TableHead className="text-right">Amount</TableHead>
-                  <TableHead className="text-right">
-                    Driver registrations
-                  </TableHead>
-                  <TableHead className="text-right">
-                    Total discount given
-                  </TableHead>
-                  <TableHead className="text-right">Agent earned</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="w-40 text-right">Drivers</TableHead>
-                </TableRow>
-              </TableHeader>
-
-              <TableBody>
-                {coupons.map((coupon, index) => {
-                  const isOpen = openId === coupon._id;
-
-                  return (
-                    <Fragment key={coupon._id}>
-                      <TableRow>
-                        <TableCell className="text-muted-foreground">
-                          {index + 1}
-                        </TableCell>
-                        <TableCell className="font-mono font-semibold">
-                          {coupon.code}
-                        </TableCell>
-                        <TableCell className="min-w-36 font-medium">
-                          {coupon.agent?.name ?? (
-                            <span className="font-semibold">Admin</span>
-                          )}
-                        </TableCell>
-                        <TableCell className="whitespace-nowrap">
-                          {coupon.agent
-                            ? ROLE_LABELS[coupon.agent.role]
-                            : "Admin"}
-                        </TableCell>
-                        <TableCell className="whitespace-nowrap text-right">
-                          {formatRupees(coupon.couponAmount)}
-                        </TableCell>
-                        <TableCell className="text-right font-semibold">
-                          {coupon.registrations}
-                        </TableCell>
-                        <TableCell className="whitespace-nowrap text-right">
-                          {formatRupees(coupon.totalDiscount)}
-                        </TableCell>
-                        <TableCell className="whitespace-nowrap text-right">
-                          {formatRupees(coupon.totalCommission)}
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant="outline"
-                            className={`capitalize ${
-                              coupon.status === "active"
-                                ? "border-success-300 bg-success-50 text-success-800"
-                                : "border-danger-300 bg-danger-50 text-danger-800"
-                            }`}
-                          >
-                            {coupon.status}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            disabled={coupon.registrations === 0}
-                            aria-expanded={isOpen}
-                            onClick={() =>
-                              setOpenId(isOpen ? null : coupon._id)
-                            }
-                          >
-                            {isOpen ? <ChevronUp /> : <ChevronDown />}
-                            {isOpen ? "Hide" : "View drivers"}
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-
-                      {isOpen && (
-                        <TableRow>
-                          <TableCell />
-                          <TableCell colSpan={9} className="bg-muted/40">
-                            <Table>
-                              <TableHeader>
-                                <TableRow>
-                                  <TableHead>Registered</TableHead>
-                                  <TableHead>Application</TableHead>
-                                  <TableHead>Driver</TableHead>
-                                  <TableHead>Contact number</TableHead>
-                                  <TableHead>Plan</TableHead>
-                                  <TableHead className="text-right">
-                                    Paid
-                                  </TableHead>
-                                </TableRow>
-                              </TableHeader>
-                              <TableBody>
-                                {coupon.drivers.map((driver) => (
-                                  <TableRow key={driver.applicationNumber}>
-                                    <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
-                                      {formatDate(driver.createdAt)}
-                                    </TableCell>
-                                    <TableCell className="whitespace-nowrap font-mono text-xs">
-                                      {driver.applicationNumber}
-                                    </TableCell>
-                                    <TableCell className="font-medium">
-                                      {driver.name}
-                                    </TableCell>
-                                    <TableCell className="whitespace-nowrap">
-                                      +91 {driver.phone}
-                                    </TableCell>
-                                    <TableCell>{driver.planName}</TableCell>
-                                    <TableCell className="whitespace-nowrap text-right">
-                                      {formatRupees(driver.totalAmount)}
-                                    </TableCell>
-                                  </TableRow>
-                                ))}
-                              </TableBody>
-                            </Table>
-                          </TableCell>
-                        </TableRow>
-                      )}
-                    </Fragment>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+          </PagedList>
+        )}
+      </section>
     </div>
   );
 }

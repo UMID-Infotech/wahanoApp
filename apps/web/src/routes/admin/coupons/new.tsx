@@ -33,9 +33,8 @@ function AddCouponPage() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Add Coupon</h1>
           <p className="mt-1 text-muted-foreground">
-            Create an admin coupon, or a referral coupon for an agent. The
-            amount is taken off the driver&apos;s total when they purchase a
-            plan.
+            Create a discount for Admin, Agent or Wahano Franchise. The amount
+            is taken off the driver&apos;s total when they purchase a plan.
           </p>
         </div>
       </div>

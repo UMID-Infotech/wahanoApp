@@ -1,13 +1,4 @@
-//
-// The coupon form used by BOTH
-//   /admin/coupons/new          (mode="create")
-//   /admin/coupons/:id/edit     (mode="edit", pre-filled from `initialCoupon`)
-//
-// First choose who the coupon belongs to (radio buttons, "Admin" is selected by default when adding):
-//   - Admin: a plain discount coupon. No agent is involved and nobody earns commission.
-//   - Agent: a referral coupon for one agent. The "Select an agent" dropdown appears
-//            (filled from the database) and the agent earns the amount on each use.
-// Then the coupon code, amount and status.
+import { getServices, type Service } from "@/shared/api/serviceMaster";
 import { Link } from "@tanstack/react-router";
 import { CircleAlert } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
@@ -26,7 +17,6 @@ import { Label } from "@/shared/components/ui/label";
 import { getAgents, type AdminAgent } from "@/shared/api/agentService";
 import {
   type AdminCoupon,
-  type CouponOwner,
   type CouponStatus,
   type CreateCouponInput,
 } from "@/shared/api/couponService";
@@ -36,9 +26,11 @@ import { ROLE_LABELS } from "@/shared/types/auth";
 const CODE_PATTERN = /^[A-Z0-9_-]{3,30}$/;
 const AMOUNT_MAX = 1_000_000;
 
-const OWNER_OPTIONS: Array<{ value: CouponOwner; label: string }> = [
+type Owner = "agent" | "admin" | "franchise";
+const OWNER_OPTIONS: Array<{ value: Owner; label: string }> = [
   { value: "admin", label: "Admin" },
   { value: "agent", label: "Agent" },
+  { value: "franchise", label: "Wahano Franchise" },
 ];
 
 const STATUS_OPTIONS: Array<{ value: CouponStatus; label: string }> = [
@@ -69,13 +61,17 @@ export function CouponForm({ mode, initialCoupon, onSubmit }: CouponFormProps) {
   );
 
   // admin by default when adding; when editing it follows the saved coupon
-  const [owner, setOwner] = useState<CouponOwner>(
-    initialCoupon ? (initialCoupon.agent ? "agent" : "admin") : "admin",
+  const [owner, setOwner] = useState<Owner>(
+    initialCoupon?.agent?.role === "off_role_agent"
+      ? "franchise"
+      : initialCoupon?.partnerId
+        ? "agent"
+        : "admin",
   );
   const [agentId, setAgentId] = useState(currentAgentId);
   const [code, setCode] = useState(initialCoupon?.code ?? "");
   const [amount, setAmount] = useState(
-    initialCoupon ? String(initialCoupon.commissionAmount) : "",
+    initialCoupon ? String(initialCoupon.discountAmount) : "",
   );
   const [status, setStatus] = useState<CouponStatus>(
     initialCoupon?.status ?? "active",
@@ -110,15 +106,49 @@ export function CouponForm({ mode, initialCoupon, onSubmit }: CouponFormProps) {
     };
   }, [currentAgentId]);
 
-  const isAgentCoupon = owner === "agent";
+  const isAgentCoupon = owner !== "admin";
+  const [search, setSearch] = useState("");
+  const [services, setServices] = useState<Service[]>([]);
+  const [all, setAll] = useState(initialCoupon?.allServices ?? false);
+  const [selected, setSelected] = useState<string[]>(
+    initialCoupon?.serviceIds ?? [],
+  );
+  const [until, setUntil] = useState(initialCoupon?.expiresOn ?? "");
+  const [limit, setLimit] = useState(String(initialCoupon?.maxUses ?? ""));
+  const [per, setPer] = useState(String(initialCoupon?.perCustomer ?? ""));
+  useEffect(() => {
+    let active = true;
+    getServices(true)
+      .then((list) => {
+        if (!active) return;
+        setServices(list);
+        if (!initialCoupon?.serviceIds.length)
+          setSelected(
+            list.filter((x) => x.code === "SAFAR_SURAKSHA").map((x) => x._id),
+          );
+      })
+      .catch(() => {
+        if (active) setError("Could not load services.");
+      });
+    return () => {
+      active = false;
+    };
+  }, [initialCoupon]);
 
-  const handleOwnerChange = (value: CouponOwner) => {
+  const handleOwnerChange = (value: Owner) => {
     setOwner(value);
-    if (value === "admin") setAgentId(""); // an admin coupon has no agent
+    setSearch("");
+    setAgentId(""); // an admin coupon has no agent
   };
 
   const validate = (): string => {
-    if (isAgentCoupon && !agentId) return "Please select an agent.";
+    if (!services.length || (!all && !selected.length))
+      return "Select at least one service.";
+    if ([limit, per].some((x) => x && (!Number.isSafeInteger(+x) || +x < 1)))
+      return "Limits must be positive whole numbers.";
+    if (per && limit && +per > +limit)
+      return "Customer limit cannot exceed total uses.";
+    if (isAgentCoupon && !agentId) return "Please select a partner.";
 
     if (!CODE_PATTERN.test(code)) {
       return "Coupon code must be 3-30 characters: letters, numbers, - or _.";
@@ -129,10 +159,11 @@ export function CouponForm({ mode, initialCoupon, onSubmit }: CouponFormProps) {
     if (
       !amount ||
       !Number.isFinite(value) ||
-      value <= 0 ||
+      value < 1 ||
+      Math.abs(value * 100 - Math.round(value * 100)) > 1e-6 ||
       value > AMOUNT_MAX
     ) {
-      return "Please enter a valid amount greater than 0.";
+      return "Enter at least ₹1 with up to two decimal places.";
     }
 
     return "";
@@ -155,10 +186,15 @@ export function CouponForm({ mode, initialCoupon, onSubmit }: CouponFormProps) {
 
     try {
       await onSubmit({
-        owner,
+        owner: isAgentCoupon ? "agent" : "admin",
+        allServices: all,
+        serviceIds: all ? [] : selected,
+        expiresOn: until || null,
+        maxUses: limit ? +limit : null,
+        perCustomer: per ? +per : null,
         code,
         ...(isAgentCoupon ? { agentId } : {}),
-        commissionAmount: Number(amount),
+        discountAmount: Number(amount),
         status,
       });
     } catch (err) {
@@ -174,7 +210,7 @@ export function CouponForm({ mode, initialCoupon, onSubmit }: CouponFormProps) {
         ? "Could not load agents. Please refresh the page."
         : agents.length === 0
           ? "No active agents yet. Add or activate an agent first."
-          : "Only active agents are listed.";
+          : "Select an active partner. Commission follows Business Rules.";
 
   return (
     <Card>
@@ -182,7 +218,7 @@ export function CouponForm({ mode, initialCoupon, onSubmit }: CouponFormProps) {
         <CardTitle>Coupon details</CardTitle>
         <CardDescription>
           {isAgentCoupon
-            ? "The agent can share this code with drivers and earns the amount on each use."
+            ? "Commission follows Business Rules for verified paid sales."
             : "An admin coupon gives the driver a discount. No agent earns commission on it."}
         </CardDescription>
       </CardHeader>
@@ -203,7 +239,7 @@ export function CouponForm({ mode, initialCoupon, onSubmit }: CouponFormProps) {
             </legend>
 
             <div
-              className="flex gap-6 pt-1"
+              className="flex flex-wrap gap-4 pt-1"
               role="radiogroup"
               aria-label="Coupon for"
             >
@@ -231,7 +267,16 @@ export function CouponForm({ mode, initialCoupon, onSubmit }: CouponFormProps) {
           {/* Only for agent coupons — comes before the coupon code */}
           {isAgentCoupon && (
             <div className="space-y-2">
-              <Label htmlFor="coupon-agent">Agent</Label>
+              <Label htmlFor="coupon-agent">Partner</Label>
+              <Input
+                type="search"
+                placeholder="Search partner by name, mobile or email"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setAgentId("");
+                }}
+              />
               <select
                 id="coupon-agent"
                 value={agentId}
@@ -241,14 +286,26 @@ export function CouponForm({ mode, initialCoupon, onSubmit }: CouponFormProps) {
                 }
                 className={selectClass}
               >
-                <option value="">Select an agent</option>
+                <option value="">Select a partner</option>
 
-                {agents.map((agent) => (
-                  <option key={agent._id} value={agent._id}>
-                    {agent.name} — {ROLE_LABELS[agent.role]}
-                    {agent.status === "active" ? "" : " (inactive)"}
-                  </option>
-                ))}
+                {agents
+                  .filter(
+                    (a) =>
+                      a.role ===
+                        (owner === "franchise"
+                          ? "off_role_agent"
+                          : "on_role_agent") &&
+                      [a.name, a.email, a.phone]
+                        .join(" ")
+                        .toLowerCase()
+                        .includes(search.trim().toLowerCase()),
+                  )
+                  .map((agent) => (
+                    <option key={agent._id} value={agent._id}>
+                      {agent.name} · {agent.phone} — {ROLE_LABELS[agent.role]}
+                      {agent.status === "active" ? "" : " (inactive)"}
+                    </option>
+                  ))}
               </select>
               <p className="text-xs text-muted-foreground">{agentHint}</p>
             </div>
@@ -277,7 +334,7 @@ export function CouponForm({ mode, initialCoupon, onSubmit }: CouponFormProps) {
 
           <div className="grid gap-5 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="coupon-amount">Amount (₹)</Label>
+              <Label htmlFor="coupon-amount">Customer discount (₹)</Label>
               <div className="flex gap-2">
                 <span className="flex h-9 items-center rounded-md border border-input px-3 text-sm text-muted-foreground">
                   ₹
@@ -297,7 +354,7 @@ export function CouponForm({ mode, initialCoupon, onSubmit }: CouponFormProps) {
               </div>
               <p className="text-xs text-muted-foreground">
                 {isAgentCoupon
-                  ? "Taken off the driver's total. The agent earns the same amount."
+                  ? "Applied before GST. Partner commission is calculated separately."
                   : "Taken off the driver's total."}
               </p>
             </div>
@@ -320,6 +377,70 @@ export function CouponForm({ mode, initialCoupon, onSubmit }: CouponFormProps) {
             </div>
           </div>
 
+          <fieldset className="space-y-3 rounded-lg border p-4">
+            <legend className="text-sm font-semibold">
+              Applicable services
+            </legend>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={all}
+                onChange={(e) => setAll(e.target.checked)}
+              />
+              All services, including future services
+            </label>
+            {services.map((x) => (
+              <label key={x._id} className="flex gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  disabled={all}
+                  checked={all || selected.includes(x._id)}
+                  onChange={(e) =>
+                    setSelected(
+                      e.target.checked
+                        ? [...selected, x._id]
+                        : selected.filter((id) => id !== x._id),
+                    )
+                  }
+                />
+                {x.name}
+              </label>
+            ))}
+          </fieldset>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <label className="space-y-2 text-sm">
+              Valid through (IST)
+              <Input
+                type="date"
+                value={until}
+                onChange={(e) => setUntil(e.target.value)}
+              />
+            </label>
+            <label className="space-y-2 text-sm">
+              Total uses
+              <Input
+                type="number"
+                min="1"
+                placeholder="Unlimited"
+                value={limit}
+                onChange={(e) => setLimit(e.target.value)}
+              />
+            </label>
+            <label className="space-y-2 text-sm">
+              Uses per mobile
+              <Input
+                type="number"
+                min="1"
+                placeholder="Unlimited"
+                value={per}
+                onChange={(e) => setPer(e.target.value)}
+              />
+            </label>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Leave expiry and limits blank for unrestricted use. Confirmed ₹0
+            purchases also use a coupon.
+          </p>
           <div className="flex justify-end gap-3 pt-2">
             <Button asChild type="button" variant="outline" disabled={isSaving}>
               <Link to="/admin/coupons">Cancel</Link>

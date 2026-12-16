@@ -191,6 +191,9 @@ export function SafarSurakshaCheckout({ slug }: { slug: string }) {
         // Total is ₹0 after the coupon — nothing to pay
         placed = await createSafarSurakshaApplication({
           ...payload,
+          ...(!order.checkout && crypto.randomUUID
+            ? { freeKey: crypto.randomUUID() }
+            : {}),
           checkout: order.checkout,
         });
       } else {

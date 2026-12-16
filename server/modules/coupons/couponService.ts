@@ -3,6 +3,7 @@
 //   - POST /api/safar-suraksha/applications/validate-coupon  (the "Apply coupon" button)
 //   - POST /api/safar-suraksha/applications                  (checked again when the order is placed)
 
+import Service from "../services/Service.js";
 import { ROLES, USER_STATUS } from "../../constants/roles.js";
 import Coupon, { type CouponDocument } from "./Coupon.js";
 import User, { type UserDocument } from "../users/User.js";
@@ -22,6 +23,7 @@ export interface CouponLookup {
 // active agent. Admin coupons have no agent, so there is nothing more to check.
 export const findUsableCoupon = async (
   rawCode: unknown,
+  serviceCode = "SAFAR_SURAKSHA",
 ): Promise<CouponLookup> => {
   const code = normalizeCouponCode(rawCode);
 
@@ -31,6 +33,17 @@ export const findUsableCoupon = async (
 
   if (!coupon) throw new CouponError("This coupon code is not valid.");
 
+  if (expired(coupon)) throw new CouponError("This coupon has expired.");
+  if (!coupon.allServices) {
+    const allowed = coupon.serviceIds?.length
+      ? await Service.exists({
+          code: serviceCode,
+          _id: { $in: coupon.serviceIds },
+        })
+      : serviceCode === "SAFAR_SURAKSHA";
+    if (!allowed)
+      throw new CouponError("This coupon is not available for this service.");
+  }
   if (!coupon.agent) return { coupon, agent: null };
 
   const agent = await User.findOne({
@@ -45,3 +58,14 @@ export const findUsableCoupon = async (
 
   return { coupon, agent };
 };
+
+export const expired = (coupon: { expiresOn?: string | null }) =>
+  !!coupon.expiresOn &&
+  coupon.expiresOn < new Date(Date.now() + 19800000).toISOString().slice(0, 10);
+export const discount = (coupon: {
+  discountPaise?: number;
+  commissionAmount: number;
+}) =>
+  coupon.discountPaise != null
+    ? coupon.discountPaise / 100
+    : coupon.commissionAmount;

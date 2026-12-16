@@ -1,3 +1,4 @@
+import { releaseCoupon } from "../coupons/redemptions.js";
 import { model, Schema, Types } from "mongoose";
 import { createHash } from "node:crypto";
 import { Wallet, Batch, Ledger, Payment } from "./models.js";
@@ -93,7 +94,11 @@ export async function release(key: Types.ObjectId) {
     { hold: key, holdUntil: { $type: "date" } },
     { $unset: { hold: 1, holdUntil: 1, reserved: 1 } },
   );
-  await Checkout.updateOne({ _id: key, state: "open" }, { state: "cancelled" });
+  const cancelled = await Checkout.updateOne(
+    { _id: key, state: "open" },
+    { state: "cancelled" },
+  );
+  if (cancelled.modifiedCount) await releaseCoupon(String(key));
 }
 export async function calculate(
   order: PreparedOrder,
@@ -368,6 +373,7 @@ export async function settle(t: Ticket, app: SafarSurakshaApplicationDocument) {
     !(await Wallet.exists({ _id: wallet._id, applied: t._id }))
   )
     throw conflict();
+  if (t.coupon) await releaseCoupon(String(t._id));
   await Checkout.updateOne({ _id: t._id }, { state: "complete" });
   await Wallet.updateOne(
     { hold: t._id },

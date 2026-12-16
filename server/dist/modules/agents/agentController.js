@@ -49,7 +49,9 @@ const formatAgent = (user, agent, coupon) => ({
     coupon: coupon
         ? {
             code: coupon.code,
-            discountAmount: coupon.commissionAmount,
+            discountAmount: coupon.discountPaise != null
+                ? coupon.discountPaise / 100
+                : coupon.commissionAmount,
             status: coupon.status,
         }
         : null,
@@ -241,6 +243,7 @@ export const createAgentByAdmin = async (req, res) => {
                 code: couponFields.code,
                 agent: user._id,
                 commissionAmount: couponFields.discountAmount,
+                discountPaise: Math.round(couponFields.discountAmount * 100),
                 status: couponFields.status,
             });
         }
@@ -417,6 +420,7 @@ export const updateAgentByAdmin = async (req, res) => {
         if (existingCoupon) {
             existingCoupon.code = couponFields.code;
             existingCoupon.commissionAmount = couponFields.discountAmount;
+            existingCoupon.discountPaise = Math.round(couponFields.discountAmount * 100);
             existingCoupon.status = couponFields.status;
             coupon = await existingCoupon.save();
         }
@@ -425,6 +429,7 @@ export const updateAgentByAdmin = async (req, res) => {
                 code: couponFields.code,
                 agent: user._id,
                 commissionAmount: couponFields.discountAmount,
+                discountPaise: Math.round(couponFields.discountAmount * 100),
                 status: couponFields.status,
             });
         }
@@ -559,6 +564,7 @@ export const decideRegistration = async (req, res) => {
                 agent: pending._id,
                 code: fields.code,
                 commissionAmount: fields.discountAmount,
+                discountPaise: Math.round(fields.discountAmount * 100),
                 status: "active",
             });
         }

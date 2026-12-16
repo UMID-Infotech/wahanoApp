@@ -68,7 +68,7 @@ export const syncLabel = (s: string) =>
     : s === "in_progress"
       ? "In progress"
       : s.charAt(0).toUpperCase() + s.slice(1);
-function cell(input: unknown) {
+export function cell(input: unknown) {
   const value = String(input ?? "");
   return (
     '"' +

@@ -1,3 +1,4 @@
+import Coupon from "../coupons/Coupon.js";
 import Faq from "../faqs/Faq.js";
 import { Banner, Content, Complaint, Rules } from "../operations/models.js";
 import { Payment, Request as PaymentRequest } from "../finance/models.js";
@@ -150,6 +151,7 @@ export const deleteService = async (req, res) => {
     }
     const ref = { service: service._id };
     if ((await Promise.all([
+        Coupon.exists({ serviceIds: service._id }),
         Banner.exists(ref),
         Content.exists(ref),
         Complaint.exists(ref),

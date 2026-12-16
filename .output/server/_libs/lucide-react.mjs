@@ -531,16 +531,6 @@ var ChevronRight = createLucideIcon("chevron-right", [["path", {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
-var ChevronUp = createLucideIcon("chevron-up", [["path", {
-	d: "m18 15-6-6-6 6",
-	key: "153udz"
-}]]);
-/**
-* @license lucide-react v0.575.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
 var CircleAlert = createLucideIcon("circle-alert", [
 	["circle", {
 		cx: "12",
@@ -2199,4 +2189,4 @@ var X = createLucideIcon("x", [["path", {
 	key: "d8bk6v"
 }]]);
 //#endregion
-export { House as $, PhoneCall as A, Car as At, Mail as B, ArrowUpRight as Bt, Send as C, ChevronUp as Ct, Plus as D, Check as Dt, ReceiptIndianRupee as E, ChevronDown as Et, MessagesSquare as F, Briefcase as Ft, LayoutDashboard as G, LogIn as H, ArrowLeft as Ht, MessageSquareText as I, BookOpen as It, Landmark as J, Layers as K, MessageCircle as L, Banknote as Lt, PanelLeftOpen as M, CalendarClock as Mt, PanelLeftClose as N, Calculator as Nt, Play as O, ChartNoAxesColumn as Ot, Minus as P, Building2 as Pt, ImagePlus as Q, Menu as R, BadgeIndianRupee as Rt, ShieldCheck as S, CircleAlert as St, RefreshCw as T, ChevronLeft as Tt, Lock as U, LogOut as V, ArrowRight as Vt, LockKeyhole as W, IndianRupee as X, Info as Y, Image as Z, Tags as _, ClipboardList as _t, WalletCards as a, FileUp as at, Smartphone as b, CircleQuestionMark as bt, UsersRound as c, EyeOff as ct, UserRoundPlus as d, Download as dt, History as et, UserPlus as f, Database as ft, Ticket as g, Clock3 as gt, Trash2 as h, Clock8 as ht, Wallet as i, HandHelping as it, Pencil as j, CalendarDays as jt, Phone as k, ChartColumn as kt, User as l, ExternalLink as lt, TriangleAlert as m, Coins as mt, Waypoints as n, Headset as nt, Video as o, FileText as ot, UserCog as p, Copy as pt, Languages as q, WandSparkles as r, Handshake as rt, Users as s, Eye as st, X as t, HeartPulse as tt, UserRound as u, Ellipsis as ut, Tag as v, ClipboardCheck as vt, Search as w, ChevronRight as wt, SlidersHorizontal as x, CircleCheck as xt, Store as y, Circle as yt, MapPin as z, BadgeCheck as zt };
+export { House as $, PhoneCall as A, CalendarDays as At, Mail as B, ArrowRight as Bt, Send as C, ChevronRight as Ct, Plus as D, ChartNoAxesColumn as Dt, ReceiptIndianRupee as E, Check as Et, MessagesSquare as F, BookOpen as Ft, LayoutDashboard as G, LogIn as H, MessageSquareText as I, Banknote as It, Landmark as J, Layers as K, MessageCircle as L, BadgeIndianRupee as Lt, PanelLeftOpen as M, Calculator as Mt, PanelLeftClose as N, Building2 as Nt, Play as O, ChartColumn as Ot, Minus as P, Briefcase as Pt, ImagePlus as Q, Menu as R, BadgeCheck as Rt, ShieldCheck as S, CircleAlert as St, RefreshCw as T, ChevronDown as Tt, Lock as U, LogOut as V, ArrowLeft as Vt, LockKeyhole as W, IndianRupee as X, Info as Y, Image as Z, Tags as _, ClipboardList as _t, WalletCards as a, FileUp as at, Smartphone as b, CircleQuestionMark as bt, UsersRound as c, EyeOff as ct, UserRoundPlus as d, Download as dt, History as et, UserPlus as f, Database as ft, Ticket as g, Clock3 as gt, Trash2 as h, Clock8 as ht, Wallet as i, HandHelping as it, Pencil as j, CalendarClock as jt, Phone as k, Car as kt, User as l, ExternalLink as lt, TriangleAlert as m, Coins as mt, Waypoints as n, Headset as nt, Video as o, FileText as ot, UserCog as p, Copy as pt, Languages as q, WandSparkles as r, Handshake as rt, Users as s, Eye as st, X as t, HeartPulse as tt, UserRound as u, Ellipsis as ut, Tag as v, ClipboardCheck as vt, Search as w, ChevronLeft as wt, SlidersHorizontal as x, CircleCheck as xt, Store as y, Circle as yt, MapPin as z, ArrowUpRight as zt };

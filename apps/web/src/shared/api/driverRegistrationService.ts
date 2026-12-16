@@ -29,6 +29,17 @@ export interface DriverRegistrationsData {
 }
 
 export interface CouponUsageDriver {
+  discountAmount: number;
+  couponId: string;
+  code: string;
+  owner: string;
+  role?: string;
+  partner?: string;
+  service: string;
+  price: number;
+  gst: number;
+  commission: number;
+  payment: string;
   applicationNumber: string;
   name: string;
   phone: string;

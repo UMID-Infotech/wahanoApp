@@ -1,3 +1,5 @@
+import { reserve, releaseCoupon } from "../coupons/redemptions.js";
+import { discount } from "../coupons/couponService.js";
 import {
   Checkout,
   WalletError,
@@ -255,7 +257,9 @@ export const validateCoupon: RequestHandler = async (req, res) => {
 
     const { coupon } = await findUsableCoupon(body["code"]);
 
-    const price = calculatePriceBreakdown(plan, coupon.commissionAmount);
+    if (coupon.maxUses || coupon.perCustomer)
+      await reserve(coupon._id, normalizePhone(readString(body.phone)));
+    const price = calculatePriceBreakdown(plan, discount(coupon));
 
     res.status(200).json({
       success: true,
@@ -375,8 +379,10 @@ const prepareOrder = async (
       throw new CouponError("You cannot use your own referral coupon.");
     }
 
+    if (coupon.maxUses || coupon.perCustomer)
+      await reserve(coupon._id, driver.phone);
     partnerRole = agent?.role;
-    couponAmount = coupon.commissionAmount;
+    couponAmount = discount(coupon);
 
     couponSnapshot = {
       code: coupon.code,
@@ -384,10 +390,7 @@ const prepareOrder = async (
       agent: coupon.agent,
       // Only agent coupons earn commission; an admin coupon is just a discount
       commissionAmount: 0,
-      discountAmount: calculateDiscount(
-        plan.price.amount,
-        coupon.commissionAmount,
-      ),
+      discountAmount: calculateDiscount(plan.price.amount, discount(coupon)),
     };
   }
 
@@ -476,6 +479,7 @@ const queueLawyeredSync = (
 const saveApplication = async (
   order: PreparedOrder,
   payment: { provider: "razorpay"; orderId: string; paymentId: string } | null,
+  freeKey?: string,
 ): Promise<SafarSurakshaApplicationDocument> => {
   const user = await ensureDriverUser(order);
 
@@ -491,6 +495,7 @@ const saveApplication = async (
         : undefined;
     try {
       return await SafarSurakshaApplication.create({
+        freeKey,
         commissionOrdinal: snapshot?.commissionOrdinal,
         commissionVersion: snapshot?.commissionVersion,
         commissionMonth: snapshot?.commissionMonth,
@@ -595,6 +600,12 @@ export const createPaymentOrder: RequestHandler = async (req, res) => {
       body.walletVersion,
     );
     ticket = calc.ticket;
+    if (ticket && order.couponSnapshot)
+      await reserve(
+        order.couponSnapshot.couponId,
+        order.driver.phone,
+        String(ticket._id),
+      );
     const checkout = ticket?.wallet ? ticket.id : undefined;
     if (calc.result.total <= 0) {
       res.status(200).json({ success: true, paymentRequired: false, checkout });
@@ -785,7 +796,19 @@ export const verifyPaymentAndCreateApplication: RequestHandler = async (
       );
     }
 
+    // Reacquire an expired reservation before manual capture. Already captured
+    // orders must be honoured at their original price even on a delayed callback.
     if (payment.status === "authorized") {
+      if (
+        order.couponSnapshot &&
+        (ticket.state === "cancelled" ||
+          (ticket.expires && ticket.expires <= new Date()))
+      )
+        await reserve(
+          order.couponSnapshot.couponId,
+          order.driver.phone,
+          String(ticket._id),
+        );
       payment = await captureRazorpayPayment(paymentId, expectedPaise);
     }
 
@@ -868,10 +891,20 @@ export const createSafarSurakshaApplication: RequestHandler = async (
       : await prepareOrder(body);
     if (order.totalAmount > 0)
       throw new ValidationError("Payment is required to place this order.");
+    const freeKey = readString(body.freeKey);
+    if (freeKey && !/^[a-f0-9-]{36}$/.test(freeKey))
+      throw new ValidationError("Invalid checkout key.");
+    const reservation = String(ticket?._id ?? new mongoose.Types.ObjectId());
+    if (!ticket && order.couponSnapshot)
+      await reserve(
+        order.couponSnapshot.couponId,
+        order.driver.phone,
+        reservation,
+      );
     if (ticket) await claim(ticket);
     let application: SafarSurakshaApplicationDocument;
     try {
-      application = await saveApplication(order, null);
+      application = await saveApplication(order, null, freeKey || undefined);
     } catch (error) {
       if (ticket && (error as { code?: number }).code === 11000) {
         const saved = await SafarSurakshaApplication.findOne({
@@ -883,7 +916,11 @@ export const createSafarSurakshaApplication: RequestHandler = async (
           return;
         }
       }
+      if (!ticket && freeKey && (error as { code?: number }).code === 11000)
+        throw new CouponError("This checkout has already been submitted.");
       throw error;
+    } finally {
+      if (!ticket && order.couponSnapshot) await releaseCoupon(reservation);
     }
     if (ticket) await settle(ticket, application);
     res.status(201).json({
@@ -921,6 +958,8 @@ export const reportAttempt: RequestHandler = async (req, res) => {
       },
     },
   );
+  if (ticket && req.body?.dismissed === true && ticket.coupon)
+    await release(ticket._id);
   if (ticket && /^pay_[a-zA-Z0-9]+$/.test(paymentId)) {
     try {
       const p = await fetchRazorpayPayment(paymentId);
@@ -930,11 +969,13 @@ export const reportAttempt: RequestHandler = async (req, res) => {
         p.status === "failed" &&
         p.currency === "INR" &&
         p.amount === toPaise(ticket.total)
-      )
+      ) {
+        await release(ticket._id);
         await Checkout.updateOne(
           { _id: ticket._id, state: { $in: ["open", "cancelled"] } },
           { outcome: "failed", failedPaymentId: p.id, outcomeAt: new Date() },
         );
+      }
     } catch {
       console.warn("Could not verify failed checkout", ticket.id);
     }

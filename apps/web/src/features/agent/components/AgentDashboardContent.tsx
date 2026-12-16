@@ -83,7 +83,11 @@ function ReferralCodeRow({ referral }: { referral: AgentReferralCode }) {
         {referral.code}
       </span>
 
+      <span>
+        ₹{referral.discountAmount} off · {referral.services}
+      </span>
       <Button
+        disabled={referral.status !== "active"}
         type="button"
         variant="outline"
         size="lg"

@@ -193,6 +193,7 @@ test("wallet checkout, reservations, verified rewards and FIFO redemption", asyn
   });
   env.RAZORPAY_KEY_ID = "test";
   env.RAZORPAY_KEY_SECRET = randomUUID();
+  const mockGateway = globalThis.fetch;
   const compete = () =>
     native(
       "http://127.0.0.1:" + server.address().port + "/orders/payment-order",
@@ -447,5 +448,155 @@ test("wallet checkout, reservations, verified rewards and FIFO redemption", asyn
     (await request("/driver/documents", "GET", undefined, old)).documents[0]
       .url,
     adminFile.url,
+  );
+  globalThis.fetch = mockGateway;
+  env.LAWYERED_BASE_URL = "";
+  const { default: Service } =
+    await import("../server/modules/services/Service.ts");
+  const safarId = (await Service.findOne({ code: "SAFAR_SURAKSHA" })).id;
+  const reviewId = (await Service.findOne({ code: "REVIEW_RATING" })).id;
+  const manage = (url, method, body, status = 200) =>
+    request("/admin/coupons" + url, method, body, adminCookie, status);
+  const config = {
+    owner: "admin",
+    code: "promo_1",
+    discountAmount: 2200,
+    serviceIds: [reviewId],
+    maxUses: 2,
+    perCustomer: 1,
+  };
+  const fullOrder = { ...order, couponCode: "promo_1" };
+  const validate = (expected = 200) =>
+    post(
+      "validate-coupon",
+      { planId: p.id, code: " Promo_1 ", phone },
+      expected,
+    );
+  await t.test(
+    "service restrictions, expiry, status and customer limits",
+    async () => {
+      await request("/admin/coupons", "POST", config, old, 403);
+      await manage("", "POST", { ...config, serviceIds: [] }, 400);
+      await manage("", "POST", { ...config, perCustomer: 3 }, 400);
+      const saved = (await manage("", "POST", config, 201)).coupon;
+      const path = "/" + saved._id;
+      await manage("", "POST", { ...config, code: "PROMO_1" }, 409);
+      await validate(400);
+      await post("payment-order", fullOrder, 400);
+      await manage(path, "PUT", {
+        ...config,
+        serviceIds: [safarId],
+        expiresOn: "2020-01-01",
+      });
+      await validate(400);
+      await manage(path, "PUT", {
+        ...config,
+        allServices: true,
+        expiresOn: null,
+        status: "inactive",
+      });
+      await validate(400);
+      await manage(path + "/status", "PATCH", { status: "active" });
+      assert.equal((await validate()).coupon.discountAmount, 1999);
+      await post("", { ...fullOrder, freeKey: randomUUID() }, 201);
+      await validate(400);
+      await post("", fullOrder, 400);
+      const summary = (await manage(path, "GET")).coupon;
+      assert.equal(summary.uses, 1);
+      assert.equal(summary.totalEarned, 0);
+      assert.equal(summary.totalDiscount, 1999);
+    },
+  );
+  await t.test(
+    "a single last redemption is reserved atomically, released after dismissal and counted once",
+    async () => {
+      const agent = await User.create({
+        role: "on_role_agent",
+        name: "Test Agent",
+        email: "internal@example.test",
+        phone: "9000000098",
+        password,
+      });
+      const settings = {
+        owner: "agent",
+        agentId: agent.id,
+        code: "AGENT101",
+        discountAmount: 75.25,
+        serviceIds: [safarId],
+        maxUses: 1,
+      };
+      const saved = (await manage("", "POST", settings, 201)).coupon;
+      const body = { ...order, couponCode: settings.code };
+      await User.updateOne({ _id: agent._id }, { blockedAt: new Date() });
+      await post("payment-order", body, 400);
+      await User.updateOne({ _id: agent._id }, { $unset: { blockedAt: 1 } });
+      const submit = () =>
+        native(
+          "http://127.0.0.1:" + server.address().port + "/orders/payment-order",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          },
+        );
+      const race = await Promise.all([submit(), submit()]);
+      assert.deepEqual(race.map((r) => r.status).sort(), [200, 400]);
+      const winner = await race.find((r) => r.ok).json();
+      await post("payment-attempt", {
+        orderId: winner.payment.orderId,
+        reportToken: winner.reportToken,
+        dismissed: true,
+      });
+      const chosen = await post("payment-order", body);
+      const verified = {
+        ...sign(chosen, "captured"),
+        ...body,
+        useWallet: false,
+      };
+      await post("verify-payment", verified, 201);
+      await post("verify-payment", verified);
+      await post("payment-order", body, 400);
+      const updated = await manage("/" + saved._id, "PUT", {
+        ...settings,
+        code: "NEWCODE",
+        discountAmount: 50,
+      });
+      assert.equal(updated.coupon.uses, 1);
+      assert.equal(updated.coupon.totalEarned, 100);
+      const usage = (
+        await request("/admin/coupon-usage", "GET", undefined, adminCookie)
+      ).coupons.find((x) => x._id === saved._id);
+      assert.equal(usage.drivers[0].code, "AGENT101");
+      assert.equal(usage.totalDiscount, 75.25);
+      assert.equal(usage.totalCommission, 100);
+    },
+  );
+
+  await t.test(
+    "legacy coupons remain Safar-only and unlimited checkout retries do not duplicate free sales",
+    async () => {
+      const { findUsableCoupon } =
+        await import("../server/modules/coupons/couponService.ts");
+      await assert.rejects(findUsableCoupon("AGR771", "REVIEW_RATING"));
+      const data = {
+        owner: "admin",
+        code: "ALLFREE",
+        discountAmount: 1999,
+        allServices: true,
+        serviceIds: [],
+        expiresOn: null,
+        maxUses: null,
+        perCustomer: null,
+      };
+      const created = (await manage("", "POST", data, 201)).coupon;
+      assert.equal(
+        (await findUsableCoupon(data.code, "REVIEW_RATING")).coupon.id,
+        created._id,
+      );
+      const free = { ...order, couponCode: data.code, freeKey: randomUUID() };
+      await post("", free, 201);
+      await post("", free, 400);
+      assert.equal((await manage("/" + created._id, "GET")).coupon.uses, 1);
+    },
   );
 });

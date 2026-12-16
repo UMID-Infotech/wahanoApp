@@ -13,25 +13,36 @@ export interface CouponAgent {
   status: string;
 }
 
-export interface AdminCoupon {
+interface Settings {
+  discountAmount: number;
+  allServices: boolean;
+  serviceIds: string[];
+  expiresOn: string | null;
+  maxUses: number | null;
+  perCustomer: number | null;
+}
+export interface AdminCoupon extends Settings {
+  expired: boolean;
+  totalDiscount: number;
+  partnerId: string | null;
   _id: string;
   code: string;
   status: CouponStatus;
-  commissionAmount: number; // rupees the agent earns each time the coupon is used
+
   agent: CouponAgent | null; // null = admin coupon
   uses: number; // orders that used the coupon
-  totalEarned: number; // uses x commission, cancelled orders excluded
+  totalEarned: number; // verified commission earned
   createdAt: string;
   updatedAt: string;
 }
 
 export type CouponOwner = "admin" | "agent";
 
-export interface CreateCouponInput {
+export interface CreateCouponInput extends Settings {
   owner: CouponOwner; // "admin" coupons have no agent and earn nobody commission
   code: string;
   agentId?: string; // the agent's User _id (only when owner is "agent")
-  commissionAmount: number;
+
   status: CouponStatus;
 }
 

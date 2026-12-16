@@ -1,6 +1,6 @@
 import { g as Link, v as useNavigate } from "../_libs/@tanstack/react-router+[...].mjs";
 import { N as require_jsx_runtime } from "../_libs/@radix-ui/react-alert-dialog+[...].mjs";
-import { Ht as ArrowLeft } from "../_libs/lucide-react.mjs";
+import { Vt as ArrowLeft } from "../_libs/lucide-react.mjs";
 import { t as createSafarSurakshaPlan } from "./safarSurakshaPlanService-CW-K8FK0.mjs";
 import { t as Button } from "./button-CCy6fQ-1.mjs";
 import { t as SafarSurakshaPlanForm } from "./SafarSurakshaPlanForm-CBP1MebQ.mjs";

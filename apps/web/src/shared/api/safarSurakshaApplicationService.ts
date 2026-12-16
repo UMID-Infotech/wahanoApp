@@ -45,6 +45,7 @@ export interface PlacedApplication {
 }
 
 export interface CreateApplicationInput {
+  freeKey?: string;
   useWallet?: boolean;
   walletVersion?: string;
   checkout?: string | undefined;
@@ -57,12 +58,13 @@ export interface CreateApplicationInput {
 export const validateCoupon = async (
   code: string,
   planId: string,
+  phone?: string,
 ): Promise<CouponResult> => {
   const data = await apiRequest<CouponResult & { success: boolean }>(
     "/api/safar-suraksha/applications/validate-coupon",
     {
       method: "POST",
-      body: { code, planId },
+      body: { code, planId, phone },
     },
   );
 
