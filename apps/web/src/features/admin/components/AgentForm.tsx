@@ -6,6 +6,7 @@
 // Same fields as the public "Become an agent" form, plus a Role dropdown (On-role / Off-role),
 // a Status dropdown, State + City dropdowns and the agent's coupon (code, discount, status)
 // which is saved in the coupons collection. In edit mode the password is optional.
+import { ROLE_LABELS } from "@/shared/types/auth";
 import { Link } from "@tanstack/react-router";
 import { CircleAlert, RefreshCw } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
@@ -47,7 +48,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_PATTERN = /^[6-9]\d{9}$/;
 
 const ROLE_OPTIONS: Array<{ value: AgentRole; label: string }> = [
-  { value: "off_role_agent", label: "Franchise" },
+  { value: "off_role_agent", label: ROLE_LABELS.off_role_agent },
   { value: "on_role_agent", label: "Agent" },
 ];
 

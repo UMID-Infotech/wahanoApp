@@ -2,6 +2,7 @@
 // /admin/withdraw-requests — every withdrawal request made by on-role and off-role agents.
 // New requests are "Pending". After paying the agent (manually or any other way) the admin
 // comes here and changes the status to "Paid".
+import { ROLE_LABELS } from "@/shared/types/auth";
 import { createFileRoute } from "@tanstack/react-router";
 import { CircleAlert, CircleCheck } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
@@ -313,7 +314,7 @@ function AdminWithdrawRequestsPage() {
                         <Badge variant="outline">
                           {item.agent.role === "on_role_agent"
                             ? "Agent"
-                            : "Franchise"}
+                            : ROLE_LABELS.off_role_agent}
                         </Badge>
                       )}
                     </TableCell>

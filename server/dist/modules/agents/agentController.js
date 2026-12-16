@@ -219,7 +219,7 @@ export const createAgentByAdmin = async (req, res) => {
         const fields = readAgentFields(body);
         const role = readString(body["role"]);
         if (!AGENT_ROLES.includes(role)) {
-            throw new ValidationError("Please choose On-role or Off-role.");
+            throw new ValidationError("Please choose On-Role Agent or Wahano Franchise.");
         }
         const requestedStatus = readString(body["status"]);
         const status = (requestedStatus || USER_STATUS.ACTIVE);
@@ -357,7 +357,7 @@ export const updateAgentByAdmin = async (req, res) => {
             throw new ValidationError("This mobile number is blocked.");
         const role = readString(body["role"]);
         if (!AGENT_ROLES.includes(role)) {
-            throw new ValidationError("Please choose On-role or Off-role.");
+            throw new ValidationError("Please choose On-Role Agent or Wahano Franchise.");
         }
         const status = (readString(body["status"]) || user.status);
         if (!SETTABLE_STATUSES.includes(status)) {

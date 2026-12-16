@@ -5,6 +5,14 @@ import { Input } from "@/shared/components/ui/input";
 import { AdminSearch, PagedList } from "./AdminControls";
 import { ConfirmAction } from "./AdminControls";
 import { stamp, select } from "../accessFormat";
+import { ROLE_LABELS, ROLES } from "@/shared/types/auth";
+
+function displayChange(key: string, value: unknown) {
+  if (key === "role" && value === ROLES.OFF_ROLE_AGENT)
+    return ROLE_LABELS.off_role_agent;
+  return JSON.stringify(value) ?? "—";
+}
+
 export function Dates({
   from,
   to,
@@ -401,8 +409,8 @@ export function History({ login }: { login: boolean }) {
                             <p key={k} className="mt-2 break-words text-xs">
                               <b>{k}</b>
                               <br />
-                              {JSON.stringify(r.before?.[k]) ?? "—"} →{" "}
-                              {JSON.stringify(r.after?.[k]) ?? "—"}
+                              {displayChange(k, r.before?.[k])} →{" "}
+                              {displayChange(k, r.after?.[k])}
                             </p>
                           ))}
                       </details>

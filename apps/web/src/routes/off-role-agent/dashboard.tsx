@@ -2,13 +2,15 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { AgentDashboardContent } from "@/features/agent/components/AgentDashboardContent";
 import { AgentLayout } from "@/features/agent/AgentLayout";
-import { ROLES } from "@/shared/types/auth";
+import { ROLES, ROLE_LABELS } from "@/shared/types/auth";
 
 export const Route = createFileRoute("/off-role-agent/dashboard")({
   component: OffRoleAgentDashboard,
   head: () => ({
     meta: [
-      { title: "Off-Role Agent Dashboard | Wahano Safar Suraksha" },
+      {
+        title: `${ROLE_LABELS.off_role_agent} Dashboard | Wahano Safar Suraksha`,
+      },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),

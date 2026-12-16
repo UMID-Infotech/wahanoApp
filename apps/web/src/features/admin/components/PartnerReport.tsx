@@ -1,3 +1,4 @@
+import { ROLE_LABELS } from "@/shared/types/auth";
 import { useSales, totals, day } from "./useSales";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -86,7 +87,9 @@ export function PartnerReport({ id }: { id?: string }) {
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {a
-              ? (a.role === "on_role_agent" ? "Internal agent" : "Franchise") +
+              ? (a.role === "on_role_agent"
+                  ? "Internal agent"
+                  : ROLE_LABELS.off_role_agent) +
                 " · " +
                 a.status
               : "Verified paid sales and partner balances"}

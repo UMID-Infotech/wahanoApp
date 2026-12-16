@@ -43,7 +43,7 @@ import {
   type AgentRole,
   type AgentStatus,
 } from "@/shared/api/agentService";
-import { type UserStatus } from "@/shared/types/auth";
+import { ROLE_LABELS, type UserStatus } from "@/shared/types/auth";
 
 interface Filters {
   status: "all" | AgentStatus;
@@ -424,7 +424,9 @@ export function PartnerDirectory({ role }: { role: AgentRole }) {
                             {a.name}
                           </Link>
                           <span className="ml-2 text-xs text-copy-500">
-                            {a.role === "on_role_agent" ? "Agent" : "Franchise"}
+                            {a.role === "on_role_agent"
+                              ? "Agent"
+                              : ROLE_LABELS.off_role_agent}
                           </span>
                           <a
                             href={"mailto:" + a.email}

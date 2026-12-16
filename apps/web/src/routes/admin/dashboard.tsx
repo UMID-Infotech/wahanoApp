@@ -1,3 +1,4 @@
+import { ROLE_LABELS } from "@/shared/types/auth";
 import { useSalesPeriod } from "@/features/admin/salesPeriod";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
@@ -39,7 +40,7 @@ const dateLabel = (iso: string) =>
   });
 const roles = {
   on_role_agent: "Agent",
-  off_role_agent: "Franchise",
+  off_role_agent: ROLE_LABELS.off_role_agent,
   admin: "Admin",
   driver: "Driver",
 };

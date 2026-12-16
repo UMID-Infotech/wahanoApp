@@ -349,7 +349,9 @@ export const createAgentByAdmin: RequestHandler = async (req, res) => {
     const role = readString(body["role"]) as Role;
 
     if (!AGENT_ROLES.includes(role)) {
-      throw new ValidationError("Please choose On-role or Off-role.");
+      throw new ValidationError(
+        "Please choose On-Role Agent or Wahano Franchise.",
+      );
     }
 
     const requestedStatus = readString(body["status"]);
@@ -523,7 +525,9 @@ export const updateAgentByAdmin: RequestHandler = async (req, res) => {
     const role = readString(body["role"]) as Role;
 
     if (!AGENT_ROLES.includes(role)) {
-      throw new ValidationError("Please choose On-role or Off-role.");
+      throw new ValidationError(
+        "Please choose On-Role Agent or Wahano Franchise.",
+      );
     }
 
     const status = (readString(body["status"]) || user.status) as UserStatus;

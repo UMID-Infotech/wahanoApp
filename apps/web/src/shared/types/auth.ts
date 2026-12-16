@@ -22,7 +22,7 @@ export type UserStatus = (typeof USER_STATUS)[keyof typeof USER_STATUS];
 export const ROLE_LABELS: Record<Role, string> = {
   admin: "Admin",
   on_role_agent: "On-Role Agent",
-  off_role_agent: "Off-Role Agent",
+  off_role_agent: "Wahano Franchise",
   driver: "Driver",
 };
 

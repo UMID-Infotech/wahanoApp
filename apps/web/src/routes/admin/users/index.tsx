@@ -1,3 +1,4 @@
+import { ROLE_LABELS } from "@/shared/types/auth";
 import { stamp, select } from "@/features/admin/accessFormat";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -42,7 +43,7 @@ const tabs = [
 const roles = {
   admin: "Admin",
   on_role_agent: "Agent",
-  off_role_agent: "Franchise",
+  off_role_agent: ROLE_LABELS.off_role_agent,
   driver: "Driver",
 };
 function UsersPage() {
