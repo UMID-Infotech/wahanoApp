@@ -216,7 +216,9 @@ function AdminSafarSurakshaPlansPage() {
                         ₹{plan.price.amount.toLocaleString("en-IN")}
                       </span>
                       <span className="text-sm text-muted-foreground">
-                        /{plan.price.period}
+                        {plan.validityDays
+                          ? " · " + plan.validityDays + " days"
+                          : ""}
                       </span>
                       {plan.price.isPlaceholder && (
                         <p className="text-[11px] text-muted-foreground">

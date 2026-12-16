@@ -1,0 +1,204 @@
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/shared/api/api";
+import type { Website } from "@/shared/api/website";
+import { useSafarSurakshaText } from "./safar-suraksha/i18n/useSafarSurakshaText";
+import { SafarSurakshaHeader } from "./safar-suraksha/components/SafarSurakshaHeader";
+import { SafarSurakshaFooter } from "./safar-suraksha/components/SafarSurakshaFooter";
+function useWebsite() {
+  return useQuery({
+    queryKey: ["website-content"],
+    queryFn: () => apiRequest<Website>("/api/website"),
+    refetchInterval: 60000,
+    refetchOnMount: "always",
+  });
+}
+export function Promotions({ serviceId }: { serviceId?: string }) {
+  const { data } = useWebsite();
+  const { getText } = useSafarSurakshaText();
+  return (
+    data?.banners.map((b) => {
+      if (
+        serviceId
+          ? b.service !== serviceId || b.placement !== "service"
+          : b.placement === "service"
+      )
+        return null;
+      const service = data.services.find((s) => s._id === b.service);
+      if (!service) return null;
+      return (
+        <aside key={b._id} className="mx-auto my-5 max-w-6xl px-4">
+          <div className="overflow-hidden rounded-2xl border border-brand-100 bg-paper shadow-sm">
+            <picture>
+              {b.mobileImage && (
+                <source media="(max-width: 640px)" srcSet={b.mobileImage} />
+              )}
+              <img
+                className="max-h-96 w-full bg-brand-50 object-contain"
+                src={b.image}
+                alt={b.title}
+              />
+            </picture>
+            <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+              <h2 className="font-bold text-ink">{b.title}</h2>
+              <a
+                href={b.link || "/services/" + service.slug}
+                className="rounded-xl bg-brand-600 px-5 py-3 text-sm font-semibold text-paper hover:bg-brand-hover"
+              >
+                {b.cta ||
+                  getText({
+                    en: "View details",
+                    hi: "विवरण देखें",
+                    hinglish: "Details dekhein",
+                  })}{" "}
+                →
+              </a>
+            </div>
+          </div>
+        </aside>
+      );
+    }) ?? null
+  );
+}
+export function ServiceCopy({
+  slug,
+  checkout = false,
+}: {
+  slug?: string;
+  checkout?: boolean;
+}) {
+  const { data } = useWebsite();
+  const { getText, language } = useSafarSurakshaText();
+  const service = data?.services.find((s) =>
+    slug ? s.slug === slug : s.code === "SAFAR_SURAKSHA",
+  );
+  if (!service || !data) return null;
+  const all = data.content.filter((c) => c.service === service._id);
+  const copy = all.find((c) => c.locale === language),
+    fallback = all.find((c) => c.locale === "en") ?? all[0];
+  const blocks = [
+    [
+      getText({ en: "Features", hi: "विशेषताएँ", hinglish: "Features" }),
+      checkout
+        ? null
+        : copy?.features?.length
+          ? copy.features
+          : fallback?.features,
+    ],
+    [
+      getText({ en: "Benefits", hi: "लाभ", hinglish: "Benefits" }),
+      checkout
+        ? null
+        : copy?.benefits?.length
+          ? copy.benefits
+          : fallback?.benefits,
+    ],
+    [
+      getText({ en: "Instructions", hi: "निर्देश", hinglish: "Instructions" }),
+      copy?.instructions || fallback?.instructions,
+    ],
+    [
+      getText({
+        en: "Terms & conditions",
+        hi: "नियम और शर्तें",
+        hinglish: "Terms & conditions",
+      }),
+      copy?.terms || fallback?.terms,
+    ],
+  ] as const;
+  return (
+    <>
+      {!checkout && <Promotions serviceId={service._id} />}
+      <div className="mx-auto max-w-5xl space-y-3 px-4">
+        {!checkout && (copy?.promotion || fallback?.promotion) && (
+          <p className="whitespace-pre-line rounded-xl bg-brand-50 p-5 font-semibold text-brand-800">
+            {copy?.promotion || fallback?.promotion}
+          </p>
+        )}
+        {blocks.map(([title, value]) =>
+          value?.length ? (
+            <details
+              className="rounded-xl border border-copy-200 bg-paper px-5 py-4 text-ink"
+              key={title}
+            >
+              <summary className="cursor-pointer font-bold">{title}</summary>
+              {typeof value === "string" ? (
+                <p className="mt-3 whitespace-pre-wrap break-words leading-7">
+                  {value}
+                </p>
+              ) : (
+                <ul className="mt-3 list-disc space-y-2 pl-6">
+                  {value.map((v, i) => (
+                    <li key={i}>{v}</li>
+                  ))}
+                </ul>
+              )}
+            </details>
+          ) : null,
+        )}
+      </div>
+    </>
+  );
+}
+export function Detail({ slug }: { slug: string }) {
+  const { data, isPending, isError } = useWebsite();
+  const s = data?.services.find((item) => item.slug === slug);
+  const { getText } = useSafarSurakshaText();
+  return (
+    <>
+      <SafarSurakshaHeader />
+      <main className="min-h-[60vh] bg-section py-10 text-ink">
+        {s ? (
+          <>
+            <section className="mx-auto mb-6 max-w-5xl space-y-4 px-4">
+              <a className="text-sm text-brand-700" href="/">
+                ← {getText({ en: "Home", hinglish: "Home", hi: "होम" })}
+              </a>
+              <h1 className="text-3xl font-bold">{s.name}</h1>
+              {s.image && (
+                <img
+                  src={s.image}
+                  className="max-h-72 rounded-xl"
+                  alt={s.name}
+                />
+              )}
+              <p>{s.description}</p>
+              {s.pricePaise !== undefined && (
+                <p className="text-lg font-semibold">
+                  ₹{(s.pricePaise / 100).toLocaleString("en-IN")}
+                  {s.gstPercent ? " + " + s.gstPercent + "% GST" : ""}
+                  {s.validityDays ? " · " + s.validityDays + " days" : ""}
+                </p>
+              )}
+              {s.comingSoon ? (
+                <strong>Coming soon</strong>
+              ) : (
+                s.code === "SAFAR_SURAKSHA" && (
+                  <a
+                    className="inline-block rounded-xl bg-brand-600 px-5 py-3 font-semibold text-paper"
+                    href="/wahano-safar-suraksha#wahano-safar-suraksha-plans"
+                  >
+                    {getText({
+                      en: "View plans",
+                      hi: "प्लान देखें",
+                      hinglish: "Plans dekhein",
+                    })}
+                  </a>
+                )
+              )}
+            </section>
+            <ServiceCopy slug={slug} />
+          </>
+        ) : (
+          <p className="p-10 text-center">
+            {isPending
+              ? "Loading…"
+              : isError
+                ? "Unable to load service."
+                : "Service unavailable."}
+          </p>
+        )}
+      </main>
+      <SafarSurakshaFooter />
+    </>
+  );
+}

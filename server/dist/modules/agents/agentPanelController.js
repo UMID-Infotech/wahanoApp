@@ -42,12 +42,12 @@ export const getMySoldPlans = async (req, res) => {
             "coupon.agent": user._id,
             status: "confirmed",
         })
-            .select("applicationNumber createdAt driver.name plan.name plan.pricePeriod")
+            .select("applicationNumber createdAt driver.name plan.name plan.pricePeriod plan.validityDays")
             .sort({ createdAt: -1 })
             .lean();
         const now = new Date();
         const soldPlans = sales.map((sale) => {
-            const { expiryDate, daysLeft, isActive } = getPlanExpiry(sale.createdAt, sale.plan.pricePeriod, now);
+            const { expiryDate, daysLeft, isActive } = getPlanExpiry(sale.createdAt, sale.plan.pricePeriod, now, sale.plan.validityDays);
             return {
                 applicationId: sale._id.toString(),
                 applicationNumber: sale.applicationNumber,

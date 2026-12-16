@@ -217,9 +217,11 @@ export async function generate(source, names) {
       provider: { name: "Demo" },
       tagline: localText("Road support"),
       audience: localText("Drivers"),
-      summary: localText("Annual driver assistance"),
+      summary: localText("Driver assistance"),
       image: { card: "/favicon.png" },
-      price: { amount: 1999, gstPercent: 18, period: "year" },
+      price: { amount: 1999, gstPercent: 18 },
+      validityDays: 365,
+      purchaseCostPaise: 95000,
       highlights: [{ icon: "shield", text: localText("Assistance") }],
       benefits: [],
       ctas: {
@@ -539,7 +541,8 @@ export async function generate(source, names) {
             name: plan.name.en,
             providerName: plan.provider.name,
             priceAmount: pricePaise / 100,
-            pricePeriod: plan.price.period,
+            pricePeriod: plan.price.period ?? "fixed",
+            validityDays: plan.validityDays,
           },
           coupon: c
             ? {

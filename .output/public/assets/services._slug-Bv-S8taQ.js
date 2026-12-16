@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-CFD9_TfC.js";import{u as t}from"./index-CX2WgniO.js";import{t as n}from"./SafarSurakshaLanguageProvider-Cjak06HJ.js";import{t as r}from"./ServiceContent-45I37z-7.js";var i=e();function a(){let{slug:e}=t.useParams();return(0,i.jsx)(n,{children:(0,i.jsx)(r,{slug:e})})}export{a as component};

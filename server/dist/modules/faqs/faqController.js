@@ -1,4 +1,4 @@
-import Service from "../services/Service.js";
+import Service, { visible } from "../services/Service.js";
 import mongoose from "mongoose";
 import Faq, { FAQ_ID_PATTERN, FAQ_LIMITS, FAQ_LANGUAGES, } from "./Faq.js";
 const LANGUAGE_LABELS = {
@@ -71,7 +71,9 @@ export const listFaqs = (admin = false) => async (req, res) => {
                 .json({ success: false, message: "Invalid service code." });
             return;
         }
-        const service = await Service.findOne(admin ? { code } : { code, isActive: true });
+        const service = await Service.findOne(admin
+            ? { code }
+            : { code, ...visible(req.query["channel"] === "mobile") });
         if (!service) {
             res.json({ success: true, faqs: [] });
             return;

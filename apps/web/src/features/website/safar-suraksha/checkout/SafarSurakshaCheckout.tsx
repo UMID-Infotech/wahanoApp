@@ -247,6 +247,23 @@ export function SafarSurakshaCheckout({ slug }: { slug: string }) {
     getText(COPY.steps.checkout),
   ];
 
+  if (
+    !isPending &&
+    !isError &&
+    (!planFromUrl || planFromUrl.purchaseEnabled === false)
+  )
+    return (
+      <div className="mx-auto max-w-xl p-10 text-center">
+        <p>
+          {planFromUrl?.comingSoon
+            ? "Coming soon"
+            : "This plan is unavailable for new purchases."}
+        </p>
+        <a href="/wahano-safar-suraksha" className="underline">
+          Back to services
+        </a>
+      </div>
+    );
   return (
     <div className="mx-auto max-w-3xl px-4 pb-10 pt-5 sm:px-6 sm:pt-8 lg:pb-20">
       <Link

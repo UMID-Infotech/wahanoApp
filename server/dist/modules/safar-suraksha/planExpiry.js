@@ -2,7 +2,7 @@
 // When a purchased Safar Suraksha plan ends, and how many days are left. Used by the admin dashboard
 // stats (Active SafarSuraksha / Upcoming Renew SafarSuraksha). Same rules as the driver panel:
 //   - the plan starts on the day the application was created
-//   - it lasts 1 / 3 / 12 calendar months (the plan's price period)
+//   - new plans use days, old orders keep their original calendar period
 //   - days are counted in Indian time (IST), not counting today
 // A plan is "about to expire" when this many days (or fewer) are left
 export const RENEWAL_WINDOW_DAYS = 30;
@@ -27,9 +27,11 @@ const addMonths = (start, months) => {
     shifted.setUTCDate(Math.min(dayOfMonth, lastDay));
     return fromIstDayNumber(Math.floor(shifted.getTime() / DAY_MS));
 };
-export const getPlanExpiry = (purchasedAt, pricePeriod, now) => {
+export const getPlanExpiry = (purchasedAt, pricePeriod, now, validityDays) => {
     const months = PERIOD_MONTHS[pricePeriod] ?? 12;
-    const expiryDate = addMonths(purchasedAt, months);
+    const expiryDate = validityDays
+        ? fromIstDayNumber(istDayNumber(purchasedAt) + validityDays)
+        : addMonths(purchasedAt, months);
     const daysLeft = Math.max(0, istDayNumber(expiryDate) - istDayNumber(now));
     const isActive = istDayNumber(expiryDate) > istDayNumber(now);
     return {

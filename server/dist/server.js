@@ -1,3 +1,4 @@
+import { publicWebsite } from "./modules/services/website.js";
 import { baseline } from "./modules/rules/rules.js";
 import { startNotificationWorker } from "./modules/notifications/worker.js";
 //
@@ -68,6 +69,7 @@ app.use("/api/driver", driverRoutes);
 app.use("/api/faqs", faqRoutes);
 app.use("/api/safar-suraksha/faqs", faqRoutes);
 app.get("/api/services", listServices());
+app.use("/api/website", publicWebsite);
 app.use("/api/about", aboutRoutes);
 app.use("/api/education", educationRoutes);
 app.use("/api/enquiries", enquiryRoutes);

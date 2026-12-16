@@ -6,6 +6,7 @@ import { isRestricted } from "../operations/accessPolicy.js";
 // 3 checkout / payment. After the payment the driver is registered on Lawyered (lawyeredService.ts).
 import { randomBytes } from "node:crypto";
 
+import { safarAvailability } from "../services/Service.js";
 import type { RequestHandler } from "express";
 import mongoose from "mongoose";
 
@@ -140,7 +141,10 @@ const findActivePlan = async (
     throw new ValidationError("Please choose a Wahano Safar Suraksha plan.");
   }
 
-  const plan = await SafarSurakshaPlan.findOne({ _id: id, status: "active" });
+  const plan = await SafarSurakshaPlan.findOne({
+    _id: id,
+    status: "active",
+  }).select("+purchaseCostPaise");
 
   if (!plan) throw new ValidationError("The selected plan is not available.");
 
@@ -231,6 +235,8 @@ export const validateCoupon: RequestHandler = async (req, res) => {
     const body = asRecord(req.body);
 
     // Make sure the plan is real and active before saying the coupon is fine
+    if (!(await safarAvailability())?.purchaseEnabled)
+      throw new ValidationError("New purchases are currently unavailable.");
     const plan = await findActivePlan(body["planId"]);
 
     const { coupon } = await findUsableCoupon(body["code"]);
@@ -281,10 +287,16 @@ interface PreparedOrder {
 // — nothing money-related is taken from the browser. Total = (price - discount) + GST.
 const prepareOrder = async (
   body: Record<string, unknown>,
+  verifyingExistingPayment = false,
 ): Promise<PreparedOrder> => {
   const driver = readDriver(body["driver"]);
   if (await isRestricted(driver.phone))
     throw new ValidationError("This mobile number is blocked.");
+  if (
+    !verifyingExistingPayment &&
+    !(await safarAvailability())?.purchaseEnabled
+  )
+    throw new ValidationError("New purchases are currently unavailable.");
   const plan = await findActivePlan(body["planId"]);
 
   // A driver is also a user. Check for an existing account NOW (before any payment is taken).
@@ -480,7 +492,11 @@ const saveApplication = async (
           name: order.plan.name.en,
           providerName: order.plan.provider.name,
           priceAmount: order.plan.price.amount,
-          pricePeriod: order.plan.price.period,
+          validityDays: order.plan.validityDays,
+          purchaseCostPaise: order.plan.purchaseCostPaise,
+          pricePeriod: order.plan.validityDays
+            ? "fixed"
+            : (order.plan.price.period ?? "fixed"),
         },
         coupon: order.couponSnapshot
           ? {
@@ -652,7 +668,7 @@ export const verifyPaymentAndCreateApplication: RequestHandler = async (
       );
     }
 
-    const order = await prepareOrder(body);
+    const order = await prepareOrder(body, true);
     const expectedPaise = toPaise(order.totalAmount);
 
     let payment = await fetchRazorpayPayment(paymentId);

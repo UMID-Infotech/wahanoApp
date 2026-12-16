@@ -1,5 +1,8 @@
 import {
   SlidersHorizontal,
+  Image as Photo,
+  BookOpen,
+  FileText,
   Banknote,
   BarChart3,
   Car,
@@ -67,6 +70,13 @@ export const groups = [
     links: [
       { label: "About us", path: "/admin/about", icon: Info },
       { label: "FAQs", path: "/admin/faqs", icon: CircleHelp },
+      { label: "Promotional banners", path: "/admin/banners", icon: Photo },
+      {
+        label: "Instructions & benefits",
+        path: "/admin/instructions",
+        icon: BookOpen,
+      },
+      { label: "Terms & conditions", path: "/admin/terms", icon: FileText },
       { label: "Education videos", path: "/admin/education", icon: Video },
       { label: "Categories", path: "/admin/categories", icon: Tags },
     ],

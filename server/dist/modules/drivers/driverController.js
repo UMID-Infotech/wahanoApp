@@ -26,7 +26,9 @@ const addMonths = (start, months) => {
 const describe = (application, now) => {
     const months = PERIOD_MONTHS[application.plan.pricePeriod] ?? 12;
     const startDate = fromIstDayNumber(istDayNumber(application.createdAt));
-    const expiryDate = addMonths(application.createdAt, months);
+    const expiryDate = application.plan.validityDays
+        ? fromIstDayNumber(istDayNumber(application.createdAt) + application.plan.validityDays)
+        : addMonths(application.createdAt, months);
     // Days left not counting today: registered today on a 1-year plan -> 365
     const daysLeft = Math.max(0, istDayNumber(expiryDate) - istDayNumber(now));
     const isActive = istDayNumber(expiryDate) > istDayNumber(now);

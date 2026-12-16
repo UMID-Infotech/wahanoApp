@@ -1,0 +1,1 @@
+var e=e=>e?new Date(e).toLocaleString(`en-IN`,{dateStyle:`medium`,timeStyle:`short`,timeZone:`Asia/Kolkata`}):`—`,t=`h-10 rounded-lg border bg-surface px-3 text-sm`;export{e as n,t};

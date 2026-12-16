@@ -1,5 +1,6 @@
+import { safarAvailability } from "../services/Service.js";
 import mongoose from "mongoose";
-import SafarSurakshaPlan, { PLAN_ICONS, PLAN_LIMITS, PLAN_SLUG_PATTERN, PLAN_STATUSES, PRICE_PERIODS, RESERVED_PLAN_SLUGS, calculateTotalWithGst, } from "./SafarSurakshaPlan.js";
+import SafarSurakshaPlan, { PLAN_ICONS, PLAN_LIMITS, PLAN_SLUG_PATTERN, PLAN_STATUSES, RESERVED_PLAN_SLUGS, calculateTotalWithGst, } from "./SafarSurakshaPlan.js";
 import { ImageKitConfigError, deleteImage, isImageKitConfigured, uploadImage, } from "../../integrations/imagekit/imagekitService.js";
 const IMAGEKIT_FOLDER = "/vahano/safar-suraksha/plans";
 class ValidationError extends Error {
@@ -125,13 +126,20 @@ const readBenefits = (value) => {
 // GET /api/safar-suraksha/plans   (public — only "active" plans, featured first)
 export const getPublicSafarSurakshaPlans = async (_req, res) => {
     try {
-        const plans = await SafarSurakshaPlan.find({ status: "active" }).sort({
+        const availability = await safarAvailability();
+        if (!availability) {
+            res.json({ success: true, plans: [] });
+            return;
+        }
+        const plans = await SafarSurakshaPlan.find({ status: "active" })
+            .select("-price.period")
+            .sort({
             featured: -1,
             createdAt: 1,
         });
         res.status(200).json({
             success: true,
-            plans,
+            plans: plans.map((plan) => ({ ...plan.toJSON(), ...availability })),
         });
     }
     catch (error) {
@@ -146,8 +154,9 @@ export const getPublicSafarSurakshaPlans = async (_req, res) => {
 export const getSafarSurakshaPlanBySlug = async (req, res) => {
     try {
         const slug = readString(req.params["slug"]).toLowerCase();
-        const plan = slug
-            ? await SafarSurakshaPlan.findOne({ slug, status: "active" })
+        const availability = await safarAvailability();
+        const plan = availability && slug
+            ? await SafarSurakshaPlan.findOne({ slug, status: "active" }).select("-price.period")
             : null;
         if (!plan) {
             res.status(404).json({
@@ -158,7 +167,7 @@ export const getSafarSurakshaPlanBySlug = async (req, res) => {
         }
         res.status(200).json({
             success: true,
-            plan,
+            plan: { ...plan.toJSON(), ...availability },
         });
     }
     catch (error) {
@@ -175,7 +184,9 @@ export const getSafarSurakshaPlanBySlug = async (req, res) => {
 // GET /api/admin/safar-suraksha/plans   (admin — all plans, including inactive)
 export const getAdminSafarSurakshaPlans = async (_req, res) => {
     try {
-        const plans = await SafarSurakshaPlan.find().sort({ createdAt: -1 });
+        const plans = await SafarSurakshaPlan.find()
+            .select("+purchaseCostPaise")
+            .sort({ createdAt: -1 });
         res.status(200).json({
             success: true,
             plans,
@@ -217,16 +228,25 @@ export const createSafarSurakshaPlan = async (req, res) => {
         const featured = body["featured"] === true;
         const priceRecord = asRecord(body["price"]);
         const amount = Number(priceRecord["amount"]);
-        const period = readString(priceRecord["period"]);
+        const cost = body["purchaseCostPaise"], days = body["validityDays"];
+        if (cost !== undefined &&
+            (typeof cost !== "number" ||
+                !Number.isSafeInteger(cost) ||
+                cost < 0 ||
+                cost > PLAN_LIMITS.PRICE_MAX * 100))
+            throw new ValidationError("Invalid purchase cost.");
+        if (days !== undefined &&
+            (typeof days !== "number" ||
+                !Number.isSafeInteger(days) ||
+                days < 1 ||
+                days > 36500))
+            throw new ValidationError("Validity must be 1–36500 days.");
         if (priceRecord["amount"] === "" ||
             priceRecord["amount"] === null ||
             !Number.isFinite(amount) ||
             amount < 0 ||
             amount > PLAN_LIMITS.PRICE_MAX) {
             throw new ValidationError("Please enter a valid price.");
-        }
-        if (!PRICE_PERIODS.includes(period)) {
-            throw new ValidationError("Please choose a valid price period.");
         }
         const gstPercent = readGstPercent(priceRecord["gstPercent"]);
         const highlights = readHighlights(body["highlights"]);
@@ -277,6 +297,8 @@ export const createSafarSurakshaPlan = async (req, res) => {
         // ---- 4. Save to MongoDB ----
         const plan = await SafarSurakshaPlan.create({
             slug,
+            ...(cost !== undefined ? { purchaseCostPaise: cost } : {}),
+            validityDays: days ?? 365,
             status: status,
             featured,
             provider: { name: providerName },
@@ -295,7 +317,6 @@ export const createSafarSurakshaPlan = async (req, res) => {
                 gstPercent,
                 totalAmount: calculateTotalWithGst(amount, gstPercent),
                 currency: "INR",
-                period: period,
                 isPlaceholder: priceRecord["isPlaceholder"] === true,
             },
             highlights,
@@ -364,7 +385,7 @@ export const getAdminSafarSurakshaPlanById = async (req, res) => {
             });
             return;
         }
-        const plan = await SafarSurakshaPlan.findById(id);
+        const plan = await SafarSurakshaPlan.findById(id).select("+purchaseCostPaise");
         if (!plan) {
             res.status(404).json({
                 success: false,
@@ -396,7 +417,7 @@ export const updateSafarSurakshaPlan = async (req, res) => {
         if (!id || !mongoose.isValidObjectId(id)) {
             throw new ValidationError("Invalid plan id.");
         }
-        const plan = await SafarSurakshaPlan.findById(id);
+        const plan = await SafarSurakshaPlan.findById(id).select("+purchaseCostPaise");
         if (!plan) {
             res.status(404).json({
                 success: false,
@@ -427,16 +448,25 @@ export const updateSafarSurakshaPlan = async (req, res) => {
         const featured = body["featured"] === true;
         const priceRecord = asRecord(body["price"]);
         const amount = Number(priceRecord["amount"]);
-        const period = readString(priceRecord["period"]);
+        const cost = body["purchaseCostPaise"], days = body["validityDays"];
+        if (cost !== undefined &&
+            (typeof cost !== "number" ||
+                !Number.isSafeInteger(cost) ||
+                cost < 0 ||
+                cost > PLAN_LIMITS.PRICE_MAX * 100))
+            throw new ValidationError("Invalid purchase cost.");
+        if (days !== undefined &&
+            (typeof days !== "number" ||
+                !Number.isSafeInteger(days) ||
+                days < 1 ||
+                days > 36500))
+            throw new ValidationError("Validity must be 1–36500 days.");
         if (priceRecord["amount"] === "" ||
             priceRecord["amount"] === null ||
             !Number.isFinite(amount) ||
             amount < 0 ||
             amount > PLAN_LIMITS.PRICE_MAX) {
             throw new ValidationError("Please enter a valid price.");
-        }
-        if (!PRICE_PERIODS.includes(period)) {
-            throw new ValidationError("Please choose a valid price period.");
         }
         const gstPercent = readGstPercent(priceRecord["gstPercent"]);
         const highlights = readHighlights(body["highlights"]);
@@ -483,6 +513,8 @@ export const updateSafarSurakshaPlan = async (req, res) => {
         // ---- 3. Apply the changes ----
         plan.set({
             slug,
+            ...(cost !== undefined ? { purchaseCostPaise: cost } : {}),
+            ...(days !== undefined ? { validityDays: days } : {}),
             status: status,
             featured,
             provider: { name: providerName },
@@ -495,7 +527,7 @@ export const updateSafarSurakshaPlan = async (req, res) => {
                 gstPercent,
                 totalAmount: calculateTotalWithGst(amount, gstPercent),
                 currency: "INR",
-                period: period,
+                period: plan.price.period, // Retain legacy metadata only.
                 isPlaceholder: priceRecord["isPlaceholder"] === true,
             },
             highlights,
@@ -596,7 +628,7 @@ export const updateSafarSurakshaPlanStatus = async (req, res) => {
             });
             return;
         }
-        const plan = await SafarSurakshaPlan.findById(id);
+        const plan = await SafarSurakshaPlan.findById(id).select("+purchaseCostPaise");
         if (!plan) {
             res.status(404).json({
                 success: false,

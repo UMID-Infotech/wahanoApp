@@ -1,3 +1,4 @@
+import { ReviewPrices } from "./ReviewPrices";
 import { Plus, Pencil, Trash2 } from "lucide-react";
 import {
   AlertDialog,
@@ -34,8 +35,13 @@ const blank: Service = {
   image: "",
   displayOrder: 0,
   isActive: false,
+  webVisible: true,
+  mobileVisible: true,
+  purchaseEnabled: false,
+  comingSoon: false,
 };
 export function ServiceManager() {
+  const [prices, showPrices] = useState(false);
   const [services, update] = useState<Service[]>([]);
   const [editing, edit] = useState<Service | null>(null);
   const [target, confirm] = useState<Service | null>(null);
@@ -64,6 +70,7 @@ export function ServiceManager() {
     fail("");
     notice("");
   }
+  if (prices) return <ReviewPrices back={() => showPrices(false)} />;
   async function remove() {
     if (!target) return;
     lock(true);
@@ -87,8 +94,7 @@ export function ServiceManager() {
             Manage Services
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Manage the shared service list and control which services appear in
-            public FAQs.
+            Control availability, visibility and new purchases.
           </p>
         </div>
         {!editing && (
@@ -193,7 +199,13 @@ export function ServiceManager() {
                             : "bg-muted text-muted-foreground")
                         }
                       >
-                        {s.isActive ? "Active" : "Inactive"}
+                        {!s.isActive
+                          ? "Inactive"
+                          : s.comingSoon
+                            ? "Coming soon"
+                            : !s.purchaseEnabled
+                              ? "Sales paused"
+                              : "Active"}
                       </span>
                     </TableCell>
                     <TableCell>{s.displayOrder}</TableCell>
@@ -210,6 +222,15 @@ export function ServiceManager() {
                           <Pencil />
                           Edit
                         </Button>
+                        {s.code === "REVIEW_RATING" && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => showPrices(true)}
+                          >
+                            Pricing
+                          </Button>
+                        )}
                         {s.builtIn ? (
                           <span className="inline-flex min-w-20 items-center justify-center whitespace-nowrap text-xs text-muted-foreground">
                             Built-in
@@ -304,7 +325,9 @@ function ServiceEditor({
             {k}
             <Input
               required={["name", "code", "slug"].includes(k)}
-              disabled={k === "code" && !!item._id}
+              disabled={
+                (k === "code" && !!item._id) || (k === "slug" && item.builtIn)
+              }
               value={item[k]}
               pattern={
                 k === "code"
@@ -339,6 +362,67 @@ function ServiceEditor({
             />
           </label>
         ))}
+        {!item.builtIn && (
+          <>
+            {(
+              [
+                ["pricePaise", "Selling price (₹)", 100],
+                ["costPaise", "Service purchase cost (₹)", 100],
+                ["gstPercent", "GST (%)", 1],
+                ["validityDays", "Validity (days)", 1],
+              ] as const
+            ).map(([key, title, factor]) => (
+              <label className="grid gap-1 text-sm" key={key}>
+                {title}
+                <Input
+                  type="number"
+                  step={key === "validityDays" ? 1 : 0.01}
+                  min={key === "validityDays" ? 1 : 0}
+                  max={
+                    key === "gstPercent"
+                      ? 100
+                      : key === "validityDays"
+                        ? 36500
+                        : 10000000
+                  }
+                  required={
+                    item.pricePaise !== undefined ||
+                    item.costPaise !== undefined
+                  }
+                  defaultValue={
+                    item[key] === undefined ? "" : item[key] / factor
+                  }
+                  onChange={(e) =>
+                    set({
+                      ...item,
+                      [key]:
+                        e.target.value === ""
+                          ? undefined
+                          : factor === 100
+                            ? Math.round(Number(e.target.value) * 100)
+                            : Number(e.target.value),
+                    })
+                  }
+                />
+              </label>
+            ))}
+            {item.pricePaise !== undefined && (
+              <p className="rounded-lg bg-muted p-3 text-sm sm:col-span-2">
+                Payable ₹
+                {(
+                  (item.pricePaise +
+                    Math.round(
+                      (item.pricePaise * (item.gstPercent ?? 0)) / 100,
+                    )) /
+                  100
+                ).toFixed(2)}{" "}
+                {item.costPaise !== undefined &&
+                  " · Margin before commission ₹" +
+                    ((item.pricePaise - item.costPaise) / 100).toFixed(2)}
+              </p>
+            )}
+          </>
+        )}
         <label className="grid gap-1 text-sm">
           Display order
           <Input
@@ -359,6 +443,26 @@ function ServiceEditor({
           />
           Active service
         </label>
+        {(
+          [
+            ["webVisible", "Show on website"],
+            ["mobileVisible", "Show on mobile app"],
+            ["purchaseEnabled", "Allow new purchases"],
+            ["comingSoon", "Coming soon"],
+          ] as const
+        ).map(([key, label]) => (
+          <label key={key} className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={item[key]}
+              onChange={(e) => set({ ...item, [key]: e.target.checked })}
+            />
+            {label}
+          </label>
+        ))}
+        <p className="text-sm text-muted-foreground sm:col-span-2">
+          Coming soon pauses purchases. Existing customers keep their access.
+        </p>
       </fieldset>
       {error && (
         <p role="alert" className="text-sm text-danger">

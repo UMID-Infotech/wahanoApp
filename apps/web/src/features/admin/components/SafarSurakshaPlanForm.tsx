@@ -28,7 +28,6 @@ import {
   type PlanHighlight,
   type PlanIconName,
   type PlanStatus,
-  type PricePeriod,
   type UpdateSafarSurakshaPlanInput,
 } from "@/shared/api/safarSurakshaPlanService";
 
@@ -81,12 +80,6 @@ const ICON_OPTIONS: Array<{ value: PlanIconName; label: string }> = [
   { value: "medical", label: "Heart (medical)" },
   { value: "disability", label: "Wallet (disability support)" },
   { value: "family", label: "People (family)" },
-];
-
-const PERIOD_OPTIONS: Array<{ value: PricePeriod; label: string }> = [
-  { value: "month", label: "per month" },
-  { value: "quarter", label: "per quarter" },
-  { value: "year", label: "per year" },
 ];
 
 const SELECT_CLASS =
@@ -293,8 +286,18 @@ export function SafarSurakshaPlanForm({
   const [gstPercent, setGstPercent] = useState(
     String(initialPlan?.price.gstPercent ?? 0),
   );
-  const [pricePeriod, setPricePeriod] = useState<PricePeriod>(
-    initialPlan?.price.period ?? "year",
+  const [cost, setCost] = useState(
+    initialPlan?.purchaseCostPaise == null
+      ? ""
+      : String(initialPlan.purchaseCostPaise / 100),
+  );
+  const [days, setDays] = useState(
+    String(
+      initialPlan?.validityDays ??
+        { month: 30, quarter: 90, year: 365 }[
+          initialPlan?.price.period ?? "year"
+        ],
+    ),
   );
   const [priceIsPlaceholder, setPriceIsPlaceholder] = useState(
     initialPlan?.price.isPlaceholder ?? false,
@@ -603,6 +606,10 @@ export function SafarSurakshaPlanForm({
     setIsSaving(true);
 
     const payload: UpdateSafarSurakshaPlanInput = {
+      validityDays: Number(days),
+      ...(cost !== ""
+        ? { purchaseCostPaise: Math.round(Number(cost) * 100) }
+        : {}),
       status,
       featured,
       provider: { name: providerName.trim() },
@@ -613,7 +620,7 @@ export function SafarSurakshaPlanForm({
       price: {
         amount: Number(priceAmount.trim()),
         gstPercent: Number(gstPercent.trim()),
-        period: pricePeriod,
+
         isPlaceholder: priceIsPlaceholder,
       },
       highlights: highlights.map((highlight) => ({
@@ -711,22 +718,38 @@ export function SafarSurakshaPlanForm({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="price-period">Billing period</Label>
-              <select
-                id="price-period"
-                value={pricePeriod}
-                onChange={(event) =>
-                  setPricePeriod(event.target.value as PricePeriod)
-                }
-                disabled={isSaving}
-                className={SELECT_CLASS}
-              >
-                {PERIOD_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+              <Label htmlFor="days">Validity (days)</Label>
+              <Input
+                id="days"
+                type="number"
+                min={1}
+                max={36500}
+                required
+                value={days}
+                onChange={(e) => setDays(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="cost">Service purchase cost (₹)</Label>
+              <Input
+                id="cost"
+                type="number"
+                min={0}
+                max={10000000}
+                step="0.01"
+                required
+                value={cost}
+                onChange={(e) => setCost(e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">
+                Admin only · Margin before commission and discounts{" "}
+                {cost !== "" && priceAmount !== ""
+                  ? "₹" +
+                    roundMoney(priceNumber - Number(cost)).toLocaleString(
+                      "en-IN",
+                    )
+                  : "—"}
+              </p>
             </div>
 
             <div className="space-y-2">

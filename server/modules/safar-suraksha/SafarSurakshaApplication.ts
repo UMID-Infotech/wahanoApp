@@ -95,6 +95,8 @@ export interface ISafarSurakshaApplication {
     providerName: string;
     priceAmount: number;
     pricePeriod: string;
+    validityDays?: number;
+    purchaseCostPaise?: number;
   };
   commissionOrdinal?: number;
   commissionVersion?: number;
@@ -243,6 +245,8 @@ const safarSurakshaApplicationSchema = new mongoose.Schema<
       name: { type: String, required: true, trim: true },
       providerName: { type: String, required: true, trim: true },
       priceAmount: { type: Number, required: true, min: 0 },
+      validityDays: Number,
+      purchaseCostPaise: { type: Number, select: false },
       pricePeriod: { type: String, required: true, trim: true },
     },
 

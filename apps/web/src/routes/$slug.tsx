@@ -1,3 +1,4 @@
+import { ServiceCopy } from "@/features/website/ServiceContent";
 //
 // /:slug — the page opened by "Explore More" on a plan card.
 // Shows everything stored for the plan: provider, tagline, summary, price, highlights,
@@ -140,7 +141,10 @@ function PlanDetailPage() {
               )}
             </div>
           ) : (
-            <PlanDetail plan={plan} />
+            <>
+              <PlanDetail plan={plan} />
+              <ServiceCopy />
+            </>
           )}
         </div>
 
@@ -251,7 +255,7 @@ function PlanDetail({ plan }: { plan: SafarSurakshaPlan }) {
                 {plan.price.amount.toLocaleString("en-IN")}
               </span>
               <span className="pb-1 text-sm font-semibold text-copy-500">
-                /{plan.price.period}
+                {plan.validityDays ? " · " + plan.validityDays + " days" : ""}
               </span>
             </div>
 
@@ -263,14 +267,20 @@ function PlanDetail({ plan }: { plan: SafarSurakshaPlan }) {
           </div>
 
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-            <Link
-              to="/$slug/apply"
-              params={{ slug: plan.slug }}
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand-600 px-6 text-sm font-black text-paper shadow-md shadow-brand-600/15 transition hover:bg-brand-hover"
-            >
-              {getText(plan.ctas.purchase.label)}
-              <ArrowRight className="h-4 w-4 shrink-0" />
-            </Link>
+            {plan.purchaseEnabled === false ? (
+              <span className="inline-flex items-center justify-center rounded-xl bg-muted p-3 text-sm font-semibold text-foreground">
+                {plan.comingSoon ? "Coming soon" : "Sales paused"}
+              </span>
+            ) : (
+              <Link
+                to="/$slug/apply"
+                params={{ slug: plan.slug }}
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand-600 px-6 text-sm font-black text-paper shadow-md shadow-brand-600/15 transition hover:bg-brand-hover"
+              >
+                {getText(plan.ctas.purchase.label)}
+                <ArrowRight className="h-4 w-4 shrink-0" />
+              </Link>
+            )}
           </div>
         </div>
       </div>
@@ -331,14 +341,20 @@ function PlanDetail({ plan }: { plan: SafarSurakshaPlan }) {
         <p className="text-xl font-black leading-7">{name}</p>
         <p className="mt-1 text-sm text-brand-50">{getText(plan.tagline)}</p>
 
-        <Link
-          to="/$slug/apply"
-          params={{ slug: plan.slug }}
-          className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-paper px-6 text-sm font-black text-brand-700 transition hover:bg-brand-50 sm:w-auto"
-        >
-          {getText(plan.ctas.purchase.label)}
-          <ArrowRight className="h-4 w-4" />
-        </Link>
+        {plan.purchaseEnabled === false ? (
+          <span className="inline-flex items-center justify-center rounded-xl bg-muted p-3 text-sm font-semibold text-foreground">
+            {plan.comingSoon ? "Coming soon" : "Sales paused"}
+          </span>
+        ) : (
+          <Link
+            to="/$slug/apply"
+            params={{ slug: plan.slug }}
+            className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-paper px-6 text-sm font-black text-brand-700 transition hover:bg-brand-50 sm:w-auto"
+          >
+            {getText(plan.ctas.purchase.label)}
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        )}
       </section>
     </article>
   );

@@ -1,15 +1,22 @@
 import type { RequestHandler } from "express";
 import Faq from "../faqs/Faq.js";
-import Service, { defaults } from "./Service.js";
+import { Banner, Content, Complaint, Rules } from "../operations/models.js";
+import { Payment, Request as PaymentRequest } from "../finance/models.js";
+import { Plan } from "../reviews/models.js";
+import Service, { defaults, visible } from "./Service.js";
 import mongoose from "mongoose";
 const isBuiltIn = (code: string) => defaults.some((item) => item.code === code);
 export const listServices =
   (admin = false): RequestHandler =>
-  async (_req, res) => {
-    const services = await Service.find(admin ? {} : { isActive: true }).sort({
-      displayOrder: 1,
-      name: 1,
-    });
+  async (req, res) => {
+    const services = await Service.find(
+      admin ? {} : visible(req.query["channel"] === "mobile"),
+    )
+      .select(admin ? "+costPaise" : "-costPaise")
+      .sort({
+        displayOrder: 1,
+        name: 1,
+      });
     res.json({
       success: true,
       services: admin
@@ -44,7 +51,62 @@ export const saveService: RequestHandler = async (req, res) => {
     return;
   }
   try {
+    const flags: Record<string, boolean> = {};
+    for (const key of [
+      "webVisible",
+      "mobileVisible",
+      "purchaseEnabled",
+      "comingSoon",
+    ]) {
+      if (req.body[key] === undefined) continue;
+      if (typeof req.body[key] !== "boolean") {
+        res.status(400).json({ message: "Invalid availability." });
+        return;
+      }
+      flags[key] = req.body[key];
+    }
+    const current = id ? await Service.findById(id) : null;
+    if (id) {
+      if (current && isBuiltIn(current.code) && current.slug !== slug) {
+        res
+          .status(409)
+          .json({ message: "Built-in service URLs are protected." });
+        return;
+      }
+    }
+    const pricing: Record<string, number> = {};
+    if (!isBuiltIn(current?.code ?? code)) {
+      for (const key of [
+        "pricePaise",
+        "costPaise",
+        "gstPercent",
+        "validityDays",
+      ]) {
+        const value = req.body[key];
+        if (value === undefined) continue;
+        const max =
+          key === "gstPercent"
+            ? 100
+            : key === "validityDays"
+              ? 36500
+              : 1000000000;
+        if (
+          !Number.isFinite(value) ||
+          value < (key === "validityDays" ? 1 : 0) ||
+          value > max ||
+          (key !== "gstPercent" && !Number.isSafeInteger(value))
+        ) {
+          res
+            .status(400)
+            .json({ message: "Check price, cost, GST and validity." });
+          return;
+        }
+        pricing[key] = value;
+      }
+    }
     const fields = {
+      ...pricing,
+      ...flags,
       name,
       slug,
       displayOrder,
@@ -58,7 +120,7 @@ export const saveService: RequestHandler = async (req, res) => {
           id,
           { $set: fields },
           { returnDocument: "after", runValidators: true },
-        )
+        ).select("+costPaise")
       : await Service.create({ ...fields, code });
     if (!service) {
       res.status(404).json({ success: false, message: "Service not found." });
@@ -107,6 +169,25 @@ export const deleteService: RequestHandler = async (req, res) => {
       success: false,
       message:
         "This service has linked FAQs. Reassign them in FAQs or deactivate the service.",
+    });
+    return;
+  }
+  const ref = { service: service._id };
+  if (
+    (
+      await Promise.all([
+        Banner.exists(ref),
+        Content.exists(ref),
+        Complaint.exists(ref),
+        Payment.exists(ref),
+        PaymentRequest.exists(ref),
+        Plan.exists(ref),
+        Rules.exists({ serviceCode: service.code }),
+      ])
+    ).some(Boolean)
+  ) {
+    res.status(409).json({
+      message: "Linked records exist. Deactivate this service instead.",
     });
     return;
   }

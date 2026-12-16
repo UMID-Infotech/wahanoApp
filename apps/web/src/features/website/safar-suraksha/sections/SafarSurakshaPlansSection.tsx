@@ -334,7 +334,7 @@ function PlanCard({
               </span>
 
               <span className="pb-0.5 text-sm font-semibold text-copy-500 lg:pb-1 lg:text-xs">
-                /{plan.price.period}
+                {plan.validityDays ? " · " + plan.validityDays + " days" : ""}
               </span>
             </div>
 
@@ -355,14 +355,20 @@ function PlanCard({
               <ArrowRight className="h-4 w-4 shrink-0" />
             </Link>
 
-            <Link
-              to="/$slug/apply"
-              params={{ slug: plan.slug }}
-              className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl bg-brand-600 px-2 text-center text-sm font-black text-paper shadow-md shadow-brand-600/15 transition hover:bg-brand-hover lg:min-h-12 lg:gap-2 lg:px-6 lg:text-xs"
-            >
-              {getText(plan.ctas.purchase.label)}
-              <ArrowRight className="h-4 w-4 shrink-0" />
-            </Link>
+            {plan.purchaseEnabled === false ? (
+              <span className="inline-flex items-center justify-center rounded-xl bg-muted p-3 text-sm font-semibold text-foreground">
+                {plan.comingSoon ? "Coming soon" : "Sales paused"}
+              </span>
+            ) : (
+              <Link
+                to="/$slug/apply"
+                params={{ slug: plan.slug }}
+                className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl bg-brand-600 px-2 text-center text-sm font-black text-paper shadow-md shadow-brand-600/15 transition hover:bg-brand-hover lg:min-h-12 lg:gap-2 lg:px-6 lg:text-xs"
+              >
+                {getText(plan.ctas.purchase.label)}
+                <ArrowRight className="h-4 w-4 shrink-0" />
+              </Link>
+            )}
           </div>
 
           <div className="mt-5 hidden items-start gap-2.5 rounded-xl border border-brand-100 bg-brand-50 p-3 lg:flex">

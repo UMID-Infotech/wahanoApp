@@ -1,6 +1,6 @@
 import { g as Link, v as useNavigate } from "../_libs/@tanstack/react-router+[...].mjs";
 import { N as require_jsx_runtime } from "../_libs/@radix-ui/react-alert-dialog+[...].mjs";
-import { B as LogOut, F as MessageSquareText, K as Landmark, L as Menu, St as ChevronDown, U as LayoutDashboard, i as Wallet, x as ShieldCheck } from "../_libs/lucide-react.mjs";
+import { B as LogOut, Ct as ChevronDown, F as MessageSquareText, K as Landmark, L as Menu, U as LayoutDashboard, i as Wallet, x as ShieldCheck } from "../_libs/lucide-react.mjs";
 import { t as Button } from "./button-CCy6fQ-1.mjs";
 import { n as ROLE_HOME, r as ROLE_LABELS, t as ROLES } from "./auth-Dj8-dzaH.mjs";
 import { n as useAuth } from "./AuthContext-z4wOfcob.mjs";

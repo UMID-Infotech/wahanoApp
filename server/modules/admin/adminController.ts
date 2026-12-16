@@ -12,7 +12,7 @@ interface RoleCount {
 
 interface PurchasedPlan {
   createdAt: Date;
-  plan: { pricePeriod: string };
+  plan: { pricePeriod: string; validityDays?: number };
   totalAmount: number;
 }
 
@@ -23,7 +23,7 @@ interface PurchasedPlan {
 //   totalRevenue     -> total amount of every purchased plan (rupees)
 const getSafarSurakshaStats = async () => {
   const purchases = await SafarSurakshaApplication.find({ status: "confirmed" })
-    .select("createdAt plan.pricePeriod totalAmount")
+    .select("createdAt plan.pricePeriod plan.validityDays totalAmount")
     .lean<PurchasedPlan[]>();
 
   const now = new Date();
@@ -37,6 +37,7 @@ const getSafarSurakshaStats = async () => {
       purchase.createdAt,
       purchase.plan.pricePeriod,
       now,
+      purchase.plan.validityDays,
     );
 
     if (isActive) activeSafarSuraksha += 1;

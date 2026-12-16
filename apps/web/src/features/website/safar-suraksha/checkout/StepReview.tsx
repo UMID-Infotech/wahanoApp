@@ -92,7 +92,7 @@ export function PlanSummary({ plan }: { plan: SafarSurakshaPlan }) {
           {formatRupees(plan.price.amount)}
           <span className="font-semibold text-copy-500">
             {" "}
-            /{plan.price.period}
+            {plan.validityDays ? " · " + plan.validityDays + " days" : ""}
           </span>
         </p>
       </div>
@@ -187,8 +187,7 @@ export function StepReview({
 
                 {plans.map((plan) => (
                   <option key={plan._id} value={plan._id}>
-                    {getText(plan.name)} — {formatRupees(plan.price.amount)}/
-                    {plan.price.period}
+                    {getText(plan.name)} — {formatRupees(plan.price.amount)}
                   </option>
                 ))}
               </select>

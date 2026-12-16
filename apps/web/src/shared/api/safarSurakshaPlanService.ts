@@ -25,6 +25,10 @@ export interface PlanBenefit {
 
 // Same keys as a plan in apps/web/src/features/website/safar-suraksha/data/plans.json, plus what MongoDB adds.
 export interface SafarSurakshaPlan {
+  purchaseEnabled?: boolean;
+  comingSoon?: boolean;
+  validityDays?: number;
+  purchaseCostPaise?: number;
   _id: string;
   slug: string;
   status: PlanStatus;
@@ -43,7 +47,7 @@ export interface SafarSurakshaPlan {
     gstPercent?: number; // GST rate in percent (missing on very old plans = 0)
     totalAmount?: number; // amount + GST
     currency: string;
-    period: PricePeriod;
+    period?: PricePeriod;
     isPlaceholder: boolean;
   };
   highlights: PlanHighlight[];
@@ -57,6 +61,8 @@ export interface SafarSurakshaPlan {
 }
 
 export interface CreateSafarSurakshaPlanInput {
+  validityDays?: number;
+  purchaseCostPaise?: number;
   slug?: string;
   status: PlanStatus;
   featured: boolean;
@@ -68,7 +74,7 @@ export interface CreateSafarSurakshaPlanInput {
   price: {
     amount: number;
     gstPercent: number;
-    period: PricePeriod;
+    period?: PricePeriod;
     isPlaceholder: boolean;
   };
   highlights: PlanHighlight[];

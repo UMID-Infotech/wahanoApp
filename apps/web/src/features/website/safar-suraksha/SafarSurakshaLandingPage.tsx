@@ -1,3 +1,4 @@
+import { Promotions } from "@/features/website/ServiceContent";
 import { useEffect } from "react";
 import { SafarSurakshaHeader } from "@/features/website/safar-suraksha/components/SafarSurakshaHeader";
 import { SafarSurakshaBottomNav } from "@/features/website/safar-suraksha/components/SafarSurakshaBottomNav";
@@ -40,6 +41,7 @@ export function SafarSurakshaLandingPage() {
       <SafarSurakshaHeader />
 
       <main className="pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
+        <Promotions />
         <SafarSurakshaPlansSection />
         <EducationSection />
         <AboutSection />

@@ -144,6 +144,8 @@ const collections = {
     agents: "users",
     coupons: "coupons",
     services: "services",
+    "review-prices": "reviewplans",
+    banners: "banners",
     faqs: "faqs",
     plans: safar.plans,
     education: "educationvideos",
@@ -163,11 +165,25 @@ const fields = [
     "discountPaise",
     "slug",
     "price.amount",
+    "pricePaise",
+    "gstPercent",
+    "days",
     "price.gstPercent",
     "title",
     "question",
     "answer",
     "isActive",
+    "webVisible",
+    "mobileVisible",
+    "purchaseEnabled",
+    "comingSoon",
+    "validityDays",
+    "active",
+    "placement",
+    "startsAt",
+    "endsAt",
+    "cta",
+    "link",
     "enabled",
     "followUpStatus",
     "category",
@@ -232,6 +248,7 @@ export const recordChanges = async (req, res, next) => {
                 body?.agent?._id ??
                 body?.coupon?._id ??
                 body?.service?._id ??
+                body?.banner?._id ??
                 body?.plan?._id ??
                 body?.faq?._id ??
                 body?.video?._id;

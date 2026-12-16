@@ -1,4 +1,4 @@
-import Service from "../services/Service.js";
+import Service, { visible } from "../services/Service.js";
 import type { RequestHandler } from "express";
 import mongoose from "mongoose";
 
@@ -135,7 +135,9 @@ export const listFaqs =
         return;
       }
       const service = await Service.findOne(
-        admin ? { code } : { code, isActive: true },
+        admin
+          ? { code }
+          : { code, ...visible(req.query["channel"] === "mobile") },
       );
       if (!service) {
         res.json({ success: true, faqs: [] });

@@ -5,7 +5,15 @@ export interface Service {
   name: string;
   code: string;
   slug: string;
+  pricePaise?: number;
+  costPaise?: number;
+  gstPercent?: number;
+  validityDays?: number;
   isActive: boolean;
+  webVisible: boolean;
+  mobileVisible: boolean;
+  purchaseEnabled: boolean;
+  comingSoon: boolean;
   displayOrder: number;
   description: string;
   icon: string;

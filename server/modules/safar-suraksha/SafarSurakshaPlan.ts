@@ -93,7 +93,7 @@ export interface ISafarSurakshaPlan {
     gstPercent: number; // GST rate in percent, e.g. 18
     totalAmount: number; // amount + GST (recalculated on every save)
     currency: "INR";
-    period: PricePeriod;
+    period?: PricePeriod; // legacy only
     isPlaceholder: boolean;
   };
   highlights: IPlanHighlight[];
@@ -290,7 +290,6 @@ const safarSurakshaPlanSchema = new mongoose.Schema<
       period: {
         type: String,
         enum: { values: PRICE_PERIODS, message: "Invalid price period." },
-        default: "year",
       },
       isPlaceholder: { type: Boolean, default: false },
     },

@@ -5,6 +5,7 @@ import { isRestricted } from "../operations/accessPolicy.js";
 // Flow: 1 driver details (the fields of Lawyered's Register Subscriber API) -> 2 review + plan ->
 // 3 checkout / payment. After the payment the driver is registered on Lawyered (lawyeredService.ts).
 import { randomBytes } from "node:crypto";
+import { safarAvailability } from "../services/Service.js";
 import mongoose from "mongoose";
 import SafarSurakshaApplication, { BUSINESS_TYPES, DRIVER_LIMITS, EMAIL_PATTERN, PHONE_PATTERN, } from "./SafarSurakshaApplication.js";
 import { ROLES, USER_STATUS } from "../../constants/roles.js";
@@ -77,7 +78,10 @@ const findActivePlan = async (planId) => {
     if (!id || !mongoose.isValidObjectId(id)) {
         throw new ValidationError("Please choose a Wahano Safar Suraksha plan.");
     }
-    const plan = await SafarSurakshaPlan.findOne({ _id: id, status: "active" });
+    const plan = await SafarSurakshaPlan.findOne({
+        _id: id,
+        status: "active",
+    }).select("+purchaseCostPaise");
     if (!plan)
         throw new ValidationError("The selected plan is not available.");
     return plan;
@@ -136,6 +140,8 @@ export const validateCoupon = async (req, res) => {
     try {
         const body = asRecord(req.body);
         // Make sure the plan is real and active before saying the coupon is fine
+        if (!(await safarAvailability())?.purchaseEnabled)
+            throw new ValidationError("New purchases are currently unavailable.");
         const plan = await findActivePlan(body["planId"]);
         const { coupon } = await findUsableCoupon(body["code"]);
         const price = calculatePriceBreakdown(plan, coupon.commissionAmount);
@@ -159,10 +165,13 @@ export const validateCoupon = async (req, res) => {
 // Validates the driver, the plan and the coupon and works out the amount to pay.
 // The price and GST rate come from the database and the discount from the coupon
 // — nothing money-related is taken from the browser. Total = (price - discount) + GST.
-const prepareOrder = async (body) => {
+const prepareOrder = async (body, verifyingExistingPayment = false) => {
     const driver = readDriver(body["driver"]);
     if (await isRestricted(driver.phone))
         throw new ValidationError("This mobile number is blocked.");
+    if (!verifyingExistingPayment &&
+        !(await safarAvailability())?.purchaseEnabled)
+        throw new ValidationError("New purchases are currently unavailable.");
     const plan = await findActivePlan(body["planId"]);
     // A driver is also a user. Check for an existing account NOW (before any payment is taken).
     const matches = await User.find({
@@ -310,7 +319,11 @@ const saveApplication = async (order, payment) => {
                     name: order.plan.name.en,
                     providerName: order.plan.provider.name,
                     priceAmount: order.plan.price.amount,
-                    pricePeriod: order.plan.price.period,
+                    validityDays: order.plan.validityDays,
+                    purchaseCostPaise: order.plan.purchaseCostPaise,
+                    pricePeriod: order.plan.validityDays
+                        ? "fixed"
+                        : (order.plan.price.period ?? "fixed"),
                 },
                 coupon: order.couponSnapshot
                     ? {
@@ -445,7 +458,7 @@ export const verifyPaymentAndCreateApplication = async (req, res) => {
         if (!isValidPaymentSignature(orderId, paymentId, signature)) {
             throw new ValidationError("Payment verification failed. Please contact support.");
         }
-        const order = await prepareOrder(body);
+        const order = await prepareOrder(body, true);
         const expectedPaise = toPaise(order.totalAmount);
         let payment = await fetchRazorpayPayment(paymentId);
         if (payment.order_id !== orderId || payment.amount !== expectedPaise) {

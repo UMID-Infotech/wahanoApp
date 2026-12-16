@@ -24,6 +24,20 @@ const schema = new mongoose.Schema({
         min: 0,
         validate: Number.isSafeInteger,
     },
+    // Custom services can publish one fixed offer. Built-in plans own their own prices.
+    pricePaise: { type: Number, min: 0, validate: Number.isSafeInteger },
+    costPaise: {
+        type: Number,
+        min: 0,
+        validate: Number.isSafeInteger,
+        select: false,
+    },
+    gstPercent: { type: Number, min: 0, max: 100 },
+    validityDays: { type: Number, min: 1, validate: Number.isSafeInteger },
+    webVisible: { type: Boolean, default: true },
+    mobileVisible: { type: Boolean, default: true },
+    purchaseEnabled: { type: Boolean, default: true },
+    comingSoon: { type: Boolean, default: false },
     isActive: { type: Boolean, default: false },
 }, { timestamps: true, collection: "services" });
 const Service = mongoose.model("Service", schema);
@@ -50,5 +64,23 @@ export async function ensureServices() {
         await Service.updateOne({ code: item.code }, {
             $setOnInsert: { ...item, createdAt: new Date(), updatedAt: new Date() },
         }, { upsert: true, timestamps: false });
+}
+export function visible(mobile = false) {
+    return {
+        isActive: true,
+        [mobile ? "mobileVisible" : "webVisible"]: { $ne: false },
+    };
+}
+export async function safarAvailability() {
+    const record = await Service.findOne({
+        code: "SAFAR_SURAKSHA",
+        ...visible(),
+    });
+    if (!record)
+        return null;
+    return {
+        comingSoon: record.comingSoon,
+        purchaseEnabled: record.purchaseEnabled && !record.comingSoon,
+    };
 }
 //# sourceMappingURL=Service.js.map

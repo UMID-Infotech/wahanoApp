@@ -1,3 +1,4 @@
+import { ServiceCopy } from "@/features/website/ServiceContent";
 //
 // /:slug/apply — opened by the "Buy Plan" button on every plan card
 // (and on the plan detail page). A 3-step form: driver details -> review + plan -> checkout.
@@ -36,6 +37,7 @@ function SafarSurakshaCheckoutRoute() {
 
         <main className="pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
           <SafarSurakshaCheckout slug={slug} />
+          <ServiceCopy checkout />
 
           <SafarSurakshaFooter />
         </main>

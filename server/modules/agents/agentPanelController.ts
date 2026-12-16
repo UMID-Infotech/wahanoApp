@@ -61,7 +61,7 @@ interface SoldPlanRecord {
   applicationNumber: string;
   createdAt: Date;
   driver: { name: string };
-  plan: { name: string; pricePeriod: string };
+  plan: { name: string; pricePeriod: string; validityDays?: number };
 }
 
 // GET /api/agent/sold-plans
@@ -79,7 +79,7 @@ export const getMySoldPlans: RequestHandler = async (req, res) => {
       status: "confirmed",
     })
       .select(
-        "applicationNumber createdAt driver.name plan.name plan.pricePeriod",
+        "applicationNumber createdAt driver.name plan.name plan.pricePeriod plan.validityDays",
       )
       .sort({ createdAt: -1 })
       .lean<SoldPlanRecord[]>();
@@ -91,6 +91,7 @@ export const getMySoldPlans: RequestHandler = async (req, res) => {
         sale.createdAt,
         sale.plan.pricePeriod,
         now,
+        sale.plan.validityDays,
       );
 
       return {

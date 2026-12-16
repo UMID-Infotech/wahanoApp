@@ -9,14 +9,14 @@ import { getPlanExpiry } from "../safar-suraksha/planExpiry.js";
 //   totalRevenue     -> total amount of every purchased plan (rupees)
 const getSafarSurakshaStats = async () => {
     const purchases = await SafarSurakshaApplication.find({ status: "confirmed" })
-        .select("createdAt plan.pricePeriod totalAmount")
+        .select("createdAt plan.pricePeriod plan.validityDays totalAmount")
         .lean();
     const now = new Date();
     let activeSafarSuraksha = 0;
     let upcomingRenewals = 0;
     let totalRevenue = 0;
     for (const purchase of purchases) {
-        const { isActive, isExpiringSoon } = getPlanExpiry(purchase.createdAt, purchase.plan.pricePeriod, now);
+        const { isActive, isExpiringSoon } = getPlanExpiry(purchase.createdAt, purchase.plan.pricePeriod, now, purchase.plan.validityDays);
         if (isActive)
             activeSafarSuraksha += 1;
         if (isExpiringSoon)

@@ -192,7 +192,6 @@ const safarSurakshaPlanSchema = new mongoose.Schema({
         period: {
             type: String,
             enum: { values: PRICE_PERIODS, message: "Invalid price period." },
-            default: "year",
         },
         isPlaceholder: { type: Boolean, default: false },
     },

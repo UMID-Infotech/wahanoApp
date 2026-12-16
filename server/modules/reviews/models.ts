@@ -16,6 +16,7 @@ export const Plan = model(
       service,
       name: label,
       pricePaise: count(),
+      gstPercent: { type: Number, min: 0, max: 100, default: 0 },
       costPaise: count(),
       days: count(1),
       features: [String],
