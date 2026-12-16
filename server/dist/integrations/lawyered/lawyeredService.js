@@ -152,7 +152,14 @@ const registerSubscriber = async (payload, isRetry = false) => {
         throw new LawyeredError("Lawyered accepted the request but returned no userId.");
     }
     const planId = Number(body.data?.planId);
+    const timestamp = (v) => typeof v === "string" &&
+        /^\d{4}-\d{2}-\d{2}T.*(Z|[+-]\d\d:\d\d)$/.test(v) &&
+        Number.isFinite(Date.parse(v))
+        ? new Date(v)
+        : undefined;
     return {
+        activatedAt: timestamp(body.data?.activatedAt),
+        expiresAt: timestamp(body.data?.expiresAt),
         userId: String(userId),
         planId: Number.isFinite(planId) ? planId : null,
         hasSubscription: body.data?.hasSubscription ?? null,
@@ -164,11 +171,12 @@ const registerSubscriber = async (payload, isRetry = false) => {
 //   same moment cannot both send (the application is claimed atomically first).
 // - Never throws for a Lawyered problem; it returns "failed" and keeps the reason on the
 //   application. It only throws if the database itself fails.
-export const syncApplicationToLawyered = async (applicationId) => {
+export const syncApplicationToLawyered = async (applicationId, failedOnly = false) => {
     // Claim the application: not synced yet, and not being synced right now
     const claimed = await SafarSurakshaApplication.findOneAndUpdate({
         _id: applicationId,
-        "lawyered.status": { $ne: "synced" },
+        status: "confirmed",
+        "lawyered.status": failedOnly ? "failed" : { $ne: "synced" },
         $or: [
             { "lawyered.status": { $ne: "in_progress" } },
             {
@@ -200,7 +208,21 @@ export const syncApplicationToLawyered = async (applicationId) => {
     const planId = resolveLawyeredPlanId(claimed.plan.slug);
     try {
         const result = await registerSubscriber(buildSubscriberPayload(claimed.driver, planId));
+        // A registration alone does not confirm coverage. Ignore mismatched plans.
+        const matches = result.planId != null && result.planId === planId;
+        const validDates = !result.activatedAt ||
+            !result.expiresAt ||
+            result.expiresAt > result.activatedAt;
         await finish({
+            ...(matches && typeof result.hasSubscription === "boolean"
+                ? { "lawyered.hasSubscription": result.hasSubscription }
+                : {}),
+            ...(matches && validDates && result.activatedAt
+                ? { activatedAt: result.activatedAt }
+                : {}),
+            ...(matches && validDates && result.expiresAt
+                ? { expiresAt: result.expiresAt }
+                : {}),
             "lawyered.status": "synced",
             "lawyered.userId": result.userId,
             "lawyered.planId": result.planId ?? planId,

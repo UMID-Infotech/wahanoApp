@@ -6,6 +6,7 @@ export const periods = {
   all: "All time",
   today: "Today",
   yesterday: "Yesterday",
+  thisWeek: "This week",
   week: "Last 7 days",
   thirty: "Last 30 days",
   month: "This month",
@@ -23,6 +24,15 @@ export function rangeFor(mode: string, now = Date.now()): Period {
       return { mode, from: today, to: today };
     case "yesterday":
       return { mode, from: yesterday, to: yesterday };
+    case "thisWeek":
+      return {
+        mode,
+        from: dayIST(
+          Date.parse(today) -
+            ((new Date(today).getUTCDay() + 6) % 7) * 86400000,
+        ),
+        to: today,
+      };
     case "week":
     case "thirty":
       return {

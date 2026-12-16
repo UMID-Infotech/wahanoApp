@@ -3,7 +3,9 @@ import { periods, rangeFor, dayIST, type Period } from "../period";
 export function PeriodPicker({
   value,
   onChange,
+  allowFuture = false,
 }: {
+  allowFuture?: boolean;
   value: Period;
   onChange: (range: Period) => void;
 }) {
@@ -32,7 +34,13 @@ export function PeriodPicker({
               className="h-10 min-w-0 rounded-lg border bg-surface px-2"
               type="date"
               value={value[k]}
-              max={k === "from" ? value.to : dayIST(Date.now())}
+              max={
+                k === "from"
+                  ? value.to
+                  : allowFuture
+                    ? undefined
+                    : dayIST(Date.now())
+              }
               min={k === "to" ? value.from : undefined}
               onChange={(e) => {
                 if (e.target.validity.valid && e.target.value)

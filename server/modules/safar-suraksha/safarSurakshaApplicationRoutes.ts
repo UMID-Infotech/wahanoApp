@@ -8,6 +8,7 @@ import {
   createPaymentOrder,
   previewWallet,
   cancelWallet,
+  reportAttempt,
   validateCoupon,
   verifyPaymentAndCreateApplication,
 } from "./safarSurakshaApplicationController.js";
@@ -22,6 +23,7 @@ const optionalWallet: express.RequestHandler = (req, res, next) => {
 };
 router.post("/wallet-quote", optionalWallet, previewWallet);
 router.post("/cancel-wallet", protect, cancelWallet);
+router.post("/payment-attempt", reportAttempt);
 router.post("/payment-order", optionalWallet, createPaymentOrder);
 router.post("/verify-payment", verifyPaymentAndCreateApplication);
 router.post("/", optionalWallet, createSafarSurakshaApplication);

@@ -1,3 +1,4 @@
+import { purchases, retryPurchase } from "./purchases.js";
 import { wallets } from "../finance/walletRoutes.js";
 import { directory } from "../drivers/directory.js";
 import { partnerReport } from "../agents/report.js";
@@ -79,6 +80,8 @@ router.get("/coupons/:id", getCouponById);
 router.put("/coupons/:id", updateCoupon);
 router.patch("/coupons/:id/status", updateCouponStatus);
 // Drivers registered through "Buy Plan" (with the coupon used, if any) + coupon usage report
+router.get("/purchases", purchases);
+router.post("/purchases/:id/retry", retryPurchase);
 router.get("/driver-registrations", getDriverRegistrations);
 router.get("/coupon-usage", getCouponUsage);
 // Document uploaded by the admin for a driver registration (stored in ImageKit; re-upload replaces it)

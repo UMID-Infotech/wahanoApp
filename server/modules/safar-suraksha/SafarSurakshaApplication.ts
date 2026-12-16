@@ -122,6 +122,7 @@ export interface ISafarSurakshaApplication {
   gstAmount: number; // GST in rupees, charged on (subtotal - coupon discount)
   totalAmount: number; // what the driver pays: (subtotal - coupon discount) + GST
   lawyered: {
+    hasSubscription?: boolean;
     status: LawyeredSyncStatus;
     userId: string; // Lawyered "userId" returned by Register Subscriber
     planId: number | null; // Lawyered planId the subscriber was activated on
@@ -308,6 +309,7 @@ const safarSurakshaApplicationSchema = new mongoose.Schema<
     totalAmount: { type: Number, required: true, min: 0 },
 
     lawyered: {
+      hasSubscription: Boolean,
       status: {
         type: String,
         enum: {

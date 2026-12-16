@@ -211,6 +211,16 @@ test("wallet checkout, reservations, verified rewards and FIFO redemption", asyn
     (await request("/driver/wallet", "GET", undefined, old)).account.reserved,
     300,
   );
+  await post(
+    "payment-attempt",
+    {
+      orderId: start.payment.orderId,
+      reportToken: start.reportToken,
+      dismissed: true,
+    },
+    200,
+    "",
+  );
   await post("cancel-wallet", { checkout: start.checkout });
   const sign = (data, status) => {
     payment = {
@@ -318,4 +328,124 @@ test("wallet checkout, reservations, verified rewards and FIFO redemption", asyn
     0,
   );
   await post("payment-order", next, 409);
+
+  const report = () =>
+    request("/admin/purchases", "GET", undefined, adminCookie);
+  await request("/admin/purchases", "GET", undefined, old, 403);
+  const bad = await post("payment-order", guest, 200, "");
+  const badPay = sign(bad, "failed");
+  const notice = {
+    orderId: bad.payment.orderId,
+    reportToken: bad.reportToken,
+    paymentId: badPay.razorpayPaymentId,
+  };
+  await post(
+    "payment-attempt",
+    { ...notice, reportToken: randomUUID() },
+    400,
+    "",
+  );
+  await post("payment-attempt", notice, 200, "");
+  await post("payment-attempt", { ...notice, dismissed: true }, 200, "");
+  const data = await report();
+  assert.equal(data.rows.length, 4);
+  assert.equal(data.open.filter((r) => r.payment === "Failed").length, 2);
+  assert.equal(data.open.filter((r) => r.payment === "Cancelled").length, 1);
+  assert.ok(!data.open.some((r) => r.orderId === delayed.razorpayOrderId));
+  assert.ok(data.rows.some((r) => r.payment === "Zero payable"));
+  assert.ok(data.rows.some((r) => r.source === "Direct"));
+  const row = data.rows.find((r) => r.paymentId === paid.razorpayPaymentId);
+  assert.equal(row.total, 1768.82);
+  assert.equal(row.source, "Wahano Franchise");
+  assert.equal(row.wallet, 300);
+  assert.deepEqual(row.coins, { credit: 14, redeem: 300 });
+  assert.equal(row.activation, "Awaiting confirmation");
+  const path = "/admin/purchases/" + row.id + "/retry";
+  await request(path, "POST", {}, old, 403);
+  await request(path, "POST", {}, adminCookie, 409);
+  await Application.updateOne(
+    { _id: row.id },
+    { $set: { "lawyered.status": "failed" } },
+  );
+  const before = await Ledger.countDocuments();
+  env.LAWYERED_BASE_URL = "https://mock.invalid";
+  env.LAWYERED_CLIENT_ID = "mock";
+  env.LAWYERED_CLIENT_SECRET = "mock";
+  let calls = 0;
+  globalThis.fetch = async (url, opts) => {
+    if (String(url).startsWith("http://127.0.0.1:")) return native(url, opts);
+    if (url.endsWith("/auth/token"))
+      return Response.json({
+        status: "success",
+        data: { accessToken: "mock" },
+      });
+    assert.ok(url.endsWith("/subscribers"));
+    calls++;
+    return Response.json({
+      status: "success",
+      data: {
+        userId: 145,
+        planId: JSON.parse(opts.body).planId,
+        hasSubscription: true,
+        activatedAt: new Date(Date.now() - 5000).toISOString(),
+        expiresAt: new Date(Date.now() + 86400000).toISOString(),
+      },
+    });
+  };
+  assert.equal((await request(path, "POST", {}, adminCookie)).result, "synced");
+  await request(path, "POST", {}, adminCookie, 409);
+  assert.equal(calls, 1);
+  assert.equal(
+    (await report()).rows.find((a) => a.id === row.id).activation,
+    "Active",
+  );
+  assert.equal(await Ledger.countDocuments(), before);
+  assert.equal(await Payment.countDocuments(), 4);
+
+  await Application.updateOne(
+    { _id: row.id },
+    { $set: { expiresAt: new Date(Date.now() - 1000) } },
+  );
+  assert.equal(
+    (await report()).rows.find((a) => a.id === row.id).activation,
+    "Expired",
+  );
+  env.IMAGEKIT_PRIVATE_KEY = "private_mock";
+  let uploads = 0;
+  globalThis.fetch = async (url, opts) => {
+    if (String(url).startsWith("http://127.0.0.1:")) return native(url, opts);
+    assert.ok(String(url).includes("imagekit.io"));
+    if (opts.method === "DELETE") return new Response(null, { status: 204 });
+    uploads++;
+    return Response.json({
+      fileId: "demo" + uploads,
+      url: "https://mock.invalid/file" + uploads + ".pdf",
+    });
+  };
+  const docPath = "/admin/driver-registrations/" + row.id + "/document";
+  for (const n of [1, 2]) {
+    const form = new FormData();
+    form.append(
+      "document",
+      new Blob(["%PDF-1.4"], { type: "application/pdf" }),
+      "plan" + n + ".pdf",
+    );
+    const response = await native(
+      "http://127.0.0.1:" + server.address().port + docPath,
+      { method: "POST", headers: { cookie: adminCookie }, body: form },
+    );
+    assert.equal(response.status, n === 1 ? 201 : 200, await response.text());
+    assert.equal(
+      (await report()).rows.find((a) => a.id === row.id).document,
+      "plan" + n + ".pdf",
+    );
+  }
+  const adminFile = (await request(docPath, "GET", undefined, adminCookie))
+    .document;
+  assert.equal(adminFile.url, "https://mock.invalid/file2.pdf");
+  assert.equal(
+    (await request("/driver/documents", "GET", undefined, old)).documents[0]
+      .url,
+    adminFile.url,
+  );
 });

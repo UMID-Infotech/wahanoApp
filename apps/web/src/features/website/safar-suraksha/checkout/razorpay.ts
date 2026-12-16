@@ -18,7 +18,7 @@ interface RazorpayHandlerResponse {
 }
 
 interface RazorpayFailureEvent {
-  error?: { description?: string };
+  error?: { description?: string; metadata?: { payment_id?: string } };
 }
 
 interface RazorpayInstance {
@@ -39,6 +39,7 @@ interface RazorpayOptions {
   prefill: { name: string; email: string; contact: string };
   theme: { color: string };
   handler: (response: RazorpayHandlerResponse) => void;
+  retry: { enabled: boolean };
   modal: { ondismiss: () => void };
 }
 
@@ -52,7 +53,14 @@ declare global {
 export class PaymentCancelledError extends Error {}
 
 // Razorpay reported that the payment failed (declined card, bank error, ...)
-export class PaymentFailedError extends Error {}
+export class PaymentFailedError extends Error {
+  constructor(
+    message: string,
+    readonly paymentId?: string,
+  ) {
+    super(message);
+  }
+}
 
 export const loadRazorpay = (): Promise<boolean> =>
   new Promise((resolve) => {
@@ -116,6 +124,7 @@ export const openRazorpayCheckout = (
           razorpayPaymentId: response.razorpay_payment_id,
           razorpaySignature: response.razorpay_signature,
         }),
+      retry: { enabled: false },
       modal: {
         ondismiss: () =>
           reject(new PaymentCancelledError("Payment cancelled.")),
@@ -126,6 +135,7 @@ export const openRazorpayCheckout = (
       reject(
         new PaymentFailedError(
           response.error?.description ?? "Payment failed.",
+          response.error?.metadata?.payment_id,
         ),
       ),
     );

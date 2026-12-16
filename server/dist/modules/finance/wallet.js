@@ -16,6 +16,13 @@ export const Checkout = model("WalletCheckout", new Schema({
     driver: oid,
     wallet: oid,
     orderId: { type: String, unique: true, sparse: true },
+    outcome: {
+        type: String,
+        enum: ["failed", "dismissed", "unverified", "order_error"],
+    },
+    outcomeAt: Date,
+    failedPaymentId: String,
+    reportToken: { type: String, select: false },
     fingerprint: { type: String, required: true },
     plan: Schema.Types.Mixed,
     coupon: Schema.Types.Mixed,

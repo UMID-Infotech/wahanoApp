@@ -619,13 +619,15 @@ export const createPaymentOrder: RequestHandler = async (req, res) => {
       razorpayOrder.currency !== "INR"
     )
       throw new PaymentError("Payment order mismatch.");
+    const reportToken = randomBytes(24).toString("hex");
     await Checkout.updateOne(
       { _id: ticket._id, state: "open" },
-      { orderId: razorpayOrder.id },
+      { orderId: razorpayOrder.id, reportToken },
     ).orFail();
     res.json({
       success: true,
       checkout,
+      reportToken,
       paymentRequired: true,
       payment: {
         gateway: "razorpay",
@@ -636,7 +638,13 @@ export const createPaymentOrder: RequestHandler = async (req, res) => {
       },
     });
   } catch (error) {
-    if (ticket) await release(ticket._id);
+    if (ticket) {
+      await release(ticket._id);
+      await Checkout.updateOne(
+        { _id: ticket._id, state: "cancelled" },
+        { outcome: "order_error", outcomeAt: new Date() },
+      );
+    }
     sendError(res, error, "Create payment order error");
   }
 };
@@ -788,7 +796,26 @@ export const verifyPaymentAndCreateApplication: RequestHandler = async (
       payment.order_id !== orderId ||
       payment.id !== paymentId
     ) {
-      if (payment.status === "failed") await release(ticket._id);
+      if (
+        payment.status === "failed" &&
+        payment.id === paymentId &&
+        payment.order_id === orderId &&
+        payment.currency === "INR" &&
+        payment.amount === expectedPaise
+      ) {
+        await release(ticket._id);
+        await Checkout.updateOne(
+          { _id: ticket._id, state: "cancelled" },
+          {
+            $unset: { reportToken: 1 },
+            $set: {
+              outcome: "failed",
+              failedPaymentId: paymentId,
+              outcomeAt: new Date(),
+            },
+          },
+        );
+      }
       throw new ValidationError(
         "Your payment was not completed. Please try again.",
       );
@@ -870,4 +897,47 @@ export const createSafarSurakshaApplication: RequestHandler = async (
   } catch (error) {
     sendError(res, error, "Create Safar Suraksha application error");
   }
+};
+
+// One-time checkout signal for reporting only. Never touches payment or wallet state.
+export const reportAttempt: RequestHandler = async (req, res) => {
+  const token = readString(req.body?.reportToken),
+    paymentId = readString(req.body?.paymentId);
+  if (!/^[a-f0-9]{48}$/.test(token)) {
+    res.status(400).json({ success: false, message: "Invalid attempt token." });
+    return;
+  }
+  const ticket = await Checkout.findOneAndUpdate(
+    {
+      orderId: readString(req.body?.orderId),
+      reportToken: token,
+      state: { $in: ["open", "cancelled"] },
+    },
+    {
+      $unset: { reportToken: 1 },
+      $set: {
+        outcome: req.body?.dismissed === true ? "dismissed" : "unverified",
+        outcomeAt: new Date(),
+      },
+    },
+  );
+  if (ticket && /^pay_[a-zA-Z0-9]+$/.test(paymentId)) {
+    try {
+      const p = await fetchRazorpayPayment(paymentId);
+      if (
+        p.id === paymentId &&
+        p.order_id === ticket.orderId &&
+        p.status === "failed" &&
+        p.currency === "INR" &&
+        p.amount === toPaise(ticket.total)
+      )
+        await Checkout.updateOne(
+          { _id: ticket._id, state: { $in: ["open", "cancelled"] } },
+          { outcome: "failed", failedPaymentId: p.id, outcomeAt: new Date() },
+        );
+    } catch {
+      console.warn("Could not verify failed checkout", ticket.id);
+    }
+  }
+  res.json({ success: true });
 };

@@ -79,6 +79,7 @@ export interface RazorpayPaymentDetails {
 }
 
 export interface PaymentOrder {
+  reportToken?: string | undefined;
   checkout?: string | undefined;
   paymentRequired: boolean;
   payment?: RazorpayPaymentDetails;
@@ -100,6 +101,7 @@ export const createPaymentOrder = async (
   );
 
   return {
+    reportToken: data.reportToken,
     checkout: data.checkout,
     paymentRequired: data.paymentRequired,
     ...(data.payment ? { payment: data.payment } : {}),

@@ -12,7 +12,7 @@ import { ArrowLeft } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { useSafarSurakshaText } from "@/features/website/safar-suraksha/i18n/useSafarSurakshaText";
-import { ApiError } from "@/shared/api/api";
+import { ApiError, apiRequest } from "@/shared/api/api";
 import { getSafarSurakshaPlans } from "@/shared/api/safarSurakshaPlanService";
 import {
   createSafarSurakshaApplication,
@@ -169,6 +169,7 @@ export function SafarSurakshaCheckout({ slug }: { slug: string }) {
 
     // Set once the money has been taken, so a later problem can show the payment id
     let paidPaymentId = "";
+    let report: { reportToken: string; orderId: string } | undefined;
     let reserved: string | undefined;
 
     try {
@@ -194,6 +195,8 @@ export function SafarSurakshaCheckout({ slug }: { slug: string }) {
         });
       } else {
         const details = order.payment;
+        if (order.reportToken)
+          report = { reportToken: order.reportToken, orderId: details.orderId };
 
         if (!(await loadRazorpay())) {
           setOrderError(getText(COPY.errors.paymentScript));
@@ -225,6 +228,16 @@ export function SafarSurakshaCheckout({ slug }: { slug: string }) {
       window.location.assign(POST_PAYMENT_REDIRECT_URL);
       return;
     } catch (error) {
+      if (report)
+        void apiRequest("/api/safar-suraksha/applications/payment-attempt", {
+          method: "POST",
+          body: {
+            ...report,
+            dismissed: error instanceof PaymentCancelledError,
+            paymentId:
+              error instanceof PaymentFailedError ? error.paymentId : undefined,
+          },
+        }).catch(() => undefined);
       if (error instanceof PaymentCancelledError) {
         setOrderError(getText(COPY.errors.paymentCancelled));
       } else if (error instanceof PaymentFailedError) {

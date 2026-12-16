@@ -133,6 +133,8 @@ interface LawyeredRegisterResponse {
     userId?: string | number;
     planId?: string | number;
     hasSubscription?: boolean;
+    activatedAt?: string;
+    expiresAt?: string;
     chargedAmount?: number;
   };
 }
@@ -241,6 +243,8 @@ const registerSubscriber = async (
   userId: string;
   planId: number | null;
   hasSubscription: boolean | null;
+  activatedAt?: Date;
+  expiresAt?: Date;
   chargedAmount: number | null;
 }> => {
   const token = await getAccessToken(isRetry);
@@ -280,7 +284,15 @@ const registerSubscriber = async (
 
   const planId = Number(body.data?.planId);
 
+  const timestamp = (v: unknown) =>
+    typeof v === "string" &&
+    /^\d{4}-\d{2}-\d{2}T.*(Z|[+-]\d\d:\d\d)$/.test(v) &&
+    Number.isFinite(Date.parse(v))
+      ? new Date(v)
+      : undefined;
   return {
+    activatedAt: timestamp(body.data?.activatedAt),
+    expiresAt: timestamp(body.data?.expiresAt),
     userId: String(userId),
     planId: Number.isFinite(planId) ? planId : null,
     hasSubscription: body.data?.hasSubscription ?? null,
@@ -297,13 +309,15 @@ export type LawyeredSyncResult = "synced" | "failed" | "skipped" | "ignored";
 //   application. It only throws if the database itself fails.
 export const syncApplicationToLawyered = async (
   applicationId: Types.ObjectId,
+  failedOnly = false,
 ): Promise<LawyeredSyncResult> => {
   // Claim the application: not synced yet, and not being synced right now
   const claimed: SafarSurakshaApplicationDocument | null =
     await SafarSurakshaApplication.findOneAndUpdate(
       {
         _id: applicationId,
-        "lawyered.status": { $ne: "synced" },
+        status: "confirmed",
+        "lawyered.status": failedOnly ? "failed" : { $ne: "synced" },
         $or: [
           { "lawyered.status": { $ne: "in_progress" } },
           {
@@ -350,7 +364,22 @@ export const syncApplicationToLawyered = async (
       buildSubscriberPayload(claimed.driver, planId),
     );
 
+    // A registration alone does not confirm coverage. Ignore mismatched plans.
+    const matches = result.planId != null && result.planId === planId;
+    const validDates =
+      !result.activatedAt ||
+      !result.expiresAt ||
+      result.expiresAt > result.activatedAt;
     await finish({
+      ...(matches && typeof result.hasSubscription === "boolean"
+        ? { "lawyered.hasSubscription": result.hasSubscription }
+        : {}),
+      ...(matches && validDates && result.activatedAt
+        ? { activatedAt: result.activatedAt }
+        : {}),
+      ...(matches && validDates && result.expiresAt
+        ? { expiresAt: result.expiresAt }
+        : {}),
       "lawyered.status": "synced",
       "lawyered.userId": result.userId,
       "lawyered.planId": result.planId ?? planId,

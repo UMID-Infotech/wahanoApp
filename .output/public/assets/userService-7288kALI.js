@@ -1,0 +1,1 @@
+import{b as e}from"./index-gKei3S6d.js";var t=async()=>(await e(`/api/admin/users`)).users,n=async t=>(await e(`/api/admin/users/${encodeURIComponent(t)}`)).user,r=async(t,n)=>(await e(`/api/admin/users/${encodeURIComponent(t)}`,{method:`PUT`,body:n})).user,i=async t=>{await e(`/api/admin/users/${encodeURIComponent(t)}`,{method:`DELETE`})};export{r as i,n,t as r,i as t};
