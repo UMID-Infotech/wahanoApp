@@ -1,3 +1,4 @@
+import { reviewAdmin } from "../reviews/admin.js";
 import { purchases, retryPurchase } from "./purchases.js";
 import { wallets } from "../finance/walletRoutes.js";
 import { directory } from "../drivers/directory.js";
@@ -89,6 +90,7 @@ const router = express.Router();
 
 // Every route below requires a logged-in admin
 router.use(protect, authorizeRoles(ROLES.ADMIN), recordChanges);
+router.use("/reviews", reviewAdmin);
 router.use("/driver-directory", directory);
 router.get("/wallets", wallets);
 router.get("/wallets/:id", wallets);

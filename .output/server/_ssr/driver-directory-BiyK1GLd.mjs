@@ -3,7 +3,7 @@ import { r as apiRequest } from "./api-oHqTKGFe.mjs";
 import { u as require_react } from "../_libs/@floating-ui/react-dom+[...].mjs";
 import { N as require_jsx_runtime } from "../_libs/@radix-ui/react-alert-dialog+[...].mjs";
 import { Ct as ChevronRight, k as Phone } from "../_libs/lucide-react.mjs";
-import { t as useQuery } from "../_libs/tanstack__react-query.mjs";
+import { n as useQuery } from "../_libs/tanstack__react-query.mjs";
 import { t as Button } from "./button-CCy6fQ-1.mjs";
 import { t as Textarea } from "./textarea-C87ixh2x.mjs";
 import { a as SheetHeader, n as SheetContent, o as SheetTitle, r as SheetDescription, t as Sheet } from "./sheet-F1mG_lbj.mjs";

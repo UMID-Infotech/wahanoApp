@@ -5,7 +5,7 @@ import { N as require_jsx_runtime } from "../_libs/@radix-ui/react-alert-dialog+
 import { i as useSafarSurakshaText, t as SafarSurakshaLanguageProvider } from "./SafarSurakshaLanguageProvider-mCBvsV-w.mjs";
 import { A as PhoneCall, B as Mail, Bt as ArrowRight, D as Plus, E as ReceiptIndianRupee, Nt as Building2, O as Play, P as Minus, S as ShieldCheck, bt as CircleQuestionMark, ht as Clock8, it as HandHelping, l as User, n as Waypoints, nt as Headset, o as Video, rt as Handshake, s as Users, t as X, xt as CircleCheck, z as MapPin } from "../_libs/lucide-react.mjs";
 import { n as site_default, t as SafarSurakshaHeader } from "./SafarSurakshaHeader-w-OZUsyo.mjs";
-import { t as useQuery } from "../_libs/tanstack__react-query.mjs";
+import { n as useQuery } from "../_libs/tanstack__react-query.mjs";
 import { n as Promotions, r as SafarSurakshaFooter } from "./ServiceContent-C1aj39Fd.mjs";
 import { t as SafarSurakshaBottomNav } from "./SafarSurakshaBottomNav-DcIkNgQk.mjs";
 import { o as getSafarSurakshaPlans } from "./safarSurakshaPlanService-CW-K8FK0.mjs";

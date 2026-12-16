@@ -36,6 +36,17 @@ export const groups = [
     ],
   },
   {
+    title: "Review & Rating",
+    links: [
+      { label: "Plans & pricing", path: "/admin/review-plans", icon: Tags },
+      {
+        label: "Review operations",
+        path: "/admin/reviews",
+        icon: ClipboardList,
+      },
+    ],
+  },
+  {
     title: "People",
     links: [
       { label: "Users", path: "/admin/users", icon: Users },

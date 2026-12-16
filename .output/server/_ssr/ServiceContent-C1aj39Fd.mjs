@@ -6,7 +6,7 @@ import { N as require_jsx_runtime } from "../_libs/@radix-ui/react-alert-dialog+
 import { i as useSafarSurakshaText } from "./SafarSurakshaLanguageProvider-mCBvsV-w.mjs";
 import { A as PhoneCall, B as Mail, S as ShieldCheck, k as Phone, zt as ArrowUpRight } from "../_libs/lucide-react.mjs";
 import { t as SafarSurakshaHeader } from "./SafarSurakshaHeader-w-OZUsyo.mjs";
-import { t as useQuery } from "../_libs/tanstack__react-query.mjs";
+import { n as useQuery } from "../_libs/tanstack__react-query.mjs";
 //#region node_modules/.nitro/vite/services/ssr/assets/ServiceContent-C1aj39Fd.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();

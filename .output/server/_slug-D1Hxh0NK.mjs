@@ -7,7 +7,7 @@ import { t as Route } from "./_slug-B9fHfoZ3.mjs";
 import { i as useSafarSurakshaText, t as SafarSurakshaLanguageProvider } from "./_ssr/SafarSurakshaLanguageProvider-mCBvsV-w.mjs";
 import { Bt as ArrowRight, Rt as BadgeCheck, S as ShieldCheck, Vt as ArrowLeft, a as WalletCards, c as UsersRound, tt as HeartPulse, xt as CircleCheck } from "./_libs/lucide-react.mjs";
 import { t as SafarSurakshaHeader } from "./_ssr/SafarSurakshaHeader-w-OZUsyo.mjs";
-import { t as useQuery } from "./_libs/tanstack__react-query.mjs";
+import { n as useQuery } from "./_libs/tanstack__react-query.mjs";
 import { i as ServiceCopy, r as SafarSurakshaFooter } from "./_ssr/ServiceContent-C1aj39Fd.mjs";
 import { t as SafarSurakshaBottomNav } from "./_ssr/SafarSurakshaBottomNav-DcIkNgQk.mjs";
 import { a as getSafarSurakshaPlanBySlug } from "./_ssr/safarSurakshaPlanService-CW-K8FK0.mjs";

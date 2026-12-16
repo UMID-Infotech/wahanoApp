@@ -1,8 +1,8 @@
-import { Plan as ReviewPlan } from "../reviews/models.js";
+import { Plan as ReviewPlan, Subscription } from "../reviews/models.js";
 import express from "express";
 import { isObjectIdOrHexString as validId } from "mongoose";
 import { uploadPlanImages } from "../../middleware/planUploadMiddleware.js";
-import { Banner, Content } from "../operations/models.js";
+import { Activity, Banner, Content } from "../operations/models.js";
 import Service, { visible } from "./Service.js";
 export const publicWebsite = express.Router(), websiteAdmin = express.Router();
 const bannerFields = "service title image mobileImage link active order placement startsAt endsAt cta updatedAt";
@@ -240,12 +240,38 @@ websiteAdmin.get("/review-prices", async (_req, res) => {
     const plans = review
         ? await ReviewPlan.find({ service: review._id }).sort({ days: 1 })
         : [];
-    res.json({ plans });
+    res.json({
+        plans,
+        available: Boolean(review?.isActive && review.purchaseEnabled && !review.comingSoon),
+    });
 });
+websiteAdmin.get("/review-prices/:id/history", async (req, res) => {
+    if (!validId(req.params.id)) {
+        res.sendStatus(400);
+        return;
+    }
+    const history = await Activity.find({
+        module: "review-prices",
+        subjectId: req.params.id,
+    })
+        .sort({ at: -1 })
+        .limit(50)
+        .select("action at identity before after")
+        .lean();
+    res.json({ history });
+});
+function listOk(v) {
+    return (v === undefined ||
+        (Array.isArray(v) &&
+            v.length <= 30 &&
+            v.every((x) => typeof x === "string" && x.trim() && x.length <= 250)));
+}
 const savePrice = async (req, res) => {
     const { name, days, pricePaise, costPaise, gstPercent, active } = req.body ?? {};
     const service = await Service.findOne({ code: "REVIEW_RATING" });
     if (!service ||
+        !listOk(req.body?.features) ||
+        !listOk(req.body?.benefits) ||
         !safeText(name, 120) ||
         !name.trim() ||
         !Number.isSafeInteger(days) ||
@@ -271,7 +297,21 @@ const savePrice = async (req, res) => {
         res.status(404).json({ message: "Plan not found." });
         return;
     }
+    const terms = () => ({
+        name: row.name,
+        days: row.days,
+        pricePaise: row.pricePaise,
+        costPaise: row.costPaise,
+        gstPercent: row.gstPercent,
+        features: [...row.features],
+        benefits: [...row.benefits],
+    });
+    const before = id ? { ...terms(), active: row.active } : null;
+    if (id)
+        await Subscription.updateMany({ plan: row._id, terms: { $exists: false } }, { $set: { terms: terms() } });
     row.set({
+        features: req.body.features?.map((x) => x.trim()) ?? row.features,
+        benefits: req.body.benefits?.map((x) => x.trim()) ?? row.benefits,
         name: name.trim(),
         days,
         pricePaise,
@@ -280,6 +320,12 @@ const savePrice = async (req, res) => {
         active,
     });
     await row.save();
+    res.locals.change = {
+        before,
+        after: { ...terms(), active: row.active },
+        subjectId: row._id,
+        target: row.name,
+    };
     res.status(id ? 200 : 201).json({ plan: row });
 };
 websiteAdmin.post("/review-prices", savePrice);

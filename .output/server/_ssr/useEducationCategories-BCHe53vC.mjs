@@ -1,7 +1,7 @@
 import { r as __toESM } from "../_runtime.mjs";
 import { r as apiRequest } from "./api-oHqTKGFe.mjs";
 import { u as require_react } from "../_libs/@floating-ui/react-dom+[...].mjs";
-import { t as useQuery } from "../_libs/tanstack__react-query.mjs";
+import { n as useQuery } from "../_libs/tanstack__react-query.mjs";
 //#region node_modules/.nitro/vite/services/ssr/assets/useEducationCategories-BCHe53vC.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var education_default = {

@@ -1,3 +1,4 @@
+import { passengerFeedback } from "./modules/reviews/rides.js";
 import { publicWebsite } from "./modules/services/website.js";
 import { baseline } from "./modules/rules/rules.js";
 import { startNotificationWorker } from "./modules/notifications/worker.js";
@@ -84,6 +85,7 @@ app.get("/api/health", (_req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/driver", driverRoutes);
+app.use("/api/ride-feedback", passengerFeedback);
 app.use("/api/faqs", faqRoutes);
 app.use("/api/safar-suraksha/faqs", faqRoutes);
 app.get("/api/services", listServices());

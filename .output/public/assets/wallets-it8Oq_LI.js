@@ -1,0 +1,1 @@
+import{t as e}from"./Wallet-B3kndtFa.js";var t=e;export{t as component};

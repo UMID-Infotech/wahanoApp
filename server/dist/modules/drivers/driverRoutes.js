@@ -1,3 +1,4 @@
+import { driverRides } from "../reviews/rides.js";
 import { wallets } from "../finance/walletRoutes.js";
 import { selfVerification } from "./directory.js";
 //
@@ -9,6 +10,7 @@ import { ROLES } from "../../constants/roles.js";
 import { authorizeRoles, protect } from "../../middleware/authMiddleware.js";
 const router = express.Router();
 router.use(protect, authorizeRoles(ROLES.DRIVER));
+router.use("/rides", driverRides);
 router.use("/verification", selfVerification);
 router.get("/wallet", wallets);
 router.get("/safar-suraksha", getMySafarSuraksha);

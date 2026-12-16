@@ -4,6 +4,8 @@ import { apiRequest } from "@/shared/api/api";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 interface Rate {
+  features?: string[];
+  benefits?: string[];
   _id: string;
   name: string;
   days: number;
@@ -16,9 +18,25 @@ const base = "/api/admin/review-prices";
 const money = (n: number) =>
   (n / 100).toLocaleString("en-IN", { style: "currency", currency: "INR" });
 export function ReviewPrices({ back }: { back: () => void }) {
+  const [search, find] = useState(""),
+    [status, filter] = useState(""),
+    [history, show] = useState("");
+  const log = useQuery({
+    queryKey: ["pricing-log", history],
+    enabled: !!history,
+    queryFn: () =>
+      apiRequest<{
+        history: {
+          at: string;
+          identity: string;
+          action: string;
+          after?: Rate;
+        }[];
+      }>(base + "/" + history + "/history"),
+  });
   const { data, refetch, isError, isPending } = useQuery({
     queryKey: ["review-prices"],
-    queryFn: () => apiRequest<{ plans: Rate[] }>(base),
+    queryFn: () => apiRequest<{ plans: Rate[]; available: boolean }>(base),
   });
   const [rate, edit] = useState<Rate | null>(null),
     [price, setPrice] = useState(""),
@@ -26,6 +44,7 @@ export function ReviewPrices({ back }: { back: () => void }) {
     [busy, lock] = useState(false),
     [error, fail] = useState("");
   function open(row?: Rate) {
+    show("");
     edit(
       row ?? {
         name: "",
@@ -56,6 +75,30 @@ export function ReviewPrices({ back }: { back: () => void }) {
         Each plan has its own validity. Prices exclude GST. These settings do
         not start subscriptions.
       </p>
+      {!rate && data && (
+        <>
+          <div className="flex gap-3">
+            <Input
+              placeholder="Search by plan name or days"
+              value={search}
+              onChange={(e) => find(e.target.value)}
+            />
+            <select
+              aria-label="Plan status"
+              className="rounded border p-2"
+              value={status}
+              onChange={(e) => filter(e.target.value)}
+            >
+              <option value="">All plans</option>
+              <option value="true">Active</option>
+              <option value="false">Inactive</option>
+            </select>
+          </div>
+          {!data.available && (
+            <p>Purchases are disabled in service settings.</p>
+          )}
+        </>
+      )}
       {isPending ? (
         "Loading…"
       ) : isError ? (
@@ -72,6 +115,8 @@ export function ReviewPrices({ back }: { back: () => void }) {
                 method: rate._id ? "PUT" : "POST",
                 body: {
                   name: rate.name,
+                  features: rate.features?.filter((x) => x.trim()),
+                  benefits: rate.benefits?.filter((x) => x.trim()),
                   days: rate.days,
                   pricePaise: paise,
                   costPaise: vendor,
@@ -158,6 +203,22 @@ export function ReviewPrices({ back }: { back: () => void }) {
               />
               Active plan
             </label>
+            {(["features", "benefits"] as const).map((k) => (
+              <label key={k} className="capitalize">
+                {k}{" "}
+                <span className="normal-case text-muted-foreground">
+                  (one per line)
+                </span>
+                <textarea
+                  className="block w-full rounded-md border p-2"
+                  rows={4}
+                  value={rate[k]?.join("\n") ?? ""}
+                  onChange={(e) =>
+                    edit({ ...rate, [k]: e.target.value.split("\n") })
+                  }
+                />
+              </label>
+            ))}
           </fieldset>
           <div className="rounded-lg bg-muted p-3 text-sm">
             Payable {money(paise + Math.round((paise * rate.gstPercent) / 100))}{" "}
@@ -177,25 +238,60 @@ export function ReviewPrices({ back }: { back: () => void }) {
           </div>
         </form>
       ) : (
-        data?.plans.map((item) => (
-          <div
-            key={item._id}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-5"
-          >
-            <div>
-              <h2 className="font-semibold">
-                {item.name} · {item.days} days
-              </h2>
-              <p className="text-sm">
-                {money(item.pricePaise)} + {item.gstPercent}% GST · Cost{" "}
-                {money(item.costPaise)} · {item.active ? "Active" : "Inactive"}
-              </p>
+        data?.plans
+          .filter(
+            (p) =>
+              (!status || String(!!p.active) === status) &&
+              (p.name + " " + p.days)
+                .toLowerCase()
+                .includes(search.trim().toLowerCase()),
+          )
+          .map((item) => (
+            <div
+              key={item._id}
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-5"
+            >
+              <div>
+                <h2 className="font-semibold">
+                  {item.name} · {item.days} days
+                </h2>
+                <p className="text-sm">
+                  {money(item.pricePaise)} + {item.gstPercent}% GST · Cost{" "}
+                  {money(item.costPaise)} ·{" "}
+                  {item.active ? "Active" : "Inactive"}
+                </p>
+              </div>
+              <Button
+                variant="outline"
+                onClick={() => show(history === item._id ? "" : item._id)}
+              >
+                History
+              </Button>
+              {history === item._id && (
+                <div className="order-last w-full text-sm">
+                  {log.isPending
+                    ? "Loading…"
+                    : log.isError
+                      ? "History unavailable"
+                      : log.data?.history.length
+                        ? log.data.history.map((h) => (
+                            <p key={h.at}>
+                              {new Date(h.at).toLocaleString("en-IN")} ·{" "}
+                              {h.identity} · {h.action} {h.after?.name}{" "}
+                              {h.after?.pricePaise != null &&
+                                money(h.after.pricePaise)}{" "}
+                              · {h.after?.days} days ·{" "}
+                              {h.after?.active ? "Active" : "Inactive"}
+                            </p>
+                          ))
+                        : "No changes recorded."}
+                </div>
+              )}
+              <Button variant="outline" onClick={() => open(item)}>
+                Edit pricing
+              </Button>
             </div>
-            <Button variant="outline" onClick={() => open(item)}>
-              Edit pricing
-            </Button>
-          </div>
-        ))
+          ))
       )}
     </section>
   );

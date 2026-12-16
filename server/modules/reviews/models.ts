@@ -32,6 +32,20 @@ export const Subscription = model(
     {
       driver,
       plan: ref("ReviewPlan"),
+      terms: {
+        type: new Schema(
+          {
+            name: label,
+            days: count(1),
+            pricePaise: count(),
+            costPaise: count(),
+            gstPercent: Number,
+            features: [String],
+            benefits: [String],
+          },
+          { _id: false },
+        ),
+      },
       previous: ref("DriverSubscription", false),
       startsAt: Date,
       endsAt: Date,
@@ -50,6 +64,7 @@ export const Trial = model(
       kind: choice("default", "extension"),
       allocated: count(1),
       used: count(),
+      consumedRides: [{ type: Schema.Types.ObjectId, select: false }],
       rules: ref("BusinessRule"),
       assignedBy: ref("User", false),
     },
@@ -128,6 +143,7 @@ export const Review = model(
       submittedAt: date,
       visibleAt: date,
       dayIST: label,
+      dailySlot: Number,
       status: choice("pending", "verified", "rejected"),
       flagged: Boolean,
       verifiedBy: ref("User", false),
@@ -136,5 +152,23 @@ export const Review = model(
     timestamps,
   )
     .index({ driver: 1, dayIST: 1 })
+    .index(
+      { driver: 1, dayIST: 1, dailySlot: 1 },
+      {
+        unique: true,
+        partialFilterExpression: { dailySlot: { $exists: true } },
+      },
+    )
     .index({ driver: 1, visibleAt: 1 }),
+);
+export const ReviewDiscount = model(
+  "ReviewDiscount",
+  new Schema(
+    {
+      driver: { ...driver, unique: true },
+      percent: { ...count(), max: 100 },
+      assignedBy: ref("User"),
+    },
+    timestamps,
+  ),
 );
