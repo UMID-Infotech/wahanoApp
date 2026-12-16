@@ -1,3 +1,4 @@
+import { directory } from "../drivers/directory.js";
 import { partnerReport } from "../agents/report.js";
 import { websiteAdmin } from "../services/website.js";
 import { ruleRoutes } from "../rules/routes.js";
@@ -86,6 +87,7 @@ const router = express.Router();
 
 // Every route below requires a logged-in admin
 router.use(protect, authorizeRoles(ROLES.ADMIN), recordChanges);
+router.use("/driver-directory", directory);
 router.use(websiteAdmin);
 router.use("/access", accessRoutes);
 router.use("/business-rules", ruleRoutes);

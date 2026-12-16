@@ -22,11 +22,16 @@ import {
 interface MenuItem {
   title: string;
   icon: LucideIcon;
-  path: "/driver/dashboard" | "/driver/plans" | "/driver/documents";
+  path:
+    | "/driver/dashboard"
+    | "/driver/plans"
+    | "/driver/documents"
+    | "/driver/verification";
 }
 
 const menuItems: MenuItem[] = [
   { title: "Dashboard", path: "/driver/dashboard", icon: LayoutDashboard },
+  { title: "Verification", path: "/driver/verification", icon: ShieldCheck },
   { title: "Plans", path: "/driver/plans", icon: ShieldCheck },
   { title: "View Doc", path: "/driver/documents", icon: FileText },
 ];

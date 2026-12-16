@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-CFD9_TfC.js";import{R as t}from"./index-DY9C_Z7T.js";var n=e(),r=()=>(0,n.jsx)(t,{to:`/admin/dashboard`,replace:!0});export{r as component};

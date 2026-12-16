@@ -22,6 +22,7 @@ const labels = {
     "education-categories": "Education categories",
     withdrawals: "Withdrawal",
     drivers: "Driver",
+    "driver-directory": "Driver profile",
     lawyered: "Lawyered",
     enquiries: "Enquiry",
     "agent-requests": "Agent request",

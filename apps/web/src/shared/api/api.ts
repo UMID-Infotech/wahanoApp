@@ -31,7 +31,7 @@ const resolveBaseUrl = (): string => {
   return "";
 };
 
-const API_BASE_URL = resolveBaseUrl();
+export const API_BASE_URL = resolveBaseUrl();
 
 export class ApiError extends Error {
   status: number;

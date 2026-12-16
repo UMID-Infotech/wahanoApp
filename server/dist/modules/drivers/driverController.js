@@ -23,7 +23,7 @@ const addMonths = (start, months) => {
     shifted.setUTCDate(Math.min(dayOfMonth, lastDay));
     return fromIstDayNumber(Math.floor(shifted.getTime() / DAY_MS));
 };
-const describe = (application, now) => {
+export const describe = (application, now) => {
     const months = PERIOD_MONTHS[application.plan.pricePeriod] ?? 12;
     const startDate = fromIstDayNumber(istDayNumber(application.createdAt));
     const expiryDate = application.plan.validityDays

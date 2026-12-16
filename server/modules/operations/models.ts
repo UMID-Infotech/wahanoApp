@@ -109,12 +109,19 @@ export const Profile = model(
       driver: { ...driver, unique: true },
       vehicle: ref("DriverVehicle"),
       licence: { ...label, select: false },
+      submittingUntil: Date,
+      lastDecision: {
+        method: String,
+        remarks: String,
+        reviewer: ref("User", false),
+        at: Date,
+      },
       licenceFile: { type: String, select: false },
       validUntil: date,
       status: choice("pending", "approved", "rejected", "resubmitted"),
       active: { type: Boolean, required: true },
     },
-    timestamps,
+    { timestamps: true },
   ).index({ status: 1, active: 1 }),
 );
 export const Verification = model(

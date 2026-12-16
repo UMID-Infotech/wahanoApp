@@ -51,7 +51,10 @@ const addMonths = (start: Date, months: number): Date => {
 
 type PlanSummary = ReturnType<typeof describe>;
 
-const describe = (application: SafarSurakshaApplicationDocument, now: Date) => {
+export const describe = (
+  application: SafarSurakshaApplicationDocument,
+  now: Date,
+) => {
   const months = PERIOD_MONTHS[application.plan.pricePeriod] ?? 12;
 
   const startDate = fromIstDayNumber(istDayNumber(application.createdAt));

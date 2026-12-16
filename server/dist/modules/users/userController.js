@@ -1,3 +1,4 @@
+import { Profile } from "../operations/models.js";
 import { isRestricted } from "../operations/accessPolicy.js";
 import mongoose from "mongoose";
 import { ROLE_VALUES, ROLES, USER_STATUS, USER_STATUS_VALUES, } from "../../constants/roles.js";
@@ -175,6 +176,7 @@ export const updateUserByAdmin = async (req, res) => {
             throw new ValidationError("Unblock the account before editing.");
         if (phone && (await isRestricted(phone)))
             throw new ValidationError("This mobile number is blocked.");
+        const syncDriver = role === ROLES.DRIVER && (status !== user.status || role !== user.role);
         if (password || status !== user.status || role !== user.role) {
             user.sessionsInvalidBefore = new Date();
             user.$inc("sessionVersion", 1);
@@ -193,6 +195,8 @@ export const updateUserByAdmin = async (req, res) => {
         if (password)
             user.password = password;
         await user.save();
+        if (syncDriver)
+            await Profile.updateOne({ driver: user._id }, { active: status === USER_STATUS.ACTIVE });
         res.status(200).json({
             success: true,
             message: "User updated successfully.",

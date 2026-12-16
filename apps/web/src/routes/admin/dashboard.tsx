@@ -97,7 +97,7 @@ function Dashboard() {
       label: "Drivers",
       count: stats?.drivers,
       icon: Car,
-      to: "/admin/users",
+      to: "/admin/driver-directory",
       tone: "bg-brand-100 text-brand-700",
     },
     {

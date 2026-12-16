@@ -39,6 +39,7 @@ export const groups = [
     title: "People",
     links: [
       { label: "Users", path: "/admin/users", icon: Users },
+      { label: "Drivers", path: "/admin/driver-directory", icon: Car },
       { label: "Agents", path: "/admin/agents", icon: UserCog },
       {
         label: "Registration requests",
