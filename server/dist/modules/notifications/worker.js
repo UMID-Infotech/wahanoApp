@@ -7,6 +7,7 @@ export async function dispatch(event, channel) {
 }
 const labels = {
     users: "User account",
+    "business-rules": "Business rules",
     numbers: "Mobile access",
     agents: "Partner",
     faqs: "FAQ",

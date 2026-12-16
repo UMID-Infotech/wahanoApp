@@ -1,3 +1,4 @@
+import { ruleRoutes } from "../rules/routes.js";
 import {
   getAgentRequests,
   updateAgentRequestFollowUp,
@@ -78,6 +79,7 @@ const router = express.Router();
 // Every route below requires a logged-in admin
 router.use(protect, authorizeRoles(ROLES.ADMIN), recordChanges);
 router.use("/access", accessRoutes);
+router.use("/business-rules", ruleRoutes);
 
 router.get("/agent-requests", getAgentRequests);
 router.patch("/agent-requests/:id/follow-up", updateAgentRequestFollowUp);

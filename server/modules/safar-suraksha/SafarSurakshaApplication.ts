@@ -96,6 +96,10 @@ export interface ISafarSurakshaApplication {
     priceAmount: number;
     pricePeriod: string;
   };
+  commissionOrdinal?: number;
+  commissionVersion?: number;
+  commissionRole?: string;
+  commissionMonth?: string;
   coupon: {
     code: string;
     couponId: Types.ObjectId;
@@ -138,6 +142,10 @@ const safarSurakshaApplicationSchema = new mongoose.Schema<
   SafarSurakshaApplicationModel
 >(
   {
+    commissionOrdinal: Number,
+    commissionVersion: Number,
+    commissionRole: String,
+    commissionMonth: String,
     applicationNumber: {
       type: String,
       required: true,
@@ -324,6 +332,14 @@ const safarSurakshaApplicationSchema = new mongoose.Schema<
 safarSurakshaApplicationSchema.index({ "coupon.agent": 1 });
 safarSurakshaApplicationSchema.index({ "coupon.couponId": 1 });
 
+// Resolve concurrent purchases by the same partner without skipping a tier.
+safarSurakshaApplicationSchema.index(
+  { "coupon.agent": 1, commissionMonth: 1, commissionOrdinal: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { commissionOrdinal: { $type: "number" } },
+  },
+);
 // One gateway payment can only ever create one application (protects against double submits)
 safarSurakshaApplicationSchema.index(
   { "payment.paymentId": 1 },

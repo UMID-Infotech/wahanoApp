@@ -167,6 +167,30 @@ var BadgeCheck = createLucideIcon("badge-check", [["path", {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var BadgeIndianRupee = createLucideIcon("badge-indian-rupee", [
+	["path", {
+		d: "M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z",
+		key: "3c2336"
+	}],
+	["path", {
+		d: "M8 8h8",
+		key: "1bis0t"
+	}],
+	["path", {
+		d: "M8 12h8",
+		key: "1wcyev"
+	}],
+	["path", {
+		d: "m13 17-5-1h1a4 4 0 0 0 0-8",
+		key: "nu2bwa"
+	}]
+]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Banknote = createLucideIcon("banknote", [
 	["rect", {
 		width: "20",
@@ -243,6 +267,64 @@ var Building2 = createLucideIcon("building-2", [
 	["path", {
 		d: "M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16",
 		key: "16ra0t"
+	}]
+]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Calculator = createLucideIcon("calculator", [
+	["rect", {
+		width: "16",
+		height: "20",
+		x: "4",
+		y: "2",
+		rx: "2",
+		key: "1nb95v"
+	}],
+	["line", {
+		x1: "8",
+		x2: "16",
+		y1: "6",
+		y2: "6",
+		key: "x4nwl0"
+	}],
+	["line", {
+		x1: "16",
+		x2: "16",
+		y1: "14",
+		y2: "18",
+		key: "wjye3r"
+	}],
+	["path", {
+		d: "M16 10h.01",
+		key: "1m94wz"
+	}],
+	["path", {
+		d: "M12 10h.01",
+		key: "1nrarc"
+	}],
+	["path", {
+		d: "M8 10h.01",
+		key: "19clt8"
+	}],
+	["path", {
+		d: "M12 14h.01",
+		key: "1etili"
+	}],
+	["path", {
+		d: "M8 14h.01",
+		key: "6423bh"
+	}],
+	["path", {
+		d: "M12 18h.01",
+		key: "mhygvu"
+	}],
+	["path", {
+		d: "M8 18h.01",
+		key: "lrp35t"
 	}]
 ]);
 /**
@@ -592,6 +674,21 @@ var ClipboardList = createLucideIcon("clipboard-list", [
 		key: "18s6g9"
 	}]
 ]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Clock3 = createLucideIcon("clock-3", [["circle", {
+	cx: "12",
+	cy: "12",
+	r: "10",
+	key: "1mglay"
+}], ["path", {
+	d: "M12 6v6h4",
+	key: "135r8i"
+}]]);
 /**
 * @license lucide-react v0.575.0 - ISC
 *
@@ -1260,6 +1357,19 @@ var MessageSquareText = createLucideIcon("message-square-text", [
 		key: "af5zfr"
 	}]
 ]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var MessagesSquare = createLucideIcon("messages-square", [["path", {
+	d: "M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z",
+	key: "1n2ejm"
+}], ["path", {
+	d: "M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1",
+	key: "1qfcsi"
+}]]);
 /**
 * @license lucide-react v0.575.0 - ISC
 *
@@ -1978,4 +2088,4 @@ var X = createLucideIcon("x", [["path", {
 	key: "d8bk6v"
 }]]);
 //#endregion
-export { Handshake as $, Pencil as A, Banknote as At, LogIn as B, Search as C, ChartColumn as Ct, Play as D, Building2 as Dt, Plus as E, CalendarClock as Et, MessageCircle as F, Landmark as G, LayoutDashboard as H, Menu as I, ImagePlus as J, Info as K, MapPin as L, PanelLeftClose as M, ArrowUpRight as Mt, Minus as N, ArrowRight as Nt, Phone as O, Briefcase as Ot, MessageSquareText as P, ArrowLeft as Pt, Headset as Q, Mail as R, Send as S, ChartNoAxesColumn as St, ReceiptIndianRupee as T, CalendarDays as Tt, Layers as U, Lock as V, Languages as W, History as X, House as Y, HeartPulse as Z, Tag as _, ChevronUp as _t, WalletCards as a, ExternalLink as at, SlidersHorizontal as b, ChevronDown as bt, UsersRound as c, Database as ct, UserRoundPlus as d, ClipboardList as dt, HandHelping as et, UserCog as f, ClipboardCheck as ft, Tags as g, CircleAlert as gt, Ticket as h, CircleCheck as ht, Wallet as i, EyeOff as it, PanelLeftOpen as j, BadgeCheck as jt, PhoneCall as k, BookOpen as kt, User as l, Copy as lt, Trash2 as m, CircleQuestionMark as mt, Waypoints as n, FileText as nt, Video as o, Ellipsis as ot, TriangleAlert as p, Circle as pt, IndianRupee as q, WandSparkles as r, Eye as rt, Users as s, Download as st, X as t, FileUp as tt, UserRound as u, Clock8 as ut, Store as v, ChevronRight as vt, RefreshCw as w, Car as wt, ShieldCheck as x, Check as xt, Smartphone as y, ChevronLeft as yt, LogOut as z };
+export { Headset as $, Pencil as A, Building2 as At, LogOut as B, Search as C, Check as Ct, Play as D, CalendarDays as Dt, Plus as E, Car as Et, MessageSquareText as F, BadgeCheck as Ft, Languages as G, Lock as H, MessageCircle as I, ArrowUpRight as It, IndianRupee as J, Landmark as K, Menu as L, ArrowRight as Lt, PanelLeftClose as M, BookOpen as Mt, Minus as N, Banknote as Nt, Phone as O, CalendarClock as Ot, MessagesSquare as P, BadgeIndianRupee as Pt, HeartPulse as Q, MapPin as R, ArrowLeft as Rt, Send as S, ChevronDown as St, ReceiptIndianRupee as T, ChartColumn as Tt, LayoutDashboard as U, LogIn as V, Layers as W, House as X, ImagePlus as Y, History as Z, Tag as _, CircleCheck as _t, WalletCards as a, EyeOff as at, SlidersHorizontal as b, ChevronRight as bt, UsersRound as c, Download as ct, UserRoundPlus as d, Clock8 as dt, Handshake as et, UserCog as f, Clock3 as ft, Tags as g, CircleQuestionMark as gt, Ticket as h, Circle as ht, Wallet as i, Eye as it, PanelLeftOpen as j, Briefcase as jt, PhoneCall as k, Calculator as kt, User as l, Database as lt, Trash2 as m, ClipboardCheck as mt, Waypoints as n, FileUp as nt, Video as o, ExternalLink as ot, TriangleAlert as p, ClipboardList as pt, Info as q, WandSparkles as r, FileText as rt, Users as s, Ellipsis as st, X as t, HandHelping as tt, UserRound as u, Copy as ut, Store as v, CircleAlert as vt, RefreshCw as w, ChartNoAxesColumn as wt, ShieldCheck as x, ChevronLeft as xt, Smartphone as y, ChevronUp as yt, Mail as z };

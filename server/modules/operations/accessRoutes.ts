@@ -252,6 +252,7 @@ async function snapshot(module: string, id?: string) {
   return values;
 }
 export const recordChanges: RequestHandler = async (req, res, next) => {
+  if (req.path === "/business-rules/preview") return next();
   if (!["PUT", "PATCH", "POST", "DELETE"].includes(req.method)) return next();
   const parts = req.path.toLowerCase().split("/").filter(Boolean);
   if (["access", "safar-suraksha"].includes(parts[0] ?? "")) parts.shift();

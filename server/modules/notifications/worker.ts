@@ -15,6 +15,7 @@ export async function dispatch(event: BusinessEvent, channel: Channel) {
 
 const labels: Record<string, string> = {
   users: "User account",
+  "business-rules": "Business rules",
   numbers: "Mobile access",
   agents: "Partner",
   faqs: "FAQ",

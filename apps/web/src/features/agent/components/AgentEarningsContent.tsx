@@ -134,10 +134,8 @@ export function AgentEarningsContent() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Earnings</h1>
         <p className="mt-1 text-muted-foreground">
-          Wahano Safar Suraksha plans bought with your referral code.{" "}
-          {isOffRole
-            ? "You earn ₹200 per sale, and ₹300 for every sale after the 100th in the same month. Each month starts again from 0."
-            : "You earn ₹100 per sale."}
+          Verified paid Safar Suraksha purchases with your code. Each sale keeps
+          the rate in effect when paid.
         </p>
       </div>
 

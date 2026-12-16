@@ -22,6 +22,7 @@ export const Subscription = model("DriverSubscription", new Schema({
 }, timestamps).index({ driver: 1, status: 1, endsAt: 1 }));
 export const Trial = model("TrialAllocation", new Schema({
     driver,
+    requestKey: { type: String, unique: true, sparse: true },
     kind: choice("default", "extension"),
     allocated: count(1),
     used: count(),

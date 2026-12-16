@@ -1,71 +1,177 @@
-//
-// How much an agent earns for each Safar Suraksha plan a driver bought with the agent's referral code.
-//
-//   On-role agent   Rs 100 for every sale, always.
-//   Off-role agent  Rs 200 for each sale of a month, up to the 100th sale.
-//                   From the 101st sale of that same month, Rs 300 for each sale.
-//                   Every month starts fresh from 0 (counted in Indian time, IST).
-//
-// Example (off-role): 100 sales in a month = Rs 20,000.  105 sales = Rs 20,000 + 5 x 300 = Rs 21,500.
-
+import type { Types } from "mongoose";
 import { ROLES, type Role } from "../../constants/roles.js";
+import { Payment } from "../finance/models.js";
+import Withdrawal from "../withdrawals/Withdrawal.js";
+import Application, {
+  type ISafarSurakshaApplication,
+} from "../safar-suraksha/SafarSurakshaApplication.js";
+import { commission, defaults, nextMonth } from "../rules/policy.js";
+import { activeRules, safar } from "../rules/rules.js";
 
-export const ON_ROLE_COMMISSION = 100;
-export const OFF_ROLE_COMMISSION = 200;
-export const OFF_ROLE_BONUS_COMMISSION = 300; // from the 101st sale of a month
-export const OFF_ROLE_MONTHLY_TARGET = 100;
-
-const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
-
-// "2026-10" — the calendar month (IST) a sale belongs to
-export const getMonthKey = (date: Date): string => {
-  const ist = new Date(date.getTime() + IST_OFFSET_MS);
-
-  return `${ist.getUTCFullYear()}-${String(ist.getUTCMonth() + 1).padStart(2, "0")}`;
+export const getMonthKey = (date: Date) =>
+  new Date(+date + 19800000).toISOString().slice(0, 7);
+// Only captured, amount-matched Razorpay payments are saved by the verification handler.
+export const paidFilter = {
+  status: "confirmed" as const,
+  totalAmount: { $gt: 0 },
+  "payment.provider": "razorpay" as const,
+  "payment.paidAt": { $type: "date" as const },
+  "payment.paymentId": { $type: "string" as const, $ne: "" },
+  "payment.orderId": { $type: "string" as const, $ne: "" },
+  $expr: { $eq: ["$payment.amount", "$totalAmount"] },
 };
-
-export interface SaleInput {
-  id: string;
-  createdAt: Date;
-}
-
-export interface SaleCommission {
-  amount: number; // rupees earned for this sale
-  month: string; // "2026-10"
-  saleNumberInMonth: number; // 1 for the first sale of the month, 2 for the second ...
-}
-
-// Works out the commission of every sale. Sales are numbered oldest first inside their month,
-// so the 101st sale of a month is the one that earns the higher amount.
-export const calculateCommissions = (
+// Older checkouts have only a verified application. Where a ledger exists,
+// require a matching successful payment in both the tier count and earnings.
+const verifiedLedger = [
+  {
+    $lookup: {
+      from: Payment.collection.name,
+      localField: "_id",
+      foreignField: "application",
+      as: "ledger",
+    },
+  },
+  {
+    $set: {
+      receipt: {
+        $arrayElemAt: [
+          {
+            $filter: {
+              input: "$ledger",
+              as: "p",
+              cond: {
+                $and: [
+                  { $eq: ["$$p.status", "successful"] },
+                  { $eq: [{ $type: "$$p.verifiedAt" }, "date"] },
+                  { $eq: ["$$p.paymentId", "$payment.paymentId"] },
+                  { $eq: ["$$p.orderId", "$payment.orderId"] },
+                  {
+                    $eq: [
+                      "$$p.amountPaise",
+                      { $round: [{ $multiply: ["$totalAmount", 100] }, 0] },
+                    ],
+                  },
+                ],
+              },
+            },
+          },
+          0,
+        ],
+      },
+    },
+  },
+  {
+    $match: {
+      $or: [
+        { "ledger.0": { $exists: false } },
+        { "receipt.commissionPaise": { $gt: 0 } },
+      ],
+    },
+  },
+];
+export async function priceReferral(
+  partner: Types.ObjectId,
   role: Role,
-  sales: SaleInput[],
-): Map<string, SaleCommission> => {
-  const ordered = [...sales].sort(
-    (a, b) =>
-      a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id),
-  );
-
-  const soldInMonth = new Map<string, number>();
-  const result = new Map<string, SaleCommission>();
-
-  for (const sale of ordered) {
-    const month = getMonthKey(sale.createdAt);
-    const saleNumberInMonth = (soldInMonth.get(month) ?? 0) + 1;
-
-    soldInMonth.set(month, saleNumberInMonth);
-
-    let amount = ON_ROLE_COMMISSION;
-
-    if (role === ROLES.OFF_ROLE_AGENT) {
-      amount =
-        saleNumberInMonth > OFF_ROLE_MONTHLY_TARGET
-          ? OFF_ROLE_BONUS_COMMISSION
-          : OFF_ROLE_COMMISSION;
+  at: Date,
+) {
+  const month = getMonthKey(at);
+  const [rule, totals] = await Promise.all([
+    activeRules("commission", safar, at),
+    Application.aggregate([
+      {
+        $match: {
+          ...paidFilter,
+          "coupon.agent": partner,
+          "payment.paidAt": {
+            $gte: new Date(month + "-01T00:00:00+05:30"),
+            $lt: nextMonth(at),
+          },
+        },
+      },
+      ...verifiedLedger,
+      {
+        $group: {
+          _id: null,
+          count: { $sum: 1 },
+          last: { $max: "$commissionOrdinal" },
+        },
+      },
+    ]),
+  ]);
+  const ordinal = Math.max(totals[0]?.count ?? 0, totals[0]?.last ?? 0) + 1;
+  return {
+    commissionOrdinal: ordinal,
+    commissionMonth: month,
+    commissionVersion: rule.version,
+    commissionRole: role,
+    commissionAmount:
+      commission(rule.values, role === ROLES.OFF_ROLE_AGENT, ordinal) / 100,
+  };
+}
+export async function partnerSales(
+  partners: { _id: Types.ObjectId; role: Role }[],
+) {
+  const roles = new Map(partners.map((p) => [String(p._id), p.role]));
+  const sales = await Application.aggregate<
+    ISafarSurakshaApplication & {
+      _id: Types.ObjectId;
+      receipt?: { commissionPaise: number };
     }
+  >([
+    {
+      $match: {
+        ...paidFilter,
+        "coupon.agent": { $in: partners.map((p) => p._id) },
+      },
+    },
+    ...verifiedLedger,
+    {
+      $project: {
+        applicationNumber: 1,
+        createdAt: 1,
+        "driver.name": 1,
+        "plan.name": 1,
+        "payment.paidAt": 1,
+        coupon: 1,
+        commissionOrdinal: 1,
+        commissionVersion: 1,
+        "receipt.commissionPaise": 1,
+      },
+    },
+    { $sort: { "payment.paidAt": 1, _id: 1 } },
+  ]);
+  const withdrawals = await Withdrawal.find({
+    application: { $in: sales.map((s) => s._id) },
+  })
+    .select("application amount")
+    .lean();
+  const requests = new Map(
+    withdrawals.map((w) => [String(w.application), w.amount]),
+  );
+  const counts = new Map<string, number>();
+  return sales
+    .flatMap((s) => {
+      const id = String(s._id),
+        partner = String(s.coupon!.agent),
+        month = getMonthKey(s.payment!.paidAt);
 
-    result.set(sale.id, { amount, month, saleNumberInMonth });
-  }
-
-  return result;
-};
+      const key = partner + month;
+      const ordinal = s.commissionOrdinal ?? (counts.get(key) ?? 0) + 1;
+      counts.set(key, Math.max(ordinal, counts.get(key) ?? 0));
+      // Never use legacy coupon.commissionAmount: it held the customer discount.
+      const amount =
+        requests.get(id) ??
+        (s.receipt ? s.receipt.commissionPaise / 100 : undefined) ??
+        (s.commissionOrdinal
+          ? s.coupon!.commissionAmount
+          : commission(
+              defaults.commission,
+              roles.get(partner) === ROLES.OFF_ROLE_AGENT,
+              ordinal,
+            ) / 100);
+      return [
+        { ...s, commission: { amount, month, saleNumberInMonth: ordinal } },
+      ];
+    })
+    .reverse();
+}

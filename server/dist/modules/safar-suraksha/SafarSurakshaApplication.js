@@ -49,6 +49,10 @@ export const AADHAAR_PATTERN = /^[2-9]\d{11}$/;
 // PAN: 5 letters, 4 digits, 1 letter (e.g. ABCDE1234F)
 export const PAN_PATTERN = /^[A-Z]{5}\d{4}[A-Z]$/;
 const safarSurakshaApplicationSchema = new mongoose.Schema({
+    commissionOrdinal: Number,
+    commissionVersion: Number,
+    commissionRole: String,
+    commissionMonth: String,
     applicationNumber: {
         type: String,
         required: true,
@@ -214,6 +218,11 @@ const safarSurakshaApplicationSchema = new mongoose.Schema({
 // Used to add up what each agent / coupon has earned
 safarSurakshaApplicationSchema.index({ "coupon.agent": 1 });
 safarSurakshaApplicationSchema.index({ "coupon.couponId": 1 });
+// Resolve concurrent purchases by the same partner without skipping a tier.
+safarSurakshaApplicationSchema.index({ "coupon.agent": 1, commissionMonth: 1, commissionOrdinal: 1 }, {
+    unique: true,
+    partialFilterExpression: { commissionOrdinal: { $type: "number" } },
+});
 // One gateway payment can only ever create one application (protects against double submits)
 safarSurakshaApplicationSchema.index({ "payment.paymentId": 1 }, {
     unique: true,

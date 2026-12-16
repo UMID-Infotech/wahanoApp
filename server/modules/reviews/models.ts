@@ -45,6 +45,7 @@ export const Trial = model(
   new Schema(
     {
       driver,
+      requestKey: { type: String, unique: true, sparse: true },
       kind: choice("default", "extension"),
       allocated: count(1),
       used: count(),

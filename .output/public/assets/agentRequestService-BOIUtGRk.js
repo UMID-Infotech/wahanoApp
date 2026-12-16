@@ -1,0 +1,1 @@
+import{p as e}from"./index-D7Vws1wi.js";var t=async()=>(await e(`/api/admin/agent-requests`)).enquiries,n=async(t,n)=>(await e(`/api/admin/agent-requests/${t}/follow-up`,{method:`PATCH`,body:n})).enquiry;export{n,t};

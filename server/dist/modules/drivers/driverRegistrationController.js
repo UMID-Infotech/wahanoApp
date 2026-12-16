@@ -1,3 +1,4 @@
+import { partnerSales } from "../agents/agentCommission.js";
 import Coupon from "../coupons/Coupon.js";
 import DriverDocument from "./DriverDocument.js";
 import SafarSurakshaApplication from "../safar-suraksha/SafarSurakshaApplication.js";
@@ -26,7 +27,7 @@ export const getDriverRegistrations = async (_req, res) => {
         const registrations = applications.map((application) => {
             const document = documentByApplication.get(application._id.toString());
             const partner = application.coupon?.agent;
-            const role = partner && roles.get(String(partner));
+            const role = application.commissionRole ?? (partner && roles.get(String(partner)));
             return {
                 salesSource: !partner
                     ? "direct"
@@ -89,6 +90,10 @@ export const getCouponUsage = async (_req, res) => {
             const key = (application.coupon?.couponId).toString();
             byCoupon.set(key, [...(byCoupon.get(key) ?? []), application]);
         }
+        const amounts = new Map((await partnerSales(agents)).map((s) => [
+            String(s._id),
+            s.commission.amount,
+        ]));
         const rows = coupons.map((coupon) => {
             const agent = coupon.agent
                 ? agentById.get(coupon.agent.toString())
@@ -104,7 +109,8 @@ export const getCouponUsage = async (_req, res) => {
                     : null,
                 registrations: used.length,
                 totalDiscount: used.reduce((sum, item) => sum + (item.coupon?.discountAmount ?? 0), 0),
-                totalCommission: used.reduce((sum, item) => sum + (item.coupon?.commissionAmount ?? 0), 0),
+                totalCommission: used.reduce((sum, item) => Math.round((sum + (amounts.get(String(item._id)) ?? 0)) * 100) /
+                    100, 0),
                 drivers: used.map((item) => ({
                     applicationNumber: item.applicationNumber,
                     name: item.driver.name,

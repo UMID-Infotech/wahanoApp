@@ -1,4 +1,5 @@
 import {
+  SlidersHorizontal,
   Banknote,
   BarChart3,
   Car,
@@ -21,6 +22,11 @@ export const groups = [
     title: "Overview",
     links: [
       { label: "Dashboard", path: "/admin/dashboard", icon: LayoutDashboard },
+      {
+        label: "Business rules",
+        path: "/admin/business-rules",
+        icon: SlidersHorizontal,
+      },
       { label: "Enquiries", path: "/admin/enquiries", icon: MessageSquareText },
     ],
   },

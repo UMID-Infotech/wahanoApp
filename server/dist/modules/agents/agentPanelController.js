@@ -4,17 +4,9 @@ import AgentAccount from "./AgentAccount.js";
 import Coupon from "../coupons/Coupon.js";
 import SafarSurakshaApplication from "../safar-suraksha/SafarSurakshaApplication.js";
 import Withdrawal from "../withdrawals/Withdrawal.js";
-import { calculateCommissions, getMonthKey } from "./agentCommission.js";
+import { partnerSales, getMonthKey } from "./agentCommission.js";
 import { getPlanExpiry } from "../safar-suraksha/planExpiry.js";
 const isAgentRole = (role) => role === ROLES.ON_ROLE_AGENT || role === ROLES.OFF_ROLE_AGENT;
-// Confirmed sales made with this agent's coupons
-const findSales = (agentId) => SafarSurakshaApplication.find({
-    "coupon.agent": agentId,
-    status: "confirmed",
-})
-    .select("applicationNumber createdAt driver.name plan.name")
-    .sort({ createdAt: -1 })
-    .lean();
 // GET /api/agent/referral-codes
 // The agent's referral code is the coupon an admin created for them (Admin -> Coupons / Agents).
 // Active codes come first. Normally an agent has exactly one.
@@ -82,11 +74,7 @@ export const getMyEarnings = async (req, res) => {
             res.status(403).json({ success: false, message: "Access denied." });
             return;
         }
-        const sales = await findSales(user._id);
-        const commissions = calculateCommissions(user.role, sales.map((sale) => ({
-            id: sale._id.toString(),
-            createdAt: sale.createdAt,
-        })));
+        const sales = await partnerSales([user]);
         const withdrawals = sales.length > 0
             ? await Withdrawal.find({
                 application: { $in: sales.map((sale) => sale._id) },
@@ -98,12 +86,12 @@ export const getMyEarnings = async (req, res) => {
         let thisMonthEarned = 0;
         let thisMonthSales = 0;
         const rows = sales.map((sale) => {
-            const commission = commissions.get(sale._id.toString());
+            const commission = sale.commission;
             const amount = commission?.amount ?? 0;
             const withdrawal = withdrawalBySale.get(sale._id.toString());
-            totalEarned += amount;
+            totalEarned = Math.round((totalEarned + amount) * 100) / 100;
             if (commission?.month === currentMonth) {
-                thisMonthEarned += amount;
+                thisMonthEarned = Math.round((thisMonthEarned + amount) * 100) / 100;
                 thisMonthSales += 1;
             }
             return {
@@ -160,20 +148,13 @@ export const requestWithdrawal = async (req, res) => {
             return;
         }
         // The commission is always worked out on the server, never taken from the request
-        const sales = await findSales(user._id);
+        const sales = await partnerSales([user]);
         const sale = sales.find((item) => item._id.toString() === applicationId);
         if (!sale) {
             res.status(404).json({ success: false, message: "Sale not found." });
             return;
         }
-        const commission = calculateCommissions(user.role, sales.map((item) => ({
-            id: item._id.toString(),
-            createdAt: item.createdAt,
-        }))).get(applicationId);
-        if (!commission) {
-            res.status(404).json({ success: false, message: "Sale not found." });
-            return;
-        }
+        const commission = sale.commission;
         // The admin needs to know where to pay: the agent's active account is copied onto the request
         const account = await AgentAccount.findOne({
             agent: user._id,

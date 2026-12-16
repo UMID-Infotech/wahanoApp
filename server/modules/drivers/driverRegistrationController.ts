@@ -1,3 +1,4 @@
+import { partnerSales } from "../agents/agentCommission.js";
 //
 // Admin endpoints built on the "Buy Plan" applications:
 //   GET /api/admin/driver-registrations  -> every driver registered, with the coupon used ("-" in the UI if none)
@@ -45,7 +46,8 @@ export const getDriverRegistrations: RequestHandler = async (_req, res) => {
       const document = documentByApplication.get(application._id.toString());
 
       const partner = application.coupon?.agent;
-      const role = partner && roles.get(String(partner));
+      const role =
+        application.commissionRole ?? (partner && roles.get(String(partner)));
       return {
         salesSource: !partner
           ? "direct"
@@ -121,6 +123,12 @@ export const getCouponUsage: RequestHandler = async (_req, res) => {
       byCoupon.set(key, [...(byCoupon.get(key) ?? []), application]);
     }
 
+    const amounts = new Map(
+      (await partnerSales(agents)).map((s) => [
+        String(s._id),
+        s.commission.amount,
+      ]),
+    );
     const rows = coupons.map((coupon) => {
       const agent = coupon.agent
         ? agentById.get(coupon.agent.toString())
@@ -141,7 +149,9 @@ export const getCouponUsage: RequestHandler = async (_req, res) => {
           0,
         ),
         totalCommission: used.reduce(
-          (sum, item) => sum + (item.coupon?.commissionAmount ?? 0),
+          (sum, item) =>
+            Math.round((sum + (amounts.get(String(item._id)) ?? 0)) * 100) /
+            100,
           0,
         ),
         drivers: used.map((item) => ({

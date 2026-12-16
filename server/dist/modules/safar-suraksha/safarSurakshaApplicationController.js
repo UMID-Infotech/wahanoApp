@@ -1,3 +1,4 @@
+import { priceReferral } from "../agents/agentCommission.js";
 import { isRestricted } from "../operations/accessPolicy.js";
 //
 // Public endpoints behind the "Buy Plan" page (/safar-suraksha/:slug/apply).
@@ -156,7 +157,7 @@ export const validateCoupon = async (req, res) => {
     }
 };
 // Validates the driver, the plan and the coupon and works out the amount to pay.
-// The price and GST rate come from the database and the discount / commission from the coupon
+// The price and GST rate come from the database and the discount from the coupon
 // — nothing money-related is taken from the browser. Total = (price - discount) + GST.
 const prepareOrder = async (body) => {
     const driver = readDriver(body["driver"]);
@@ -197,6 +198,7 @@ const prepareOrder = async (body) => {
         existingUser = sameDriver;
     }
     const couponCode = normalizeCouponCode(body["couponCode"]);
+    let partnerRole;
     let couponSnapshot = null;
     let couponAmount = 0;
     if (couponCode) {
@@ -207,13 +209,14 @@ const prepareOrder = async (body) => {
                 (agent.phone && agent.phone === driver.phone))) {
             throw new CouponError("You cannot use your own referral coupon.");
         }
+        partnerRole = agent?.role;
         couponAmount = coupon.commissionAmount;
         couponSnapshot = {
             code: coupon.code,
             couponId: coupon._id,
             agent: coupon.agent,
             // Only agent coupons earn commission; an admin coupon is just a discount
-            commissionAmount: agent ? coupon.commissionAmount : 0,
+            commissionAmount: 0,
             discountAmount: calculateDiscount(plan.price.amount, coupon.commissionAmount),
         };
     }
@@ -222,6 +225,7 @@ const prepareOrder = async (body) => {
         driver,
         existingUser,
         plan,
+        partnerRole,
         couponSnapshot,
         subtotalAmount: price.subtotalAmount,
         gstPercent: price.gstPercent,
@@ -286,35 +290,59 @@ const queueLawyeredSync = (application) => {
 };
 const saveApplication = async (order, payment) => {
     const user = await ensureDriverUser(order);
-    return SafarSurakshaApplication.create({
-        applicationNumber: makeApplicationNumber(),
-        user: user ? user._id : null,
-        driver: order.driver,
-        plan: {
-            planId: order.plan._id,
-            slug: order.plan.slug,
-            name: order.plan.name.en,
-            providerName: order.plan.provider.name,
-            priceAmount: order.plan.price.amount,
-            pricePeriod: order.plan.price.period,
-        },
-        coupon: order.couponSnapshot,
-        subtotalAmount: order.subtotalAmount,
-        gstPercent: order.gstPercent,
-        gstAmount: order.gstAmount,
-        totalAmount: order.totalAmount,
-        payment: payment
-            ? {
-                provider: payment.provider,
-                orderId: payment.orderId,
-                paymentId: payment.paymentId,
-                amount: order.totalAmount,
-                paidAt: new Date(),
-            }
-            : null,
-        // Paid (or free) orders are confirmed straight away
-        status: "confirmed",
-    });
+    const paidAt = new Date();
+    for (let attempt = 0;; attempt++) {
+        const snapshot = payment && order.couponSnapshot?.agent && order.partnerRole
+            ? await priceReferral(order.couponSnapshot.agent, order.partnerRole, paidAt)
+            : undefined;
+        try {
+            return await SafarSurakshaApplication.create({
+                commissionOrdinal: snapshot?.commissionOrdinal,
+                commissionVersion: snapshot?.commissionVersion,
+                commissionMonth: snapshot?.commissionMonth,
+                commissionRole: snapshot?.commissionRole,
+                applicationNumber: makeApplicationNumber(),
+                user: user ? user._id : null,
+                driver: order.driver,
+                plan: {
+                    planId: order.plan._id,
+                    slug: order.plan.slug,
+                    name: order.plan.name.en,
+                    providerName: order.plan.provider.name,
+                    priceAmount: order.plan.price.amount,
+                    pricePeriod: order.plan.price.period,
+                },
+                coupon: order.couponSnapshot
+                    ? {
+                        ...order.couponSnapshot,
+                        commissionAmount: snapshot?.commissionAmount ?? 0,
+                    }
+                    : null,
+                subtotalAmount: order.subtotalAmount,
+                gstPercent: order.gstPercent,
+                gstAmount: order.gstAmount,
+                totalAmount: order.totalAmount,
+                payment: payment
+                    ? {
+                        provider: payment.provider,
+                        orderId: payment.orderId,
+                        paymentId: payment.paymentId,
+                        amount: order.totalAmount,
+                        paidAt,
+                    }
+                    : null,
+                // Paid (or free) orders are confirmed straight away
+                status: "confirmed",
+            });
+        }
+        catch (error) {
+            const conflict = error;
+            if (attempt >= 10 ||
+                conflict.code !== 11000 ||
+                !conflict.keyPattern?.commissionOrdinal)
+                throw error;
+        }
+    }
 };
 // ---------------------------------------------------------------------------------------
 // Endpoints

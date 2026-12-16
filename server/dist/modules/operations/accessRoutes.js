@@ -211,6 +211,8 @@ async function snapshot(module, id) {
     return values;
 }
 export const recordChanges = async (req, res, next) => {
+    if (req.path === "/business-rules/preview")
+        return next();
     if (!["PUT", "PATCH", "POST", "DELETE"].includes(req.method))
         return next();
     const parts = req.path.toLowerCase().split("/").filter(Boolean);

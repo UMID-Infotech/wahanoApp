@@ -1,3 +1,4 @@
+import { baseline } from "./modules/rules/rules.js";
 import { startNotificationWorker } from "./modules/notifications/worker.js";
 //
 // One Node app that serves BOTH:
@@ -322,6 +323,7 @@ const startServer = async () => {
     }
     else
         await ensureServices();
+    await baseline();
     app.listen(env.PORT, () => {
         console.log(`Wahano API running on port ${env.PORT}`);
         console.log(outputDir

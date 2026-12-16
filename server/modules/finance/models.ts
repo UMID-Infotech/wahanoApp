@@ -70,6 +70,7 @@ export const Payment = model(
     })
     .index({ driver: 1, createdAt: -1 })
     .index({ service: 1, status: 1, createdAt: -1 })
+    .index({ application: 1 })
     .index({ partner: 1, verifiedAt: 1 }),
 );
 export const Request = model(

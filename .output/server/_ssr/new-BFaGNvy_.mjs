@@ -1,6 +1,6 @@
 import { g as Link, v as useNavigate } from "../_libs/@tanstack/react-router+[...].mjs";
 import { N as require_jsx_runtime } from "../_libs/@radix-ui/react-alert-dialog+[...].mjs";
-import { Pt as ArrowLeft } from "../_libs/lucide-react.mjs";
+import { Rt as ArrowLeft } from "../_libs/lucide-react.mjs";
 import { t as Button } from "./button-CCy6fQ-1.mjs";
 import { t as createCoupon } from "./couponService-PlaGMt4p.mjs";
 import { t as CouponForm } from "./CouponForm-Ca6ihqvd.mjs";
