@@ -3,7 +3,12 @@ const address = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i;
 export function readSettings(vars, demo, production) {
     if (demo)
         return { mode: "simulate", recipients: ["admin@example.test"] };
-    if (!production || vars.WAHANO_EMAIL_ENABLED !== "true")
+    if (!production)
+        return { mode: "disabled" };
+    return readSmtpSettings(vars);
+}
+export function readSmtpSettings(vars) {
+    if (vars.WAHANO_EMAIL_ENABLED !== "true")
         return { mode: "disabled" };
     const host = vars.SMTP_HOST?.trim(), port = Number(vars.SMTP_PORT ?? 587), user = vars.SMTP_USER?.trim(), password = vars.SMTP_PASSWORD;
     const recipients = [

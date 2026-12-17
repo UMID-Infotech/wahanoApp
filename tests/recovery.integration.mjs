@@ -114,3 +114,108 @@ test("admin reset binds the account, consumes one link and invalidates prior ses
   assert.equal((await post("login", { email, password })).status, 401);
   assert.equal((await post("login", { email, password: next })).status, 200);
 });
+
+test("only recovery can opt into local SMTP and production still requires HTTPS", async (t) => {
+  process.env.JWT_SECRET = randomUUID();
+  const { configuredRecovery } =
+    await import("../server/modules/auth/recovery.ts");
+  const { readSettings } =
+    await import("../server/modules/notifications/settings.ts");
+  const vars = {
+    WAHANO_EMAIL_ENABLED: "true",
+    SMTP_HOST: "smtp.example.test",
+    SMTP_PORT: "587",
+    SMTP_USER: "sender@example.test",
+    SMTP_PASSWORD: randomUUID(),
+    SMTP_FROM: "sender@example.test",
+    WAHANO_ADMIN_EMAILS: "alerts@example.test",
+    WAHANO_APP_URL: "http://localhost:5173",
+  };
+  const messages = [];
+  let transports = 0;
+  const mock = (config) => {
+    transports++;
+    assert.equal(config.host, vars.SMTP_HOST);
+    return {
+      mode: "smtp",
+      deliver: async (message) => {
+        messages.push(message);
+      },
+    };
+  };
+  configuredRecovery(vars, true, false, mock);
+  vars.WAHANO_ALLOW_LOCAL_PASSWORD_RESET_EMAIL = "true";
+  assert.equal(readSettings(vars, true, false).mode, "simulate");
+  assert.equal(readSettings(vars, false, false).mode, "disabled");
+  configuredRecovery(vars, false, true, mock);
+  configuredRecovery(
+    { ...vars, WAHANO_EMAIL_ENABLED: "false" },
+    true,
+    false,
+    mock,
+  );
+  for (const url of [
+    "http://localhost.example.test",
+    "http://localhost:5173/path",
+    "http://user@localhost",
+    "https://example.test",
+  ])
+    configuredRecovery({ ...vars, WAHANO_APP_URL: url }, true, false, mock);
+  assert.equal(transports, 0);
+  configuredRecovery(
+    { ...vars, WAHANO_APP_URL: "https://example.test" },
+    false,
+    true,
+    mock,
+  );
+  assert.equal(transports, 1);
+  const db = "local_reset_test_" + randomUUID().replaceAll("-", "");
+  await mongoose.connect("mongodb://127.0.0.1:27017/" + db, {
+    serverSelectionTimeoutMS: 3000,
+  });
+  t.after(async () => {
+    if (mongoose.connection.name === db)
+      await mongoose.connection.dropDatabase();
+    await mongoose.disconnect();
+  });
+  const { default: User } = await import("../server/modules/users/User.ts");
+  const email = "owner@example.test";
+  await User.create({
+    name: "Admin",
+    email,
+    role: "admin",
+    phone: "9000000005",
+    password: randomUUID(),
+  });
+  const server = express()
+    .use(express.json())
+    .use(configuredRecovery(vars, true, false, mock))
+    .listen(0, "127.0.0.1");
+  await new Promise((resolve) => server.once("listening", resolve));
+  t.after(() => server.close());
+  const post = (path, body) =>
+    fetch("http://127.0.0.1:" + server.address().port + "/" + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  const response = await post("forgot-password", { email });
+  for (let i = 0; i < 100 && !messages.length; i++) await wait(20);
+  assert.equal(messages.length, 1);
+  assert.equal(messages[0].to, email);
+  const link = messages[0].text.split("\n")[1];
+  assert.match(link, /^http:\/\/localhost:5173\/reset-password#[a-f0-9]{64}$/);
+  const token = new URL(link).hash.slice(1);
+  assert.ok(!(await response.text()).includes(token));
+  const password = randomUUID();
+  assert.equal(
+    (
+      await post("reset-password", {
+        token,
+        password,
+        confirmPassword: password,
+      })
+    ).status,
+    200,
+  );
+});

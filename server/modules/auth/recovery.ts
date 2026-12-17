@@ -4,7 +4,8 @@ import express from "express";
 import mongoose from "mongoose";
 import User from "../users/User.js";
 import { isRestricted } from "../operations/accessPolicy.js";
-import { settings } from "../notifications/settings.js";
+import { env } from "../../config/env.js";
+import { readSettings, readSmtpSettings } from "../notifications/settings.js";
 import { smtpChannel, type Channel } from "../notifications/email.js";
 
 const lifetime = 15 * 60_000;
@@ -41,12 +42,15 @@ async function allowed(key: string, max: number) {
   return (record.count ?? 0) <= max;
 }
 type Delivery = Extract<Channel, { mode: "smtp" }>["deliver"];
-export function appOrigin(value?: string) {
+export function appOrigin(value?: string, local = false) {
   if (!value) return;
   try {
     const url = new URL(value);
     if (
-      url.protocol === "https:" &&
+      (local
+        ? url.protocol === "http:" &&
+          ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)
+        : url.protocol === "https:") &&
       !url.username &&
       !url.password &&
       url.pathname === "/" &&
@@ -59,19 +63,13 @@ export function appOrigin(value?: string) {
     return undefined;
   }
 }
-const channel = settings.mode === "smtp" ? smtpChannel(settings) : undefined;
-const origin = appOrigin(process.env.WAHANO_APP_URL);
-if (channel && !origin)
-  console.error(
-    "[auth] Configure WAHANO_APP_URL with an HTTPS origin to enable password recovery.",
-  );
 const binding = (user: {
   password: string;
   email: string;
   sessionVersion?: number;
 }) =>
   digest(JSON.stringify([user.email, user.password, user.sessionVersion ?? 0]));
-export function recoveryRouter(send?: Delivery, base = origin) {
+export function recoveryRouter(send?: Delivery, base?: string) {
   const router = express.Router();
   async function issue(email: string, ip: string) {
     if (
@@ -114,9 +112,24 @@ export function recoveryRouter(send?: Delivery, base = origin) {
           note +
           "</p></main>",
       });
-    } catch {
+    } catch (error) {
+      const code =
+        error instanceof Error && "code" in error ? String(error.code) : "";
+      const reason = [
+        "EAUTH",
+        "ETIMEDOUT",
+        "ECONNECTION",
+        "ESOCKET",
+        "ETLS",
+        "EENVELOPE",
+        "EDNS",
+      ].includes(code)
+        ? code
+        : "SMTP";
+      console.error(
+        "[auth] Password reset email delivery failed (" + reason + ").",
+      );
       await Reset.deleteOne({ digest: key });
-      console.error("[auth] Password reset email delivery failed.");
     }
   }
   router.post("/forgot-password", (req, res) => {
@@ -201,6 +214,49 @@ export function recoveryRouter(send?: Delivery, base = origin) {
   });
   return router;
 }
-export default settings.mode === "simulate"
-  ? recoveryRouter(async () => {}, "http://localhost:5173")
-  : recoveryRouter(channel?.mode === "smtp" ? channel.deliver : undefined);
+
+// Only recovery may opt into local delivery. Business notifications keep their own settings.
+export function configuredRecovery(
+  vars: NodeJS.ProcessEnv,
+  demo: boolean,
+  production: boolean,
+  transport = smtpChannel,
+) {
+  const local =
+    !production && vars.WAHANO_ALLOW_LOCAL_PASSWORD_RESET_EMAIL === "true";
+  const config = local
+    ? readSmtpSettings(vars)
+    : readSettings(vars, demo, production);
+  if (config.mode === "simulate") {
+    console.info(
+      "[auth] Demo password reset simulated. No email will be sent.",
+    );
+    return recoveryRouter(async () => {}, "http://localhost:5173");
+  }
+  if (config.mode !== "smtp") {
+    if (local)
+      console.warn(
+        "[auth] Local reset email disabled. Check WAHANO_EMAIL_ENABLED and SMTP settings.",
+      );
+    return recoveryRouter();
+  }
+  const origin = appOrigin(vars.WAHANO_APP_URL, local);
+  if (!origin) {
+    console.error(
+      "[auth] Password reset disabled. Set WAHANO_APP_URL to " +
+        (local
+          ? "a local HTTP origin such as http://localhost:5173."
+          : "an HTTPS origin."),
+    );
+    return recoveryRouter();
+  }
+  const channel = transport(config);
+  if (channel.mode !== "smtp") return recoveryRouter();
+  if (local)
+    console.info("[auth] Local password reset SMTP enabled for " + origin);
+  return recoveryRouter(async (message) => {
+    await channel.deliver(message);
+    if (local) console.info("[auth] SMTP accepted the password reset email.");
+  }, origin);
+}
+export default configuredRecovery(process.env, env.demo, env.isProduction);
