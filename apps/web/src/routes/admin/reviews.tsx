@@ -9,7 +9,14 @@ const base = "/api/admin/reviews";
 const tabs = {
   reviews: ["pending", "verified", "rejected", "flagged"],
   rides: ["ongoing", "completed", "pending"],
-  subscriptions: ["pending", "active", "expired"],
+  subscriptions: [
+    "pending",
+    "active",
+    "scheduled",
+    "expired",
+    "failed",
+    "cancelled",
+  ],
   trials: [],
 };
 type Person = { _id: string; name: string };
@@ -30,6 +37,7 @@ type Row = {
   kind: string;
   plan?: Person;
   terms?: { name: string };
+  couponCode?: string;
   discountPercent: number;
   startsAt: string;
   endsAt: string;
@@ -41,6 +49,11 @@ type Row = {
   durationSeconds?: number;
   feedback?: { status: string; ratings: { overall: number } };
   payments: {
+    pricePaise: number;
+    discountPaise: number;
+    walletPaise: number;
+    taxPaise: number;
+    commissionPaise: number;
     amountPaise: number;
     status: string;
     orderId: string;
@@ -349,12 +362,24 @@ function Reviews() {
             <>
               <p>
                 {r.terms?.name ?? r.plan?.name} · {date(r.startsAt)} →{" "}
-                {date(r.endsAt)} · {r.discountPercent}% discount
+                {date(r.endsAt)} ·{" "}
+                {r.couponCode
+                  ? "Coupon " + r.couponCode
+                  : r.discountPercent + "% discount"}
               </p>
               {r.payments.map((p) => (
                 <p key={p.orderId}>
                   {p.status} · ₹{(p.amountPaise / 100).toFixed(2)} · {p.orderId}{" "}
                   {p.paymentId}
+                  {p.pricePaise != null && (
+                    <span className="block text-muted-foreground">
+                      Plan ₹{(p.pricePaise / 100).toFixed(2)} · Discount ₹
+                      {(p.discountPaise / 100).toFixed(2)} · Wallet ₹
+                      {(p.walletPaise / 100).toFixed(2)} · GST ₹
+                      {(p.taxPaise / 100).toFixed(2)} · Commission ₹
+                      {(p.commissionPaise / 100).toFixed(2)}
+                    </span>
+                  )}
                 </p>
               ))}
             </>
@@ -462,7 +487,6 @@ function Quote({ driver }: { driver: string }) {
           className="max-w-48"
           placeholder="Optional coupon"
           name="coupon"
-          disabled={data.percent > 0}
         />
         <Button
           variant="outline"
@@ -488,7 +512,8 @@ function Quote({ driver }: { driver: string }) {
         </p>
       )}
       <p className="text-sm text-muted-foreground">
-        Estimate only. No payment or renewal is created.
+        The higher discount applies. A tie keeps the driver discount. Estimate
+        only. No payment or renewal is created.
       </p>
     </section>
   );

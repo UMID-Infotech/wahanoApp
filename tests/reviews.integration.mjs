@@ -234,4 +234,146 @@ test("review plans, eligibility, rides, ratings and moderation", async (t) => {
       ).count,
       1,
     );
+  const root = "/driver/subscriptions";
+  const { Payment, Commission, Wallet, Batch, Ledger } =
+    await import("../server/modules/finance/models.ts");
+  const { default: Coupon } =
+    await import("../server/modules/coupons/Coupon.ts");
+  const { usedUp, usage } =
+    await import("../server/modules/coupons/redemptions.ts");
+  const { env } = await import("../server/config/env.ts");
+  const { createHmac } = await import("node:crypto");
+  const preview = (coupon = "", code = 200) =>
+    request(root + "/preview", "POST", { plan: row._id, coupon }, old, code);
+  const buy = (body, code = 200) =>
+    request(root + "/order", "POST", body, old, code);
+  const order = async (coupon = "") => ({
+    plan: row._id,
+    coupon,
+    requestKey: randomUUID(),
+    version: (await preview(coupon)).version,
+  });
+  await request(root, "GET", undefined, adminCookie, 403);
+  const free = await order();
+  assert.ok((await buy(free)).activated);
+  assert.ok((await buy(free)).activated);
+  assert.equal(await Payment.countDocuments({ status: "free" }), 1);
+  assert.equal(await Commission.countDocuments(), 0);
+  const first = await Subscription.findOne({ status: "active" });
+  await request(offer, "PUT", { percent: 10 }, adminCookie);
+  await buy({ ...free, requestKey: randomUUID() }, 409);
+  await buy(await order(), 503);
+  const partner = await User.create({
+    role: "off_role_agent",
+    name: "Synthetic franchise",
+    email: "partner@example.test",
+    phone: "9000000006",
+    password,
+  });
+  const coupon = await Coupon.create({
+    agent: partner._id,
+    code: "REVIEW20",
+    commissionAmount: 20,
+    allServices: true,
+    perCustomer: 1,
+  });
+  const { Rules } = await import("../server/modules/operations/models.ts");
+  const { defaults } = await import("../server/modules/rules/policy.ts");
+  const rules = await Rules.create({
+    ...defaults.commission,
+    ...defaults.review,
+    ...defaults.wallet,
+    bonusTarget: 0,
+    bonusPaise: 0,
+    version: 2,
+    effectiveAt: new Date(),
+    scope: "commission",
+    serviceCode: "REVIEW_RATING",
+    franchisePaise: 1200,
+  });
+  await request(offer, "PUT", { percent: 50 }, adminCookie);
+  assert.equal((await preview(coupon.code)).couponApplied, false);
+  await request(offer, "PUT", { percent: 10 }, adminCookie);
+  const wallet = await Wallet.findOneAndUpdate(
+    { driver },
+    { unused: 5 },
+    { returnDocument: "after" },
+  );
+  await Batch.create({
+    wallet: wallet.id,
+    payment: new mongoose.Types.ObjectId(),
+    rules: rules.id,
+    issued: 5,
+    remaining: 5,
+    unlockAt: new Date(0),
+  });
+  const estimate = await preview(coupon.code);
+  assert.equal(estimate.reduction, 2000);
+  assert.equal(estimate.walletPaise, 500);
+  assert.equal(estimate.tax, 972);
+  assert.equal(estimate.total, 6372);
+  const original = global.fetch;
+  t.after(() => {
+    global.fetch = original;
+  });
+  let amount = 6372,
+    orderId = "order_cancel";
+  env.RAZORPAY_KEY_ID = "test";
+  env.RAZORPAY_KEY_SECRET = randomUUID();
+  global.fetch = async (url, opts) => {
+    if (String(url).startsWith("http://127.0.0.1:")) return original(url, opts);
+    assert.ok(String(url).startsWith("https://api.razorpay.com/v1/"));
+    if (String(url).endsWith("/orders"))
+      return Response.json({ amount, currency: "INR", id: orderId });
+    return Response.json({
+      id: "pay_example",
+      order_id: orderId,
+      amount,
+      currency: "INR",
+      status: "captured",
+    });
+  };
+  const cancelled = await buy(await order(coupon.code));
+  await request(root + "/dismiss", "POST", { orderId: cancelled.orderId }, old);
+  assert.equal((await Payment.findOne({ orderId })).status, "cancelled");
+  assert.equal((await Wallet.findById(wallet.id)).hold, undefined);
+  assert.equal(
+    (await Coupon.findById(coupon.id).select("+holds")).holds.length,
+    0,
+  );
+  orderId = "order_example";
+  const checkout = await buy(await order(coupon.code));
+  assert.equal(checkout.amount, 6372);
+  const paid = {
+    razorpayOrderId: "order_example",
+    razorpayPaymentId: "pay_example",
+    razorpaySignature: createHmac("sha256", env.RAZORPAY_KEY_SECRET)
+      .update("order_example|pay_example")
+      .digest("hex"),
+  };
+  await request(
+    root + "/verify",
+    "POST",
+    { ...paid, razorpaySignature: "wrong" },
+    old,
+    400,
+  );
+  amount++;
+  await request(root + "/verify", "POST", paid, old, 409);
+  amount--;
+  for (let i = 0; i < 2; i++)
+    assert.ok((await request(root + "/verify", "POST", paid, old)).activated);
+  const renewal = await Subscription.findOne({ previous: first._id });
+  assert.equal(+renewal.startsAt, +first.endsAt);
+  assert.equal(await Payment.countDocuments({ status: "successful" }), 1);
+  assert.equal((await Commission.findOne()).amountPaise, 1200);
+  assert.equal(await Ledger.countDocuments({ kind: "redeem" }), 1);
+  assert.equal((await Wallet.findById(wallet.id)).unused, 0);
+  assert.equal((await usedUp([coupon._id])).get(coupon.id), 1);
+  assert.equal((await usage([coupon._id])).get(coupon.id)[0].commission, 12);
+  await preview(coupon.code, 400);
+  assert.equal(
+    (await request(root, "GET", undefined, old)).items[0].status,
+    "scheduled",
+  );
 });

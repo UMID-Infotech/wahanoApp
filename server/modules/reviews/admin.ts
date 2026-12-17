@@ -71,7 +71,10 @@ reviewAdmin.get("/", async (req, res) => {
         startsAt: { $lte: now },
         endsAt: { $gt: now },
       });
-    else if (status === "pending") query.status = status;
+    else if (status === "scheduled")
+      Object.assign(query, { status: "active", startsAt: { $gt: now } });
+    else if (["pending", "cancelled", "failed"].includes(String(status)))
+      query.status = status;
     const items = await Subscription.find(query)
       .sort({ _id: -1 })
       .skip(skip)
@@ -82,7 +85,9 @@ reviewAdmin.get("/", async (req, res) => {
     const payments = await Payment.find({
       subscription: { $in: items.map((i) => i._id) },
     })
-      .select("subscription amountPaise status verifiedAt orderId paymentId")
+      .select(
+        "subscription amountPaise status verifiedAt orderId paymentId pricePaise discountPaise walletPaise taxPaise commissionPaise",
+      )
       .lean();
     await list(
       items.map((i) => ({
@@ -90,7 +95,9 @@ reviewAdmin.get("/", async (req, res) => {
         status:
           i.status === "active" && i.endsAt && i.endsAt <= now
             ? "expired"
-            : i.status,
+            : i.status === "active" && i.startsAt && i.startsAt > now
+              ? "scheduled"
+              : i.status,
         payments: payments.filter(
           (p) => String(p.subscription) === String(i._id),
         ),

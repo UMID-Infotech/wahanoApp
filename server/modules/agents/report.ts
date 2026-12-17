@@ -90,7 +90,7 @@ export const partnerReport: RequestHandler = async (req, res) => {
         date: p.verifiedAt,
         amount: p.amountPaise / 100,
         commission: entry.amountPaise / 100,
-        ordinal: entry.ordinal,
+        ordinal: entry.reviewOrdinal ?? entry.ordinal,
         version: byRule.get(String(entry.rules)),
         status: entry.status === "paid" ? "paid" : "available",
       },

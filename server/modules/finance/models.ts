@@ -28,7 +28,7 @@ export const Payment = model(
       gateway: choice("razorpay", "wallet"),
       orderId: { ...label, unique: true },
       paymentId: { type: String, unique: true, sparse: true },
-      status: choice("successful", "pending", "failed", "free"),
+      status: choice("successful", "pending", "failed", "free", "cancelled"),
       verifiedAt: Date,
       pricePaise: count(),
       discountPaise: count(),
@@ -97,6 +97,7 @@ export const Commission = model(
       rules,
       month: { ...label, match: /^\d{4}-\d{2}$/ },
       ordinal: count(1),
+      reviewOrdinal: Number,
       amountPaise: count(1),
       status: choice("pending", "paid"),
       withdrawal: ref("Withdrawal", false),
@@ -104,6 +105,13 @@ export const Commission = model(
     timestamps,
   )
     .index({ payment: 1, partner: 1 }, { unique: true })
+    .index(
+      { partner: 1, month: 1, reviewOrdinal: 1 },
+      {
+        unique: true,
+        partialFilterExpression: { reviewOrdinal: { $exists: true } },
+      },
+    )
     .index({ partner: 1, month: 1, ordinal: 1 }, { unique: true }),
 );
 export const Wallet = model(

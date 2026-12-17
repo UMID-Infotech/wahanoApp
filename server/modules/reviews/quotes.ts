@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import express from "express";
 import { isObjectIdOrHexString as valid } from "mongoose";
 import { Plan, ReviewDiscount } from "./models.js";
@@ -66,12 +67,10 @@ quotes.put("/:driver", async (req, res) => {
   };
   res.json({ percent });
 });
-quotes.get("/:driver/:plan", async (req, res) => {
-  const { driver, plan } = req.params;
-  if (!valid(driver) || !valid(plan)) {
-    res.sendStatus(400);
-    return;
-  }
+export class QuoteError extends Error {}
+export async function quote(driver: string, plan: string, code: unknown) {
+  if (!valid(driver) || !valid(plan))
+    throw new QuoteError("Invalid selection.");
   const service = await Service.findOne({
     code: "REVIEW_RATING",
     isActive: true,
@@ -93,53 +92,115 @@ quotes.get("/:driver/:plan", async (req, res) => {
     (await isRestricted(user.phone)) ||
     !(await Profile.exists({ driver, status: "approved", active: true }))
   ) {
-    res.status(409).json({
-      message: "Check service availability, active plan and driver approval.",
-    });
-    return;
+    throw new QuoteError(
+      "Check service availability, active plan and driver approval.",
+    );
   }
   const percent = (await ReviewDiscount.findOne({ driver }))?.percent ?? 0;
-  const price = row.pricePaise;
-  let reduction = Math.round((price * percent) / 100);
-  if (req.query.coupon) {
-    if (percent) {
-      res.status(409).json({ message: "Combined discounts are not enabled." });
-      return;
-    }
-    try {
-      const { coupon, agent } = await findUsableCoupon(
-        req.query.coupon,
-        "REVIEW_RATING",
-      );
-      if (!user.phone || agent?.phone === user.phone)
-        throw new CouponError("Not eligible.");
+  const price = row.pricePaise,
+    individual = Math.round((price * percent) / 100);
+  let reduction = individual;
+  let referral;
+  if (code) {
+    const { coupon, agent } = await findUsableCoupon(code, "REVIEW_RATING");
+    if (
+      !user.phone ||
+      agent?.phone === user.phone ||
+      agent?.id === driver ||
+      (agent && (await isRestricted(agent.phone)))
+    )
+      throw new CouponError("Not eligible.");
+    const amount = Math.min(price, Math.round(discount(coupon) * 100));
+    if (amount > individual) {
       await reserve(coupon._id, user.phone);
-      reduction = Math.min(price, Math.round(discount(coupon) * 100));
-    } catch (e) {
-      if (!(e instanceof CouponError)) throw e;
-      res.status(400).json({ message: e.message });
-      return;
+      reduction = amount;
+      referral = {
+        id: coupon._id,
+        code: coupon.code,
+        partner: agent?._id,
+        source: agent
+          ? agent.role === "on_role_agent"
+            ? "agent"
+            : "franchise"
+          : "direct",
+      };
     }
   }
   const now = new Date(),
     wallet = await Wallet.findOne({ driver });
-  if (wallet && locked(wallet, now)) {
-    res.status(409).json({ message: "Wallet in use. Refresh after checkout." });
-    return;
+  if (wallet && locked(wallet, now))
+    throw new QuoteError("Wallet in use. Refresh after checkout.");
+  const batches = wallet
+    ? await Batch.find({
+        wallet: wallet._id,
+        ...live(now),
+        unlockAt: { $lte: now },
+      }).sort({ unlockAt: 1, _id: 1 })
+    : [];
+  const available = batches.reduce((n, b) => n + b.remaining, 0);
+  const rules = await activeRules("wallet");
+  if (!rules.id) throw new QuoteError("Wallet rules unavailable.");
+  const rate = rules.values,
+    result = walletQuote(rate, price, reduction, available, now);
+  let left = result.spent;
+  const allocations = [];
+  for (const batch of batches) {
+    if (!left) break;
+    const coins = Math.min(batch.remaining, left);
+    allocations.push({ batch: batch._id, coins });
+    left -= coins;
   }
-  const available = wallet
-    ? (
-        await Batch.find({
-          wallet: wallet._id,
-          ...live(now),
-          unlockAt: { $lte: now },
-        })
-      ).reduce((n, b) => n + b.remaining, 0)
-    : 0;
-  const rate = (await activeRules("wallet")).values;
-  const coins = walletQuote(rate, price, reduction, available, now).spent;
-  const walletPaise = coins * rate.coinPaise,
+  const walletPaise = result.spent * rate.coinPaise,
     net = price - reduction - walletPaise,
     tax = Math.round((net * row.gstPercent) / 100);
-  res.json({ price, reduction, walletPaise, tax, total: net + tax });
+  const amounts = { price, reduction, walletPaise, tax, total: net + tax };
+  const terms = {
+    name: row.name,
+    days: row.days,
+    pricePaise: price,
+    costPaise: row.costPaise,
+    gstPercent: row.gstPercent,
+    features: row.features,
+    benefits: row.benefits,
+  };
+  const snapshot = {
+    terms,
+    amounts,
+    referral,
+    allocations,
+    credit: amounts.total ? result.credit : 0,
+    rules: rules.id,
+    rate: rate.coinPaise,
+    unlockMonths: rate.unlockMonths,
+    expiryMonths: rate.expiryMonths,
+    percent: referral ? 0 : percent,
+    service: row.service,
+  };
+  const version = createHash("sha256")
+    .update(JSON.stringify({ driver, plan, snapshot }))
+    .digest("hex");
+  return {
+    snapshot,
+    phone: user.phone,
+    summary: { ...amounts, version, couponApplied: !!referral },
+  };
+}
+export function quoteFailure(e: unknown, res: express.Response) {
+  if (e instanceof CouponError || e instanceof QuoteError) {
+    res
+      .status(e instanceof CouponError ? 400 : 409)
+      .json({ message: e.message });
+    return;
+  }
+  throw e;
+}
+quotes.get("/:driver/:plan", async (req, res) => {
+  try {
+    res.json(
+      (await quote(req.params.driver, req.params.plan, req.query.coupon))
+        .summary,
+    );
+  } catch (e) {
+    quoteFailure(e, res);
+  }
 });

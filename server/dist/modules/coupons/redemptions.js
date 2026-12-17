@@ -1,3 +1,6 @@
+import { Subscription } from "../reviews/models.js";
+import { Payment } from "../finance/models.js";
+const redeemed = { status: { $in: ["active", "expired"] } };
 import { createHash } from "node:crypto";
 import Coupon from "./Coupon.js";
 import { CouponError, expired } from "./couponService.js";
@@ -14,7 +17,14 @@ export async function usedUp(ids) {
         { $match: { ...successful, "coupon.couponId": { $in: ids } } },
         { $group: { _id: "$coupon.couponId", count: { $sum: 1 } } },
     ]);
-    return new Map(totals.map((t) => [String(t._id), t.count]));
+    const result = new Map(totals.map((t) => [String(t._id), t.count]));
+    const review = await Subscription.aggregate([
+        { $match: { ...redeemed, couponId: { $in: ids } } },
+        { $group: { _id: "$couponId", count: { $sum: 1 } } },
+    ]);
+    for (const r of review)
+        result.set(String(r._id), (result.get(String(r._id)) ?? 0) + r.count);
+    return result;
 }
 export async function usage(ids) {
     const sales = await Application.find({
@@ -58,6 +68,43 @@ export async function usage(ids) {
             createdAt: s.createdAt,
         };
     });
+    const subscriptions = await Subscription.find({
+        ...redeemed,
+        couponId: { $in: ids },
+    })
+        .populate("driver", "name phone")
+        .lean();
+    const receipts = await Payment.find({
+        subscription: { $in: subscriptions.map((s) => s._id) },
+    })
+        .populate("partner", "name role")
+        .lean();
+    const bySub = new Map(receipts.map((p) => [String(p.subscription), p]));
+    for (const sub of subscriptions) {
+        const p = bySub.get(String(sub._id));
+        if (!p)
+            continue;
+        items.push({
+            couponId: String(sub.couponId),
+            code: sub.couponCode ?? "",
+            partner: p.partner?.name,
+            role: p.partner?.role,
+            owner: p.source === "direct" ? "Admin" : "Partner",
+            applicationNumber: "REV-" + sub._id,
+            name: sub.driver?.name ?? "",
+            phone: sub.driver?.phone ?? "",
+            planName: sub.terms?.name ?? "Review",
+            service: "REVIEW_RATING",
+            price: p.pricePaise / 100,
+            discountAmount: p.discountPaise / 100,
+            gst: p.taxPaise / 100,
+            totalAmount: p.amountPaise / 100,
+            payment: p.amountPaise ? "Paid" : "Zero payable",
+            commission: p.commissionPaise / 100,
+            createdAt: p.verifiedAt ?? p.createdAt,
+        });
+    }
+    items.sort((a, b) => +b.createdAt - +a.createdAt);
     const groups = new Map();
     for (const item of items) {
         const list = groups.get(item.couponId) ?? [];
@@ -81,16 +128,26 @@ export async function reserve(id, phone, key) {
         if (key && holds.some((h) => h.key === key && h.customer === customer))
             return;
         const filter = { ...successful, "coupon.couponId": id };
-        const [total, mine] = await Promise.all([
+        const [total, mine, subscriptions, personal] = await Promise.all([
             c.maxUses ? Application.countDocuments(filter) : 0,
             c.perCustomer
                 ? Application.countDocuments({ ...filter, "driver.phone": phone })
                 : 0,
+            c.maxUses
+                ? Subscription.countDocuments({ ...redeemed, couponId: id })
+                : 0,
+            c.perCustomer
+                ? Subscription.countDocuments({
+                    ...redeemed,
+                    couponId: id,
+                    customerHash: customer,
+                })
+                : 0,
         ]);
-        if (c.maxUses && total + holds.length >= c.maxUses)
+        if (c.maxUses && total + subscriptions + holds.length >= c.maxUses)
             throw new CouponError("Coupon usage limit reached.");
         if (c.perCustomer &&
-            mine + holds.filter((h) => h.customer === customer).length >=
+            mine + personal + holds.filter((h) => h.customer === customer).length >=
                 c.perCustomer)
             throw new CouponError("Coupon limit reached for this mobile number.");
         if (!key)

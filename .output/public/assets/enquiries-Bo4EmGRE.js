@@ -1,0 +1,1 @@
+import{t as e}from"./EnquiriesContent-C9PLMue5.js";var t=e;export{t as component};

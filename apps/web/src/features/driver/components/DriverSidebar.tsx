@@ -25,6 +25,7 @@ interface MenuItem {
   icon: LucideIcon;
   path:
     | "/driver/wallet"
+    | "/driver/subscriptions"
     | "/driver/dashboard"
     | "/driver/plans"
     | "/driver/documents"
@@ -36,6 +37,11 @@ const menuItems: MenuItem[] = [
   { title: "My Wallet", path: "/driver/wallet", icon: Wallet },
   { title: "Verification", path: "/driver/verification", icon: ShieldCheck },
   { title: "Plans", path: "/driver/plans", icon: ShieldCheck },
+  {
+    title: "Review subscriptions",
+    path: "/driver/subscriptions",
+    icon: ShieldCheck,
+  },
   { title: "View Doc", path: "/driver/documents", icon: FileText },
 ];
 

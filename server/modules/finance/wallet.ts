@@ -81,7 +81,7 @@ const conflict = () =>
   new WalletError(
     "Wallet changed or another checkout is in progress. Refresh your total.",
   );
-async function account(driver: Types.ObjectId) {
+export async function account(driver: Types.ObjectId) {
   await Wallet.init();
   return Wallet.findOneAndUpdate(
     { driver },
@@ -316,6 +316,41 @@ export async function settle(t: Ticket, app: SafarSurakshaApplicationDocument) {
     { $setOnInsert: receipt },
     { upsert: true },
   );
+  const spent = await postCoins(t, wallet, at, !!app.payment);
+  if (t.coupon) await releaseCoupon(String(t._id));
+  await Checkout.updateOne({ _id: t._id }, { state: "complete" });
+  await Wallet.updateOne(
+    { hold: t._id },
+    { $unset: { hold: 1, reserved: 1, holdUntil: 1 } },
+  );
+  if (settings.mode !== "disabled")
+    for (const [kind, n] of [
+      ["credit", t.credit],
+      ["redemption", spent],
+    ] as const)
+      if (n)
+        await enqueueEmail(
+          {
+            key: String(t._id),
+            event: "admin.wallet." + kind,
+            title: "Wallet " + kind,
+            summary: app.applicationNumber + " · " + n + " coins",
+            at,
+          },
+          settings,
+        ).catch(() => console.error("Wallet notice unavailable"));
+}
+
+// Idempotent batch and ledger mutations shared by both services.
+export async function postCoins(
+  t: Pick<
+    Ticket,
+    "_id" | "credit" | "rules" | "rate" | "unlockMonths" | "expiryMonths"
+  > & { allocations: ReadonlyArray<{ batch: Types.ObjectId; coins: number }> },
+  wallet: { _id: Types.ObjectId },
+  at: Date,
+  paid: boolean,
+) {
   const move = async (
     batch: Types.ObjectId,
     kind: "credit" | "redeem",
@@ -343,7 +378,7 @@ export async function settle(t: Ticket, app: SafarSurakshaApplicationDocument) {
     await move(a.batch, "redeem", a.coins);
     spent += a.coins;
   }
-  if (t.credit && app.payment) {
+  if (t.credit && paid) {
     const unlockAt = addMonthsIST(at, t.unlockMonths ?? 6);
     const batch = await Batch.findOneAndUpdate(
       { payment: t._id },
@@ -373,26 +408,6 @@ export async function settle(t: Ticket, app: SafarSurakshaApplicationDocument) {
     !(await Wallet.exists({ _id: wallet._id, applied: t._id }))
   )
     throw conflict();
-  if (t.coupon) await releaseCoupon(String(t._id));
-  await Checkout.updateOne({ _id: t._id }, { state: "complete" });
-  await Wallet.updateOne(
-    { hold: t._id },
-    { $unset: { hold: 1, reserved: 1, holdUntil: 1 } },
-  );
-  if (settings.mode !== "disabled")
-    for (const [kind, n] of [
-      ["credit", t.credit],
-      ["redemption", spent],
-    ] as const)
-      if (n)
-        await enqueueEmail(
-          {
-            key: String(t._id),
-            event: "admin.wallet." + kind,
-            title: "Wallet " + kind,
-            summary: app.applicationNumber + " · " + n + " coins",
-            at,
-          },
-          settings,
-        ).catch(() => console.error("Wallet notice unavailable"));
+
+  return spent;
 }

@@ -27,9 +27,22 @@ export const Subscription = model("DriverSubscription", new Schema({
         }, { _id: false }),
     },
     previous: ref("DriverSubscription", false),
+    requestKey: { type: String, unique: true, sparse: true },
+    pendingDriver: {
+        type: Schema.Types.ObjectId,
+        unique: true,
+        sparse: true,
+    },
+    expires: Date,
+    settlingAt: Date,
+    verifyingUntil: Date,
+    couponId: Schema.Types.ObjectId,
+    customerHash: { type: String, select: false },
+    couponCode: String,
+    checkout: { type: Schema.Types.Mixed, select: false },
     startsAt: Date,
     endsAt: Date,
-    status: choice("expired", "active", "pending"),
+    status: choice("expired", "active", "pending", "cancelled", "failed"),
     discountPercent: { ...count(), max: 100 },
 }, timestamps).index({ driver: 1, status: 1, endsAt: 1 }));
 export const Trial = model("TrialAllocation", new Schema({
