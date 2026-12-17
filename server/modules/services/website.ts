@@ -352,6 +352,16 @@ const savePrice: RequestHandler = async (req, res) => {
     res.status(404).json({ message: "Plan not found." });
     return;
   }
+  if (
+    id &&
+    req.body.updatedAt !== undefined &&
+    row.get("updatedAt")?.toISOString() !== req.body.updatedAt
+  ) {
+    res
+      .status(409)
+      .json({ message: "Plan changed. Reopen it to review the latest price." });
+    return;
+  }
   const terms = () => ({
     name: row.name,
     days: row.days,

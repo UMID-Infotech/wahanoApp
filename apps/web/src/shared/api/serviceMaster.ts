@@ -36,9 +36,3 @@ export async function saveService(item: Service) {
     )
   ).service;
 }
-export function deleteService(id: string) {
-  return apiRequest<{ success: true }>(
-    "/api/admin/services/" + encodeURIComponent(id),
-    { method: "DELETE" },
-  );
-}

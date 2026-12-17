@@ -1,10 +1,5 @@
-import { DriverBadge } from "../drivers/badgeModel.js";
-import Coupon from "../coupons/Coupon.js";
+import { Rules } from "../operations/models.js";
 import type { RequestHandler } from "express";
-import Faq from "../faqs/Faq.js";
-import { Banner, Content, Complaint, Rules } from "../operations/models.js";
-import { Payment, Request as PaymentRequest } from "../finance/models.js";
-import { Plan } from "../reviews/models.js";
 import Service, { defaults, visible } from "./Service.js";
 import mongoose from "mongoose";
 const isBuiltIn = (code: string) => defaults.some((item) => item.code === code);
@@ -69,18 +64,19 @@ export const saveService: RequestHandler = async (req, res) => {
       flags[key] = req.body[key];
     }
     const current = id ? await Service.findById(id) : null;
+    if (id && !current) {
+      res.status(404).json({ message: "Service not found." });
+      return;
+    }
     const nextCode = code ?? current?.code;
     const builtin = current && isBuiltIn(current.code);
     if (
-      (builtin &&
-        (current.slug !== slug ||
-          current.code !== nextCode ||
-          flags["badgeRequests"])) ||
+      (builtin && (current.slug !== slug || current.code !== nextCode)) ||
       (!builtin && isBuiltIn(nextCode))
     ) {
       res
         .status(409)
-        .json({ message: "Built-in service codes and URLs are protected." });
+        .json({ message: "This service code or URL is reserved." });
       return;
     }
     if (
@@ -91,6 +87,15 @@ export const saveService: RequestHandler = async (req, res) => {
       res.status(409).json({
         message: "Business rules reference this code. Keep the existing code.",
       });
+      return;
+    }
+    if (
+      builtin &&
+      ["pricePaise", "costPaise", "validityDays", "gstPercent"].some(
+        (k) => req.body[k] !== undefined,
+      )
+    ) {
+      res.status(400).json({ message: "Select a plan to update its pricing." });
       return;
     }
     const pricing: Record<string, number> = {};
@@ -176,51 +181,7 @@ export const deleteService: RequestHandler = async (req, res) => {
     res.status(400).json({ success: false, message: "Invalid service ID." });
     return;
   }
-  const service = await Service.findById(id);
-  if (!service) {
-    res.status(404).json({ success: false, message: "Service not found." });
-    return;
-  }
-  if (isBuiltIn(service.code)) {
-    res.status(409).json({
-      success: false,
-      message: "Built-in services can be deactivated instead of deleted.",
-    });
-    return;
-  }
-  if (await Faq.exists({ serviceId: service._id })) {
-    res.status(409).json({
-      success: false,
-      message:
-        "This service has linked FAQs. Reassign them in FAQs or deactivate the service.",
-    });
-    return;
-  }
-  const ref = { service: service._id };
-  if (
-    (
-      await Promise.all([
-        Coupon.exists({ serviceIds: service._id }),
-        Banner.exists(ref),
-        Content.exists(ref),
-        Complaint.exists(ref),
-        DriverBadge.exists({ "history.service": service._id }),
-        Payment.exists(ref),
-        PaymentRequest.exists(ref),
-        Plan.exists(ref),
-        Rules.exists({ serviceCode: service.code }),
-      ])
-    ).some(Boolean)
-  ) {
-    res.status(409).json({
-      message: "Linked records exist. Deactivate this service instead.",
-    });
-    return;
-  }
-  const result = await Service.deleteOne({ _id: service._id });
-  if (!result.deletedCount) {
-    res.status(404).json({ success: false, message: "Service not found." });
-    return;
-  }
-  res.json({ success: true });
+  res.status(409).json({
+    message: "Service deletion is disabled. Deactivate the service instead.",
+  });
 };

@@ -4,6 +4,7 @@ import { apiRequest } from "@/shared/api/api";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 interface Rate {
+  updatedAt?: string;
   features?: string[];
   benefits?: string[];
   _id: string;
@@ -111,12 +112,35 @@ export function ReviewPrices({ back }: { back?: () => void }) {
           className="space-y-5 rounded-xl border bg-card p-5"
           onSubmit={async (e) => {
             e.preventDefault();
+            const previous = data?.plans.find((p) => p._id === rate._id);
+            if (
+              (!previous ||
+                previous.days !== rate.days ||
+                previous.pricePaise !== paise ||
+                previous.costPaise !== vendor ||
+                previous.gstPercent !== rate.gstPercent) &&
+              !window.confirm(
+                "Save pricing for " +
+                  rate.name +
+                  "? " +
+                  money(paise) +
+                  " · Cost " +
+                  money(vendor) +
+                  " · GST " +
+                  rate.gstPercent +
+                  "% · " +
+                  rate.days +
+                  " days",
+              )
+            )
+              return;
             lock(true);
             fail("");
             try {
               await apiRequest(base + (rate._id ? "/" + rate._id : ""), {
                 method: rate._id ? "PUT" : "POST",
                 body: {
+                  updatedAt: rate.updatedAt,
                   name: rate.name,
                   features: rate.features?.filter((x) => x.trim()),
                   benefits: rate.benefits?.filter((x) => x.trim()),

@@ -1,15 +1,10 @@
 import { useScope } from "@/features/admin/scope";
 import { serviceIdentifiers } from "../serviceIdentifiers";
-import { ReviewPrices } from "./ReviewPrices";
-import { Plus, Pencil, Trash2 } from "lucide-react";
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogTitle,
-  AlertDialogCancel,
-  AlertDialogFooter,
-} from "@/shared/components/ui/alert-dialog";
+import { Plus, Pencil } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/shared/api/api";
+import { describe, type Terms, useServiceTerms } from "./ServiceTerms";
+import { money, date } from "../purchases";
 import {
   Table,
   TableBody,
@@ -20,7 +15,6 @@ import {
 } from "@/shared/components/ui/table";
 import { useState, useEffect } from "react";
 import {
-  deleteService,
   getServices,
   saveService,
   type Service,
@@ -44,11 +38,9 @@ const blank: Service = {
 };
 export function ServiceManager() {
   const scope = useScope();
-  const [prices, showPrices] = useState(false);
+
   const [services, update] = useState<Service[]>([]);
   const [editing, edit] = useState<Service | null>(null);
-  const [target, confirm] = useState<Service | null>(null);
-  const [busy, lock] = useState(false);
   const [loading, load] = useState(true);
   const [error, fail] = useState("");
   const [message, notice] = useState("");
@@ -72,23 +64,6 @@ export function ServiceManager() {
   function clear() {
     fail("");
     notice("");
-  }
-  if (prices) return <ReviewPrices back={() => showPrices(false)} />;
-  async function remove() {
-    if (!target) return;
-    lock(true);
-    clear();
-    try {
-      await deleteService(target._id);
-      scope.refresh();
-      update((old) => old.filter((s) => s._id !== target._id));
-      notice(target.name + " deleted.");
-    } catch (err) {
-      fail(err instanceof Error ? err.message : "Delete failed.");
-    } finally {
-      lock(false);
-      confirm(null);
-    }
   }
   return (
     <div className="space-y-6">
@@ -146,6 +121,8 @@ export function ServiceManager() {
           cancel={() => {
             clear();
             edit(null);
+            load(true);
+            scope.refresh();
           }}
           saved={(service) => {
             scope.refresh();
@@ -174,16 +151,23 @@ export function ServiceManager() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  {["Service", "Code", "Status", "Order", "Actions"].map(
-                    (h) => (
-                      <TableHead
-                        key={h}
-                        className={h === "Actions" ? "text-right" : ""}
-                      >
-                        {h}
-                      </TableHead>
-                    ),
-                  )}
+                  {[
+                    "Service",
+                    "Code",
+                    "Selling price",
+                    "Purchase cost",
+                    "GST",
+                    "Status",
+                    "Order",
+                    "Actions",
+                  ].map((h) => (
+                    <TableHead
+                      key={h}
+                      className={h === "Actions" ? "text-right" : ""}
+                    >
+                      {h}
+                    </TableHead>
+                  ))}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -195,6 +179,29 @@ export function ServiceManager() {
                     </TableCell>
                     <TableCell className="font-mono text-xs">
                       {s.code}
+                    </TableCell>
+                    <TableCell>
+                      {s.builtIn
+                        ? "Plan-wise"
+                        : money(
+                            s.pricePaise == null
+                              ? undefined
+                              : s.pricePaise / 100,
+                          )}
+                    </TableCell>
+                    <TableCell>
+                      {s.builtIn
+                        ? "Plan-wise"
+                        : money(
+                            s.costPaise == null ? undefined : s.costPaise / 100,
+                          )}
+                    </TableCell>
+                    <TableCell>
+                      {s.builtIn
+                        ? "Plan-wise"
+                        : s.gstPercent == null
+                          ? "—"
+                          : s.gstPercent + "%"}
                     </TableCell>
                     <TableCell>
                       <span
@@ -228,29 +235,6 @@ export function ServiceManager() {
                           <Pencil />
                           Edit
                         </Button>
-                        {s.code === "REVIEW_RATING" && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => showPrices(true)}
-                          >
-                            Pricing
-                          </Button>
-                        )}
-                        {s.builtIn ? (
-                          <span className="inline-flex min-w-20 items-center justify-center whitespace-nowrap text-xs text-muted-foreground">
-                            Built-in
-                          </span>
-                        ) : (
-                          <Button
-                            variant="destructive"
-                            size="sm"
-                            onClick={() => confirm(s)}
-                          >
-                            <Trash2 />
-                            Delete
-                          </Button>
-                        )}
                       </div>
                     </TableCell>
                   </TableRow>
@@ -258,32 +242,8 @@ export function ServiceManager() {
               </TableBody>
             </Table>
           )}
-          <p className="border-t p-4 text-xs text-muted-foreground">
-            Built-in services can be deactivated. Reassign linked FAQs before
-            deleting a custom service.
-          </p>
         </div>
       )}
-      <AlertDialog
-        open={!!target}
-        onOpenChange={(open) => {
-          if (!open && !busy) confirm(null);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogTitle>Delete {target?.name}?</AlertDialogTitle>
-          <AlertDialogDescription>
-            This permanently removes the service from the catalogue. This action
-            cannot be undone.
-          </AlertDialogDescription>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
-            <Button variant="destructive" disabled={busy} onClick={remove}>
-              {busy ? "Deleting…" : "Delete service"}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }
@@ -298,6 +258,8 @@ function ServiceEditor({
   saved: (item: Service) => void;
 }) {
   const [item, set] = useState(initial);
+  const pricing = useServiceTerms(initial);
+  const [persisted, remember] = useState(initial);
   const [manual, mark] = useState({
     code: !!initial._id,
     slug: !!initial._id,
@@ -330,12 +292,32 @@ function ServiceEditor({
       className="space-y-5 rounded-xl border bg-card p-5 shadow-sm"
       onSubmit={async (e) => {
         e.preventDefault();
+        if (!pricing.confirmPrice()) return;
+        let metadataSaved = false;
         lock(true);
         fail("");
         try {
-          saved(await saveService(item));
+          let result = persisted;
+          if (
+            !item.builtIn ||
+            JSON.stringify(item) !== JSON.stringify(persisted)
+          ) {
+            result = await saveService(
+              item.builtIn ? item : { ...item, ...pricing.values },
+            );
+            metadataSaved = true;
+            remember(result);
+            set(result);
+          }
+          await pricing.savePlan();
+          saved(result);
         } catch (err) {
-          fail(err instanceof Error ? err.message : "Unable to save service.");
+          fail(
+            (metadataSaved
+              ? "Service details saved. Plan pricing could not be saved. "
+              : "") +
+              (err instanceof Error ? err.message : "Unable to save service."),
+          );
           lock(false);
         }
       }}
@@ -346,7 +328,7 @@ function ServiceEditor({
         </h2>
         <p className="text-sm text-muted-foreground">
           {item.builtIn
-            ? "Built-in service codes and URLs are protected."
+            ? "Select a plan to manage its price and validity."
             : item._id
               ? "Changing the slug changes the public URL."
               : "Enter a name to suggest a code and slug. You can edit either field."}
@@ -387,66 +369,9 @@ function ServiceEditor({
             />
           </label>
         ))}
-        {!item.builtIn && (
-          <>
-            {(
-              [
-                ["pricePaise", "Selling price (₹)", 100],
-                ["costPaise", "Service purchase cost (₹)", 100],
-                ["gstPercent", "GST (%)", 1],
-                ["validityDays", "Validity (days)", 1],
-              ] as const
-            ).map(([key, title, factor]) => (
-              <label className="grid gap-1 text-sm" key={key}>
-                {title}
-                <Input
-                  type="number"
-                  step={key === "validityDays" ? 1 : 0.01}
-                  min={key === "validityDays" ? 1 : 0}
-                  max={
-                    key === "gstPercent"
-                      ? 100
-                      : key === "validityDays"
-                        ? 36500
-                        : 10000000
-                  }
-                  required={
-                    item.pricePaise !== undefined ||
-                    item.costPaise !== undefined
-                  }
-                  defaultValue={
-                    item[key] === undefined ? "" : item[key] / factor
-                  }
-                  onChange={(e) =>
-                    set({
-                      ...item,
-                      [key]:
-                        e.target.value === ""
-                          ? undefined
-                          : factor === 100
-                            ? Math.round(Number(e.target.value) * 100)
-                            : Number(e.target.value),
-                    })
-                  }
-                />
-              </label>
-            ))}
-            {item.pricePaise !== undefined && (
-              <p className="rounded-lg bg-muted p-3 text-sm sm:col-span-2">
-                Payable ₹
-                {(
-                  (item.pricePaise +
-                    Math.round(
-                      (item.pricePaise * (item.gstPercent ?? 0)) / 100,
-                    )) /
-                  100
-                ).toFixed(2)}{" "}
-                {item.costPaise !== undefined &&
-                  " · Margin before commission ₹" +
-                    ((item.pricePaise - item.costPaise) / 100).toFixed(2)}
-              </p>
-            )}
-          </>
+        {pricing.editor}
+        {pricing.historyPath && (
+          <History key={pricing.historyPath} path={pricing.historyPath} />
         )}
         <label className="grid gap-1 text-sm">
           Display order
@@ -468,19 +393,18 @@ function ServiceEditor({
           />
           Active service
         </label>
-        {!item.builtIn && (
-          <label className="flex items-center gap-2 text-sm sm:col-span-2">
-            <input
-              type="checkbox"
-              checked={!!item.badgeRequests}
-              onChange={(e) => {
-                mark({ ...manual, badgeRequests: true });
-                set({ ...item, badgeRequests: e.target.checked });
-              }}
-            />
-            Accept Verified Driver badge requests through this service
-          </label>
-        )}
+
+        <label className="flex items-center gap-2 text-sm sm:col-span-2">
+          <input
+            type="checkbox"
+            checked={!!item.badgeRequests}
+            onChange={(e) => {
+              mark({ ...manual, badgeRequests: true });
+              set({ ...item, badgeRequests: e.target.checked });
+            }}
+          />
+          Accept Verified Driver badge requests through this service
+        </label>
         {(
           [
             ["webVisible", "Show on website"],
@@ -521,5 +445,52 @@ function ServiceEditor({
         </Button>
       </div>
     </form>
+  );
+}
+
+function History({ path }: { path: string }) {
+  const [open, show] = useState(false);
+  const q = useQuery({
+    queryKey: ["price-history", path],
+    enabled: open,
+    gcTime: 0,
+    queryFn: () =>
+      apiRequest<{
+        history: {
+          identity: string;
+          at: string;
+          before: Terms;
+          after: Terms;
+        }[];
+      }>("/api/admin/price-history/" + path),
+  });
+  return (
+    <details
+      className="text-sm sm:col-span-2"
+      onToggle={(e) => show(e.currentTarget.open)}
+    >
+      <summary className="cursor-pointer font-medium text-primary">
+        Price change history
+      </summary>
+      {q.error ? (
+        <p>History unavailable.</p>
+      ) : q.data ? (
+        q.data.history.length ? (
+          q.data.history.map((h, i) => (
+            <div key={i} className="mt-2 rounded-lg border p-3">
+              <strong>
+                {date(h.at)} · {h.identity}
+              </strong>
+              <p>Before · {describe(h.before)}</p>
+              <p>After · {describe(h.after)}</p>
+            </div>
+          ))
+        ) : (
+          <p>No recorded price changes.</p>
+        )
+      ) : (
+        <p>Loading…</p>
+      )}
+    </details>
   );
 }

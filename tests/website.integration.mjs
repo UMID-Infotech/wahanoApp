@@ -235,6 +235,52 @@ test("website content, visibility, pricing, purchase controls and history", asyn
       await request(change, "PUT", { ...custom, isActive: false }, adminCookie);
     },
   );
+  await t.test(
+    "Service pricing history, badge exclusivity and protected plan fields",
+    async () => {
+      const path = "/admin/services/" + custom._id;
+      await request(
+        path,
+        "PUT",
+        { ...custom, costPaise: 0, badgeRequests: true },
+        adminCookie,
+      );
+      await request(
+        edit,
+        "PUT",
+        { ...data, badgeRequests: true },
+        adminCookie,
+        409,
+      );
+      await request(
+        edit,
+        "PUT",
+        { ...data, pricePaise: 100 },
+        adminCookie,
+        400,
+      );
+      const log = "/admin/price-history/services/" + custom._id;
+      await request(log, "GET", undefined, old, 403);
+      const entry = (await request(log, "GET", undefined, adminCookie))
+        .history[0];
+      assert.equal(entry.before.costPaise, 30000);
+      assert.equal(entry.after.costPaise, 0);
+      assert.equal(entry.identity, actor.email);
+      await request(
+        path,
+        "PUT",
+        { ...custom, badgeRequests: false, isActive: false },
+        adminCookie,
+      );
+      await request(edit, "PUT", { ...data, badgeRequests: true }, adminCookie);
+      await request(
+        edit,
+        "PUT",
+        { ...data, badgeRequests: false },
+        adminCookie,
+      );
+    },
+  );
   const local = (en) => ({ en, hi: en, hinglish: en });
   const p = await Plan.create({
     slug: "demo-cover",
@@ -305,9 +351,47 @@ test("website content, visibility, pricing, purchase controls and history", asyn
   await request(edit, "PUT", data, adminCookie);
   const result = await request("/orders", "POST", order, "", 201);
   assert.ok(!JSON.stringify(result).includes("purchaseCostPaise"));
-  await Plan.updateOne(
-    { _id: p._id },
-    { $set: { purchaseCostPaise: 8000, validityDays: 5 } },
+  await t.test(
+    "Safar pricing changes use the existing plan, validate version and recalculate GST",
+    async () => {
+      const path = "/admin/safar-suraksha/plans/" + p.id;
+      const body = {
+        pricePaise: 20000,
+        costPaise: 8000,
+        gstPercent: 18,
+        validityDays: 5,
+        updatedAt: p.updatedAt,
+      };
+      await request(path + "/pricing", "PATCH", body, old, 403);
+      await request(
+        path + "/pricing",
+        "PATCH",
+        { ...body, costPaise: -1 },
+        adminCookie,
+        400,
+      );
+      await request(path + "/pricing", "PATCH", body, adminCookie);
+      await request(path + "/pricing", "PATCH", body, adminCookie, 409);
+      const saved = (await request(path, "GET", undefined, adminCookie)).plan;
+      assert.equal(saved.price.totalAmount, 236);
+      assert.equal(saved.purchaseCostPaise, 8000);
+      assert.equal(saved.validityDays, 5);
+      assert.equal(saved.name.en, "Demo cover");
+      const entry = (
+        await request(
+          "/admin/price-history/plans/" + p.id,
+          "GET",
+          undefined,
+          adminCookie,
+        )
+      ).history[0];
+      assert.equal(entry.before.costPaise, 9000);
+      assert.equal(entry.after.costPaise, 8000);
+      assert.equal(
+        (await request("/plans/demo-cover")).plan.purchaseCostPaise,
+        undefined,
+      );
+    },
   );
   const sale = await Application.findOne().select("+plan.purchaseCostPaise");
   assert.equal(sale.plan.purchaseCostPaise, 9000);
@@ -333,6 +417,21 @@ test("website content, visibility, pricing, purchase controls and history", asyn
       (p) => p.days,
     ),
     [30, 180],
+  );
+  await t.test(
+    "Review plan update only changes the selected duration and rejects stale pricing",
+    async () => {
+      const [one, two] = (await request(prices, "GET", undefined, adminCookie))
+        .plans;
+      const input = { ...two, pricePaise: 12400, costPaise: 3000, days: 181 };
+      await request(prices + "/" + two._id, "PUT", input, adminCookie);
+      await request(prices + "/" + two._id, "PUT", input, adminCookie, 409);
+      const saved = (await request(prices, "GET", undefined, adminCookie))
+        .plans;
+      assert.equal(saved[0].pricePaise, one.pricePaise);
+      assert.equal(saved[1].pricePaise, 12400);
+      assert.equal(saved[1].days, 181);
+    },
   );
   await request(prices, "GET", undefined, old, 403);
   assert.equal((await request("/plans")).plans.length, 1);

@@ -603,6 +603,27 @@ export function SafarSurakshaPlanForm({
     }
 
     setError("");
+    if (
+      (!initialPlan ||
+        Number(priceAmount) !== initialPlan.price.amount ||
+        Number(gstPercent) !== (initialPlan.price.gstPercent ?? 0) ||
+        Math.round(Number(cost) * 100) !== initialPlan.purchaseCostPaise ||
+        Number(days) !== initialPlan.validityDays) &&
+      !window.confirm(
+        "Save pricing for " +
+          name.en +
+          "? ₹" +
+          priceAmount +
+          " · Cost ₹" +
+          cost +
+          " · GST " +
+          gstPercent +
+          "% · " +
+          days +
+          " days",
+      )
+    )
+      return;
     setIsSaving(true);
 
     const payload: UpdateSafarSurakshaPlanInput = {

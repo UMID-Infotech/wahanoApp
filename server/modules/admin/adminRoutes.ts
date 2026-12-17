@@ -1,3 +1,4 @@
+import { updateSafarPrice, priceHistory } from "../services/planPricing.js";
 import { business } from "./business.js";
 import { complaints } from "./complaints.js";
 import { adminRequests } from "../finance/requests.js";
@@ -123,6 +124,8 @@ router.get("/dashboard", getDashboardStats);
 router.get("/about", getAbout);
 router.put("/about", saveAbout);
 
+router.get("/price-history/:module/:id", priceHistory);
+router.patch("/safar-suraksha/plans/:id/pricing", updateSafarPrice);
 router.get("/services", listServices(true));
 router.post("/services", saveService);
 router.put("/services/:id", saveService);

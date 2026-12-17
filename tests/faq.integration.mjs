@@ -99,9 +99,8 @@ try {
     await api("admin/services/" + item._id, "DELETE", undefined, 409);
   }
   await api("admin/faqs/" + faq._id, "DELETE");
-  await api(path, "DELETE");
-  await api(path, "DELETE", undefined, 404);
-  assert.equal((await api("admin/services")).services.length, 2);
+  await api(path, "DELETE", undefined, 409);
+  assert.equal((await api("admin/services")).services.length, 3);
   console.log("API tests passed");
 } finally {
   server.close();
