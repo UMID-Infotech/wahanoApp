@@ -112,7 +112,7 @@ export const Complaint = model("Complaint", new Schema({
     status: state,
     resolution: String,
     history: [{ status: state, at: date, by: ref("User"), remarks: String }],
-}, timestamps)
+}, { timestamps: true })
     .index({ driver: 1, createdAt: -1 })
     .index({ status: 1, service: 1 }));
 export const Banner = model("Banner", new Schema({
@@ -150,6 +150,7 @@ export const Notification = model("Notification", new Schema({
     event: label,
     body: label,
     request: ref("PaymentRequest", false),
+    complaint: ref("Complaint", false),
     readAt: Date,
 }, timestamps).index({ user: 1, createdAt: -1 }));
 export const Email = model("EmailLog", new Schema({

@@ -161,7 +161,7 @@ export const Complaint = model(
       resolution: String,
       history: [{ status: state, at: date, by: ref("User"), remarks: String }],
     },
-    timestamps,
+    { timestamps: true },
   )
     .index({ driver: 1, createdAt: -1 })
     .index({ status: 1, service: 1 }),
@@ -216,6 +216,7 @@ export const Notification = model(
       event: label,
       body: label,
       request: ref("PaymentRequest", false),
+      complaint: ref("Complaint", false),
       readAt: Date,
     },
     timestamps,

@@ -11,11 +11,14 @@ export const reviewPermissions = [
   "discount",
   "pricing",
   "finance",
+  "complaints",
+  "manageComplaints",
   "requests",
   "export",
 ] as const;
 const required: Record<string, string> = {
   requests: "finance",
+  manageComplaints: "complaints",
   export: "finance",
   moderate: "reviews",
   grant: "trials",
@@ -43,6 +46,18 @@ export const reviewAccess: RequestHandler = (req, res, next) => {
     (!required[p] || allowed.includes(required[p]!));
   const path = req.path.replace(/\/$/, "");
   const read = req.method === "GET";
+  if (
+    read &&
+    can("complaints") &&
+    /^\/complaints(\/(summary|(driver\/)?[a-f0-9]{24}))?$/.test(path)
+  )
+    return next();
+  if (
+    req.method === "PATCH" &&
+    can("manageComplaints") &&
+    /^\/complaints\/[a-f0-9]{24}\/status$/.test(path)
+  )
+    return next();
   if (
     read &&
     can("finance") &&

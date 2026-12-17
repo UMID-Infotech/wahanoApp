@@ -1,3 +1,4 @@
+import { Complaints } from "@/features/admin/components/Complaints";
 import { Payments } from "@/features/admin/components/Payments";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
@@ -21,8 +22,14 @@ function Desk() {
   const hasReviews = access.some((k) =>
     ["reviews", "subscriptions", "rides", "trials"].includes(k),
   );
-  const [finance, show] = useState(access.includes("finance") && !hasReviews);
-  const [pricing, set] = useState(!hasReviews && access.includes("pricing"));
+  const tabs = [
+    ...(hasReviews ? ["Review operations"] : []),
+    ...(access.includes("pricing") ? ["Plans and pricing"] : []),
+    ...(access.includes("finance") ? ["Finance"] : []),
+    ...(access.includes("complaints") ? ["Complaints"] : []),
+  ];
+  const [selected, select] = useState("");
+  const tab = tabs.includes(selected) ? selected : tabs[0];
   return (
     <main className="mx-auto max-w-6xl space-y-6 p-4 sm:p-8">
       <header className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-brand-800 p-5 text-primary-foreground">
@@ -40,46 +47,27 @@ function Desk() {
           Sign out
         </Button>
       </header>
-      {access.includes("finance") && (
-        <Button variant="outline" onClick={() => show(true)}>
-          Finance
-        </Button>
-      )}
-      {access.includes("finance") && hasReviews && (
-        <Button
-          variant="outline"
-          onClick={() => {
-            show(false);
-            set(false);
-          }}
-        >
-          Review operations
-        </Button>
-      )}
-      {access.includes("pricing") && access.includes("finance") && (
-        <Button
-          variant="outline"
-          onClick={() => {
-            show(false);
-            set(true);
-          }}
-        >
-          Plans and pricing
-        </Button>
-      )}
-      {!access.includes("finance") &&
-        access.includes("pricing") &&
-        access.length > 1 && (
-          <Button variant="outline" onClick={() => set(!pricing)}>
-            {pricing ? "Review operations" : "Plans and pricing"}
+      <nav className="flex flex-wrap gap-2">
+        {tabs.map((t) => (
+          <Button
+            key={t}
+            variant={t === tab ? "default" : "outline"}
+            onClick={() => select(t)}
+          >
+            {t}
           </Button>
-        )}
-      {finance && access.includes("finance") ? (
+        ))}
+      </nav>
+      {tab === "Complaints" ? (
+        <Complaints />
+      ) : tab === "Finance" ? (
         <Payments />
-      ) : pricing && access.includes("pricing") ? (
+      ) : tab === "Plans and pricing" ? (
         <ReviewPrices />
-      ) : (
+      ) : tab ? (
         <Reviews />
+      ) : (
+        <p>No sections assigned.</p>
       )}
     </main>
   );

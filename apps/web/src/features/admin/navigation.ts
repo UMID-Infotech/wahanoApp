@@ -32,6 +32,11 @@ export const groups = [
         path: "/admin/business-rules",
         icon: SlidersHorizontal,
       },
+      {
+        label: "Complaints & support",
+        path: "/admin/complaints",
+        icon: ClipboardList,
+      },
       { label: "Enquiries", path: "/admin/enquiries", icon: MessageSquareText },
     ],
   },

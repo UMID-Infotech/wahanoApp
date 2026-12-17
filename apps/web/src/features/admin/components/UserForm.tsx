@@ -217,7 +217,7 @@ export function UserForm({
           disabled={isSaving || isSelf}
           className="space-y-3 rounded-xl border p-4"
         >
-          <legend className="font-semibold">Review &amp; Finance access</legend>
+          <legend className="font-semibold">Staff access</legend>
           <p className="text-sm text-muted-foreground">
             Select only the required features. Saving permission changes signs
             this user out.
@@ -231,11 +231,14 @@ export function UserForm({
             trials: "View trial balances",
             grant: "Allocate trial rides",
             pricing: "Manage plans and pricing",
+            complaints: "View complaints and driver history",
+            manageComplaints: "Update complaint status and resolution",
             finance: "Read payments and financial reports",
             requests: "Create and cancel custom payment requests",
             export: "Export financial reports",
           }).map(([key, label]) => {
             const parent: Record<string, string> = {
+              manageComplaints: "complaints",
               requests: "finance",
               export: "finance",
               moderate: "reviews",

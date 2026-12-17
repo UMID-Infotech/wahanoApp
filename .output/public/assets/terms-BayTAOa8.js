@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-runtime-CFD9_TfC.js";import{t}from"./WebsiteEditor-C-RoXEjN.js";var n=e(),r=()=>(0,n.jsx)(t,{page:`terms`});export{r as component};
