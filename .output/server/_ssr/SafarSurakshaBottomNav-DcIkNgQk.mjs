@@ -2,7 +2,7 @@ import { r as __toESM } from "../_runtime.mjs";
 import { u as require_react } from "../_libs/@floating-ui/react-dom+[...].mjs";
 import { N as require_jsx_runtime } from "../_libs/@radix-ui/react-alert-dialog+[...].mjs";
 import { i as useSafarSurakshaText } from "./SafarSurakshaLanguageProvider-mCBvsV-w.mjs";
-import { $ as House, Ft as BookOpen, S as ShieldCheck, d as UserRoundPlus, u as UserRound } from "../_libs/lucide-react.mjs";
+import { C as ShieldCheck, Rt as BookOpen, d as UserRoundPlus, nt as House, u as UserRound } from "../_libs/lucide-react.mjs";
 //#region node_modules/.nitro/vite/services/ssr/assets/SafarSurakshaBottomNav-DcIkNgQk.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();

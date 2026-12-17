@@ -3,6 +3,7 @@
 // Add new pages to `menuItems` (and to the `path` type) as they are built.
 import { Link } from "@tanstack/react-router";
 import {
+  Route as RideIcon,
   FileText,
   Wallet,
   LayoutDashboard,
@@ -25,6 +26,7 @@ interface MenuItem {
   icon: LucideIcon;
   path:
     | "/driver/wallet"
+    | "/driver/rides"
     | "/driver/subscriptions"
     | "/driver/dashboard"
     | "/driver/plans"
@@ -34,6 +36,7 @@ interface MenuItem {
 
 const menuItems: MenuItem[] = [
   { title: "Dashboard", path: "/driver/dashboard", icon: LayoutDashboard },
+  { title: "My rides", path: "/driver/rides", icon: RideIcon },
   { title: "My Wallet", path: "/driver/wallet", icon: Wallet },
   { title: "Verification", path: "/driver/verification", icon: ShieldCheck },
   { title: "Plans", path: "/driver/plans", icon: ShieldCheck },

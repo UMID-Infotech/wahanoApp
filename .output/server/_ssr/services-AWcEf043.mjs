@@ -1,7 +1,7 @@
 import { r as __toESM } from "../_runtime.mjs";
 import { u as require_react } from "../_libs/@floating-ui/react-dom+[...].mjs";
 import { N as require_jsx_runtime } from "../_libs/@radix-ui/react-alert-dialog+[...].mjs";
-import { D as Plus, h as Trash2, j as Pencil } from "../_libs/lucide-react.mjs";
+import { A as Plus, P as Pencil, h as Trash2 } from "../_libs/lucide-react.mjs";
 import { t as Button } from "./button-CCy6fQ-1.mjs";
 import { t as Input } from "./input-CiIRTtxB.mjs";
 import { a as TableHeader, i as TableHead, n as TableBody, o as TableRow, r as TableCell, t as Table } from "./table-CPZ62iGm.mjs";

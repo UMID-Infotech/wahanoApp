@@ -2,6 +2,7 @@ import { createHash, createHmac, randomUUID } from "node:crypto";
 import express from "express";
 import { env } from "../../config/env.js";
 import { Ride, Trial, Review, Subscription } from "./models.js";
+import User from "../users/User.js";
 import { Profile, Vehicle } from "../operations/models.js";
 import { activeRules } from "../rules/rules.js";
 import { metrics } from "./ratings.js";
@@ -134,13 +135,50 @@ driverRides.post("/:id/end", async (req, res) => {
         res.sendStatus(409);
         return;
     }
+    if (await Review.exists({ ride: ride._id })) {
+        res.json({ rideId: ride.rideId, submitted: true });
+        return;
+    }
     res.json({ rideId: ride.rideId, feedbackToken: qr });
+});
+driverRides.post("/:id/feedback-link", async (req, res) => {
+    const ride = await Ride.findOne({
+        rideId: req.params.id,
+        driver: req.user._id,
+        status: "completed",
+    }).select("+qrHash");
+    if (!ride) {
+        res.status(404).json({ message: "Completed ride unavailable." });
+        return;
+    }
+    if (await Review.exists({ ride: ride._id })) {
+        res.status(409).json({ message: "Feedback already submitted." });
+        return;
+    }
+    const feedbackToken = token(ride.rideId);
+    if (hash(feedbackToken) !== ride.qrHash) {
+        // Older demo fixtures stored a random hash without a corresponding printable token.
+        if (!env.demo || !/^DEMO-\d+-\d+$/.test(ride.rideId)) {
+            res
+                .status(409)
+                .json({ message: "The original feedback code is unavailable." });
+            return;
+        }
+        await Ride.updateOne({ _id: ride._id, qrHash: ride.qrHash }, { $set: { qrHash: hash(feedbackToken) } });
+    }
+    res.json({ feedbackToken });
 });
 driverRides.get("/", async (req, res) => {
     const driver = req.user._id;
+    const page = Number(req.query.page ?? 1);
+    if (!Number.isSafeInteger(page) || page < 1 || page > 100000) {
+        res.sendStatus(400);
+        return;
+    }
     const rides = await Ride.find({ driver })
-        .sort({ startedAt: -1 })
-        .limit(50)
+        .sort({ startedAt: -1, _id: -1 })
+        .skip((page - 1) * 25)
+        .limit(25)
         .lean();
     const reviews = await Review.find({
         driver,
@@ -149,6 +187,7 @@ driverRides.get("/", async (req, res) => {
         .select("ride status flagged ratings visibleAt comment")
         .lean();
     res.json({
+        count: await Ride.countDocuments({ driver }),
         rides: rides.map((r) => {
             const review = reviews.find((v) => String(v.ride) === String(r._id));
             return {
@@ -163,6 +202,31 @@ driverRides.get("/", async (req, res) => {
                 }),
             };
         }),
+    });
+});
+passengerFeedback.post("/preview", async (req, res) => {
+    const key = req.body?.feedbackToken;
+    const ride = typeof key === "string" && /^[\w-]{43}$/.test(key)
+        ? await Ride.findOne({ status: "completed", qrHash: hash(key) })
+        : null;
+    if (!ride) {
+        res.status(404).json({ message: "This feedback link is invalid." });
+        return;
+    }
+    if (await Review.exists({ ride: ride._id })) {
+        res.json({ submitted: true });
+        return;
+    }
+    const [driver, vehicle] = await Promise.all([
+        User.findById(ride.driver).select("name"),
+        Vehicle.findById(ride.vehicle).select("make registration"),
+    ]);
+    res.json({
+        submitted: false,
+        driver: driver?.name,
+        vehicle: vehicle?.make,
+        registration: vehicle?.registration,
+        endedAt: ride.endedAt,
     });
 });
 passengerFeedback.post("/", async (req, res) => {
@@ -185,7 +249,11 @@ passengerFeedback.post("/", async (req, res) => {
         qrHash: hash(feedbackToken),
     });
     if (!ride) {
-        res.sendStatus(404);
+        res.status(404).json({ message: "This feedback link is invalid." });
+        return;
+    }
+    if (await Review.exists({ ride: ride._id })) {
+        res.status(409).json({ message: "Feedback already submitted." });
         return;
     }
     const rules = await activeRules("review"), submittedAt = new Date();
@@ -193,7 +261,9 @@ passengerFeedback.post("/", async (req, res) => {
     const driver = ride.driver;
     const dailySlot = await Review.countDocuments({ driver, dayIST });
     if (!rules.id || dailySlot >= rules.values.dailyReviews) {
-        res.sendStatus(409);
+        res.status(409).json({
+            message: "Daily feedback limit reached. Try again after midnight IST.",
+        });
         return;
     }
     try {
@@ -217,7 +287,9 @@ passengerFeedback.post("/", async (req, res) => {
     catch (e) {
         if (e.code !== 11000)
             throw e;
-        res.sendStatus(409);
+        res
+            .status(409)
+            .json({ message: "Feedback already received or daily limit reached." });
     }
 });
 //# sourceMappingURL=rides.js.map

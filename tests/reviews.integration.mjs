@@ -169,6 +169,10 @@ test("review plans, eligibility, rides, ratings and moderation", async (t) => {
   const rides = "/driver/rides";
   const ride = await request(rides, "POST", point, old, 201);
   await request(rides, "POST", point, old, 409);
+  const link = rides + "/" + ride.rideId + "/feedback-link";
+  await request(link, "POST", {}, old, 404);
+  await request(link, "POST", {}, adminCookie, 403);
+  await request(rides, "POST", { ...point, lat: 100 }, old, 400);
   const end = rides + "/" + ride.rideId + "/end";
   const [a, b] = await Promise.all([
     request(end, "POST", point, old),
@@ -176,6 +180,30 @@ test("review plans, eligibility, rides, ratings and moderation", async (t) => {
   ]);
   assert.equal(a.feedbackToken, b.feedbackToken);
   assert.equal((await Trial.findOne()).used, 1);
+  const mine = await request(link, "POST", {}, old);
+  assert.equal(mine.feedbackToken, a.feedbackToken);
+  const view = await request("/feedback/preview", "POST", mine);
+  assert.equal(view.registration, "TEST13");
+  assert.equal(view.driver, "Test Driver");
+  assert.doesNotMatch(
+    JSON.stringify(view),
+    /qrHash|9000000001|licence|@example/,
+  );
+  await request(
+    "/feedback/preview",
+    "POST",
+    { feedbackToken: "invalid" },
+    "",
+    404,
+  );
+  const rideList = async (status) =>
+    request(
+      list + "?section=rides&rideId=" + ride.rideId + "&status=" + status,
+      "GET",
+      undefined,
+      adminCookie,
+    );
+  assert.equal((await rideList("pending")).count, 1);
   const feedback = {
     feedbackToken: a.feedbackToken,
     passengerName: "Synthetic",
@@ -189,7 +217,35 @@ test("review plans, eligibility, rides, ratings and moderation", async (t) => {
       cleanliness: 5,
     },
   };
-  await request("/feedback", "POST", feedback, "", 201);
+  const both = await Promise.all(
+    [1, 2].map(() =>
+      fetch("http://127.0.0.1:" + server.address().port + "/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(feedback),
+      }),
+    ),
+  );
+  assert.deepEqual(both.map((r) => r.status).sort(), [201, 409]);
+  assert.equal(await Review.countDocuments(), 1);
+  await request(link, "POST", {}, old, 409);
+  assert.equal(
+    (await request("/feedback/preview", "POST", mine)).submitted,
+    true,
+  );
+  assert.equal((await rideList("pending")).count, 0);
+  const submitted = await rideList("submitted");
+  assert.equal(submitted.count, 1);
+  assert.equal(submitted.rows[0].feedback.ratings.overall, 4);
+  assert.doesNotMatch(
+    JSON.stringify(submitted.rows),
+    /qrHash|9000000009|Synthetic/,
+  );
+  assert.equal(
+    (await request(end, "POST", point, old)).feedbackToken,
+    undefined,
+  );
+  assert.equal((await Trial.findOne()).used, 1);
   await request("/feedback", "POST", feedback, "", 409);
   const result = await request(
     list + "?rating=4&driver=" + driver,
@@ -234,6 +290,22 @@ test("review plans, eligibility, rides, ratings and moderation", async (t) => {
       ).count,
       1,
     );
+  const second = await request(rides, "POST", point, old, 201);
+  const secondEnd = await request(
+    rides + "/" + second.rideId + "/end",
+    "POST",
+    point,
+    old,
+  );
+  assert.notEqual(secondEnd.feedbackToken, mine.feedbackToken);
+  await request(
+    "/feedback",
+    "POST",
+    { ...feedback, feedbackToken: secondEnd.feedbackToken },
+    "",
+    409,
+  );
+  assert.equal((await Trial.findOne()).used, 2);
   const root = "/driver/subscriptions";
   const { Payment, Commission, Wallet, Batch, Ledger } =
     await import("../server/modules/finance/models.ts");
@@ -260,6 +332,9 @@ test("review plans, eligibility, rides, ratings and moderation", async (t) => {
   assert.equal(await Payment.countDocuments({ status: "free" }), 1);
   assert.equal(await Commission.countDocuments(), 0);
   const first = await Subscription.findOne({ status: "active" });
+  const paidRide = await request(rides, "POST", point, old, 201);
+  await request(rides + "/" + paidRide.rideId + "/end", "POST", point, old);
+  assert.equal((await Trial.findOne()).used, 2);
   await request(offer, "PUT", { percent: 10 }, adminCookie);
   await buy({ ...free, requestKey: randomUUID() }, 409);
   await buy(await order(), 503);

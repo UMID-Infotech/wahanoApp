@@ -111,31 +111,60 @@ reviewAdmin.get("/", async (req, res) => {
         return;
     }
     if (section === "rides") {
-        if (status === "pending")
-            Object.assign(query, {
-                status: "completed",
-                _id: {
-                    $nin: await Review.distinct("ride", driver ? { driver: String(driver) } : {}),
-                },
-            });
+        const rideId = req.query.rideId;
+        if (rideId && (typeof rideId !== "string" || rideId.length > 100)) {
+            res.status(400).json({ message: "Check ride ID." });
+            return;
+        }
+        if (rideId)
+            query.rideId = rideId;
+        const filterFeedback = status === "pending" || status === "submitted";
+        if (filterFeedback)
+            query.status = "completed";
         else if (status)
             query.status = status;
-        const items = await Ride.find(query)
-            .sort({ startedAt: -1, _id: -1 })
-            .skip(skip)
-            .limit(25)
-            .populate("driver", "name")
-            .populate("vehicle", "registration")
-            .lean();
-        const feedback = await Review.find({
-            ride: { $in: items.map((i) => i._id) },
-        })
-            .select("ride status ratings.overall")
-            .lean();
-        await list(items.map((i) => ({
-            ...i,
-            feedback: feedback.find((f) => String(f.ride) === String(i._id)),
-        })), await Ride.countDocuments(query));
+        const [result] = await Ride.aggregate([
+            { $match: Ride.find(query).cast(Ride) },
+            { $sort: { startedAt: -1, _id: -1 } },
+            {
+                $lookup: {
+                    from: Review.collection.name,
+                    localField: "_id",
+                    foreignField: "ride",
+                    as: "feedback",
+                    pipeline: [
+                        {
+                            $project: {
+                                status: 1,
+                                ratings: 1,
+                                comment: 1,
+                                flagged: 1,
+                                submittedAt: 1,
+                            },
+                        },
+                    ],
+                },
+            },
+            ...(filterFeedback
+                ? [{ $match: { "feedback.0": { $exists: status === "submitted" } } }]
+                : []),
+            {
+                $facet: {
+                    rows: [
+                        { $skip: skip },
+                        { $limit: 25 },
+                        { $unset: "qrHash" },
+                        { $set: { feedback: { $first: "$feedback" } } },
+                    ],
+                    count: [{ $count: "total" }],
+                },
+            },
+        ]);
+        await Ride.populate(result.rows, [
+            { path: "driver", select: "name" },
+            { path: "vehicle", select: "registration make category" },
+        ]);
+        await list(result.rows, result.count[0]?.total ?? 0);
         return;
     }
     if (status === "flagged")

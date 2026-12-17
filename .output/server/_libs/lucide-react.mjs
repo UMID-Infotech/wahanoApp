@@ -1569,6 +1569,74 @@ var Plus = createLucideIcon("plus", [["path", {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var QrCode = createLucideIcon("qr-code", [
+	["rect", {
+		width: "5",
+		height: "5",
+		x: "3",
+		y: "3",
+		rx: "1",
+		key: "1tu5fj"
+	}],
+	["rect", {
+		width: "5",
+		height: "5",
+		x: "16",
+		y: "3",
+		rx: "1",
+		key: "1v8r4q"
+	}],
+	["rect", {
+		width: "5",
+		height: "5",
+		x: "3",
+		y: "16",
+		rx: "1",
+		key: "1x03jg"
+	}],
+	["path", {
+		d: "M21 16h-3a2 2 0 0 0-2 2v3",
+		key: "177gqh"
+	}],
+	["path", {
+		d: "M21 21v.01",
+		key: "ents32"
+	}],
+	["path", {
+		d: "M12 7v3a2 2 0 0 1-2 2H7",
+		key: "8crl2c"
+	}],
+	["path", {
+		d: "M3 12h.01",
+		key: "nlz23k"
+	}],
+	["path", {
+		d: "M12 3h.01",
+		key: "n36tog"
+	}],
+	["path", {
+		d: "M12 16v.01",
+		key: "133mhm"
+	}],
+	["path", {
+		d: "M16 12h1",
+		key: "1slzba"
+	}],
+	["path", {
+		d: "M21 12v.01",
+		key: "1lwtk9"
+	}],
+	["path", {
+		d: "M12 21v-1",
+		key: "1880an"
+	}]
+]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var ReceiptIndianRupee = createLucideIcon("receipt-indian-rupee", [
 	["path", {
 		d: "M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z",
@@ -1609,6 +1677,30 @@ var RefreshCw = createLucideIcon("refresh-cw", [
 	["path", {
 		d: "M8 16H3v5",
 		key: "1cv678"
+	}]
+]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Route = createLucideIcon("route", [
+	["circle", {
+		cx: "6",
+		cy: "19",
+		r: "3",
+		key: "1kj8tv"
+	}],
+	["path", {
+		d: "M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15",
+		key: "1d8sl"
+	}],
+	["circle", {
+		cx: "18",
+		cy: "5",
+		r: "3",
+		key: "gq8acd"
 	}]
 ]);
 /**
@@ -1713,6 +1805,16 @@ var Smartphone = createLucideIcon("smartphone", [["rect", {
 }], ["path", {
 	d: "M12 18h.01",
 	key: "mhygvu"
+}]]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Star = createLucideIcon("star", [["path", {
+	d: "M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z",
+	key: "r04s7s"
 }]]);
 /**
 * @license lucide-react v0.575.0 - ISC
@@ -2189,4 +2291,4 @@ var X = createLucideIcon("x", [["path", {
 	key: "d8bk6v"
 }]]);
 //#endregion
-export { House as $, PhoneCall as A, CalendarDays as At, Mail as B, ArrowRight as Bt, Send as C, ChevronRight as Ct, Plus as D, ChartNoAxesColumn as Dt, ReceiptIndianRupee as E, Check as Et, MessagesSquare as F, BookOpen as Ft, LayoutDashboard as G, LogIn as H, MessageSquareText as I, Banknote as It, Landmark as J, Layers as K, MessageCircle as L, BadgeIndianRupee as Lt, PanelLeftOpen as M, Calculator as Mt, PanelLeftClose as N, Building2 as Nt, Play as O, ChartColumn as Ot, Minus as P, Briefcase as Pt, ImagePlus as Q, Menu as R, BadgeCheck as Rt, ShieldCheck as S, CircleAlert as St, RefreshCw as T, ChevronDown as Tt, Lock as U, LogOut as V, ArrowLeft as Vt, LockKeyhole as W, IndianRupee as X, Info as Y, Image as Z, Tags as _, ClipboardList as _t, WalletCards as a, FileUp as at, Smartphone as b, CircleQuestionMark as bt, UsersRound as c, EyeOff as ct, UserRoundPlus as d, Download as dt, History as et, UserPlus as f, Database as ft, Ticket as g, Clock3 as gt, Trash2 as h, Clock8 as ht, Wallet as i, HandHelping as it, Pencil as j, CalendarClock as jt, Phone as k, Car as kt, User as l, ExternalLink as lt, TriangleAlert as m, Coins as mt, Waypoints as n, Headset as nt, Video as o, FileText as ot, UserCog as p, Copy as pt, Languages as q, WandSparkles as r, Handshake as rt, Users as s, Eye as st, X as t, HeartPulse as tt, UserRound as u, Ellipsis as ut, Tag as v, ClipboardCheck as vt, Search as w, ChevronLeft as wt, SlidersHorizontal as x, CircleCheck as xt, Store as y, Circle as yt, MapPin as z, ArrowUpRight as zt };
+export { IndianRupee as $, Plus as A, ChartNoAxesColumn as At, MessageCircle as B, BadgeIndianRupee as Bt, ShieldCheck as C, CircleQuestionMark as Ct, RefreshCw as D, ChevronLeft as Dt, Route as E, ChevronRight as Et, PanelLeftOpen as F, Calculator as Ft, LogIn as G, MapPin as H, ArrowUpRight as Ht, PanelLeftClose as I, Building2 as It, LayoutDashboard as J, Lock as K, Minus as L, Briefcase as Lt, Phone as M, Car as Mt, PhoneCall as N, CalendarDays as Nt, ReceiptIndianRupee as O, ChevronDown as Ot, Pencil as P, CalendarClock as Pt, Info as Q, MessagesSquare as R, BookOpen as Rt, SlidersHorizontal as S, Circle as St, Search as T, CircleAlert as Tt, Mail as U, ArrowRight as Ut, Menu as V, BadgeCheck as Vt, LogOut as W, ArrowLeft as Wt, Languages as X, Layers as Y, Landmark as Z, Tags as _, Coins as _t, WalletCards as a, Headset as at, Star as b, ClipboardList as bt, UsersRound as c, FileUp as ct, UserRoundPlus as d, EyeOff as dt, Image as et, UserPlus as f, ExternalLink as ft, Ticket as g, Copy as gt, Trash2 as h, Database as ht, Wallet as i, HeartPulse as it, Play as j, ChartColumn as jt, QrCode as k, Check as kt, User as l, FileText as lt, TriangleAlert as m, Download as mt, Waypoints as n, House as nt, Video as o, Handshake as ot, UserCog as p, Ellipsis as pt, LockKeyhole as q, WandSparkles as r, History as rt, Users as s, HandHelping as st, X as t, ImagePlus as tt, UserRound as u, Eye as ut, Tag as v, Clock8 as vt, Send as w, CircleCheck as wt, Smartphone as x, ClipboardCheck as xt, Store as y, Clock3 as yt, MessageSquareText as z, Banknote as zt };

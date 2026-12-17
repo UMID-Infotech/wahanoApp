@@ -8,7 +8,7 @@ export const Route = createFileRoute("/admin/reviews")({ component: Reviews });
 const base = "/api/admin/reviews";
 const tabs = {
   reviews: ["pending", "verified", "rejected", "flagged"],
-  rides: ["ongoing", "completed", "pending"],
+  rides: ["ongoing", "completed", "pending", "submitted"],
   subscriptions: [
     "pending",
     "active",
@@ -43,11 +43,17 @@ type Row = {
   endsAt: string;
   startedAt: string;
   endedAt: string;
-  vehicle?: { registration: string };
+  vehicle?: { registration: string; make: string; category: string };
   start: { address: string };
   end?: { address: string };
   durationSeconds?: number;
-  feedback?: { status: string; ratings: { overall: number } };
+  feedback?: {
+    status: string;
+    ratings: Record<string, number>;
+    comment?: string;
+    submittedAt: string;
+    flagged?: boolean;
+  };
   payments: {
     pricePaise: number;
     discountPaise: number;
@@ -146,6 +152,7 @@ function Verify({ id, done }: { id: string; done: () => void }) {
 }
 function Reviews() {
   const [section, tab] = useState<keyof typeof tabs>("reviews"),
+    [rideId, setRideId] = useState(""),
     [driver, choose] = useState(""),
     [status, setStatus] = useState(""),
     [rating, stars] = useState(""),
@@ -161,9 +168,11 @@ function Reviews() {
     from,
     to,
     page: String(page),
+    rideId: section === "rides" ? rideId.trim() : "",
   }).toString();
   const { data, isPending, error, refetch } = useQuery({
     queryKey: ["reviews", params],
+    refetchInterval: section === "rides" ? 15000 : false,
     queryFn: () => apiRequest<Result>(base + "?" + params),
   });
   const grant = useMutation({
@@ -187,6 +196,7 @@ function Reviews() {
             variant={k === section ? "default" : "outline"}
             onClick={() => {
               tab(k);
+              setRideId("");
               setStatus("");
               stars("");
               reset();
@@ -213,6 +223,15 @@ function Reviews() {
             </option>
           ))}
         </select>
+        {section === "rides" && (
+          <Input
+            placeholder="Exact ride ID"
+            aria-label="Ride ID"
+            maxLength={100}
+            value={rideId}
+            onChange={(e) => setRideId(e.target.value)}
+          />
+        )}
         {section !== "trials" && (
           <select
             className={field}
@@ -342,11 +361,12 @@ function Reviews() {
           ) : section === "rides" ? (
             <>
               <p>
-                {r.rideId} · {r.vehicle?.registration} ·{" "}
+                {r.rideId} · {r.vehicle?.make} {r.vehicle?.category} ·{" "}
+                {r.vehicle?.registration} ·{" "}
                 {r.feedback
                   ? r.feedback.status +
                     " · " +
-                    r.feedback.ratings.overall +
+                    r.feedback.ratings["overall"] +
                     " ★"
                   : r.status === "completed"
                     ? "Pending feedback"
@@ -357,6 +377,20 @@ function Reviews() {
                 {date(r.endedAt)}{" "}
                 {r.durationSeconds != null && r.durationSeconds + " s"}
               </p>
+              {r.feedback && (
+                <details>
+                  <summary className="cursor-pointer font-medium">
+                    Passenger feedback · {date(r.feedback.submittedAt)}{" "}
+                    {r.feedback.flagged ? "· Flagged" : ""}
+                  </summary>
+                  <p>
+                    {Object.entries(r.feedback.ratings)
+                      .map(([k, v]) => k + " " + v + " ★")
+                      .join(" · ")}
+                  </p>
+                  <p>{r.feedback.comment}</p>
+                </details>
+              )}
             </>
           ) : section === "subscriptions" ? (
             <>

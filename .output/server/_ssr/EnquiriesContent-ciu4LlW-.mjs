@@ -1,7 +1,7 @@
 import { r as __toESM } from "../_runtime.mjs";
 import { u as require_react } from "../_libs/@floating-ui/react-dom+[...].mjs";
 import { N as require_jsx_runtime } from "../_libs/@radix-ui/react-alert-dialog+[...].mjs";
-import { L as MessageCircle, k as Phone } from "../_libs/lucide-react.mjs";
+import { B as MessageCircle, M as Phone } from "../_libs/lucide-react.mjs";
 import { n as useQuery } from "../_libs/tanstack__react-query.mjs";
 import { n as useAuth } from "./AuthContext-z4wOfcob.mjs";
 import { t as Button } from "./button-CCy6fQ-1.mjs";
