@@ -85,6 +85,91 @@ test("driver verification, private media, eligibility and suspension", async (t)
   await read(path, owner.cookie, 403);
   assert.equal((await read(root)).drivers.length, 2);
   assert.equal((await read(self, owner.cookie)).verification, "not_submitted");
+  await t.test(
+    "manual badge and service requests stay independent of profile approval",
+    async () => {
+      const { default: Service } =
+        await import("../server/modules/services/Service.ts");
+      const { DriverBadge } =
+        await import("../server/modules/drivers/badgeModel.ts");
+      await DriverBadge.init();
+      const service = await Service.create({
+        code: "DRIVER_VERIFICATION",
+        name: "Driver Verification",
+        slug: "driver-verification",
+        isActive: true,
+        badgeRequests: true,
+      });
+      const endpoint = self + "/badge";
+      const submit = (code = 201) =>
+        request(
+          endpoint,
+          "POST",
+          { serviceId: service.id, driver: other.id },
+          owner.cookie,
+          code,
+        );
+      const decide = (state, revision, code = 200) =>
+        request(
+          path + "/badge",
+          "PATCH",
+          { state, revision },
+          staff.cookie,
+          code,
+        );
+      await request(
+        path + "/badge",
+        "PATCH",
+        { state: "verified", revision: 0 },
+        owner.cookie,
+        403,
+      );
+      await request(
+        endpoint,
+        "POST",
+        { serviceId: other.id },
+        owner.cookie,
+        409,
+      );
+      await submit();
+      await submit(200);
+      assert.equal((await read(path)).badgeHistory.length, 1);
+      assert.equal((await read(endpoint, other.cookie)).state, "none");
+      await decide("rejected", 1);
+      await submit();
+      await decide("verified", 3);
+      await decide("removed", 3, 409);
+      await submit(409);
+      const profile = await read(self, owner.cookie);
+      assert.equal(profile.badge, "verified");
+      assert.equal(profile.reviewEligible, false);
+      assert.equal(profile.badgeHistory, undefined);
+      assert.equal(profile.verification, "not_submitted");
+      assert.equal(
+        (await read(root)).drivers.find((d) => d.id === owner.id).badge,
+        "verified",
+      );
+      await decide("removed", 4);
+      assert.equal((await read(endpoint, owner.cookie)).state, "removed");
+      assert.equal((await read(path)).badgeHistory.length, 5);
+      await request(
+        root + "/" + other.id + "/badge",
+        "PATCH",
+        { state: "verified", revision: 0 },
+        staff.cookie,
+      );
+      assert.equal((await read(endpoint, other.cookie)).state, "verified");
+      await Service.updateOne({ _id: service.id }, { mobileVisible: false });
+      await submit(409);
+      await request(
+        "/admin/services/" + service.id,
+        "DELETE",
+        undefined,
+        staff.cookie,
+        409,
+      );
+    },
+  );
   const png = Buffer.from(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
     "base64",

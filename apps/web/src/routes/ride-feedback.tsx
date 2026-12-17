@@ -1,3 +1,4 @@
+import { VerifiedBadge } from "@/features/driver/components/VerifiedBadge";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Star, CheckCircle2 } from "lucide-react";
@@ -24,6 +25,7 @@ const labels = {
 };
 type Details = {
   driver?: string;
+  verified?: boolean;
   registration?: string;
   vehicle?: string;
   submitted: boolean;
@@ -111,7 +113,9 @@ function Form({ feedbackToken }: { feedbackToken: string }) {
       }}
     >
       <div className="border-b pb-4">
-        <h2 className="font-bold">{ride.driver}</h2>
+        <h2 className="font-bold">
+          {ride.driver} {ride.verified && <VerifiedBadge />}
+        </h2>
         <p className="text-sm">
           {ride.vehicle} · {ride.registration}
         </p>

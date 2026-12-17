@@ -1,3 +1,4 @@
+import { VerifiedBadge } from "@/features/driver/components/VerifiedBadge";
 import { useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -69,8 +70,10 @@ function Verification() {
     <div className="mx-auto max-w-3xl space-y-4">
       <h1 className="text-2xl font-bold">Driver verification</h1>
       <p className="text-sm">
-        {p.name} · {states[p.verification]}
+        {p.name} {p.badge === "verified" && <VerifiedBadge />} ·{" "}
+        {states[p.verification]}
       </p>
+      {p.badge === "pending" && <p>Verified Driver badge request pending</p>}
       {!editable && <VerificationDetails path={path} p={p} />}
       {editable && (
         <form onSubmit={submit} className={panel}>

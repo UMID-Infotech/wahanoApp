@@ -1,3 +1,5 @@
+import { DriverBadge } from "./badgeModel.js";
+import { readBadge, requestBadge, decideBadge } from "./badges.js";
 import express from "express";
 import mongoose from "mongoose";
 import User from "../users/User.js";
@@ -35,13 +37,17 @@ directory.param("id", async (_req, res, next, id) => {
   next();
 });
 
+directory.patch("/:id/badge", decideBadge);
+selfVerification.get("/badge", readBadge);
+selfVerification.post("/badge", requestBadge);
+
 directory.get("/", async (_req, res) => {
   const users = await User.find({ role: "driver" })
     .select(
       "name phone email status createdAt driverProfile.vehicleNumber +blockedAt",
     )
     .sort({ createdAt: -1 });
-  const [profiles, vehicles, blocked] = await Promise.all([
+  const [profiles, vehicles, blocked, badges] = await Promise.all([
     Profile.find({ driver: { $in: users.map((u) => u._id) } }).select(
       "driver vehicle status updatedAt",
     ),
@@ -49,7 +55,9 @@ directory.get("/", async (_req, res) => {
       "registration driver",
     ),
     Restriction.distinct("phone", { blocked: true }),
+    DriverBadge.find().select("driver state updatedAt").lean(),
   ]);
+  const byBadge = new Map(badges.map((b) => [String(b.driver), b]));
   const restricted = new Set(blocked);
   const byDriver = new Map(profiles.map((p) => [String(p.driver), p]));
   const numbers = new Map(vehicles.map((v) => [String(v._id), v.registration]));
@@ -59,6 +67,8 @@ directory.get("/", async (_req, res) => {
       return {
         id: u._id,
         name: u.name,
+        badge: byBadge.get(String(u._id))?.state ?? "none",
+        badgeAt: byBadge.get(String(u._id))?.updatedAt,
         email: u.email,
         phone: u.phone,
         status: u.status,
@@ -98,7 +108,11 @@ async function details(driver: string, admin: boolean) {
   })
     .filter(([, v]) => v?.startsWith("private:"))
     .map(([k]) => k);
+  const badge = await DriverBadge.findOne({ driver })
+    .select(admin ? "state history revision" : "state")
+    .lean();
   const profile = {
+    badge: badge?.state ?? "none",
     id: u._id,
     name: u.name,
     phone: u.phone,
@@ -143,6 +157,15 @@ async function details(driver: string, admin: boolean) {
   const now = new Date();
   return {
     ...profile,
+    badgeRevision: badge?.revision ?? 0,
+    badgeHistory: (badge?.history ?? [])
+      .map((h) => ({
+        at: h.at,
+        state: h.state,
+        by: String(h.by),
+        service: h.serviceName,
+      }))
+      .reverse(),
     history: history.map((h) => ({
       decision: h.decision,
       method: h.method,

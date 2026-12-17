@@ -6,6 +6,8 @@ export const states = {
   rejected: "Rejected",
 };
 export type DriverRow = {
+  badge: string;
+  badgeAt?: string;
   id: string;
   name: string;
   phone?: string;

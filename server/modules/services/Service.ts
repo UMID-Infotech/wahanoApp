@@ -5,7 +5,6 @@ const schema = new mongoose.Schema(
       type: String,
       required: true,
       unique: true,
-      immutable: true,
       match: /^[A-Z][A-Z0-9_]{1,59}$/,
     },
     slug: {
@@ -35,6 +34,7 @@ const schema = new mongoose.Schema(
     },
     gstPercent: { type: Number, min: 0, max: 100 },
     validityDays: { type: Number, min: 1, validate: Number.isSafeInteger },
+    badgeRequests: { type: Boolean, default: false },
     webVisible: { type: Boolean, default: true },
     mobileVisible: { type: Boolean, default: true },
     purchaseEnabled: { type: Boolean, default: true },
@@ -42,6 +42,10 @@ const schema = new mongoose.Schema(
     isActive: { type: Boolean, default: false },
   },
   { timestamps: true, collection: "services" },
+);
+schema.index(
+  { badgeRequests: 1 },
+  { unique: true, partialFilterExpression: { badgeRequests: true } },
 );
 const Service = mongoose.model("Service", schema);
 export default Service;

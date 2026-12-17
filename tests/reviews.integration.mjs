@@ -185,6 +185,23 @@ test("review plans, eligibility, rides, ratings and moderation", async (t) => {
   const view = await request("/feedback/preview", "POST", mine);
   assert.equal(view.registration, "TEST13");
   assert.equal(view.driver, "Test Driver");
+  assert.equal(view.verified, false);
+  const badge = "/admin/driver-directory/" + driver + "/badge";
+  await request(
+    badge,
+    "PATCH",
+    { state: "verified", revision: 0 },
+    adminCookie,
+  );
+  assert.equal(
+    (await request("/feedback/preview", "POST", mine)).verified,
+    true,
+  );
+  await request(badge, "PATCH", { state: "removed", revision: 1 }, adminCookie);
+  assert.equal(
+    (await request("/feedback/preview", "POST", mine)).verified,
+    false,
+  );
   assert.doesNotMatch(
     JSON.stringify(view),
     /qrHash|9000000001|licence|@example/,

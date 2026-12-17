@@ -1,3 +1,4 @@
+import { DriverBadge } from "../drivers/badgeModel.js";
 import { createHash, createHmac, randomUUID } from "node:crypto";
 import express from "express";
 import { env } from "../../config/env.js";
@@ -238,13 +239,16 @@ passengerFeedback.post("/preview", async (req, res) => {
     res.json({ submitted: true });
     return;
   }
-  const [driver, vehicle] = await Promise.all([
-    User.findById(ride.driver).select("name"),
+  const [driver, vehicle, badge] = await Promise.all([
+    User.findById(ride.driver).select("name status +blockedAt"),
+
     Vehicle.findById(ride.vehicle).select("make registration"),
+    DriverBadge.exists({ driver: ride.driver, state: "verified" }),
   ]);
   res.json({
     submitted: false,
     driver: driver?.name,
+    verified: !!badge && driver?.status === "active" && !driver.blockedAt,
     vehicle: vehicle?.make,
     registration: vehicle?.registration,
     endedAt: ride.endedAt,

@@ -1,3 +1,4 @@
+import { DriverBadge } from "../drivers/badgeModel.js";
 import Coupon from "../coupons/Coupon.js";
 import type { RequestHandler } from "express";
 import Faq from "../faqs/Faq.js";
@@ -42,7 +43,7 @@ export const saveService: RequestHandler = async (req, res) => {
     ![name, slug, description, image, icon].every(
       (s) => typeof s === "string",
     ) ||
-    (!id && typeof code !== "string") ||
+    ((!id || code !== undefined) && typeof code !== "string") ||
     typeof isActive !== "boolean" ||
     !Number.isSafeInteger(displayOrder)
   ) {
@@ -54,6 +55,7 @@ export const saveService: RequestHandler = async (req, res) => {
   try {
     const flags: Record<string, boolean> = {};
     for (const key of [
+      "badgeRequests",
       "webVisible",
       "mobileVisible",
       "purchaseEnabled",
@@ -67,13 +69,29 @@ export const saveService: RequestHandler = async (req, res) => {
       flags[key] = req.body[key];
     }
     const current = id ? await Service.findById(id) : null;
-    if (id) {
-      if (current && isBuiltIn(current.code) && current.slug !== slug) {
-        res
-          .status(409)
-          .json({ message: "Built-in service URLs are protected." });
-        return;
-      }
+    const nextCode = code ?? current?.code;
+    const builtin = current && isBuiltIn(current.code);
+    if (
+      (builtin &&
+        (current.slug !== slug ||
+          current.code !== nextCode ||
+          flags["badgeRequests"])) ||
+      (!builtin && isBuiltIn(nextCode))
+    ) {
+      res
+        .status(409)
+        .json({ message: "Built-in service codes and URLs are protected." });
+      return;
+    }
+    if (
+      current &&
+      nextCode !== current.code &&
+      (await Rules.exists({ serviceCode: current.code }))
+    ) {
+      res.status(409).json({
+        message: "Business rules reference this code. Keep the existing code.",
+      });
+      return;
     }
     const pricing: Record<string, number> = {};
     if (!isBuiltIn(current?.code ?? code)) {
@@ -107,6 +125,7 @@ export const saveService: RequestHandler = async (req, res) => {
     }
     const fields = {
       ...pricing,
+      code: nextCode,
       ...flags,
       name,
       slug,
@@ -122,7 +141,7 @@ export const saveService: RequestHandler = async (req, res) => {
           { $set: fields },
           { returnDocument: "after", runValidators: true },
         ).select("+costPaise")
-      : await Service.create({ ...fields, code });
+      : await Service.create(fields);
     if (!service) {
       res.status(404).json({ success: false, message: "Service not found." });
       return;
@@ -139,7 +158,11 @@ export const saveService: RequestHandler = async (req, res) => {
     if ((e as { code?: number }).code === 11000) {
       res.status(409).json({
         success: false,
-        message: "Service code or slug already in use.",
+        message: (e as { keyPattern?: Record<string, number> }).keyPattern?.[
+          "badgeRequests"
+        ]
+          ? "Another service already accepts badge requests. Disable that option there first."
+          : "Service code or slug already in use.",
       });
       return;
     }
@@ -181,6 +204,7 @@ export const deleteService: RequestHandler = async (req, res) => {
         Banner.exists(ref),
         Content.exists(ref),
         Complaint.exists(ref),
+        DriverBadge.exists({ "history.service": service._id }),
         Payment.exists(ref),
         PaymentRequest.exists(ref),
         Plan.exists(ref),

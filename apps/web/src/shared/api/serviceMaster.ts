@@ -2,6 +2,7 @@ import { apiRequest } from "./api";
 export interface Service {
   _id: string;
   builtIn?: boolean;
+  badgeRequests?: boolean;
   name: string;
   code: string;
   slug: string;

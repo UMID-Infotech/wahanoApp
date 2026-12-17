@@ -203,6 +203,38 @@ test("website content, visibility, pricing, purchase controls and history", asyn
     { ...custom, isActive: false },
     adminCookie,
   );
+  await t.test(
+    "custom identifiers can be edited without changing linked records",
+    async () => {
+      const change = "/admin/services/" + custom._id;
+      await request(edit, "PUT", { ...data, code: "OTHER" }, adminCookie, 409);
+      await request(
+        change,
+        "PUT",
+        { ...custom, code: "REVIEW_RATING" },
+        adminCookie,
+        409,
+      );
+      await request(
+        change,
+        "PUT",
+        { ...custom, slug: data.slug },
+        adminCookie,
+        409,
+      );
+      const next = {
+        ...custom,
+        code: "CUSTOM_EDIT",
+        slug: "custom-edit",
+        isActive: false,
+      };
+      const updated = (await request(change, "PUT", next, adminCookie)).service;
+      assert.equal(updated.code, next.code);
+      assert.equal(updated.slug, next.slug);
+      assert.equal(updated._id, custom._id);
+      await request(change, "PUT", { ...custom, isActive: false }, adminCookie);
+    },
+  );
   const local = (en) => ({ en, hi: en, hinglish: en });
   const p = await Plan.create({
     slug: "demo-cover",

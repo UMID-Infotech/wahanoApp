@@ -1,3 +1,4 @@
+import { serviceIdentifiers } from "../serviceIdentifiers";
 import { ReviewPrices } from "./ReviewPrices";
 import { Plus, Pencil, Trash2 } from "lucide-react";
 import {
@@ -292,6 +293,31 @@ function ServiceEditor({
   saved: (item: Service) => void;
 }) {
   const [item, set] = useState(initial);
+  const [manual, mark] = useState({
+    code: !!initial._id,
+    slug: !!initial._id,
+    badgeRequests: !!initial._id,
+  });
+  function editField(
+    k: "code" | "slug" | "name" | "description" | "image" | "icon",
+    value: string,
+  ) {
+    if (k === "name") {
+      const generated = serviceIdentifiers(value);
+      set({
+        ...item,
+        name: value,
+        code: manual.code ? item.code : generated.code,
+        slug: manual.slug ? item.slug : generated.slug,
+        badgeRequests: manual.badgeRequests
+          ? !!item.badgeRequests
+          : generated.code === "DRIVER_VERIFICATION",
+      });
+      return;
+    }
+    if (k === "code" || k === "slug") mark({ ...manual, [k]: true });
+    set({ ...item, [k]: k === "code" ? value.toUpperCase() : value });
+  }
   const [busy, lock] = useState(false);
   const [error, fail] = useState("");
   return (
@@ -314,7 +340,11 @@ function ServiceEditor({
           {item._id ? "Edit Service" : "Add Service"}
         </h2>
         <p className="text-sm text-muted-foreground">
-          Service codes are permanent. Inactive services hide their public FAQs.
+          {item.builtIn
+            ? "Built-in service codes and URLs are protected."
+            : item._id
+              ? "Changing the slug changes the public URL."
+              : "Enter a name to suggest a code and slug. You can edit either field."}
         </p>
       </div>
       <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
@@ -325,9 +355,7 @@ function ServiceEditor({
             {k}
             <Input
               required={["name", "code", "slug"].includes(k)}
-              disabled={
-                (k === "code" && !!item._id) || (k === "slug" && item.builtIn)
-              }
+              disabled={(k === "code" || k === "slug") && !!item.builtIn}
               value={item[k]}
               pattern={
                 k === "code"
@@ -350,15 +378,7 @@ function ServiceEditor({
                     ? "service-slug"
                     : ""
               }
-              onChange={(e) =>
-                set({
-                  ...item,
-                  [k]:
-                    k === "code"
-                      ? e.target.value.toUpperCase()
-                      : e.target.value,
-                })
-              }
+              onChange={(e) => editField(k, e.target.value)}
             />
           </label>
         ))}
@@ -443,6 +463,19 @@ function ServiceEditor({
           />
           Active service
         </label>
+        {!item.builtIn && (
+          <label className="flex items-center gap-2 text-sm sm:col-span-2">
+            <input
+              type="checkbox"
+              checked={!!item.badgeRequests}
+              onChange={(e) => {
+                mark({ ...manual, badgeRequests: true });
+                set({ ...item, badgeRequests: e.target.checked });
+              }}
+            />
+            Accept Verified Driver badge requests through this service
+          </label>
+        )}
         {(
           [
             ["webVisible", "Show on website"],
