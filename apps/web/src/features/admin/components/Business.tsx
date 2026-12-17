@@ -1,3 +1,27 @@
+import { createPortal } from "react-dom";
+import {
+  Database,
+  Layers,
+  Percent,
+  Car,
+  Users,
+  Store,
+  ClipboardList,
+  ChartColumn,
+  ChevronDown,
+  ChevronRight,
+  House,
+  Handshake,
+  Star,
+  Settings,
+  ShieldCheck,
+  Mail,
+  MessageSquareText,
+  CalendarDays,
+  SlidersHorizontal,
+  RefreshCw,
+} from "lucide-react";
+import { series } from "../businessSeries";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/shared/context/AuthContext";
@@ -5,7 +29,7 @@ import { apiRequest } from "@/shared/api/api";
 import { Button } from "@/shared/components/ui/button";
 import { useScope } from "../scope";
 import { rangeFor, type Period } from "../period";
-import { priorRange } from "../revenue";
+
 import { cell, money, date } from "../purchases";
 import { PeriodPicker } from "./PeriodPicker";
 
@@ -108,173 +132,539 @@ const info = (r: Entry) => [
   r.source,
   r.status,
 ];
-function Breakdown({
-  title,
-  rows,
-  details = false,
-}: {
-  title: string;
-  rows: Entry[];
-  details?: boolean;
-}) {
-  const cols = keys.filter((k) => rows[0]?.[k] !== undefined);
-  return (
-    <section className={card}>
-      <h2 className="mb-3 font-bold">{title}</h2>
-      {!rows.length ? (
-        <p>No matching records.</p>
-      ) : (
-        <div className="max-h-96 overflow-auto">
-          <table className="w-full whitespace-nowrap text-left text-sm tabular-nums">
-            <thead className="sticky top-0 bg-canvas">
-              <tr>
-                {[
-                  ...(details ? prefix : ["Group"]),
-                  ...cols.map((k) => labels[k]),
-                ].map((k) => (
-                  <th key={k} className="p-3">
-                    {k}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r, i) => (
-                <tr key={i} className="border-t">
-                  {(details ? info(r) : [r.label || r.id]).map((n, j) => (
-                    <td key={j} className="p-3">
-                      {n}
-                    </td>
-                  ))}
-                  {cols.map((k) => (
-                    <td key={k} className="p-3">
-                      {format(r, k)}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
-  );
-}
+const sources = [
+  ["direct", "Direct", "bg-brand-900"],
+  ["agent", "Agent", "bg-brand-600"],
+  ["franchise", "Franchise", "bg-brand-300"],
+  ["unassigned", "Unassigned", "bg-copy-400"],
+] as const;
 function Trend({
   rows,
   period,
-  totals,
+  profit,
 }: {
   rows: Data["trend"];
   period: Period;
-  totals: Metrics;
+  profit: boolean;
 }) {
-  const [key, pick] = useState<"gross" | "revenue">("revenue");
-  const past = priorRange(period);
-  const [group, groupBySource] = useState(false);
-  const colors: Record<string, string> = {
-    agent: "bg-brand-600",
-    direct: "bg-brand-800",
-    franchise: "bg-brand-400",
-    unassigned: "bg-copy-400",
-  };
-  const dated = rows
-    .filter(
-      (r) =>
-        (!period.from || r.date >= period.from) &&
-        (!period.to || r.date <= period.to),
-    )
-    .sort((a, b) => a.date.localeCompare(b.date));
-  const first = period.from || dated[0]?.date || "",
-    last = period.to || dated.at(-1)?.date || "";
-  const size = Date.parse(last) - Date.parse(first) > 45 * 86400000 ? 7 : 10;
-  const bins = new Map<string, number | null>();
-  for (const r of dated) {
-    const d = r.date.slice(0, size) + (group ? " · " + r.source : "");
-    const value = r[key];
-    const n = bins.get(d);
-    bins.set(d, n === null || value == null ? null : (n ?? 0) + value);
-  }
-  const max = Math.max(
-    1,
-    ...Array.from(bins.values(), (n) => Math.abs(n ?? 0)),
+  const [gross, set] = useState(false);
+  const key = gross && profit ? "gross" : "revenue";
+  const { points, monthly } = series(rows, period, key);
+  const visible = sources.filter(
+    ([id]) => id !== "unassigned" || points.some((p) => p.values.has(id)),
   );
-  const previous = rows.filter(
-    (r) => past && r.date >= past.from && r.date <= past.to,
+  const nums = points.flatMap((p) =>
+    visible.map(([id]) => p.values.get(id) ?? 0),
   );
-  const prior = previous.some((r) => r[key] == null)
-    ? null
-    : previous.reduce((n, r) => n + (r[key] ?? 0), 0);
-  const current = totals[key];
+  const high = Math.max(1, ...nums),
+    low = Math.min(0, ...nums);
+  const pos = (n: number) => (100 * (n - low)) / (high - low);
+  const [hover, show] = useState("");
+  const selected = points.find((p) => p.date === hover);
   return (
     <section className={card}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-bold">
-          {labels[key]} · {size === 7 ? "Monthly" : "Daily"} sales
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 font-bold">
+          <ChartColumn size={18} />
+          {gross ? "Gross profit" : "Revenue"} by source
         </h2>
-        <label className="text-sm">
-          <input
-            type="checkbox"
-            checked={group}
-            onChange={(e) => groupBySource(e.target.checked)}
-          />{" "}
-          Group by sales source
-        </label>
-        {totals.gross !== undefined && (
+        {profit && (
           <select
+            className="rounded-md border bg-surface p-1 text-xs"
             aria-label="Chart metric"
-            className={field}
             value={key}
-            onChange={(e) =>
-              pick(e.target.value === "gross" ? "gross" : "revenue")
-            }
+            onChange={(e) => set(e.target.value === "gross")}
           >
             <option value="revenue">Net revenue</option>
             <option value="gross">Gross profit</option>
           </select>
         )}
       </div>
-      {past && (
-        <p className="my-3 text-sm">
-          Previous period · {past.from} – {past.to} ·{" "}
-          {prior === null ? "Incomplete" : cash(prior)}{" "}
-          {current != null && prior != null && (
-            <>
-              {" "}
-              · Change {cash(current - prior)}{" "}
-              {prior > 0 &&
-                " (" + (((current - prior) * 100) / prior).toFixed(1) + "%)"}
-            </>
-          )}
+      <div className="mt-2 flex flex-wrap gap-3 text-xs text-copy-600">
+        {monthly ? "Monthly" : "Daily"} · IST{" "}
+        {visible.map(([id, label, color]) => (
+          <span key={id}>
+            <i className={"mr-1 inline-block size-2 rounded-sm " + color} />
+            {label}
+          </span>
+        ))}
+      </div>
+      {!points.length ? (
+        <p className="py-14 text-center text-sm text-copy-500">
+          No sales for these filters.
         </p>
-      )}
-      <div className="mt-3 max-h-72 space-y-2 overflow-auto">
-        {!bins.size && <p>No sales in this period.</p>}
-        {Array.from(bins, ([d, n]) => (
-          <div key={d} className="flex items-center gap-3 text-xs tabular-nums">
-            <span>{d}</span>
-            <div className="flex-1 rounded bg-canvas">
+      ) : (
+        <>
+          <div className="relative mt-6 mb-7 h-48 text-[10px] text-copy-500">
+            {[0, 0.25, 0.5, 0.75, 1].map((step) => (
               <div
-                className={
-                  "h-4 rounded " +
-                  (n != null && n < 0
-                    ? "bg-destructive"
-                    : (colors[d.split(" · ")[1] ?? ""] ?? "bg-primary"))
-                }
-                style={{ width: (Math.abs(n ?? 0) * 100) / max + "%" }}
-              />
+                key={step}
+                className="absolute right-0 left-0 flex translate-y-1/2 items-center"
+                style={{ bottom: step * 100 + "%" }}
+              >
+                <span className="w-14">
+                  ₹
+                  {((low + (high - low) * step) / 100)
+                    .toLocaleString("en-IN", {
+                      notation: "compact",
+                      maximumFractionDigits: 1,
+                    })
+                    .replace("T", "K")}
+                </span>
+                <div className="flex-1 border-t" />
+              </div>
+            ))}
+            <div
+              className="absolute inset-y-0 right-0 left-14 flex gap-px sm:gap-1"
+              onMouseLeave={() => show("")}
+            >
+              {points.map(({ date, values, label }, i) => (
+                <button
+                  type="button"
+                  key={date}
+                  className="relative flex min-w-0 flex-1 justify-center gap-px hover:bg-brand-100/50"
+                  onMouseEnter={() => show(date)}
+                  onFocus={() => show(date)}
+                  onBlur={() => show("")}
+                  onClick={() => show(date)}
+                  aria-label={[
+                    date,
+                    ...visible.map(
+                      ([id, name]) => name + " " + value(values, id),
+                    ),
+                  ].join(", ")}
+                >
+                  {visible.map(([id, , color]) => {
+                    const n = values.get(id) ?? 0;
+                    return (
+                      <span
+                        key={id}
+                        className="relative h-full min-w-0 max-w-4 flex-1"
+                      >
+                        <i
+                          className={"absolute inset-x-0 rounded-t-sm " + color}
+                          style={{
+                            bottom: pos(Math.min(n, 0)) + "%",
+                            height: Math.abs(pos(n) - pos(0)) + "%",
+                          }}
+                        />
+                      </span>
+                    );
+                  })}
+                  {i % Math.ceil(points.length / 6) === 0 && (
+                    <span className="absolute top-full mt-2 whitespace-nowrap">
+                      {label}
+                    </span>
+                  )}
+                </button>
+              ))}
             </div>
-            <span className="min-w-24 text-right">
-              {n === null ? "Incomplete" : cash(n)}
-            </span>
+            {selected && (
+              <div className="pointer-events-none absolute top-0 right-0 z-10 rounded-lg bg-ink p-3 text-xs text-primary-foreground shadow-lg">
+                {selected.date}
+                {visible.map(([id, name]) => (
+                  <div key={id}>
+                    {name} · {value(selected.values, id)}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
+          {points.some((p) => p.values.get("total") === null) && (
+            <p className="text-xs text-warning-800">
+              Missing costs · incomplete bars omitted.
+            </p>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+function value(values: Map<string, number | null>, id: string) {
+  return values.get(id) === null ? "Incomplete" : cash(values.get(id) ?? 0);
+}
+function Highlights({ data, period }: { data: Data; period: Period }) {
+  const m = data.totals!;
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {(["revenue", "commission", "gross"] as const).map((k) => {
+        if (m[k] === undefined) return null;
+        const main = k === "revenue",
+          Icon = main ? Database : k === "commission" ? Percent : Layers;
+        const { prior, points } = series(data.trend, period, k);
+        const nums = points.map((p) => p.values.get("total") ?? 0);
+        const min = Math.min(...nums),
+          max = Math.max(...nums);
+        const current = m[k],
+          delta =
+            current != null && prior != null && prior > 0
+              ? ((current - prior) * 100) / prior
+              : null;
+        return (
+          <section
+            key={k}
+            className={
+              "relative min-w-0 overflow-hidden rounded-2xl border p-5 shadow-sm " +
+              (main
+                ? "bg-linear-to-tr from-brand-900 via-brand-700 to-info-600 text-primary-foreground sm:col-span-2"
+                : "bg-surface") +
+              (m.gross === undefined ? " xl:col-span-2" : "")
+            }
+          >
+            <h2 className="flex items-center gap-2 text-sm font-semibold">
+              <Icon size={18} />
+              {labels[k]}
+            </h2>
+            <div
+              className={
+                "my-2 font-bold tracking-tight " +
+                (main ? "text-3xl sm:text-4xl" : "text-2xl")
+              }
+            >
+              {format(m, k)}
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              {k === "gross" && current != null && (
+                <span className="rounded bg-success-50 px-2 py-1 text-success-700">
+                  {format(m, "margin")} margin
+                </span>
+              )}
+              {delta != null ? (
+                <>
+                  <span
+                    className={
+                      "rounded px-1.5 py-1 font-bold " +
+                      (main
+                        ? "bg-surface/20"
+                        : delta < 0
+                          ? "bg-danger-50 text-danger-700"
+                          : "bg-success-50 text-success-700")
+                    }
+                  >
+                    {delta > 0 ? "+" : ""}
+                    {delta.toFixed(1)}%
+                  </span>{" "}
+                  vs previous period
+                </>
+              ) : (
+                <span>
+                  {k === "gross" && m.missing
+                    ? m.missing + " orders missing cost"
+                    : period.mode === "all"
+                      ? "All time"
+                      : "Selected period"}
+                </span>
+              )}
+            </div>
+            {main && nums.length > 1 && (
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 160 64"
+                className="absolute right-5 bottom-6 hidden w-[26%] md:block"
+              >
+                <polyline
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinejoin="round"
+                  points={nums
+                    .map((v, i) =>
+                      [
+                        (i * 160) / (nums.length - 1),
+                        59 - ((v - min) * 54) / (max - min || 1),
+                      ].join(","),
+                    )
+                    .join(" ")}
+                />
+              </svg>
+            )}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+function People({ d }: { d: Data }) {
+  const items = [
+    ["Drivers", d.operations["Drivers"], Car, "bg-brand-100 text-primary"],
+    [
+      "Agents",
+      d.operations["Agents"] ?? d.byPartner.filter((p) => p.orders).length,
+      Users,
+      "bg-success-50 text-success-700",
+    ],
+    [
+      "Franchises",
+      d.operations["Franchises"],
+      Store,
+      "bg-review-50 text-review-600",
+    ],
+    [
+      "Orders",
+      d.totals?.orders,
+      ClipboardList,
+      "bg-warning-50 text-warning-800",
+    ],
+  ] as const;
+  return (
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      {items.map(([name, n, Icon, color]) => {
+        const scoped = d.operations["Agents"] === undefined;
+        const label =
+          scoped && name === "Agents"
+            ? "Selling partners"
+            : scoped && name === "Franchises"
+              ? "Unique buyers"
+              : name;
+        return (
+          <div
+            key={name}
+            className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl border bg-surface p-3 shadow-sm"
+          >
+            <span className={"rounded-xl p-2.5 " + color}>
+              <Icon size={21} />
+            </span>
+            <div>
+              <p className="text-xs font-medium text-copy-600">{label}</p>
+              <strong className="text-2xl">
+                {label === "Unique buyers"
+                  ? d.totals?.customers
+                  : label === "Selling partners"
+                    ? d.operations["Selling partners"]
+                    : n}
+              </strong>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+function Ranking({ d, open }: { d: Data; open: () => void }) {
+  const total = d.totals?.revenue ?? 0;
+  const top = d.byPartner.filter((r) => r.orders).slice(0, 5);
+  return (
+    <section className={card}>
+      <div className="flex justify-between">
+        <h2 className="flex items-center gap-2 font-bold">
+          <Users size={18} />
+          Top 5 partners
+        </h2>
+        <button className="text-xs font-semibold text-primary" onClick={open}>
+          View all
+        </button>
+      </div>
+      <p className="my-2 text-xs text-copy-500">
+        Partner sales · share of net revenue
+      </p>
+      {!top.length && (
+        <p className="py-10 text-center text-sm">No partner sales.</p>
+      )}
+      {top.map((r, i) => {
+        const name = d.partners.find((p) => p.id === r.id)?.name ?? r.id;
+        const share = total ? ((r.revenue ?? 0) * 100) / total : 0;
+        return (
+          <div
+            key={r.id}
+            className="flex items-center gap-2 border-t py-2.5 text-xs"
+          >
+            <span className="text-copy-500">{i + 1}</span>
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-100 font-bold text-primary">
+              {name
+                .split(" ")
+                .slice(0, 2)
+                .map((s) => s[0])
+                .join("")}
+            </span>
+            <strong className="flex-1 truncate" title={name}>
+              {name}
+            </strong>
+            <span>{format(r, "revenue")}</span>
+            <span className="hidden h-1.5 w-[15%] rounded bg-brand-100 sm:block">
+              <i
+                className="block h-full rounded bg-primary"
+                style={{ width: Math.min(100, share) + "%" }}
+              />
+            </span>
+            <span className="w-11 text-right">{share.toFixed(1)}%</span>
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+function Breakdown({
+  title,
+  rows,
+  details = false,
+  recent = false,
+  open,
+}: {
+  title: string;
+  rows: Entry[];
+  details?: boolean;
+  recent?: boolean;
+  open?: () => void;
+}) {
+  return (
+    <section className={card}>
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="font-bold">{title}</h2>
+        {open && (
+          <button onClick={open} className="text-xs font-semibold text-primary">
+            View all
+          </button>
+        )}
+      </div>
+      {!rows.length && (
+        <p className="text-sm text-copy-500">No matching records.</p>
+      )}
+      <div className="max-h-[36rem] overflow-y-auto">
+        {rows.map((r, i) => (
+          <details key={i} className="border-t text-xs">
+            <summary className="flex cursor-pointer items-center gap-2 py-2.5 hover:bg-canvas">
+              <span className="min-w-0 flex-1 truncate font-semibold">
+                {details ? r.driver || r.id : r.label || r.id}
+                {details && (
+                  <small className="block truncate text-copy-500">
+                    {date(r.date)}
+                  </small>
+                )}
+                {details && (
+                  <small className="block truncate text-copy-600 sm:hidden">
+                    {r.service}
+                  </small>
+                )}
+              </span>
+              {details ? (
+                <span className="hidden min-w-0 flex-1 truncate sm:block">
+                  {r.service}
+                </span>
+              ) : (
+                <span>{r.orders} orders</span>
+              )}
+              <strong>
+                {details ? format(r, "collection") : format(r, "revenue")}
+              </strong>
+              {details && (
+                <span
+                  className={
+                    "rounded-full px-2 py-1 capitalize " +
+                    (["successful", "free"].includes(r.status ?? "")
+                      ? "bg-success-50 text-success-700"
+                      : r.status === "pending"
+                        ? "bg-warning-50 text-warning-800"
+                        : "bg-danger-50 text-danger-700")
+                  }
+                >
+                  {r.status}
+                </span>
+              )}
+              <ChevronDown size={14} />
+            </summary>
+            <dl
+              className={
+                "grid grid-cols-2 gap-3 rounded-lg bg-canvas p-3 " +
+                (recent ? "" : "lg:grid-cols-4")
+              }
+            >
+              {details &&
+                info(r).map((n, j) => (
+                  <div key={j}>
+                    <dt className="text-copy-500">{prefix[j]}</dt>
+                    <dd className="break-all">{n}</dd>
+                  </div>
+                ))}
+              {keys
+                .filter((k) => r[k] !== undefined)
+                .map((k) => (
+                  <div key={k}>
+                    <dt className="text-copy-500">{labels[k]}</dt>
+                    <dd>{format(r, k)}</dd>
+                  </div>
+                ))}
+            </dl>
+          </details>
         ))}
       </div>
     </section>
   );
 }
+const tabs = {
+  Overview: House,
+  Sales: ChartColumn,
+  Finance: Database,
+  Partners: Handshake,
+  Reviews: Star,
+  Operations: Settings,
+};
+type Tab = keyof typeof tabs;
+const reviewNames = [
+  "Active subscriptions",
+  "Expired subscriptions",
+  "Review renewals · 30 days",
+  "Trial drivers",
+  "Trials exhausted",
+  "Rides",
+  "Completed rides",
+  "Reviews",
+  "Pending reviews",
+  "Flagged reviews",
+  "Verified rating",
+];
+function subset(stats: Stats, review: boolean) {
+  return Object.fromEntries(
+    Object.entries(stats).filter(([k]) => reviewNames.includes(k) === review),
+  );
+}
+function Tasks({ d, open }: { d: Data; open: () => void }) {
+  const ops = d.operations;
+  const tasks = [
+    ["Pending verifications", ops["Pending profiles"], ShieldCheck],
+    ["New enquiries", d.activity["New enquiries"], Mail],
+    ["Open complaints", d.activity["Open"], MessageSquareText],
+    [
+      "Upcoming renewals (30 days)",
+      Object.entries(ops)
+        .filter(([k]) => k.includes("renewals"))
+        .reduce((a, [, v]) => a + Number(v), 0),
+      CalendarDays,
+    ],
+  ] as const;
+  return (
+    <section className={card}>
+      <h2 className="mb-3 flex items-center gap-2 font-bold">
+        <Layers size={18} />
+        Operations
+      </h2>
+      {tasks.map(
+        ([label, n, Icon]) =>
+          n !== undefined && (
+            <button
+              key={label}
+              onClick={open}
+              className="mb-2 flex w-full items-center gap-2 rounded-lg border p-3 text-left text-sm hover:bg-brand-50"
+            >
+              <Icon size={16} className="text-primary" />
+              <span className="flex-1">{label}</span>
+              <strong>{n}</strong>
+              <ChevronRight size={15} />
+            </button>
+          ),
+      )}
+    </section>
+  );
+}
 const empty = { source: "", partner: "", driver: "", status: "", service: "" };
-export function Business() {
+export function Business({ extra }: { extra?: React.ReactNode } = {}) {
+  const [tab, switchTab] = useState<Tab>("Overview"),
+    [expanded, expand] = useState(false);
+  function visit(next: Tab) {
+    switchTab(next);
+    go(1);
+    window.scrollTo({ top: 0 });
+  }
+
   const scope = useScope(),
     { user } = useAuth();
   const [period, change] = useState(() => rangeFor("all"));
@@ -302,6 +692,24 @@ export function Business() {
     retry: false,
   });
   const d = query.data;
+  const sales =
+    tab === "Overview" ||
+    tab === "Sales" ||
+    tab === "Finance" ||
+    tab === "Partners";
+  const count = Object.entries(filters).filter(
+    ([k, v]) => k !== "service" && v,
+  ).length;
+  const visible = (Object.keys(tabs) as Tab[]).filter(
+    (k) =>
+      k === "Operations" ||
+      k === "Overview" ||
+      (k === "Reviews"
+        ? service === "" || service === "REVIEW_RATING"
+        : user?.role === "admin" ||
+          user?.reviewPermissions?.includes("finance")),
+  );
+
   function select(k: keyof typeof empty, label: string, options: Person[]) {
     return (
       <select
@@ -309,6 +717,7 @@ export function Business() {
         aria-label={label}
         value={filters[k]}
         onChange={(e) => {
+          if (k === "service") switchTab("Overview");
           set({ ...(k === "service" ? empty : filters), [k]: e.target.value });
           go(1);
         }}
@@ -348,10 +757,56 @@ export function Business() {
       fail("Export failed. Check your permissions and retry.");
     }
   }
+  const navigation = (header: boolean) => (
+    <nav
+      aria-label="Business reports"
+      className={
+        header
+          ? "mx-2 flex gap-1"
+          : "flex flex-wrap gap-1 rounded-xl border bg-surface p-1.5 shadow-sm"
+      }
+    >
+      {visible.map((k) => {
+        const Icon = tabs[k];
+        return (
+          <button
+            key={k}
+            aria-pressed={tab === k}
+            className={
+              "flex flex-auto items-center justify-center gap-2 rounded-lg px-2 py-2 text-sm font-semibold " +
+              (tab === k ? "bg-brand-100 text-primary" : "hover:bg-canvas")
+            }
+            onClick={() => visit(k)}
+          >
+            <Icon className={header ? "hidden 2xl:block" : ""} size={17} />
+            {k}
+          </button>
+        );
+      })}
+    </nav>
+  );
   return (
-    <div className="min-w-0 space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Business overview</h1>
+    <div className="min-w-0 space-y-4">
+      {scope.reportHeader && createPortal(navigation(true), scope.reportHeader)}
+      <div className={scope.reportHeader ? "xl:hidden" : ""}>
+        {navigation(false)}
+      </div>
+      <header className="flex flex-wrap items-center gap-2">
+        <div className="mr-auto">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+            {tab === "Overview" ? "Business overview" : tab}
+          </h1>
+          <p className="text-xs text-copy-500">
+            {scope.shared
+              ? scope.name
+              : d?.services.find((s) => s.code === service)?.name ||
+                "All Services"}{" "}
+            ·{" "}
+            {sales
+              ? "Performance and business insights"
+              : "Activity and current status"}
+          </p>
+        </div>
         <PeriodPicker
           value={period}
           onChange={(v) => {
@@ -359,8 +814,22 @@ export function Business() {
             go(1);
           }}
         />
-        <Button variant="outline" onClick={() => void query.refetch()}>
-          Refresh
+        {d?.totals && sales && (
+          <Button
+            variant="outline"
+            aria-expanded={expanded}
+            onClick={() => expand(!expanded)}
+          >
+            <SlidersHorizontal />
+            Filters {count || ""}
+          </Button>
+        )}
+        <Button
+          aria-label="Refresh"
+          variant="outline"
+          onClick={() => void query.refetch()}
+        >
+          <RefreshCw className={query.isFetching ? "animate-spin" : ""} />
         </Button>
       </header>
       {user?.role === "sub_admin" &&
@@ -390,111 +859,163 @@ export function Business() {
           <>
             {d.totals && (
               <>
-                <section className={card}>
-                  <h2 className="font-bold">Sales filters</h2>
-                  <div className="my-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
-                    {select(
-                      "source",
-                      "All sales sources",
-                      ["direct", "agent", "franchise", "unassigned"].map(
-                        (id) => ({ id, name: id }),
-                      ),
-                    )}
-                    {select("partner", "All agents & franchises", d.partners)}
-                    {select("driver", "All drivers", d.drivers)}
-                    {select(
-                      "status",
-                      "All payment statuses",
-                      Object.keys(d.states).map((id) => ({ id, name: id })),
-                    )}
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        set({ ...empty, service: filters.service });
-                        go(1);
+                {expanded && sales && (
+                  <section className={card}>
+                    <h2 className="font-bold">Sales filters</h2>
+                    <div className="my-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
+                      {select(
+                        "source",
+                        "All sales sources",
+                        ["direct", "agent", "franchise", "unassigned"].map(
+                          (id) => ({ id, name: id }),
+                        ),
+                      )}
+                      {select("partner", "All agents & franchises", d.partners)}
+                      {select("driver", "All drivers", d.drivers)}
+                      {select(
+                        "status",
+                        "All payment statuses",
+                        Object.keys(d.states).map((id) => ({ id, name: id })),
+                      )}
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          set({ ...empty, service: filters.service });
+                          go(1);
+                        }}
+                      >
+                        Clear sales filters
+                      </Button>
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      IST · Verified collections use payment date. Other
+                      attempts use creation date. Orders include zero-payable
+                      plans. Custom requests count only towards collections.
+                    </p>
+                  </section>
+                )}
+                {tab === "Overview" && (
+                  <>
+                    <Highlights data={d} period={period} />
+                    <People d={d} />
+                    <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
+                      <Trend
+                        rows={d.trend}
+                        period={period}
+                        profit={d.totals.gross !== undefined}
+                      />
+                      <Ranking d={d} open={() => visit("Partners")} />
+                    </div>
+                    <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
+                      <Breakdown
+                        title="Recent transactions"
+                        rows={d.transactions.slice(0, 5)}
+                        details
+                        recent
+                        open={() => visit("Sales")}
+                      />
+                      <Tasks d={d} open={() => visit("Operations")} />
+                    </div>
+                  </>
+                )}
+                {tab === "Finance" && (
+                  <>
+                    <Cards
+                      title="Sales & finance"
+                      stats={Object.fromEntries(
+                        keys
+                          .filter((k) => d.totals?.[k] !== undefined)
+                          .map((k) => [labels[k], format(d.totals!, k)]),
+                      )}
+                    />
+                    <p className="text-sm">
+                      Net revenue excludes GST and deducts coupons and wallet
+                      discounts once.{" "}
+                      {d.totals.gross !== undefined &&
+                        "Estimated gross profit deducts procurement and commission. Gateway fees and other expenses unavailable. Missing costs make profit incomplete."}
+                    </p>
+                    <Cards
+                      title="Wallet coins · service & period only"
+                      stats={{
+                        Issued: d.coins.issued,
+                        Redeemed: d.coins.redeemed,
+                        "Outstanding now": d.coins.outstanding,
                       }}
-                    >
-                      Clear sales filters
-                    </Button>
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    IST · Verified collections use payment date. Other attempts
-                    use creation date. Orders include zero-payable plans. Custom
-                    requests count only towards collections.
-                  </p>
-                </section>
-                <Cards
-                  title="Sales & finance"
-                  stats={Object.fromEntries(
-                    keys
-                      .filter((k) => d.totals?.[k] !== undefined)
-                      .map((k) => [labels[k], format(d.totals!, k)]),
-                  )}
-                />
-                <p className="text-sm">
-                  Net revenue excludes GST and deducts coupons and wallet
-                  discounts once.{" "}
-                  {d.totals.gross !== undefined &&
-                    "Estimated gross profit deducts procurement and commission. Gateway fees and other expenses unavailable. Missing costs make profit incomplete."}
-                </p>
-                <Trend rows={d.trend} period={period} totals={d.totals} />
-                <Breakdown title="Business by service" rows={d.byService} />
-                <Breakdown title="Sales by source" rows={d.bySource} />
-                <Breakdown
-                  title="Agents & franchises"
-                  rows={d.byPartner.map((r) => ({
-                    ...r,
-                    label: d.partners.find((p) => p.id === r.id)?.name ?? r.id,
-                  }))}
-                />
-                <Cards title="Payment attempts" stats={d.states} />
-                <Breakdown
-                  title={"Transactions · " + d.count}
-                  rows={d.transactions}
-                  details
-                />
-                <div className="flex flex-wrap items-center gap-3">
-                  <Button
-                    variant="outline"
-                    disabled={page <= 1}
-                    onClick={() => go(page - 1)}
-                  >
-                    Previous
-                  </Button>
-                  {page} / {Math.max(1, Math.ceil(d.count / 25))}
-                  <Button
-                    variant="outline"
-                    disabled={page * 25 >= d.count}
-                    onClick={() => go(page + 1)}
-                  >
-                    Next
-                  </Button>
-                  {(user?.role === "admin" ||
-                    user?.reviewPermissions?.includes("export")) && (
-                    <Button onClick={() => void download()}>
-                      Export transactions CSV
-                    </Button>
-                  )}
-                  {error}
-                </div>
-                <Cards
-                  title="Wallet coins · service & period only"
-                  stats={{
-                    Issued: d.coins.issued,
-                    Redeemed: d.coins.redeemed,
-                    "Outstanding now": d.coins.outstanding,
-                  }}
-                />
+                    />
+                  </>
+                )}
+                {tab === "Partners" && (
+                  <Breakdown
+                    title="Agents & franchises · net revenue"
+                    rows={d.byPartner.map((r) => ({
+                      ...r,
+                      label:
+                        d.partners.find((p) => p.id === r.id)?.name ?? r.id,
+                    }))}
+                  />
+                )}
+                {tab === "Sales" && (
+                  <>
+                    <div className="grid gap-4 lg:grid-cols-2">
+                      <Breakdown
+                        title="Net revenue by service"
+                        rows={d.byService}
+                      />
+                      <Breakdown
+                        title="Net revenue by source"
+                        rows={d.bySource}
+                      />
+                    </div>
+                    <Cards title="Payment attempts" stats={d.states} />
+                    <Breakdown
+                      title={"Transactions · " + d.count}
+                      rows={d.transactions}
+                      details
+                    />
+                    <div className="flex flex-wrap items-center gap-3">
+                      <Button
+                        variant="outline"
+                        disabled={page <= 1}
+                        onClick={() => go(page - 1)}
+                      >
+                        Previous
+                      </Button>
+                      {page} / {Math.max(1, Math.ceil(d.count / 25))}
+                      <Button
+                        variant="outline"
+                        disabled={page * 25 >= d.count}
+                        onClick={() => go(page + 1)}
+                      >
+                        Next
+                      </Button>
+                      {(user?.role === "admin" ||
+                        user?.reviewPermissions?.includes("export")) && (
+                        <Button onClick={() => void download()}>
+                          Export transactions CSV
+                        </Button>
+                      )}
+                      {error}
+                    </div>
+                  </>
+                )}
               </>
             )}
-            <Cards
-              title="Activity · service & period only"
-              stats={d.activity}
-            />
-            <Cards
-              title="Current snapshot · independent of dates and sales filters"
-              stats={d.operations}
-            />
+            {tab === "Overview" && !d.totals && (
+              <Tasks d={d} open={() => visit("Operations")} />
+            )}
+            {(tab === "Operations" || tab === "Reviews") && (
+              <>
+                <Cards
+                  title="Activity · selected period"
+                  stats={subset(d.activity, tab === "Reviews")}
+                />
+                <Cards
+                  title="Current snapshot · independent of date filters"
+                  stats={subset(d.operations, tab === "Reviews")}
+                />
+                {tab === "Operations" && extra}
+              </>
+            )}
           </>
         )
       )}

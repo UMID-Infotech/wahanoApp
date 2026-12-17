@@ -71,18 +71,20 @@ async function load() {
 }
 function Dashboard() {
   const scope = useScope();
+  const [show, set] = useState(false);
   return (
-    <>
-      <Business />
-      {!scope.id && (
-        <details className="mt-6">
-          <summary className="cursor-pointer font-semibold">
-            All accounts & Safar applications · by application date
-          </summary>
-          <Legacy />
-        </details>
-      )}
-    </>
+    <Business
+      extra={
+        !scope.id && (
+          <details onToggle={(e) => set(e.currentTarget.open)}>
+            <summary className="cursor-pointer font-semibold">
+              Account history & Safar applications · by application date
+            </summary>
+            {show && <Legacy />}
+          </details>
+        )
+      }
+    />
   );
 }
 function Legacy() {
@@ -171,7 +173,9 @@ function Legacy() {
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
+          <h2 className="text-xl font-bold">
+            Account history & Safar applications
+          </h2>
           <p className="mt-1 text-sm text-copy-500">People and operations</p>
         </div>
         <Button

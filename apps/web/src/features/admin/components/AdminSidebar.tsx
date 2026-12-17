@@ -35,11 +35,17 @@ function Navigation({
         )}
         aria-label="Wahano dashboard"
       >
-        <img
-          src="/logo/favicon.png"
-          className="size-10 rounded-xl bg-paper object-contain p-1"
-          alt=""
-        />
+        <span className="relative grid size-10 place-items-center text-2xl font-bold">
+          W
+          <img
+            onError={(e) => {
+              e.currentTarget.hidden = true;
+            }}
+            src="/logo/favicon.png"
+            className="absolute inset-0 size-10 rounded-xl bg-paper object-contain p-1"
+            alt=""
+          />
+        </span>
         {!compact && (
           <div>
             <div className="font-display text-lg font-extrabold tracking-wider">

@@ -1,6 +1,8 @@
 import { createContext, useContext } from "react";
 import type { Service } from "@/shared/api/serviceMaster";
 export const Scope = createContext({
+  reportHeader: null as HTMLDivElement | null,
+  setReportHeader: (_el: HTMLDivElement | null) => {},
   shared: false,
   id: "",
   code: "",

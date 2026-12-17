@@ -28,7 +28,10 @@ export function AdminLayout() {
     remember(id);
     set(id);
   };
+  const [reportHeader, setReportHeader] = useState<HTMLDivElement | null>(null);
   const scope = {
+    reportHeader,
+    setReportHeader,
     shared: true,
     services,
     choose,
@@ -99,14 +102,16 @@ export function AdminLayout() {
           />
           <main className="mx-auto min-w-0 max-w-[1680px] p-4 sm:p-6 xl:p-8">
             <SalesPeriod.Provider value={{ period, setPeriod }}>
-              <div className="mb-4 flex flex-wrap items-center gap-3 text-sm font-semibold text-copy-600">
-                {label}
-                {query.isError && (
-                  <button onClick={scope.refresh}>
-                    Service list unavailable · Retry
-                  </button>
-                )}
-              </div>
+              {(path !== "dashboard" || query.isError) && (
+                <div className="mb-4 flex flex-wrap items-center gap-3 text-sm font-semibold text-copy-600">
+                  {label}
+                  {query.isError && (
+                    <button onClick={scope.refresh}>
+                      Service list unavailable · Retry
+                    </button>
+                  )}
+                </div>
+              )}
               {selected && !query.data ? (
                 <button onClick={() => choose("")}>
                   Clear service selection

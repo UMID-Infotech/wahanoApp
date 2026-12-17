@@ -1,5 +1,5 @@
 import { N as require_jsx_runtime } from "../_libs/@radix-ui/react-alert-dialog+[...].mjs";
-import { Nt as CalendarDays } from "../_libs/lucide-react.mjs";
+import { Ft as CalendarDays } from "../_libs/lucide-react.mjs";
 import { i as rangeFor, r as periods, t as dayIST } from "./period-BiGaIXGv.mjs";
 //#region node_modules/.nitro/vite/services/ssr/assets/PeriodPicker-C18TBCy3.js
 var import_jsx_runtime = require_jsx_runtime();

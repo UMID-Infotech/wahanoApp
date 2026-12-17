@@ -37,6 +37,7 @@ export function AdminHeader({
 }: AdminHeaderProps) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const scope = useScope();
+  const dashboard = path === "/admin/dashboard";
   const page = currentPage(path);
   const action = path.startsWith("/admin/partners/")
     ? "Partner profile"
@@ -84,7 +85,10 @@ export function AdminHeader({
         </Button>
         <nav
           aria-label="Breadcrumb"
-          className="flex min-w-0 items-center gap-2 text-sm text-copy-500"
+          className={
+            "flex min-w-0 items-center gap-2 text-sm text-copy-500 " +
+            (dashboard ? "xl:hidden" : "")
+          }
         >
           <Link
             to="/admin/dashboard"
@@ -111,9 +115,18 @@ export function AdminHeader({
         </nav>
       </div>
 
+      {dashboard && (
+        <div
+          className="hidden min-w-0 flex-1 xl:block"
+          ref={scope.setReportHeader}
+        />
+      )}
       <select
         aria-label="Business service"
-        className="mx-2 h-10 w-[38vw] max-w-60 shrink-0 truncate rounded-lg border bg-surface px-2 text-sm font-semibold text-primary"
+        className={
+          "mx-2 h-10 w-[38vw] max-w-60 shrink-0 truncate rounded-lg border bg-surface px-2 text-sm font-semibold text-primary " +
+          (dashboard ? "xl:w-40" : "")
+        }
         value={scope.id}
         onChange={(e) => scope.choose(e.target.value)}
       >
@@ -138,7 +151,13 @@ export function AdminHeader({
               </AvatarFallback>
             </Avatar>
 
-            <div className="hidden text-left md:block">
+            <div
+              className={
+                dashboard
+                  ? "hidden text-left 2xl:block"
+                  : "hidden text-left md:block"
+              }
+            >
               <p className="text-sm font-medium">{user?.name}</p>
               <p className="text-xs font-normal text-muted-foreground">
                 {user ? ROLE_LABELS[user.role] : ""}
