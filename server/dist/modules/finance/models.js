@@ -55,6 +55,20 @@ export const Request = model("PaymentRequest", new Schema({
     instructions: String,
     status: choice("pending", "paid", "failed", "cancelled"),
     requestedBy: ref("User"),
+    requestKey: { type: String, unique: true, sparse: true },
+    orderingUntil: Date,
+    capturingUntil: Date,
+    orderReady: Boolean,
+    history: [
+        {
+            status: String,
+            at: Date,
+            actor: ref("User", false),
+            note: String,
+            paymentId: String,
+            orderId: String,
+        },
+    ],
 }, timestamps).index({ driver: 1, status: 1 }));
 export const Commission = model("Commission", new Schema({
     payment,

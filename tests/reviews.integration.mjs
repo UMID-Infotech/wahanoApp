@@ -585,6 +585,10 @@ test("review plans, eligibility, rides, ratings and moderation", async (t) => {
   );
   amount++;
   await request(root + "/verify", "POST", paid, old, 409);
+  assert.equal(
+    (await Subscription.findOne({ pendingDriver: driver })).verifyingUntil,
+    undefined,
+  );
   amount--;
   for (let i = 0; i < 2; i++)
     assert.ok((await request(root + "/verify", "POST", paid, old)).activated);

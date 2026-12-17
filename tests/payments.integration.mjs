@@ -21,10 +21,47 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
   const { default: admin } =
     await import("../server/modules/admin/adminRoutes.ts");
   const { default: User } = await import("../server/modules/users/User.ts");
+  const { checkoutRoutes } =
+    await import("../server/modules/finance/requests.ts");
+  const { default: driverApi } =
+    await import("../server/modules/drivers/driverRoutes.ts");
+  const { protect, authorizeRoles } =
+    await import("../server/middleware/authMiddleware.ts");
+  let orders = 0;
+  const mock = checkoutRoutes({
+    isRazorpayConfigured: () => true,
+    createRazorpayOrder: async ({ amountInPaise }) => ({
+      amount: amountInPaise,
+      id: "order_mock" + ++orders,
+      currency: "INR",
+    }),
+    isValidPaymentSignature: (_order, _payment, s) => s === "signed",
+    captureRazorpayPayment: async (id, amount) => ({
+      id,
+      order_id: "order_mock1",
+      amount,
+      currency: "INR",
+      status: "authorized",
+    }),
+    fetchRazorpayPayment: async (id) => ({
+      id,
+      order_id: "order_mock1",
+      currency: "INR",
+      amount: id === "pay_wrong" ? 1 : 1055,
+      status:
+        id === "pay_fail"
+          ? "failed"
+          : id === "pay_wait"
+            ? "authorized"
+            : "captured",
+    }),
+  });
   const server = express()
     .use(express.json(), cookieParser())
     .use("/auth", auth)
     .use("/admin", admin)
+    .use("/driver", driverApi)
+    .use("/mock", protect, authorizeRoles("driver"), mock)
     .listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
   t.after(() => server.close());
@@ -193,4 +230,215 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
   await get("?status=other", 400);
   await get("/bad", 404);
   assert.equal(await Payment.countDocuments(), 4);
+  assert.equal((await get("?q=pay_a")).totals.wallet, 500);
+  assert.equal((await get("?q=pay_a")).totals.discount, 500);
+  assert.equal((await get("?status=failed")).totals.wallet, 0);
+  await t.test(
+    "wallet and withdrawal aggregates exclude banking details",
+    async () => {
+      const { Batch, Ledger } =
+        await import("../server/modules/finance/models.ts");
+      const { default: Withdrawal } =
+        await import("../server/modules/withdrawals/Withdrawal.ts");
+      await Batch.collection.insertOne({
+        remaining: 7,
+        payment: oid(),
+        unlockAt: new Date(Date.now() + 864000),
+      });
+      await Ledger.collection.insertMany([
+        { kind: "credit", coins: 10, payment: oid() },
+        { kind: "redeem", coins: 3, payment: oid() },
+      ]);
+      await Withdrawal.collection.insertOne({
+        status: "paid",
+        amount: 122.35,
+        account: { holderName: "never-export" },
+      });
+      const balances = await get("/balances");
+      assert.deepEqual(
+        [
+          balances.issued,
+          balances.redeemed,
+          balances.locked,
+          balances.outstanding,
+        ],
+        [10, 3, 7, 7],
+      );
+      assert.equal(balances.withdrawals[0].amount, 12235);
+      assert.ok(!JSON.stringify(balances).includes("never-export"));
+    },
+  );
+  await t.test(
+    "request creation, access, capture evidence, retry, notifications and cancellation",
+    async () => {
+      const { baseline } = await import("../server/modules/rules/rules.ts");
+      const { default: Service } =
+        await import("../server/modules/services/Service.ts");
+      const { Request: Bill } =
+        await import("../server/modules/finance/models.ts");
+      await baseline();
+      const service = await Service.create({
+        name: "Review",
+        code: "REVIEW_RATING",
+        slug: "review",
+        isActive: true,
+      });
+      const path = "/admin/payment-requests";
+      const post = (body, expected = 200) =>
+        request(path, "POST", body, adminCookie, expected);
+      const input = {
+        purpose: "Service charge",
+        instructions: "Check amount",
+        service: service.id,
+        driver,
+        amountPaise: 1055,
+        requestKey: randomUUID(),
+      };
+      await post({ ...input, amountPaise: 0 }, 400);
+      await post({ ...input, driver: actor.id }, 409);
+      const created = await post(input);
+      assert.equal((await post(input)).id, created.id);
+      await post({ ...input, amountPaise: 200 }, 409);
+      const other = await User.create({
+        role: "driver",
+        name: "Other",
+        email: "other@example.test",
+        phone: "9000000005",
+        password,
+      });
+      const otherCookie = (
+        await request("/auth/login-mobile", "POST", {
+          phone: other.phone,
+          password,
+        })
+      ).cookie;
+      const mine = "/driver/payment-requests";
+      assert.equal(
+        (await request(mine, "GET", undefined, otherCookie)).rows.length,
+        0,
+      );
+      await request(mine + "/" + created.id + "/order", "POST", {}, old, 503);
+      const checkout = "/mock/" + created.id;
+      await request(checkout + "/order", "POST", {}, otherCookie, 404);
+      const first = await request(checkout + "/order", "POST", {}, old);
+      assert.equal(first.amount, 1055);
+      assert.equal(
+        (await request(checkout + "/order", "POST", {}, old)).orderId,
+        first.orderId,
+      );
+      assert.equal(orders, 1);
+      await request(
+        path + "/" + created.id + "/cancel",
+        "POST",
+        {},
+        adminCookie,
+        409,
+      );
+      const verify = (
+        payment,
+        expected = 200,
+        cookie = old,
+        signature = "signed",
+      ) =>
+        request(
+          checkout + "/verify",
+          "POST",
+          {
+            razorpayOrderId: first.orderId,
+            razorpayPaymentId: payment,
+            razorpaySignature: signature,
+          },
+          cookie,
+          expected,
+        );
+      await verify("pay_ok", 400, old, "bad");
+      await verify("pay_ok", 404, otherCookie);
+      await verify("pay_wrong", 409);
+      await verify("pay_wait", 409);
+      assert.equal((await verify("pay_fail")).status, "failed");
+      await verify("pay_fail");
+      assert.equal(
+        (await Bill.findById(created.id)).history.filter(
+          (h) => h.paymentId === "pay_fail",
+        ).length,
+        1,
+      );
+      const results = await Promise.all([verify("pay_ok"), verify("pay_ok")]);
+      assert.ok(results.every((r) => r.status === "paid"));
+      await verify("pay_another", 409);
+      assert.equal(await Payment.countDocuments({ request: created.id }), 1);
+      assert.equal(
+        (await Bill.findById(created.id)).history.filter(
+          (h) => h.status === "paid",
+        ).length,
+        1,
+      );
+      assert.equal((await get("/summary")).collected, 24690 + 1055);
+      assert.equal(
+        (await request(mine, "GET", undefined, old)).notifications.length,
+        3,
+      );
+      const second = await post({ ...input, requestKey: randomUUID() });
+      await request(
+        path + "/" + second.id + "/cancel",
+        "POST",
+        {},
+        adminCookie,
+      );
+      await request("/mock/" + second.id + "/order", "POST", {}, old, 404);
+      assert.equal((await Bill.findById(second.id)).status, "cancelled");
+    },
+  );
+  await t.test(
+    "finance grants, reports, export isolation and revocation",
+    async () => {
+      const person = await User.findOne({ email: "desk@example.test" });
+      const assign = (reviewPermissions, expected = 200) =>
+        request(
+          "/admin/users/" + person.id,
+          "PUT",
+          {
+            role: "sub_admin",
+            email: person.email,
+            status: "active",
+            name: person.name,
+            reviewPermissions,
+          },
+          adminCookie,
+          expected,
+        );
+      const signIn = async () =>
+        (
+          await request("/auth/login", "POST", {
+            email: person.email,
+            password,
+          })
+        ).cookie;
+      await assign(["export"], 400);
+      await assign(["finance"]);
+      const read = await signIn();
+      await request(url, "GET", undefined, read);
+      await request(url + "/balances", "GET", undefined, read);
+      await request(url + "/export", "GET", undefined, read, 403);
+      await request("/admin/payment-requests", "GET", undefined, read, 403);
+      await assign(["finance", "requests", "export"]);
+      await request(url, "GET", undefined, read, 401);
+      const write = await signIn();
+      assert.equal(
+        (
+          await request(
+            url + "/export?status=successful",
+            "GET",
+            undefined,
+            write,
+          )
+        ).rows.length,
+        3,
+      );
+      await request("/admin/payment-requests", "GET", undefined, write);
+      await request("/admin/users", "GET", undefined, write, 403);
+      await assign([]);
+      await request(url, "GET", undefined, write, 401);
+    },
+  );
 });

@@ -414,11 +414,10 @@ subscriptions.post("/verify", async (req, res) => {
         res.json({ activated: true });
     }
     catch (e) {
-        failure(e, res);
-    }
-    finally {
+        // Release before responding so an immediate corrected retry can acquire the lease.
         if (lease)
             await Subscription.updateOne({ _id: lease._id, verifyingUntil: lease.verifyingUntil }, { $unset: { verifyingUntil: 1 } });
+        failure(e, res);
     }
 });
 //# sourceMappingURL=subscriptions.js.map

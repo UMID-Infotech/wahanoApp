@@ -1,5 +1,13 @@
 import express from "express";
-import { Payment } from "../finance/models.js";
+import { partnerSales } from "../agents/agentCommission.js";
+import Withdrawal from "../withdrawals/Withdrawal.js";
+import {
+  Payment,
+  Commission,
+  Ledger,
+  Batch,
+  Request as Bill,
+} from "../finance/models.js";
 import { Checkout } from "../finance/wallet.js";
 import Application from "../safar-suraksha/SafarSurakshaApplication.js";
 import { Subscription } from "../reviews/models.js";
@@ -39,6 +47,11 @@ type Row = {
   wallet: number;
   amount: number;
   commission?: number;
+  cost?: number;
+  paidOut?: boolean;
+  request?: string;
+  observed?: Date | null;
+  evidence?: string;
 };
 const key = (value: unknown) => (value ? String(value) : undefined);
 async function report() {
@@ -46,12 +59,12 @@ async function report() {
     Payment.find().lean(),
     Application.find()
       .select(
-        "createdAt user driver.name driver.phone plan.name plan.priceAmount payment.orderId payment.paymentId payment.amount payment.paidAt walletCheckout status totalAmount subtotalAmount gstAmount walletDiscountPaise coupon commissionRole",
+        "createdAt user driver.name driver.phone plan.name plan.priceAmount plan.purchaseCostPaise payment.orderId payment.paymentId payment.amount payment.paidAt walletCheckout status totalAmount subtotalAmount gstAmount walletDiscountPaise coupon commissionRole",
       )
       .lean(),
     Checkout.find({ state: { $ne: "complete" }, total: { $gt: 0 } })
       .select(
-        "createdAt driver plan.name coupon orderId failedPaymentId partnerRole total gst discount outcome state expires",
+        "createdAt outcomeAt driver plan.name coupon orderId failedPaymentId partnerRole total gst discount outcome state expires",
       )
       .lean(),
     Service.find().select("code").lean(),
@@ -75,6 +88,20 @@ async function report() {
       .select("terms.name couponCode expires")
       .lean(),
   ]);
+  const [sales, payouts, commissions, bills] = await Promise.all([
+    partnerSales(
+      people.filter(
+        (u) => u.role === "on_role_agent" || u.role === "off_role_agent",
+      ),
+    ),
+    Withdrawal.find({ status: "paid" }).select("application").lean(),
+    Commission.find().select("payment status amountPaise").lean(),
+    Bill.find().select("purpose").lean(),
+  ]);
+  const paidOut = new Set(payouts.map((w) => String(w.application)));
+  const bySale = new Map(sales.map((a) => [String(a._id), a]));
+  const byPayment = new Map(commissions.map((c) => [String(c.payment), c]));
+  const purposes = new Map(bills.map((b) => [String(b._id), b.purpose]));
   const users = new Map(people.map((u) => [String(u._id), u]));
   const product = new Map(products.map((s) => [String(s._id), s.code]));
   const subscriptions = new Map(subs.map((s) => [String(s._id), s]));
@@ -151,7 +178,14 @@ async function report() {
       tax: p.taxPaise,
       wallet: p.walletPaise,
       amount: p.amountPaise,
-      commission: p.commissionPaise,
+      commission:
+        byPayment.get(String(p._id))?.amountPaise ?? p.commissionPaise,
+      cost: p.costPaise,
+      request: p.request ? purposes.get(String(p.request)) : undefined,
+      paidOut:
+        byPayment.get(String(p._id))?.status === "paid" ||
+        paidOut.has(String(p.application)),
+      observed: p.verifiedAt ?? p.updatedAt,
     });
   }
   for (const a of apps) {
@@ -192,7 +226,9 @@ async function report() {
       tax: paise(a.gstAmount),
       wallet: a.walletDiscountPaise ?? 0,
       amount: paise(a.totalAmount),
-      commission: paise(a.coupon?.commissionAmount),
+      commission: paise(bySale.get(String(a._id))?.commission.amount),
+      cost: a.plan.purchaseCostPaise,
+      paidOut: paidOut.has(String(a._id)) || bySale.get(String(a._id))?.settled,
     });
   }
   const orders = new Set(rows.map((r) => r.orderId).filter(Boolean));
@@ -214,6 +250,7 @@ async function report() {
       ...customer(t.driver, t.coupon?.agent, t.partnerRole),
       id: "t-" + t._id,
       created: t.createdAt,
+      observed: t.outcomeAt,
       service: "SAFAR_SURAKSHA",
       plan: t.plan?.name?.en,
       coupon: t.coupon?.code,
@@ -234,6 +271,22 @@ async function report() {
       wallet: t.discount,
       amount: paise(t.total),
     });
+  }
+  for (const r of rows) {
+    r.evidence =
+      r.status === "successful"
+        ? "Verified amount and payment ID"
+        : r.status === "free"
+          ? "No gateway charge"
+          : r.status === "failed"
+            ? "Failure recorded"
+            : r.status === "cancelled"
+              ? "Closed or cancelled"
+              : r.status === "pending"
+                ? "Waiting for confirmation"
+                : "Missing or inconsistent confirmation";
+    if (!r.reason && r.status === "unverified")
+      r.reason = "No conclusive payment result";
   }
   // A repeated gateway ID must never inflate collections.
   const seen = new Set<string>();
@@ -258,70 +311,137 @@ function validDay(s: string) {
     new Date(s).toISOString().startsWith(s)
   );
 }
-payments.get(["/", "/summary", "/customer/:driverId"], async (req, res) => {
-  const {
-    from = "",
-    to = "",
-    q = "",
-    source = "",
-    service = "",
-    status = "",
-    page = "1",
-  } = req.query;
-  const driver = req.params.driverId;
-  if (
-    typeof from !== "string" ||
-    typeof to !== "string" ||
-    typeof q !== "string" ||
-    q.length > 100 ||
-    typeof page !== "string" ||
-    !/^[1-9]\d{0,6}$/.test(page) ||
-    (from && !validDay(from)) ||
-    (to && !validDay(to)) ||
-    (from && to && from > to) ||
-    (typeof driver !== "undefined" && typeof driver !== "string") ||
-    (driver && !/^[a-f\d]{24}$/i.test(driver)) ||
-    ![...sources, ""].includes(String(source)) ||
-    ![...services, ""].includes(String(service)) ||
-    ![...statuses, ""].includes(String(status)) ||
-    [source, status, service].some((x) => typeof x !== "string")
-  ) {
-    res.status(400).json({ message: "Check dates and payment filters." });
-    return;
-  }
-  const start = from ? Date.parse(from + "T00:00:00+05:30") : -Infinity,
-    end = to ? Date.parse(to + "T00:00:00+05:30") + 86400000 : Infinity;
-  const query = q.trim().toLowerCase();
-  const rows = (await report()).filter(
-    (r) =>
-      (!driver || driver === r.driver) &&
-      +r.created >= start &&
-      +r.created < end &&
-      (!source || r.source === source) &&
-      (!service || r.service === service) &&
-      (!status || r.status === status) &&
-      (!query ||
-        [r.name, r.phone, r.orderId, r.paymentId, r.partner].some((s) =>
-          s?.toLowerCase().includes(query),
-        )),
-  );
-  const counts = Object.fromEntries(
-    statuses.map((s) => [s, rows.filter((r) => r.status === s).length]),
-  );
-  const collected = rows.reduce(
-    (n, r) => n + (r.status === "successful" ? r.amount : 0),
-    0,
-  );
-  const offset = (Number(page) - 1) * 25;
+payments.get("/balances", async (_req, res) => {
+  const [coins, balances, withdrawals] = await Promise.all([
+    Ledger.aggregate([{ $group: { _id: "$kind", coins: { $sum: "$coins" } } }]),
+    Batch.aggregate([
+      {
+        $match: {
+          $or: [{ expiresAt: null }, { expiresAt: { $gt: new Date() } }],
+        },
+      },
+      {
+        $group: {
+          _id: null,
+          outstanding: { $sum: "$remaining" },
+          locked: {
+            $sum: {
+              $cond: [{ $gt: ["$unlockAt", new Date()] }, "$remaining", 0],
+            },
+          },
+        },
+      },
+    ]),
+    Withdrawal.aggregate([
+      {
+        $group: {
+          _id: "$status",
+          count: { $sum: 1 },
+          amount: { $sum: { $round: [{ $multiply: ["$amount", 100] }, 0] } },
+        },
+      },
+    ]),
+  ]);
   res.json({
-    counts,
-    collected,
-    total: rows.length,
-    ...(req.path === "/summary"
-      ? {}
-      : { rows: rows.slice(offset, offset + 25) }),
+    issued: coins.find((c) => c._id === "credit")?.coins ?? 0,
+    redeemed: coins.find((c) => c._id === "redeem")?.coins ?? 0,
+    outstanding: balances[0]?.outstanding ?? 0,
+    locked: balances[0]?.locked ?? 0,
+    withdrawals,
   });
 });
+payments.get(
+  ["/", "/summary", "/export", "/customer/:driverId"],
+  async (req, res) => {
+    const {
+      from = "",
+      to = "",
+      q = "",
+      source = "",
+      service = "",
+      status = "",
+      page = "1",
+    } = req.query;
+    const driver = req.params.driverId ?? req.query.driver;
+    if (
+      typeof from !== "string" ||
+      typeof to !== "string" ||
+      typeof q !== "string" ||
+      q.length > 100 ||
+      typeof page !== "string" ||
+      !/^[1-9]\d{0,6}$/.test(page) ||
+      (from && !validDay(from)) ||
+      (to && !validDay(to)) ||
+      (from && to && from > to) ||
+      (typeof driver !== "undefined" && typeof driver !== "string") ||
+      (driver && !/^[a-f\d]{24}$/i.test(driver)) ||
+      ![...sources, ""].includes(String(source)) ||
+      ![...services, ""].includes(String(service)) ||
+      ![...statuses, ""].includes(String(status)) ||
+      [source, status, service].some((x) => typeof x !== "string")
+    ) {
+      res.status(400).json({ message: "Check dates and payment filters." });
+      return;
+    }
+    const start = from ? Date.parse(from + "T00:00:00+05:30") : -Infinity,
+      end = to ? Date.parse(to + "T00:00:00+05:30") + 86400000 : Infinity;
+    const query = q.trim().toLowerCase();
+    const rows = (await report()).filter(
+      (r) =>
+        (!driver || driver === r.driver) &&
+        +r.created >= start &&
+        +r.created < end &&
+        (!source || r.source === source) &&
+        (!service || r.service === service) &&
+        (!status || r.status === status) &&
+        (!query ||
+          [r.name, r.phone, r.orderId, r.paymentId, r.partner].some((s) =>
+            s?.toLowerCase().includes(query),
+          )),
+    );
+    const counts = Object.fromEntries(
+      statuses.map((s) => [s, rows.filter((r) => r.status === s).length]),
+    );
+    const collected = rows.reduce(
+      (n, r) => n + (r.status === "successful" ? r.amount : 0),
+      0,
+    );
+    const totals = {
+      discount: 0,
+      wallet: 0,
+      tax: 0,
+      cost: 0,
+      commission: 0,
+      paid: 0,
+      missingCost: 0,
+    };
+    for (const r of rows) {
+      if (r.status !== "successful" && r.status !== "free") continue;
+      totals.discount += r.discount;
+      totals.tax += r.tax;
+      totals.wallet += r.wallet;
+      totals.cost += r.cost ?? 0;
+      if (r.cost == null) totals.missingCost++;
+      if (r.status === "successful") {
+        totals.commission += r.commission ?? 0;
+        if (r.paidOut) totals.paid += r.commission ?? 0;
+      }
+    }
+    const offset = (Number(page) - 1) * 25;
+    res.json({
+      counts,
+      totals,
+      collected,
+      total: rows.length,
+      ...(req.path === "/summary"
+        ? {}
+        : {
+            rows:
+              req.path === "/export" ? rows : rows.slice(offset, offset + 25),
+          }),
+    });
+  },
+);
 payments.get("/:id", async (req, res) => {
   const row = /^[pat]-[a-f\d]{24}$/.test(req.params.id)
     ? (await report()).find((r) => r.id === req.params.id)

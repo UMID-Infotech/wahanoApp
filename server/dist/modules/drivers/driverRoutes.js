@@ -1,3 +1,4 @@
+import { driverRequests } from "../finance/requests.js";
 import { subscriptions } from "../reviews/subscriptions.js";
 import { driverRides } from "../reviews/rides.js";
 import { wallets } from "../finance/walletRoutes.js";
@@ -11,6 +12,7 @@ import { ROLES } from "../../constants/roles.js";
 import { authorizeRoles, protect } from "../../middleware/authMiddleware.js";
 const router = express.Router();
 router.use(protect, authorizeRoles(ROLES.DRIVER));
+router.use("/payment-requests", driverRequests);
 router.use("/subscriptions", subscriptions);
 router.use("/rides", driverRides);
 router.use("/verification", selfVerification);

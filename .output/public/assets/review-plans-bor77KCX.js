@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-CFD9_TfC.js";import{H as t}from"./index-i6UCu_Lu.js";import{t as n}from"./ReviewPrices-DK83g6dL.js";var r=e();function i(){let e=t();return(0,r.jsx)(n,{back:()=>void e({to:`/admin/services`})})}export{i as component};

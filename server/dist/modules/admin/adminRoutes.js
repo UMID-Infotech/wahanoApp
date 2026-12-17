@@ -1,3 +1,4 @@
+import { adminRequests } from "../finance/requests.js";
 import { payments } from "./payments.js";
 import { reviewAccess } from "../reviews/access.js";
 import { reviewAdmin } from "../reviews/admin.js";
@@ -33,6 +34,7 @@ import { accessRoutes, recordChanges } from "../operations/accessRoutes.js";
 const router = express.Router();
 // Every route below requires a logged-in admin
 router.use(protect, authorizeRoles(ROLES.ADMIN, ROLES.SUB_ADMIN), reviewAccess, recordChanges);
+router.use("/payment-requests", adminRequests);
 router.use("/payments", payments);
 router.use("/reviews", reviewAdmin);
 router.use("/driver-directory", directory);

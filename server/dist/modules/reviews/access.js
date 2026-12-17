@@ -8,8 +8,13 @@ export const reviewPermissions = [
     "subscriptions",
     "discount",
     "pricing",
+    "finance",
+    "requests",
+    "export",
 ];
 const required = {
+    requests: "finance",
+    export: "finance",
     moderate: "reviews",
     grant: "trials",
     discount: "subscriptions",
@@ -20,7 +25,7 @@ export function validPermissions(input) {
         input.every((p) => reviewPermissions.includes(p) &&
             (!required[p] || input.includes(required[p]))));
 }
-// Only explicitly assigned Review operations can pass the admin router.
+// Only explicitly assigned staff operations can pass the admin router.
 export const reviewAccess = (req, res, next) => {
     const user = req.user;
     if (user.role === ROLES.ADMIN)
@@ -31,6 +36,17 @@ export const reviewAccess = (req, res, next) => {
         (!required[p] || allowed.includes(required[p]));
     const path = req.path.replace(/\/$/, "");
     const read = req.method === "GET";
+    if (read &&
+        can("finance") &&
+        /^\/payments(\/(summary|balances|customer\/[a-f0-9]{24}|[pat]-[a-f0-9]{24}))?$/.test(path))
+        return next();
+    if (read && can("export") && path === "/payments/export")
+        return next();
+    if (can("requests") &&
+        ((path === "/payment-requests" && (read || req.method === "POST")) ||
+            (req.method === "POST" &&
+                /^\/payment-requests\/[a-f0-9]{24}\/cancel$/.test(path))))
+        return next();
     if (path === "/reviews" && read) {
         const section = req.query.section ?? "reviews";
         if (typeof section === "string" &&
