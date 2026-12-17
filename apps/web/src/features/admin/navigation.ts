@@ -74,6 +74,7 @@ export const groups = [
         path: "/admin/partner-commissions",
         icon: Wallet,
       },
+      { label: "Payments", path: "/admin/payments", icon: Banknote },
       { label: "Purchases", path: "/admin/drivers", icon: Car },
       {
         label: "Withdrawals",

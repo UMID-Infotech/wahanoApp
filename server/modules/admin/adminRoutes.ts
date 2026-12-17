@@ -1,3 +1,4 @@
+import { payments } from "./payments.js";
 import { reviewAccess } from "../reviews/access.js";
 import { reviewAdmin } from "../reviews/admin.js";
 import { purchases, retryPurchase } from "./purchases.js";
@@ -96,6 +97,7 @@ router.use(
   reviewAccess,
   recordChanges,
 );
+router.use("/payments", payments);
 router.use("/reviews", reviewAdmin);
 router.use("/driver-directory", directory);
 router.get("/wallets", wallets);

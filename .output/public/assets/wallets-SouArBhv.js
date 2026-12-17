@@ -1,1 +1,0 @@
-import{t as e}from"./Wallet--C4_-jok.js";var t=e;export{t as component};
