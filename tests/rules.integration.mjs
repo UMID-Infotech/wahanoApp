@@ -114,7 +114,7 @@ test("versioned settings, admin access, trial grants and paid referrals", async 
   await request(url, "PUT", rate, adminCookie, 409);
   assert.equal(
     (await activeRules("commission", "REVIEW_RATING")).values.aboveTargetPaise,
-    30000,
+    0,
   );
   const at = new Date(),
     partner = new mongoose.Types.ObjectId(),
@@ -210,6 +210,58 @@ test("versioned settings, admin access, trial grants and paid referrals", async 
   assert.equal(data.grants.length, 1);
   assert.equal(data.history[0].previous.coins, 1);
   assert.equal(data.history[0].by._id, actor.id);
+  const serviceCode = "REVIEW_RATING";
+  const reviewRate = {
+    ...rate,
+    serviceCode,
+    version: data.version,
+    values: {
+      agentPaise: 2500,
+      franchisePaise: 4000,
+      aboveTargetPaise: 5500,
+      target: 20,
+    },
+    timing: "next",
+  };
+  await request(url, "PUT", reviewRate, old, 403);
+  await request(url, "PUT", reviewRate, adminCookie);
+  const current = await activeRules("commission", serviceCode);
+  assert.equal(current.version, 0);
+  assert.equal(commission(current.values, false, 1), 0);
+  assert.equal(commission(current.values, true, 101), 0);
+  const scheduled = await activeRules(
+    "commission",
+    serviceCode,
+    nextMonth(new Date()),
+  );
+  assert.equal(commission(scheduled.values, false, 21), 2500);
+  assert.equal(commission(scheduled.values, true, 20), 4000);
+  assert.equal(commission(scheduled.values, true, 21), 5500);
+  assert.equal(
+    (await activeRules("commission", safar, nextMonth(new Date()))).values
+      .aboveTargetPaise,
+    30000,
+  );
+  await request(
+    url,
+    "PUT",
+    {
+      ...reviewRate,
+      version: data.version + 1,
+      timing: "now",
+      values: defaults.commission,
+    },
+    adminCookie,
+  );
+  assert.deepEqual(
+    (await activeRules("commission", serviceCode)).values,
+    defaults.commission,
+  );
+  assert.deepEqual(
+    (await activeRules("commission", serviceCode, nextMonth(new Date())))
+      .values,
+    reviewRate.values,
+  );
 });
 import {
   commission,

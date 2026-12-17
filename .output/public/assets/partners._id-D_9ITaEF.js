@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-CFD9_TfC.js";import{l as t}from"./index-CnBgoEx8.js";import{n}from"./PartnerReport-CcdTcZEL.js";var r=e();function i(){return(0,r.jsx)(n,{id:t.useParams().id})}export{i as component};

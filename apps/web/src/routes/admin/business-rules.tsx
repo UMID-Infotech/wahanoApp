@@ -207,9 +207,12 @@ function Editor({
   code: string;
   saved: (s: string) => Promise<void>;
 }) {
+  const reviewCommission = scope === "commission" && code === "REVIEW_RATING";
   const rows = data.history
     .filter(
-      (r) => r.scope === scope && (!r.serviceCode || r.serviceCode === code),
+      (r) =>
+        r.scope === scope &&
+        ((!reviewCommission && !r.serviceCode) || r.serviceCode === code),
     )
     .sort(
       (a, b) =>
@@ -222,7 +225,12 @@ function Editor({
     [busy, setBusy] = useState(false),
     [confirm, setConfirm] = useState(false),
     [error, setError] = useState("");
-  const initial = active?.values ?? data.defaults[scope];
+  const unconfigured = reviewCommission && !active;
+  const initial: Values =
+    active?.values ?? (unconfigured ? {} : data.defaults[scope]);
+  const emptyDraft = Object.fromEntries(
+    Object.keys(data.defaults[scope]).map((key) => [key, ""]),
+  );
   const fields = (values: Values) =>
     Object.fromEntries(
       Object.entries(values).map(([k, v]) => [
@@ -230,7 +238,9 @@ function Editor({
         String(typeof v === "boolean" ? v : v / factor(k)),
       ]),
     );
-  const [draft, setDraft] = useState<Record<string, string>>(fields(initial));
+  const [draft, setDraft] = useState<Record<string, string>>(
+    unconfigured ? emptyDraft : fields(initial),
+  );
   const values = Object.fromEntries(
     Object.entries(draft).map(([key, value]) => [
       key,
@@ -292,7 +302,9 @@ function Editor({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-bold">{tabs[scope]} rules</h2>
           <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-800">
-            Active · v{active?.version ?? 0}
+            {unconfigured
+              ? "Not configured"
+              : "Active · v" + (active?.version ?? 0)}
           </span>
         </div>
         <p className="text-sm text-copy-600">
@@ -302,6 +314,13 @@ function Editor({
               ? "Shared across all services. Enter 0 for no minimum or no expiry."
               : "These settings apply when the review service is enabled."}
         </p>
+        {reviewCommission && (
+          <p className="text-sm text-copy-600">
+            Review subscription rates are independent of Safar Suraksha. Saving
+            a rule does not issue a payout. Passenger ratings never earn
+            commission.
+          </p>
+        )}
         {future && (
           <div className="rounded-lg bg-warning-50 p-3 text-sm text-warning-800">
             Version {future.version} takes effect on {stamp(future.effectiveAt)}
@@ -309,7 +328,7 @@ function Editor({
           </div>
         )}
         <div className="grid gap-4 sm:grid-cols-2">
-          {Object.keys(initial).map((k) => (
+          {Object.keys(data.defaults[scope]).map((k) => (
             <label key={k} className="grid gap-2 text-sm font-medium">
               {labels[k]}
               {k === "autoRedeem" ? (
@@ -357,7 +376,13 @@ function Editor({
               onChange={(e) => {
                 const v = e.target.value;
                 if (future)
-                  setDraft(fields(v === "next" ? future.values : initial));
+                  setDraft(
+                    v === "next"
+                      ? fields(future.values)
+                      : unconfigured
+                        ? emptyDraft
+                        : fields(initial),
+                  );
                 setTiming(v);
               }}
             >
@@ -367,7 +392,10 @@ function Editor({
           </label>
           <Button
             disabled={
-              busy || !changes.length || (scope === "commission" && !code)
+              busy ||
+              Object.values(draft).includes("") ||
+              !changes.length ||
+              (scope === "commission" && !code)
             }
           >
             Save rules
@@ -395,7 +423,13 @@ function Editor({
           />
         )}
       </form>
-      <Preview scope={scope} json={JSON.stringify(values)} />
+      {Object.values(draft).includes("") ? (
+        <p className="text-sm text-muted-foreground">
+          Enter all rates and the monthly target to preview commission.
+        </p>
+      ) : (
+        <Preview scope={scope} json={JSON.stringify(values)} />
+      )}
     </div>
   );
 }
