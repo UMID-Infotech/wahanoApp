@@ -33,6 +33,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_PATTERN = /^[6-9]\d{9}$/;
 
 const ROLE_OPTIONS: Array<{ value: Role; label: string }> = [
+  { value: ROLES.SUB_ADMIN, label: "Sub-Admin" },
   { value: ROLES.ADMIN, label: ROLE_LABELS.admin },
   { value: ROLES.ON_ROLE_AGENT, label: ROLE_LABELS.on_role_agent },
   { value: ROLES.OFF_ROLE_AGENT, label: ROLE_LABELS.off_role_agent },
@@ -67,6 +68,9 @@ export function UserForm({
   const [name, setName] = useState(initialUser.name);
   const [email, setEmail] = useState(initialUser.email);
   const [phone, setPhone] = useState(initialUser.phone);
+  const [permissions, change] = useState<string[]>(
+    initialUser.reviewPermissions ?? [],
+  );
   const [role, setRole] = useState<Role>(initialUser.role);
   const [status, setStatus] = useState<UserStatus>(initialUser.status);
   const [password, setPassword] = useState("");
@@ -128,6 +132,7 @@ export function UserForm({
       email: email.trim(),
       phone,
       role,
+      ...(role === ROLES.SUB_ADMIN ? { reviewPermissions: permissions } : {}),
       status,
     };
 
@@ -207,6 +212,55 @@ export function UserForm({
         </div>
       </div>
 
+      {role === ROLES.SUB_ADMIN && (
+        <fieldset
+          disabled={isSaving || isSelf}
+          className="space-y-3 rounded-xl border p-4"
+        >
+          <legend className="font-semibold">Review &amp; Rating access</legend>
+          <p className="text-sm text-muted-foreground">
+            Select only the required features. Saving permission changes signs
+            this user out.
+          </p>
+          {Object.entries({
+            reviews: "Read reviews",
+            moderate: "View passenger contact and moderate reviews",
+            rides: "Monitor rides",
+            subscriptions: "View subscriptions and payments",
+            discount: "Manage driver discounts",
+            trials: "View trial balances",
+            grant: "Allocate trial rides",
+            pricing: "Manage plans and pricing",
+          }).map(([key, label]) => {
+            const parent: Record<string, string> = {
+              moderate: "reviews",
+              discount: "subscriptions",
+              grant: "trials",
+            };
+            return (
+              <label key={key} className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={permissions.includes(key)}
+                  disabled={
+                    !!parent[key] && !permissions.includes(parent[key]!)
+                  }
+                  onChange={(e) =>
+                    change(
+                      e.target.checked
+                        ? [...permissions, key]
+                        : permissions.filter(
+                            (p) => p !== key && parent[p] !== key,
+                          ),
+                    )
+                  }
+                />
+                {label}
+              </label>
+            );
+          })}
+        </fieldset>
+      )}
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="user-role">Role</Label>

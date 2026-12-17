@@ -42,6 +42,7 @@ const roles = {
   on_role_agent: "Agent",
   off_role_agent: ROLE_LABELS.off_role_agent,
   admin: "Admin",
+  sub_admin: "Sub-Admin",
   driver: "Driver",
 };
 const panel =

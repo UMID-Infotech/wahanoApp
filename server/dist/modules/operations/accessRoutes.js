@@ -157,6 +157,7 @@ const collections = {
 const fields = [
     "name",
     "role",
+    "reviewPermissions",
     "status",
     "blockedAt",
     "code",

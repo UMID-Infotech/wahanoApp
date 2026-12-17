@@ -162,8 +162,13 @@ async function details(driver: string, admin: boolean) {
           : null,
     })),
     subscriptions: subscriptions.map((s) => ({
-      plan: names.get(String(s.plan)) ?? "Review & Rating",
-      status: s.status,
+      plan: s.terms?.name ?? names.get(String(s.plan)) ?? "Review & Rating",
+      status:
+        s.status === "active" && s.endsAt && s.endsAt <= new Date()
+          ? "expired"
+          : s.status === "active" && s.startsAt && s.startsAt > new Date()
+            ? "scheduled"
+            : s.status,
       startsAt: s.startsAt,
       endsAt: s.endsAt,
     })),

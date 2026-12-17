@@ -306,6 +306,156 @@ test("review plans, eligibility, rides, ratings and moderation", async (t) => {
     409,
   );
   assert.equal((await Trial.findOne()).used, 2);
+  await t.test(
+    "Sub-Admin assignments, privacy, permission dependencies and session revocation",
+    async () => {
+      const staff = await User.create({
+        role: "driver",
+        name: "Review staff",
+        email: "reviews@example.test",
+        password,
+      });
+      const staffPath = "/admin/users/" + staff.id;
+      const assign = (reviewPermissions, status = 200) =>
+        request(
+          staffPath,
+          "PUT",
+          {
+            name: staff.name,
+            email: staff.email,
+            status: "active",
+            role: "sub_admin",
+            reviewPermissions,
+          },
+          adminCookie,
+          status,
+        );
+      const signIn = async () =>
+        (await request("/auth/login", "POST", { email: staff.email, password }))
+          .cookie;
+      await assign(["moderate"], 400);
+      await assign(["reviews", "unknown"], 400);
+      await assign(["reviews"]);
+      const viewer = await signIn();
+      assert.deepEqual(
+        (await request("/auth/me", "GET", undefined, viewer)).user
+          .reviewPermissions,
+        ["reviews"],
+      );
+      const rows = (await request(list, "GET", undefined, viewer)).rows;
+      assert.equal(rows.length, 1);
+      assert.doesNotMatch(
+        JSON.stringify(rows),
+        /Private|Synthetic|9000000009|passengerMobile/,
+      );
+      for (const endpoint of [
+        path,
+        price,
+        list + "?section=rides",
+        list + "?section=subscriptions",
+        list + "?section=trials",
+        offer,
+        "/admin/dashboard",
+        "/admin/users",
+        "/admin/business-rules",
+        "/admin/wallets",
+        "/admin/purchases",
+      ])
+        await request(endpoint, "GET", undefined, viewer, 403);
+      await request(path, "PATCH", { ...decision, version: 1 }, viewer, 403);
+      await request(list + "/default-trial", "POST", { driver }, viewer, 403);
+      await request(offer, "PUT", { percent: 1 }, viewer, 403);
+      await assign(["reviews", "moderate", "rides", "trials", "subscriptions"]);
+      await request(list, "GET", undefined, viewer, 401);
+      const reviewer = await signIn();
+      assert.equal(
+        (await request(path, "GET", undefined, reviewer)).passengerMobile,
+        feedback.passengerMobile,
+      );
+      for (const section of ["rides", "trials", "subscriptions"])
+        await request(list + "?section=" + section, "GET", undefined, reviewer);
+      await request(offer, "PUT", { percent: 1 }, reviewer, 403);
+      await request(
+        "/admin/business-rules/trials",
+        "POST",
+        { driver, allocated: 1, requestKey: randomUUID() },
+        reviewer,
+        403,
+      );
+      await request(
+        path,
+        "PATCH",
+        { ...decision, version: 1, flagged: true },
+        reviewer,
+      );
+      assert.equal(
+        (await request(rides, "GET", undefined, old)).rides.find(
+          (r) => r.rideId === ride.rideId,
+        ).ratings,
+        undefined,
+      );
+      await request(
+        path,
+        "PATCH",
+        { ...decision, version: 2, status: "rejected" },
+        reviewer,
+      );
+      assert.equal(
+        (await request(rides, "GET", undefined, old)).rides.find(
+          (r) => r.rideId === ride.rideId,
+        ).ratings,
+        undefined,
+      );
+      await assign(["pricing"]);
+      await request(path, "GET", undefined, reviewer, 401);
+      const planner = await signIn();
+      await request(price, "GET", undefined, planner);
+      await request(list, "GET", undefined, planner, 403);
+      await request("/admin/services", "GET", undefined, planner, 403);
+      await assign([]);
+      await request(price, "GET", undefined, planner, 401);
+      await request(list, "GET", undefined, await signIn(), 403);
+    },
+  );
+  await t.test(
+    "Exhausted trials, extension retry and simultaneous ride starts",
+    async () => {
+      await Trial.updateOne({ driver }, { $set: { allocated: 2 } });
+      await request(rides, "POST", point, old, 403);
+      const extension = { driver, allocated: 1, requestKey: randomUUID() };
+      await request(
+        "/admin/business-rules/trials",
+        "POST",
+        extension,
+        adminCookie,
+        201,
+      );
+      await request(
+        "/admin/business-rules/trials",
+        "POST",
+        extension,
+        adminCookie,
+        409,
+      );
+      const attempts = await Promise.all(
+        [1, 2].map(() =>
+          fetch("http://127.0.0.1:" + server.address().port + rides, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", cookie: old },
+            body: JSON.stringify(point),
+          }),
+        ),
+      );
+      assert.deepEqual(attempts.map((r) => r.status).sort(), [201, 409]);
+      const started = await attempts.find((r) => r.status === 201).json();
+      await request(rides + "/" + started.rideId + "/end", "POST", point, old);
+      assert.equal(
+        (await Trial.findOne({ driver, kind: "extension" })).used,
+        1,
+      );
+      await request(rides, "POST", point, old, 403);
+    },
+  );
   const root = "/driver/subscriptions";
   const { Payment, Commission, Wallet, Batch, Ledger } =
     await import("../server/modules/finance/models.ts");

@@ -4,6 +4,7 @@
 
 export const ROLES = Object.freeze({
   ADMIN: "admin",
+  SUB_ADMIN: "sub_admin",
   ON_ROLE_AGENT: "on_role_agent",
   OFF_ROLE_AGENT: "off_role_agent",
   DRIVER: "driver",

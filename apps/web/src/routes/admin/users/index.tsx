@@ -42,6 +42,7 @@ const tabs = [
 ] as const;
 const roles = {
   admin: "Admin",
+  sub_admin: "Sub-Admin",
   on_role_agent: "Agent",
   off_role_agent: ROLE_LABELS.off_role_agent,
   driver: "Driver",

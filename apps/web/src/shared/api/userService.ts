@@ -6,6 +6,7 @@ import { apiRequest } from "./api";
 
 // One row in the admin "Users" table
 export interface AdminUser {
+  reviewPermissions?: string[];
   blockedAt?: string;
   blockReason?: string;
   _id: string;
@@ -21,6 +22,7 @@ export interface AdminUser {
 
 // Admin "Edit user" form. Leave `password` out to keep the user's current password.
 export interface UpdateUserInput {
+  reviewPermissions?: string[];
   name: string;
   email: string;
   phone: string;

@@ -1,3 +1,4 @@
+import { validPermissions } from "../reviews/access.js";
 import { Profile } from "../operations/models.js";
 import { isRestricted } from "../operations/accessPolicy.js";
 import mongoose from "mongoose";
@@ -33,6 +34,7 @@ const formatUser = (user) => ({
     email: user.email,
     phone: user.phone ?? "",
     role: user.role,
+    reviewPermissions: user.role === ROLES.SUB_ADMIN ? (user.reviewPermissions ?? []) : undefined,
     status: user.status,
     blockedAt: user.blockedAt,
     blockReason: user.blockReason,
@@ -177,7 +179,15 @@ export const updateUserByAdmin = async (req, res) => {
         if (phone && (await isRestricted(phone)))
             throw new ValidationError("This mobile number is blocked.");
         const syncDriver = role === ROLES.DRIVER && (status !== user.status || role !== user.role);
-        if (password || status !== user.status || role !== user.role) {
+        const permissions = role === ROLES.SUB_ADMIN
+            ? (body["reviewPermissions"] ?? user.reviewPermissions ?? [])
+            : [];
+        if (!validPermissions(permissions))
+            throw new ValidationError("Check Review permissions and their required sections.");
+        const changed = JSON.stringify(permissions) !==
+            JSON.stringify(user.reviewPermissions ?? []);
+        user.reviewPermissions = role === ROLES.SUB_ADMIN ? permissions : undefined;
+        if (changed || password || status !== user.status || role !== user.role) {
             user.sessionsInvalidBefore = new Date();
             user.$inc("sessionVersion", 1);
         }

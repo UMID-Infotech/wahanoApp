@@ -33,6 +33,8 @@ const formatUser = (user: UserDocument) => ({
   email: user.email,
   phone: user.phone ?? null,
   role: user.role,
+  reviewPermissions:
+    user.role === ROLES.SUB_ADMIN ? (user.reviewPermissions ?? []) : undefined,
   status: user.status,
   lastLogin: user.lastLogin,
 });

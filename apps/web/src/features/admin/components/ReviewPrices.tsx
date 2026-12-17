@@ -17,7 +17,7 @@ interface Rate {
 const base = "/api/admin/review-prices";
 const money = (n: number) =>
   (n / 100).toLocaleString("en-IN", { style: "currency", currency: "INR" });
-export function ReviewPrices({ back }: { back: () => void }) {
+export function ReviewPrices({ back }: { back?: () => void }) {
   const [search, find] = useState(""),
     [status, filter] = useState(""),
     [history, show] = useState("");
@@ -36,6 +36,7 @@ export function ReviewPrices({ back }: { back: () => void }) {
   });
   const { data, refetch, isError, isPending } = useQuery({
     queryKey: ["review-prices"],
+    gcTime: 0,
     queryFn: () => apiRequest<{ plans: Rate[]; available: boolean }>(base),
   });
   const [rate, edit] = useState<Rate | null>(null),
@@ -65,9 +66,11 @@ export function ReviewPrices({ back }: { back: () => void }) {
   return (
     <section className="space-y-5">
       <div className="flex flex-wrap gap-3">
-        <Button variant="outline" onClick={back} disabled={busy}>
-          ← Services
-        </Button>
+        {back && (
+          <Button variant="outline" onClick={back} disabled={busy}>
+            ← Services
+          </Button>
+        )}
         {!rate && <Button onClick={() => open()}>Add duration</Button>}
       </div>
       <h1 className="text-2xl font-bold">Review & rating pricing</h1>

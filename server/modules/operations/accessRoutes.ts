@@ -189,6 +189,7 @@ const collections: Record<string, string> = {
 const fields = [
   "name",
   "role",
+  "reviewPermissions",
   "status",
   "blockedAt",
   "code",

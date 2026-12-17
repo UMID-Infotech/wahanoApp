@@ -1,5 +1,5 @@
 //
-// One collection for all four roles (admin, on_role_agent, off_role_agent, driver).
+// One collection for staff, partners and drivers.
 // Shared fields live at the top level; role-specific data lives in small nested
 // objects (`agentProfile`, `driverProfile`) so we avoid four near-identical
 // collections and can log in every role through the same endpoint.
@@ -35,6 +35,7 @@ const userSchema = new mongoose.Schema({
         minlength: 8,
         select: false,
     },
+    reviewPermissions: { type: [String], default: undefined },
     role: {
         type: String,
         enum: ROLE_VALUES,
