@@ -12,8 +12,8 @@ import { o as getSafarSurakshaPlans } from "./safarSurakshaPlanService-CW-K8FK0.
 import { i as useAbout } from "./useAbout-Da2cHO00.mjs";
 import { a as useEducationCategories, n as education_default } from "./useEducationCategories-BCHe53vC.mjs";
 import { s as submitEnquiry } from "./enquiryService-CO2_oq1_.mjs";
-import { a as getEducationVideos } from "./educationService-DXK31kq7.mjs";
 import { a as getFaqs } from "./faqService-Dq_fmFWB.mjs";
+import { a as getEducationVideos } from "./educationService-DXK31kq7.mjs";
 //#region node_modules/.nitro/vite/services/ssr/assets/wahano-safar-suraksha-CMef9Oru.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();

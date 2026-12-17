@@ -1,4 +1,9 @@
-import { Navigate, createFileRoute, useNavigate } from "@tanstack/react-router";
+import {
+  Link,
+  Navigate,
+  createFileRoute,
+  useNavigate,
+} from "@tanstack/react-router";
 import { CircleAlert, Eye, EyeOff } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
@@ -116,6 +121,12 @@ function LoginPage() {
               </div>
             </div>
 
+            <Link
+              className="block text-right text-sm text-primary hover:underline"
+              to="/forgot-password"
+            >
+              Forgot Password?
+            </Link>
             <Button type="submit" className="w-full" disabled={isLoading}>
               {isLoading ? "Signing in..." : "Login"}
             </Button>
