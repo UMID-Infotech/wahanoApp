@@ -1,3 +1,4 @@
+import { purchase, safar as safarContext } from "../notifications/business.js";
 import { releaseCoupon } from "../coupons/redemptions.js";
 import { model, Schema, Types } from "mongoose";
 import { createHash } from "node:crypto";
@@ -323,6 +324,13 @@ export async function settle(t: Ticket, app: SafarSurakshaApplicationDocument) {
     { hold: t._id },
     { $unset: { hold: 1, reserved: 1, holdUntil: 1 } },
   );
+  await purchase(
+    app.applicationNumber,
+    safarContext,
+    receipt.amountPaise,
+    receipt.commissionPaise,
+    !!app.payment,
+  );
   if (settings.mode !== "disabled")
     for (const [kind, n] of [
       ["credit", t.credit],
@@ -333,7 +341,7 @@ export async function settle(t: Ticket, app: SafarSurakshaApplicationDocument) {
           {
             key: String(t._id),
             event: "admin.wallet." + kind,
-            title: "Wallet " + kind,
+            title: "Wahano Safar Suraksha · Wallet " + kind,
             summary: app.applicationNumber + " · " + n + " coins",
             at,
           },

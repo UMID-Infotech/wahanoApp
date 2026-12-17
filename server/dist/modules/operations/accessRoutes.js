@@ -271,7 +271,9 @@ export const recordChanges = async (req, res, next) => {
                         : undefined,
                 };
                 await Activity.create({
-                    emailPending: mailSettings.mode === "disabled" || module === "enquiries"
+                    emailPending: mailSettings.mode === "disabled" ||
+                        res.locals.businessNotice ||
+                        module === "enquiries"
                         ? undefined
                         : mailSettings.mode,
                     actor,

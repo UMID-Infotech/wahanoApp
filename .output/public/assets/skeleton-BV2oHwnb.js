@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-runtime-CFD9_TfC.js";import{i as t}from"./button-Bv5Wtn56.js";var n=e();function r({className:e,...r}){return(0,n.jsx)(`div`,{className:t(`animate-pulse rounded-md bg-primary/10`,e),...r})}export{r as t};

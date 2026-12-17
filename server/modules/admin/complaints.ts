@@ -1,3 +1,4 @@
+import { alertAdmin } from "../notifications/business.js";
 import express from "express";
 import { Types } from "mongoose";
 import { Complaint, Notification } from "../operations/models.js";
@@ -193,7 +194,7 @@ complaints.patch("/:id/status", async (req, res) => {
     return;
   }
   const c = await Complaint.findById(req.params.id)
-    .select("driver status __v")
+    .select("driver service status __v")
     .lean();
   if (!c) {
     res.status(404).json({ message: "Complaint unavailable." });
@@ -243,6 +244,14 @@ complaints.patch("/:id/status", async (req, res) => {
     after: { status },
   };
   // The history entry identifies one driver event. Never expose staff notes in the notification.
+  res.locals.businessNotice = true;
+  await alertAdmin(
+    "complaint.status",
+    String(change._id),
+    "Complaint " + status,
+    "Complaints & support · CMP-" + c._id,
+    { service: c.service },
+  );
   let notified = true;
   try {
     await Notification.create({

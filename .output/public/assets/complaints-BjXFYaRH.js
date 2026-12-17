@@ -1,1 +1,0 @@
-import{t as e}from"./Complaints-CpLp5Iid.js";var t=e;export{t as component};

@@ -1,3 +1,4 @@
+import { alertAdmin, review, purchase } from "../notifications/business.js";
 import express from "express";
 import { createHash } from "node:crypto";
 import { env } from "../../config/env.js";
@@ -21,7 +22,9 @@ const unlock = async (id) => {
 async function cancel(id, status = "cancelled") {
     const result = await Subscription.updateOne({ _id: id, status: "pending", settlingAt: null, verifyingUntil: null }, { $set: { status }, $unset: { pendingDriver: 1 } });
     if (result.modifiedCount) {
-        await Payment.updateOne({ _id: id, status: "pending" }, { status });
+        const changed = await Payment.updateOne({ _id: id, status: "pending" }, { status });
+        if (status === "failed" && changed.modifiedCount)
+            await alertAdmin("payment.failed", String(id), "Payment failed", "Payments · Order " + id, review);
         await unlock(id);
     }
 }
@@ -107,6 +110,12 @@ async function finish(sub, p, paymentId) {
         $unset: { pendingDriver: 1, verifyingUntil: 1 },
     });
     await unlock(id);
+    await purchase(String(id), review, p.amountPaise, p.commissionPaise, !!paymentId);
+    await alertAdmin("subscription.started", String(id), startsAt > new Date() ? "Subscription scheduled" : "Subscription activated", "Subscription " +
+        id +
+        " · Start " +
+        startsAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) +
+        " IST", review);
 }
 function failure(e, res) {
     if (duplicate(e)) {

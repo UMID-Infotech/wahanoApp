@@ -1,3 +1,4 @@
+import { alertAdmin } from "../notifications/business.js";
 import type { RequestHandler } from "express";
 import { isObjectIdOrHexString, type Types } from "mongoose";
 import { DriverBadge } from "./badgeModel.js";
@@ -49,6 +50,14 @@ export const requestBadge: RequestHandler = async (req, res) => {
       },
       { upsert: true, returnDocument: "after", runValidators: true },
     );
+    if (badge)
+      await alertAdmin(
+        "badge.requested",
+        badge.id + ":" + badge.revision,
+        "Verified Driver request",
+        "Drivers → Open driver " + String(driver),
+        { name: service.name },
+      );
     res.status(201).json({ state: badge?.state });
   } catch (e) {
     if ((e as { code?: number }).code !== 11000) throw e;

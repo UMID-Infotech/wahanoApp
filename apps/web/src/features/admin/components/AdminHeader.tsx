@@ -1,3 +1,4 @@
+import { PageHelp } from "../Tutorials";
 import { useScope } from "@/features/admin/scope";
 import { currentPage } from "../navigation";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
@@ -121,6 +122,7 @@ export function AdminHeader({
           ref={scope.setReportHeader}
         />
       )}
+      <PageHelp path={page.link.path} />
       <select
         aria-label="Business service"
         className={

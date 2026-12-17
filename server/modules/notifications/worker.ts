@@ -1,3 +1,4 @@
+import { renewalAlerts } from "./renewals.js";
 import { Activity } from "../operations/models.js";
 import {
   enqueueEmail,
@@ -91,11 +92,18 @@ export function startNotificationWorker() {
   const channel =
     settings.mode === "simulate" ? settings : smtpChannel(settings);
   let busy = false;
+  let nextRenewal = 0;
   const tick = async () => {
     if (busy) return;
     busy = true;
     try {
       await flushActivity(channel);
+      if (Date.now() >= nextRenewal) {
+        nextRenewal = Date.now() + 3600000;
+        void renewalAlerts(channel).catch(() =>
+          console.error("[notifications] Renewal scan failed."),
+        );
+      }
       for (let i = 0; i < 25; i++) if (!(await processOne(channel))) break;
     } catch {
       console.error(

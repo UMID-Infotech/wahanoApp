@@ -1,3 +1,4 @@
+import { alertAdmin } from "../notifications/business.js";
 import express, { type RequestHandler } from "express";
 import { Types } from "mongoose";
 import { createHash } from "node:crypto";
@@ -493,6 +494,19 @@ export function checkoutRoutes(gateway: typeof razorpay) {
       { returnDocument: "after" },
     );
     const latest = changed ?? (await Bill.findById(id).orFail());
+    if (changed)
+      await alertAdmin(
+        "request." + status,
+        String(id) + ":" + paymentId,
+        status === "paid"
+          ? "Payment request verified"
+          : "Payment request failed",
+        "Payments · Request " +
+          id +
+          " · ₹" +
+          (latest.amountPaise / 100).toFixed(2),
+        { service: latest.service },
+      );
     await notify(latest);
     res.json({ status: latest.status });
   });

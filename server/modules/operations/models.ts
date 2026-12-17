@@ -164,6 +164,20 @@ export const Complaint = model(
     { timestamps: true },
   )
     .index({ driver: 1, createdAt: -1 })
+    .pre("save", function () {
+      this.$locals.newComplaint = this.isNew;
+    })
+    .post("save", async function (doc) {
+      if (!doc.$locals.newComplaint) return;
+      const { alertAdmin } = await import("../notifications/business.js");
+      await alertAdmin(
+        "complaint.created",
+        String(doc._id),
+        "New complaint",
+        "Complaints & support · CMP-" + doc._id,
+        { service: doc.service },
+      );
+    })
     .index({ status: 1, service: 1 }),
 );
 export const Banner = model(

@@ -1,3 +1,4 @@
+import { alertAdmin } from "../notifications/business.js";
 import { isObjectIdOrHexString } from "mongoose";
 import { DriverBadge } from "./badgeModel.js";
 import Service, { visible } from "../services/Service.js";
@@ -42,6 +43,8 @@ export const requestBadge = async (req, res) => {
                 },
             },
         }, { upsert: true, returnDocument: "after", runValidators: true });
+        if (badge)
+            await alertAdmin("badge.requested", badge.id + ":" + badge.revision, "Verified Driver request", "Drivers → Open driver " + String(driver), { name: service.name });
         res.status(201).json({ state: badge?.state });
     }
     catch (e) {

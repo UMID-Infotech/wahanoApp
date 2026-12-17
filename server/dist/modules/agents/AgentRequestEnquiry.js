@@ -81,6 +81,15 @@ agentRequestEnquirySchema.set("toJSON", {
         return safeEnquiry;
     },
 });
+agentRequestEnquirySchema.pre("save", function () {
+    this.$locals.newRequest = this.isNew;
+});
+agentRequestEnquirySchema.post("save", async function (doc) {
+    if (!doc.$locals.newRequest)
+        return;
+    const { alertAdmin } = await import("../notifications/business.js");
+    await alertAdmin("partner.enquiry", String(doc._id), "New partner enquiry", "Partner enquiries · " + doc._id);
+});
 const AgentRequestEnquiry = mongoose.model("AgentRequestEnquiry", agentRequestEnquirySchema);
 export default AgentRequestEnquiry;
 //# sourceMappingURL=AgentRequestEnquiry.js.map

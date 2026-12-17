@@ -1,1 +1,0 @@
-import{t as e}from"./Reviews-Myo0PX4g.js";var t=e;export{t as component};

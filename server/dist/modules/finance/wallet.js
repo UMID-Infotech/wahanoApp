@@ -1,3 +1,4 @@
+import { purchase, safar as safarContext } from "../notifications/business.js";
 import { releaseCoupon } from "../coupons/redemptions.js";
 import { model, Schema, Types } from "mongoose";
 import { createHash } from "node:crypto";
@@ -255,6 +256,7 @@ export async function settle(t, app) {
         await releaseCoupon(String(t._id));
     await Checkout.updateOne({ _id: t._id }, { state: "complete" });
     await Wallet.updateOne({ hold: t._id }, { $unset: { hold: 1, reserved: 1, holdUntil: 1 } });
+    await purchase(app.applicationNumber, safarContext, receipt.amountPaise, receipt.commissionPaise, !!app.payment);
     if (settings.mode !== "disabled")
         for (const [kind, n] of [
             ["credit", t.credit],
@@ -264,7 +266,7 @@ export async function settle(t, app) {
                 await enqueueEmail({
                     key: String(t._id),
                     event: "admin.wallet." + kind,
-                    title: "Wallet " + kind,
+                    title: "Wahano Safar Suraksha · Wallet " + kind,
                     summary: app.applicationNumber + " · " + n + " coins",
                     at,
                 }, settings).catch(() => console.error("Wallet notice unavailable"));

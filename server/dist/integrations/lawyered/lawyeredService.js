@@ -1,3 +1,17 @@
+//
+// Lawyered platform integration (REST API, no extra npm package needed).
+// After a driver has paid, the driver is registered there as a "subscriber":
+//
+//   POST {LAWYERED_BASE_URL}/vendor-portal/vendors/subscribers      (scope: subscriber:create)
+//   body: { firstName, lastName, phone, email, businessName, businessType, planId }
+//
+// Login: POST /vendor-portal/vendors/auth/token { clientId, clientSecret } gives an accessToken
+// (valid 1 hour) that is sent as "Authorization: Bearer <token>".
+// The client id / secret come from the server .env only — they never go to the browser.
+// The result is saved on the application (`application.lawyered`), so every driver can be
+// checked in the database and a failed one is retried automatically (see retryLawyeredSyncs below)
+// or on demand by an admin (POST /api/admin/lawyered/retry).
+import { alertAdmin, safar } from "../../modules/notifications/business.js";
 import { env } from "../../config/env.js";
 import SafarSurakshaApplication from "../../modules/safar-suraksha/SafarSurakshaApplication.js";
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -229,6 +243,13 @@ export const syncApplicationToLawyered = async (applicationId, failedOnly = fals
             "lawyered.syncedAt": new Date(),
             "lawyered.error": "",
         });
+        if (matches &&
+            validDates &&
+            result.hasSubscription !== false &&
+            (result.hasSubscription === true || result.activatedAt) &&
+            (!result.activatedAt || result.activatedAt <= new Date()) &&
+            (!result.expiresAt || result.expiresAt > new Date()))
+            await alertAdmin("coverage.activated", claimed.applicationNumber, "Coverage activated", "Purchases · " + claimed.applicationNumber, safar);
         console.log(`Lawyered sync done (${claimed.applicationNumber}): userId ${result.userId}, planId ${result.planId ?? planId}, hasSubscription ${result.hasSubscription}, chargedAmount ${result.chargedAmount}.`);
         return "synced";
     }

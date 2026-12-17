@@ -1,3 +1,4 @@
+import { alertAdmin, purchase, safar } from "../notifications/business.js";
 import { reserve, releaseCoupon } from "../coupons/redemptions.js";
 import { discount } from "../coupons/couponService.js";
 import { Checkout, WalletError, calculate, claim, release, settle, fingerprint, } from "../finance/wallet.js";
@@ -277,7 +278,7 @@ const ensureDriverUser = async (order) => {
         // account needs one. A long random one is set; nobody knows it, so the driver cannot log
         // in until an admin sets a password for them (Admin > Users > edit). It is hashed by the
         // pre-save hook in the User model.
-        return await User.create({
+        const driver = await User.create({
             name: order.driver.name,
             email: order.driver.email,
             phone: order.driver.phone,
@@ -285,6 +286,8 @@ const ensureDriverUser = async (order) => {
             role: ROLES.DRIVER,
             status: USER_STATUS.ACTIVE,
         });
+        await alertAdmin("driver.registered", driver.id, "Driver registered", "Drivers · " + driver.id, safar);
+        return driver;
     }
     catch (error) {
         // Someone created the same account a moment ago: use that one
@@ -510,6 +513,8 @@ const finishPayment = async (res, order, payment) => {
     }
     if (order.ticket)
         await settle(order.ticket, application);
+    else
+        await purchase(application.applicationNumber, safar, toPaise(application.totalAmount), toPaise(application.coupon?.commissionAmount ?? 0), true);
     res.status(201).json({
         success: true,
         message: "Payment successful. Your application has been received.",
@@ -574,6 +579,7 @@ export const verifyPaymentAndCreateApplication = async (req, res) => {
                 payment.order_id === orderId &&
                 payment.currency === "INR" &&
                 payment.amount === expectedPaise) {
+                await alertAdmin("payment.failed", paymentId, "Payment failed", "Payments · Order " + orderId, safar);
                 await release(ticket._id);
                 await Checkout.updateOne({ _id: ticket._id, state: "cancelled" }, {
                     $unset: { reportToken: 1 },
@@ -661,6 +667,8 @@ export const createSafarSurakshaApplication = async (req, res) => {
         }
         if (ticket)
             await settle(ticket, application);
+        else
+            await purchase(application.applicationNumber, safar, 0, 0, false);
         res.status(201).json({
             success: true,
             message: "Your application has been received.",
@@ -701,6 +709,7 @@ export const reportAttempt = async (req, res) => {
                 p.status === "failed" &&
                 p.currency === "INR" &&
                 p.amount === toPaise(ticket.total)) {
+                await alertAdmin("payment.failed", p.id, "Payment failed", "Payments · Order " + ticket.orderId, safar);
                 await release(ticket._id);
                 await Checkout.updateOne({ _id: ticket._id, state: { $in: ["open", "cancelled"] } }, { outcome: "failed", failedPaymentId: p.id, outcomeAt: new Date() });
             }

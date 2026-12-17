@@ -11,6 +11,7 @@
 // The result is saved on the application (`application.lawyered`), so every driver can be
 // checked in the database and a failed one is retried automatically (see retryLawyeredSyncs below)
 // or on demand by an admin (POST /api/admin/lawyered/retry).
+import { alertAdmin, safar } from "../../modules/notifications/business.js";
 import type { QueryFilter, Types } from "mongoose";
 
 import { env } from "../../config/env.js";
@@ -387,6 +388,21 @@ export const syncApplicationToLawyered = async (
       "lawyered.error": "",
     });
 
+    if (
+      matches &&
+      validDates &&
+      result.hasSubscription !== false &&
+      (result.hasSubscription === true || result.activatedAt) &&
+      (!result.activatedAt || result.activatedAt <= new Date()) &&
+      (!result.expiresAt || result.expiresAt > new Date())
+    )
+      await alertAdmin(
+        "coverage.activated",
+        claimed.applicationNumber,
+        "Coverage activated",
+        "Purchases · " + claimed.applicationNumber,
+        safar,
+      );
     console.log(
       `Lawyered sync done (${claimed.applicationNumber}): userId ${result.userId}, planId ${result.planId ?? planId}, hasSubscription ${result.hasSubscription}, chargedAmount ${result.chargedAmount}.`,
     );

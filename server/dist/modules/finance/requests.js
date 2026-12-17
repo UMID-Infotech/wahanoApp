@@ -1,3 +1,4 @@
+import { alertAdmin } from "../notifications/business.js";
 import express from "express";
 import { createHash } from "node:crypto";
 import { env } from "../../config/env.js";
@@ -418,6 +419,13 @@ export function checkoutRoutes(gateway) {
             },
         }, { returnDocument: "after" });
         const latest = changed ?? (await Bill.findById(id).orFail());
+        if (changed)
+            await alertAdmin("request." + status, String(id) + ":" + paymentId, status === "paid"
+                ? "Payment request verified"
+                : "Payment request failed", "Payments · Request " +
+                id +
+                " · ₹" +
+                (latest.amountPaise / 100).toFixed(2), { service: latest.service });
         await notify(latest);
         res.json({ status: latest.status });
     });

@@ -313,7 +313,9 @@ export const recordChanges: RequestHandler = async (req, res, next) => {
         };
         await Activity.create({
           emailPending:
-            mailSettings.mode === "disabled" || module === "enquiries"
+            mailSettings.mode === "disabled" ||
+            res.locals.businessNotice ||
+            module === "enquiries"
               ? undefined
               : mailSettings.mode,
           actor,
