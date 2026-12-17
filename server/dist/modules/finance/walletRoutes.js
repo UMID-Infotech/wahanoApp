@@ -24,7 +24,25 @@ export const wallets = async (req, res) => {
         driver: { $in: users.map((u) => u._id) },
     }).lean();
     const byDriver = new Map(rows.map((w) => [String(w.driver), w]));
-    const filter = { wallet: { $in: rows.map((w) => w._id) } };
+    const service = req.user.role === "admin" ? req.query.serviceId : null;
+    if (service &&
+        (!isObjectIdOrHexString(service) ||
+            !(await Service.exists({ _id: service })))) {
+        res.status(400).json({ message: "Unknown service." });
+        return;
+    }
+    const filter = {
+        ...(service
+            ? {
+                payment: {
+                    $in: (await Payment.find({ service: String(service) })
+                        .select("_id")
+                        .lean()).map((p) => p._id),
+                },
+            }
+            : {}),
+        wallet: { $in: rows.map((w) => w._id) },
+    };
     const batches = await Batch.find(filter)
         .select("wallet payment issued remaining unlockAt expiresAt createdAt")
         .sort({ unlockAt: 1, _id: 1 })
@@ -72,9 +90,24 @@ export const wallets = async (req, res) => {
             status,
         };
     });
-    const accounts = users.map((u) => {
+    if (service) {
+        for (const sum of sums.values())
+            sum.redeemed = 0;
+        for (const entry of await Ledger.find({ ...filter, kind: "redeem" })
+            .select("wallet coins")
+            .lean()) {
+            const key = String(entry.wallet), sum = sums.get(key) ?? empty();
+            sum.redeemed += entry.coins;
+            sums.set(key, sum);
+        }
+    }
+    const accounts = users
+        .filter((u) => id || !service || sums.has(String(byDriver.get(String(u._id))?._id)))
+        .map((u) => {
         const w = byDriver.get(String(u._id)), sum = sums.get(String(w?._id)) ?? empty();
-        const reserved = w && locked(w, now) ? Math.min(w.reserved ?? 0, sum.available) : 0;
+        const reserved = !service && w && locked(w, now)
+            ? Math.min(w.reserved ?? 0, sum.available)
+            : 0;
         const available = sum.available - reserved;
         return {
             id: u._id,

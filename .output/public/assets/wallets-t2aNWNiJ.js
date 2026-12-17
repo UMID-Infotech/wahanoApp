@@ -1,1 +1,0 @@
-import{t as e}from"./Wallet-D_vcTVI9.js";var t=e;export{t as component};

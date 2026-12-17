@@ -1,3 +1,4 @@
+import { useScope } from "@/features/admin/scope";
 import { VerifiedBadge } from "@/features/driver/components/VerifiedBadge";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -31,9 +32,11 @@ export const Route = createFileRoute("/admin/driver-directory")({
 });
 const base = "/api/admin/driver-directory";
 function Directory() {
+  const scope = useScope();
   const { data, error, refetch } = useQuery({
-    queryKey: ["driver-directory"],
-    queryFn: () => apiRequest<{ drivers: DriverRow[] }>(base),
+    queryKey: ["driver-directory", scope.code],
+    queryFn: () =>
+      apiRequest<{ drivers: DriverRow[] }>(base + "?service=" + scope.code),
     gcTime: 0,
     retry: false,
   });
@@ -181,6 +184,8 @@ function Directory() {
                     )}
                     <p className="text-xs text-copy-600">
                       {d.phone} · {d.email}
+                      <br />
+                      {d.services?.join(" · ") || "Unassigned"}
                     </p>
                   </div>
                   <span>{d.registration || "No vehicle"}</span>
@@ -221,7 +226,7 @@ function Directory() {
             <SheetHeader>
               <SheetTitle>Driver profile</SheetTitle>
               <SheetDescription>
-                Verification, account and service history
+                Full account · all services and verification history
               </SheetDescription>
             </SheetHeader>
             <Details id={id} refresh={() => void refetch()} />

@@ -1,3 +1,4 @@
+import { Business } from "@/features/admin/components/Business";
 import { Complaints } from "@/features/admin/components/Complaints";
 import { Payments } from "@/features/admin/components/Payments";
 import { createFileRoute } from "@tanstack/react-router";
@@ -23,6 +24,7 @@ function Desk() {
     ["reviews", "subscriptions", "rides", "trials"].includes(k),
   );
   const tabs = [
+    ...(access.includes("dashboard") ? ["Dashboard"] : []),
     ...(hasReviews ? ["Review operations"] : []),
     ...(access.includes("pricing") ? ["Plans and pricing"] : []),
     ...(access.includes("finance") ? ["Finance"] : []),
@@ -58,7 +60,9 @@ function Desk() {
           </Button>
         ))}
       </nav>
-      {tab === "Complaints" ? (
+      {tab === "Dashboard" ? (
+        <Business />
+      ) : tab === "Complaints" ? (
         <Complaints />
       ) : tab === "Finance" ? (
         <Payments />

@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-runtime-CFD9_TfC.js";import{t}from"./WebsiteEditor-kPGnmcQg.js";var n=e(),r=()=>(0,n.jsx)(t,{page:`banners`});export{r as component};

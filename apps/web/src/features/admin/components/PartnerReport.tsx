@@ -139,44 +139,45 @@ export function PartnerReport({ id }: { id?: string }) {
               </div>
             ))}
           </div>
-          {a.role === "off_role_agent" && (
-            <section className="space-y-3 rounded-2xl border bg-card p-5">
-              <h2 className="font-semibold">
-                Safar Suraksha · Monthly target · {month} IST
-              </h2>
-              <div className="flex justify-between text-sm">
-                <strong>
-                  {count} / {target} sales
-                </strong>
-                <span>{Math.max(0, target - count)} remaining</span>
-              </div>
-              <progress
-                aria-label="Monthly target"
-                className="h-3 w-full accent-primary"
-                value={Math.min(count, target)}
-                max={target}
-              />
-              <p className="text-sm">
-                Next sale{" "}
-                {money(
-                  (count >= target
-                    ? rates.aboveTargetPaise
-                    : rates.franchisePaise) / 100,
-                )}{" "}
-                · After target {money(rates.aboveTargetPaise / 100)} · Earned
-                this month{" "}
-                {money(
-                  totals(
-                    report.data.rows.filter(
-                      (r) =>
-                        r.service === "SAFAR_SURAKSHA" &&
-                        day(r.date).startsWith(month),
-                    ),
-                  ).earned,
-                )}
-              </p>
-            </section>
-          )}
+          {a.role === "off_role_agent" &&
+            (!report.service || report.service === "SAFAR_SURAKSHA") && (
+              <section className="space-y-3 rounded-2xl border bg-card p-5">
+                <h2 className="font-semibold">
+                  Safar Suraksha · Monthly target · {month} IST
+                </h2>
+                <div className="flex justify-between text-sm">
+                  <strong>
+                    {count} / {target} sales
+                  </strong>
+                  <span>{Math.max(0, target - count)} remaining</span>
+                </div>
+                <progress
+                  aria-label="Monthly target"
+                  className="h-3 w-full accent-primary"
+                  value={Math.min(count, target)}
+                  max={target}
+                />
+                <p className="text-sm">
+                  Next sale{" "}
+                  {money(
+                    (count >= target
+                      ? rates.aboveTargetPaise
+                      : rates.franchisePaise) / 100,
+                  )}{" "}
+                  · After target {money(rates.aboveTargetPaise / 100)} · Earned
+                  this month{" "}
+                  {money(
+                    totals(
+                      report.data.rows.filter(
+                        (r) =>
+                          r.service === "SAFAR_SURAKSHA" &&
+                          day(r.date).startsWith(month),
+                      ),
+                    ).earned,
+                  )}
+                </p>
+              </section>
+            )}
         </>
       )}
       {report.controls}

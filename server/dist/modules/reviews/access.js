@@ -8,6 +8,8 @@ export const reviewPermissions = [
     "subscriptions",
     "discount",
     "pricing",
+    "dashboard",
+    "profit",
     "finance",
     "complaints",
     "manageComplaints",
@@ -15,6 +17,7 @@ export const reviewPermissions = [
     "export",
 ];
 const required = {
+    profit: "finance",
     requests: "finance",
     manageComplaints: "complaints",
     export: "finance",
@@ -39,6 +42,10 @@ export const reviewAccess = (req, res, next) => {
         (!required[p] || allowed.includes(required[p]));
     const path = req.path.replace(/\/$/, "");
     const read = req.method === "GET";
+    if (read &&
+        can("dashboard") &&
+        (path === "/business" || (path === "/business/export" && can("export"))))
+        return next();
     if (read &&
         can("complaints") &&
         /^\/complaints(\/(summary|(driver\/)?[a-f0-9]{24}))?$/.test(path))

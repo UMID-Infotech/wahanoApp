@@ -1,3 +1,4 @@
+import { useScope } from "@/features/admin/scope";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -90,9 +91,13 @@ function Stats({ items }: { items: Record<string, string> }) {
   );
 }
 export function Directory() {
+  const scope = useScope();
   const { data, error, refetch } = useQuery({
-    queryKey: ["admin-wallets"],
-    queryFn: () => apiRequest<{ accounts: Account[]; rules: Rules }>(base),
+    queryKey: ["admin-wallets", scope.id],
+    queryFn: () =>
+      apiRequest<{ accounts: Account[]; rules: Rules }>(
+        base + "?serviceId=" + scope.id,
+      ),
     gcTime: 0,
     refetchInterval: 60000,
   });
@@ -140,6 +145,13 @@ export function Directory() {
           </Link>
         </Button>
       </header>
+      {scope.id && (
+        <p>
+          Coins earned and outstanding are grouped by issuing service.
+          Redemptions use the spending service. Account-wide reservations are
+          excluded.
+        </p>
+      )}
       <div className="grid gap-4 xl:grid-cols-[1fr_2fr]">
         <div className="flex flex-col justify-between gap-4 rounded-xl bg-primary p-5 text-primary-foreground shadow-sm">
           <div className="flex items-center gap-2 text-sm">
@@ -267,16 +279,19 @@ export function Directory() {
 
 export function WalletView({ id }: { id?: string }) {
   const { user } = useAuth();
+  const scope = useScope();
   const [tab, choose] = useState("history");
   const { data, error, refetch } = useQuery({
-    queryKey: ["wallet-detail", user?.id, id],
+    queryKey: ["wallet-detail", user?.id, id, scope.id],
     queryFn: () =>
       apiRequest<{
         account: Account;
         rules: Rules;
         batches: Batch[];
         entries: Entry[];
-      }>(id ? base + "/" + id : "/api/driver/wallet"),
+      }>(
+        id ? base + "/" + id + "?serviceId=" + scope.id : "/api/driver/wallet",
+      ),
     gcTime: 0,
     refetchInterval: 60000,
   });

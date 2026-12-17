@@ -47,6 +47,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (email: string, password: string) => {
     const loggedInUser = await loginRequest(email, password);
 
+    try {
+      sessionStorage.removeItem("wahano.service");
+    } catch {
+      /* Storage unavailable */
+    }
     setUser(loggedInUser);
     setStatus("authenticated");
 
@@ -58,6 +63,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (phone: string, password: string) => {
       const loggedInUser = await loginWithMobileRequest(phone, password);
 
+      try {
+        sessionStorage.removeItem("wahano.service");
+      } catch {
+        /* Storage unavailable */
+      }
       setUser(loggedInUser);
       setStatus("authenticated");
 

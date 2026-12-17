@@ -14,7 +14,7 @@ const transitions = new Map<string, string[]>([
 const aliases = new Map(
   [...transitions.keys()].map((s) => [s.toLowerCase(), s]),
 );
-function display(s: string) {
+export function display(s: string) {
   const key = String(s)
     .trim()
     .toLowerCase()

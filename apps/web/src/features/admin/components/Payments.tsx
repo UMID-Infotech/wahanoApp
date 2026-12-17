@@ -1,3 +1,4 @@
+import { useScope } from "@/features/admin/scope";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/shared/api/api";
@@ -17,7 +18,7 @@ const statuses = {
   unverified: "Unverified",
   free: "Zero payable",
 };
-const services = {
+const defaults = {
   SAFAR_SURAKSHA: "Safar Suraksha",
   REVIEW_RATING: "Review & Rating",
 };
@@ -35,7 +36,7 @@ type Row = {
   name?: string;
   phone?: string;
   source: keyof typeof sources;
-  service: keyof typeof services;
+  service: string;
   status: keyof typeof statuses;
   plan?: string;
   partner?: string;
@@ -119,7 +120,13 @@ function Transactions({ allowExport }: { allowExport: boolean }) {
   const [driver, history] = useState("");
   const [page, go] = useState(1);
   const [id, open] = useState("");
+  const scope = useScope();
+  const services: Record<string, string> = {
+    ...defaults,
+    ...Object.fromEntries(scope.services.map((s) => [s.code, s.name])),
+  };
   const { mode, ...query } = filters;
+  if (scope.code) query.service = scope.code;
   const path =
     endpoint +
     (driver ? "/customer/" + driver : "") +
@@ -265,7 +272,7 @@ function Transactions({ allowExport }: { allowExport: boolean }) {
           onChange={(e) => type(e.target.value)}
           placeholder="Name, mobile, partner, order or payment ID"
         />
-        {select("All services", services, "service")}
+        {!scope.shared && select("All services", services, "service")}
         {select("All sources", sources, "source")}
         {select("All statuses", statuses, "status")}
         {select("Attempt date", periods, "mode")}

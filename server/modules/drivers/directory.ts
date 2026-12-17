@@ -1,3 +1,4 @@
+import { membership } from "../admin/membership.js";
 import { DriverBadge } from "./badgeModel.js";
 import { readBadge, requestBadge, decideBadge } from "./badges.js";
 import express from "express";
@@ -41,7 +42,13 @@ directory.patch("/:id/badge", decideBadge);
 selfVerification.get("/badge", readBadge);
 selfVerification.post("/badge", requestBadge);
 
-directory.get("/", async (_req, res) => {
+directory.get("/", async (req, res) => {
+  const { members, services } = await membership();
+  const code = req.query.service;
+  if (code && !services.some((s) => s.code === code)) {
+    res.status(400).json({ message: "Unknown service." });
+    return;
+  }
   const users = await User.find({ role: "driver" })
     .select(
       "name phone email status createdAt driverProfile.vehicleNumber +blockedAt",
@@ -62,24 +69,29 @@ directory.get("/", async (_req, res) => {
   const byDriver = new Map(profiles.map((p) => [String(p.driver), p]));
   const numbers = new Map(vehicles.map((v) => [String(v._id), v.registration]));
   res.json({
-    drivers: users.map((u) => {
-      const p = byDriver.get(String(u._id));
-      return {
-        id: u._id,
-        name: u.name,
-        badge: byBadge.get(String(u._id))?.state ?? "none",
-        badgeAt: byBadge.get(String(u._id))?.updatedAt,
-        email: u.email,
-        phone: u.phone,
-        status: u.status,
-        blocked: !!u.blockedAt || restricted.has(mobile(u.phone ?? "")),
-        verification: p?.status ?? "not_submitted",
-        registration:
-          numbers.get(String(p?.vehicle)) ?? u.driverProfile?.vehicleNumber,
-        createdAt: u.createdAt,
-        updatedAt: p?.updatedAt,
-      };
-    }),
+    drivers: users
+      .filter((u) => !code || members.get(String(u._id))?.has(String(code)))
+      .map((u) => {
+        const p = byDriver.get(String(u._id));
+        return {
+          id: u._id,
+          services: services
+            .filter((s) => members.get(String(u._id))?.has(s.code))
+            .map((s) => s.name),
+          name: u.name,
+          badge: byBadge.get(String(u._id))?.state ?? "none",
+          badgeAt: byBadge.get(String(u._id))?.updatedAt,
+          email: u.email,
+          phone: u.phone,
+          status: u.status,
+          blocked: !!u.blockedAt || restricted.has(mobile(u.phone ?? "")),
+          verification: p?.status ?? "not_submitted",
+          registration:
+            numbers.get(String(p?.vehicle)) ?? u.driverProfile?.vehicleNumber,
+          createdAt: u.createdAt,
+          updatedAt: p?.updatedAt,
+        };
+      }),
   });
 });
 

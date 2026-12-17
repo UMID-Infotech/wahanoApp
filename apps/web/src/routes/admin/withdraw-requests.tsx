@@ -1,3 +1,4 @@
+import { useScope } from "@/features/admin/scope";
 //
 // /admin/withdraw-requests — every withdrawal request made by on-role and off-role agents.
 // New requests are "Pending". After paying the agent (manually or any other way) the admin
@@ -178,7 +179,11 @@ function AdminWithdrawRequestsPage() {
     }
   };
 
-  const withdrawals = (data?.withdrawals ?? []).filter(
+  const scope = useScope();
+  const linked = (data?.withdrawals ?? []).filter((w) => !scope.id || w.sale);
+  const amount = (status: string) =>
+    linked.filter((w) => w.status === status).reduce((n, w) => n + w.amount, 0);
+  const withdrawals = linked.filter(
     (item) => filter === "all" || item.status === filter,
   );
 
@@ -210,19 +215,19 @@ function AdminWithdrawRequestsPage() {
         {[
           {
             title: "Pending requests",
-            value: String(data?.summary.pendingCount ?? 0),
+            value: String(linked.filter((w) => w.status === "pending").length),
           },
           {
             title: "Pending amount",
-            value: formatRupees(data?.summary.pendingAmount ?? 0),
+            value: formatRupees(amount("pending")),
           },
           {
             title: "Approved, awaiting payment",
-            value: formatRupees(data?.summary.approvedAmount ?? 0),
+            value: formatRupees(amount("approved")),
           },
           {
             title: "Total paid",
-            value: formatRupees(data?.summary.paidAmount ?? 0),
+            value: formatRupees(amount("paid")),
           },
         ].map((card) => (
           <Card key={card.title}>

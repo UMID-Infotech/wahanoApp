@@ -1,3 +1,4 @@
+import { useScope } from "@/features/admin/scope";
 import { serviceIdentifiers } from "../serviceIdentifiers";
 import { ReviewPrices } from "./ReviewPrices";
 import { Plus, Pencil, Trash2 } from "lucide-react";
@@ -42,6 +43,7 @@ const blank: Service = {
   comingSoon: false,
 };
 export function ServiceManager() {
+  const scope = useScope();
   const [prices, showPrices] = useState(false);
   const [services, update] = useState<Service[]>([]);
   const [editing, edit] = useState<Service | null>(null);
@@ -78,6 +80,7 @@ export function ServiceManager() {
     clear();
     try {
       await deleteService(target._id);
+      scope.refresh();
       update((old) => old.filter((s) => s._id !== target._id));
       notice(target.name + " deleted.");
     } catch (err) {
@@ -128,6 +131,7 @@ export function ServiceManager() {
               onClick={() => {
                 clear();
                 load(true);
+                scope.refresh();
               }}
             >
               Refresh list
@@ -144,6 +148,7 @@ export function ServiceManager() {
             edit(null);
           }}
           saved={(service) => {
+            scope.refresh();
             update((old) =>
               [...old.filter((s) => s._id !== service._id), service].sort(
                 (a, b) =>

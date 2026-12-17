@@ -1,3 +1,4 @@
+import { business } from "./business.js";
 import { complaints } from "./complaints.js";
 import { adminRequests } from "../finance/requests.js";
 import { payments } from "./payments.js";
@@ -47,6 +48,7 @@ router.use("/access", accessRoutes);
 router.use("/business-rules", ruleRoutes);
 router.get("/agent-requests", getAgentRequests);
 router.patch("/agent-requests/:id/follow-up", updateAgentRequestFollowUp);
+router.get(["/business", "/business/export"], business);
 router.get("/dashboard", getDashboardStats);
 // About section of the Safar Suraksha website (English + Hindi + Hinglish) — read and save.
 // There is only one About section: the first save creates it, later saves edit it.

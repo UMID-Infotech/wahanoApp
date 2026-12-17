@@ -1,3 +1,5 @@
+import { useScope } from "@/features/admin/scope";
+import { Business } from "@/features/admin/components/Business";
 import { ROLE_LABELS } from "@/shared/types/auth";
 import { useSalesPeriod } from "@/features/admin/salesPeriod";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -68,6 +70,22 @@ async function load() {
   };
 }
 function Dashboard() {
+  const scope = useScope();
+  return (
+    <>
+      <Business />
+      {!scope.id && (
+        <details className="mt-6">
+          <summary className="cursor-pointer font-semibold">
+            All accounts & Safar applications · by application date
+          </summary>
+          <Legacy />
+        </details>
+      )}
+    </>
+  );
+}
+function Legacy() {
   const { period, setPeriod } = useSalesPeriod();
   const [data, setData] = useState<Awaited<ReturnType<typeof load>>>();
   const [refresh, setRefresh] = useState(0);

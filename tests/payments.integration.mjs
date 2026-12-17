@@ -204,6 +204,63 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
       reportToken: "never-share",
     })),
   );
+  const business = (path = "", expected = 200, cookie = adminCookie) =>
+    request("/admin/business" + path, "GET", undefined, cookie, expected);
+  await t.test(
+    "Business reports use IST verification, distinct buyers and verified plan amounts",
+    async () => {
+      const report = await business();
+      assert.equal(report.totals.collection, 24690);
+      assert.equal(report.totals.customers, 1);
+      assert.equal(report.totals.orders, 3);
+      assert.equal(report.totals.gross, null);
+      assert.equal(report.totals.missing, 3);
+      assert.equal(report.byService.length, 2);
+      assert.equal(report.states.unverified, 2);
+      assert.equal(
+        (await business("?from=2026-12-16&to=2026-12-16")).totals.collection,
+        24690,
+      );
+      assert.equal((await business("?service=REVIEW_RATING")).totals.orders, 1);
+      assert.equal((await business("?status=failed")).totals.revenue, 0);
+      assert.equal(
+        (await business("/export?status=successful")).transactions.length,
+        2,
+      );
+      await business("?from=2026-02-31", 400);
+      await business("?service=BAD", 400);
+      await business("", 403, staff.cookie);
+    },
+  );
+  await t.test(
+    "Profit uses paise, deducts discounts once, and retains zero-price costs",
+    async () => {
+      const { metrics } = await import("../server/modules/admin/business.ts");
+      const row = {
+        status: "successful",
+        driver: "one",
+        price: 10000,
+        discount: 500,
+        wallet: 500,
+        tax: 1000,
+        amount: 10000,
+        cost: 6500,
+        commission: 700,
+      };
+      const m = metrics([row, { ...row, status: "failed" }], true);
+      assert.deepEqual(
+        [m.revenue, m.gross, m.margin, m.pending, m.paid],
+        [9000, 1800, 20, 700, 0],
+      );
+      const free = metrics(
+        [{ ...row, status: "free", discount: 9500, amount: 0 }],
+        true,
+      );
+      assert.equal(free.gross, -6500);
+      assert.equal(free.margin, null);
+      assert.equal(metrics([row], false).gross, undefined);
+    },
+  );
   const all = await get();
   assert.equal(all.total, 8);
   assert.equal(all.collected, 24690);
@@ -414,6 +471,22 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
             password,
           })
         ).cookie;
+      await assign(["profit"], 400);
+      await assign(["dashboard"]);
+      const viewer = await signIn();
+      assert.equal((await business("", 200, viewer)).totals, undefined);
+      await business("/export", 403, viewer);
+      await assign(["finance", "dashboard"]);
+      const reporter = await signIn();
+      const restricted = await business("", 200, reporter);
+      assert.equal(restricted.totals.gross, undefined);
+      assert.equal(restricted.transactions[0].cost, undefined);
+      await business("/export", 403, reporter);
+      await assign(["finance", "dashboard", "profit", "export"]);
+      const output = await business("/export", 200, await signIn());
+      assert.equal(output.totals.custom, 1055);
+      assert.equal(output.totals.orders, 3);
+      assert.equal(output.totals.gross, null);
       await assign(["export"], 400);
       await assign(["finance"]);
       const read = await signIn();
@@ -439,6 +512,86 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
       await request("/admin/users", "GET", undefined, write, 403);
       await assign([]);
       await request(url, "GET", undefined, write, 401);
+    },
+  );
+
+  await t.test(
+    "Inactive custom service, directory and cross-service wallet attribution",
+    async () => {
+      const { default: Service } =
+        await import("../server/modules/services/Service.ts");
+      const { Wallet, Batch, Ledger } =
+        await import("../server/modules/finance/models.ts");
+      const product = await Service.create({
+        name: "Road Assistance",
+        code: "ROAD_HELP",
+        slug: "road-help",
+        isActive: false,
+      });
+      const review = await Service.findOne({ code: "REVIEW_RATING" });
+      const issue = oid(),
+        spend = oid(),
+        wallet = oid(),
+        batch = oid();
+      await Payment.collection.insertMany([
+        {
+          ...base,
+          _id: issue,
+          service: product._id,
+          status: "successful",
+          orderId: "issued",
+          paymentId: "paid_issued",
+          verifiedAt: createdAt,
+          costPaise: 3500,
+        },
+        {
+          ...base,
+          _id: spend,
+          service: review._id,
+          status: "successful",
+          orderId: "spent",
+          paymentId: "paid_spent",
+          verifiedAt: createdAt,
+          costPaise: 1500,
+        },
+      ]);
+      await Wallet.collection.insertOne({ _id: wallet, driver });
+      await Batch.collection.insertOne({
+        _id: batch,
+        wallet,
+        payment: issue,
+        createdAt,
+        unlockAt: new Date(0),
+        issued: 10,
+        remaining: 7,
+      });
+      await Ledger.collection.insertMany([
+        { batch, wallet, payment: issue, kind: "credit", coins: 10, createdAt },
+        { batch, wallet, payment: spend, kind: "redeem", coins: 3, createdAt },
+      ]);
+      const scoped = await business("?service=ROAD_HELP");
+      assert.deepEqual(scoped.coins, {
+        issued: 10,
+        redeemed: 0,
+        outstanding: 7,
+      });
+      assert.equal(scoped.transactions[0].service, product.name);
+      assert.equal(scoped.totals.gross, 8845);
+      assert.equal((await get("?service=ROAD_HELP")).total, 1);
+      assert.equal((await get("/balances?serviceId=" + review.id)).redeemed, 3);
+      const read = (path) =>
+        request("/admin/" + path, "GET", undefined, adminCookie);
+      const drivers = await read("driver-directory?service=ROAD_HELP");
+      assert.deepEqual(
+        drivers.drivers.map((d) => d.id),
+        [String(driver)],
+      );
+      const first = await read("wallets?serviceId=" + product.id),
+        second = await read("wallets?serviceId=" + review.id);
+      assert.equal(first.accounts[0].unused, 7);
+      assert.equal(first.accounts[0].redeemed, 0);
+      assert.equal(second.accounts[0].redeemed, 3);
+      assert.equal(second.accounts[0].earned, 0);
     },
   );
 });

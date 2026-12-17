@@ -1,3 +1,4 @@
+import { useScope } from "@/features/admin/scope";
 //
 // /admin/faqs — table of all FAQs with an "Add FAQ" button above it and a
 // Delete button (with confirmation) and an Edit button (opens /admin/faqs/:id/edit)
@@ -43,7 +44,9 @@ export const Route = createFileRoute("/admin/faqs/")({
 
 function AdminFaqsPage() {
   const [services, setServices] = useState<Service[]>([]);
-  const [filter, setFilter] = useState("*");
+  const [local, setFilter] = useState("*");
+  const scope = useScope();
+  const filter = scope.id || local;
   const [records, setFaqs] = useState<Faq[]>([]);
   const faqs = records.filter(
     (f) => filter === "*" || (f.serviceId ?? "") === filter,
@@ -111,12 +114,14 @@ function AdminFaqsPage() {
         </Alert>
       )}
 
-      <ServiceSelect
-        all
-        services={services}
-        value={filter}
-        onChange={setFilter}
-      />
+      {!scope.id && (
+        <ServiceSelect
+          all
+          services={services}
+          value={filter}
+          onChange={setFilter}
+        />
+      )}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle>

@@ -1,3 +1,4 @@
+import { useScope } from "@/features/admin/scope";
 import { getServices, type Service } from "@/shared/api/serviceMaster";
 import {
   AdminSearch,
@@ -62,7 +63,8 @@ function AdminCouponsPage() {
     [query, setQuery] = useState(""),
     [kind, setKind] = useState(""),
     [status, setStatus] = useState(""),
-    [service, setService] = useState(""),
+    globalScope = useScope(),
+    service = globalScope.id,
     [selected, setSelected] = useState("");
   const [coupons, setCoupons] = useState<AdminCoupon[]>([]);
   const [error, setError] = useState("");
@@ -264,19 +266,7 @@ function AdminCouponsPage() {
               <option value="on_role_agent">Agent</option>
               <option value="off_role_agent">Wahano Franchise</option>
             </select>
-            <select
-              className={field}
-              aria-label="Filter service"
-              value={service}
-              onChange={(e) => setService(e.target.value)}
-            >
-              <option value="">All services</option>
-              {services.map((x) => (
-                <option key={x._id} value={x._id}>
-                  {x.name}
-                </option>
-              ))}
-            </select>
+
             <select
               className={field}
               aria-label="Filter status"

@@ -1,9 +1,10 @@
+import { useScope } from "@/features/admin/scope";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { apiRequest } from "@/shared/api/api";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
-import { select } from "../accessFormat";
+
 type Sale = {
   partner: string;
   service: string;
@@ -56,8 +57,9 @@ export function totals(rows: Sale[]) {
 }
 export function useSales(partner?: string) {
   const [from, start] = useState(""),
-    [to, end] = useState(""),
-    [service, choose] = useState("");
+    [to, end] = useState("");
+  const scope = useScope();
+  const service = scope.code;
   const { data, error, isPending } = useQuery({
     queryKey: ["partner-report", partner],
     queryFn: () =>
@@ -81,21 +83,6 @@ export function useSales(partner?: string) {
   const controls = (
     <div className="flex flex-wrap items-end gap-3 text-sm">
       <label className="grid min-w-0 gap-1">
-        Service
-        <select
-          className={select + " min-w-0 max-w-full"}
-          value={service}
-          onChange={(e) => choose(e.target.value)}
-        >
-          <option value="">All services</option>
-          {data?.services.map((s) => (
-            <option key={s.code} value={s.code}>
-              {s.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="grid min-w-0 gap-1">
         From (IST)
         <Input
           type="date"
@@ -118,7 +105,6 @@ export function useSales(partner?: string) {
         onClick={() => {
           start("");
           end("");
-          choose("");
         }}
       >
         Reset
@@ -136,6 +122,7 @@ export function useSales(partner?: string) {
     controls,
     isPending,
     error,
+    service,
     key: from + to + service,
   };
 }

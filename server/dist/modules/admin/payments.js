@@ -1,3 +1,4 @@
+import { isObjectIdOrHexString } from "mongoose";
 import express from "express";
 import { partnerSales } from "../agents/agentCommission.js";
 import Withdrawal from "../withdrawals/Withdrawal.js";
@@ -19,7 +20,7 @@ const statuses = [
 const sources = ["direct", "agent", "franchise", "unassigned"];
 const services = ["SAFAR_SURAKSHA", "REVIEW_RATING"];
 const key = (value) => (value ? String(value) : undefined);
-async function report() {
+export async function report() {
     const [ledger, apps, tickets, products] = await Promise.all([
         Payment.find().lean(),
         Application.find()
@@ -75,6 +76,7 @@ async function report() {
             name: user?.name,
             phone: user?.phone,
             partner: agent?.name,
+            partnerId: key(partner),
             source: !partner
                 ? "direct"
                 : kind === "on_role_agent"
@@ -129,6 +131,7 @@ async function report() {
             amount: p.amountPaise,
             commission: byPayment.get(String(p._id))?.amountPaise ?? p.commissionPaise,
             cost: p.costPaise,
+            custom: !!p.request,
             request: p.request ? purposes.get(String(p.request)) : undefined,
             paidOut: byPayment.get(String(p._id))?.status === "paid" ||
                 paidOut.has(String(p.application)),
@@ -169,7 +172,12 @@ async function report() {
             paymentId: payment?.paymentId,
             verified: paid ? payment?.paidAt : undefined,
             status,
-            price: paise(a.subtotalAmount ?? a.plan.priceAmount),
+            price: paise(a.subtotalAmount ??
+                a.plan.priceAmount ??
+                a.totalAmount -
+                    (a.gstAmount ?? 0) +
+                    (a.coupon?.discountAmount ?? 0) +
+                    (a.walletDiscountPaise ?? 0) / 100),
             discount: paise(a.coupon?.discountAmount),
             tax: paise(a.gstAmount),
             wallet: a.walletDiscountPaise ?? 0,
@@ -257,12 +265,31 @@ function validDay(s) {
         Number.isFinite(Date.parse(s)) &&
         new Date(s).toISOString().startsWith(s));
 }
-payments.get("/balances", async (_req, res) => {
+payments.get("/balances", async (req, res) => {
+    const service = req.query.serviceId;
+    const product = service && isObjectIdOrHexString(service)
+        ? await Service.findById(service).select("code")
+        : null;
+    if (service && !product) {
+        res.status(400).json({ message: "Unknown service." });
+        return;
+    }
+    const scope = product
+        ? {
+            payment: {
+                $in: await Payment.distinct("_id", { service: product._id }),
+            },
+        }
+        : {};
     const [coins, balances, withdrawals] = await Promise.all([
-        Ledger.aggregate([{ $group: { _id: "$kind", coins: { $sum: "$coins" } } }]),
+        Ledger.aggregate([
+            { $match: scope },
+            { $group: { _id: "$kind", coins: { $sum: "$coins" } } },
+        ]),
         Batch.aggregate([
             {
                 $match: {
+                    ...scope,
                     $or: [{ expiresAt: null }, { expiresAt: { $gt: new Date() } }],
                 },
             },
@@ -279,6 +306,17 @@ payments.get("/balances", async (_req, res) => {
             },
         ]),
         Withdrawal.aggregate([
+            {
+                $match: product
+                    ? {
+                        application: {
+                            $in: product.code === "SAFAR_SURAKSHA"
+                                ? await Application.distinct("_id")
+                                : [],
+                        },
+                    }
+                    : {},
+            },
             {
                 $group: {
                     _id: "$status",
@@ -311,7 +349,11 @@ payments.get(["/", "/summary", "/export", "/customer/:driverId"], async (req, re
         (typeof driver !== "undefined" && typeof driver !== "string") ||
         (driver && !/^[a-f\d]{24}$/i.test(driver)) ||
         ![...sources, ""].includes(String(source)) ||
-        ![...services, ""].includes(String(service)) ||
+        (service !== "" &&
+            (!/^[A-Z][A-Z0-9_]{1,59}$/.test(String(service)) ||
+                (!services.includes(String(service)) &&
+                    service !== "UNKNOWN" &&
+                    !(await Service.exists({ code: String(service) }))))) ||
         ![...statuses, ""].includes(String(status)) ||
         [source, status, service].some((x) => typeof x !== "string")) {
         res.status(400).json({ message: "Check dates and payment filters." });

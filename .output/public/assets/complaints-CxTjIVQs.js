@@ -1,0 +1,1 @@
+import{t as e}from"./Complaints-D8edy3dc.js";var t=e;export{t as component};

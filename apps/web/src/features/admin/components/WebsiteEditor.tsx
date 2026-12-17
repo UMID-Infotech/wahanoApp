@@ -1,3 +1,4 @@
+import { useScope } from "@/features/admin/scope";
 import { useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/shared/api/api";
@@ -64,7 +65,13 @@ export function WebsiteEditor({ page }: { page: Page }) {
     [error, fail] = useState(""),
     [busy, lock] = useState(false);
   const [item, edit] = useState<Banner | null>(null);
-  const services = query.data?.services ?? [],
+  const scope = useScope();
+  const banners = query.data?.banners?.filter(
+    (b) => !scope.id || scope.id === b.service,
+  );
+  const services = (query.data?.services ?? []).filter(
+      (s) => !scope.id || scope.id === s._id,
+    ),
     service = id || services[0]?._id || "";
   const row = query.data?.content?.find(
     (c) => c.service === service && c.locale === locale,
@@ -159,10 +166,8 @@ export function WebsiteEditor({ page }: { page: Page }) {
             />
           ) : (
             <div className="grid gap-4">
-              {!query.data?.banners?.length && (
-                <p className={card}>No banners yet.</p>
-              )}
-              {query.data?.banners?.map((b) => (
+              {!banners?.length && <p className={card}>No banners yet.</p>}
+              {banners?.map((b) => (
                 <article
                   className="flex flex-wrap items-center gap-5 rounded-2xl border bg-card p-4 shadow-sm"
                   key={b._id}

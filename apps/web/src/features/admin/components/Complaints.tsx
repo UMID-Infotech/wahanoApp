@@ -1,3 +1,4 @@
+import { useScope } from "@/features/admin/scope";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/shared/context/AuthContext";
@@ -41,7 +42,9 @@ export function Complaints() {
   const [page, go] = useState(1);
   const [selected, open] = useState("");
   const [notice, say] = useState("");
+  const scope = useScope();
   const { mode, ...params } = filters;
+  if (scope.id) params.service = scope.id;
   const path =
     base +
     (driver ? "/driver/" + driver : "") +
@@ -96,19 +99,22 @@ export function Complaints() {
           value={search}
           onChange={(e) => type(e.target.value)}
         />
-        <select
-          aria-label="Service"
-          className={field}
-          value={filters.service}
-          onChange={(e) => update({ service: e.target.value })}
-        >
-          <option value="">All services</option>
-          {data?.services.map((s) => (
-            <option key={s._id} value={s._id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
+        {!scope.shared && (
+          <select
+            aria-label="Service"
+            className={field}
+            disabled={!!scope.id}
+            value={params.service}
+            onChange={(e) => update({ service: e.target.value })}
+          >
+            <option value="">All services</option>
+            {data?.services.map((s) => (
+              <option key={s._id} value={s._id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        )}
         <select
           aria-label="Submission date"
           className={field}

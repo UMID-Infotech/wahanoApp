@@ -1,3 +1,4 @@
+import { useScope } from "@/features/admin/scope";
 import { currentPage } from "../navigation";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
@@ -35,6 +36,7 @@ export function AdminHeader({
   toggle,
 }: AdminHeaderProps) {
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const scope = useScope();
   const page = currentPage(path);
   const action = path.startsWith("/admin/partners/")
     ? "Partner profile"
@@ -109,6 +111,20 @@ export function AdminHeader({
         </nav>
       </div>
 
+      <select
+        aria-label="Business service"
+        className="mx-2 h-10 w-[38vw] max-w-60 shrink-0 truncate rounded-lg border bg-surface px-2 text-sm font-semibold text-primary"
+        value={scope.id}
+        onChange={(e) => scope.choose(e.target.value)}
+      >
+        <option value="">All Services</option>
+        {scope.services.map((s) => (
+          <option key={s._id} value={s._id}>
+            {s.name}
+            {s.isActive ? "" : " (inactive)"}
+          </option>
+        ))}
+      </select>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button

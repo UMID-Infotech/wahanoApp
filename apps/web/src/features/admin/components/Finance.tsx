@@ -1,3 +1,4 @@
+import { useScope } from "@/features/admin/scope";
 import { useState, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/shared/api/api";
@@ -26,6 +27,7 @@ type RequestRow = {
 type Data = { drivers: Option[]; services: Option[]; rows: RequestRow[] };
 const field = "rounded-lg border bg-card p-2 w-full min-w-0 text-sm";
 export function Requests() {
+  const scope = useScope();
   const { data, isPending, error, refetch } = useQuery({
     queryKey: ["payment-requests"],
     queryFn: () => apiRequest<Data>(url),
@@ -45,6 +47,10 @@ export function Requests() {
     return (
       <Button onClick={() => void refetch()}>{error.message} · Retry</Button>
     );
+  const available = !scope.id || data.services.some((s) => s._id === scope.id);
+  const rows = data.rows.filter(
+    (r) => !scope.id || r.service?._id === scope.id,
+  );
   const drivers = new Map(data.drivers.map((d) => [d._id, d]));
   return (
     <section className="space-y-4">
@@ -53,6 +59,12 @@ export function Requests() {
         Collection only. A request does not activate a plan or issue rewards.
         Cancellation is available until checkout starts.
       </p>
+      {!available && (
+        <p>
+          This service is unavailable for new requests. Existing requests are
+          listed below.
+        </p>
+      )}
       <form
         className="grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-2"
         onChange={() => {
@@ -85,7 +97,10 @@ export function Requests() {
           );
         }}
       >
-        <fieldset disabled={action.isPending} className="contents">
+        <fieldset
+          disabled={action.isPending || !available}
+          className="contents"
+        >
           <label>
             Driver
             <select required className={field} name="driver" defaultValue="">
@@ -99,13 +114,20 @@ export function Requests() {
           </label>
           <label>
             Service
-            <select required className={field} name="service" defaultValue="">
+            <select
+              required
+              className={field}
+              name="service"
+              defaultValue={scope.id}
+            >
               <option value="">Select service</option>
-              {data.services.map((s) => (
-                <option key={s._id} value={s._id}>
-                  {s.name}
-                </option>
-              ))}
+              {data.services
+                .filter((s) => !scope.id || s._id === scope.id)
+                .map((s) => (
+                  <option key={s._id} value={s._id}>
+                    {s.name}
+                  </option>
+                ))}
             </select>
           </label>
           <label>
@@ -141,8 +163,8 @@ export function Requests() {
         value={filter}
         onChange={(e) => set(e.target.value)}
       />
-      {!data.rows.length && <p>No payment requests.</p>}
-      {data.rows.map((r) => {
+      {!rows.length && <p>No payment requests.</p>}
+      {rows.map((r) => {
         const d = drivers.get(r.driver);
         if (
           ![
@@ -167,7 +189,8 @@ export function Requests() {
               <strong>
                 {d?.name ?? r.driver} · {money(r.amountPaise / 100)}
               </strong>{" "}
-              · {r.status} · {date(r.createdAt)} · {r.purpose}
+              · {r.service?.name ?? "Unassigned"} · {r.status} ·{" "}
+              {date(r.createdAt)} · {r.purpose}
             </summary>
             <p className="my-2">
               {r.service?.name} · {r.instructions}
@@ -203,9 +226,13 @@ type Balances = {
   withdrawals: { _id: string; count: number; amount: number }[];
 };
 export function Balances() {
+  const scope = useScope();
   const { data, error, refetch } = useQuery({
-    queryKey: ["finance-balances"],
-    queryFn: () => apiRequest<Balances>("/api/admin/payments/balances"),
+    queryKey: ["finance-balances", scope.id],
+    queryFn: () =>
+      apiRequest<Balances>(
+        "/api/admin/payments/balances?serviceId=" + scope.id,
+      ),
   });
   if (error)
     return (

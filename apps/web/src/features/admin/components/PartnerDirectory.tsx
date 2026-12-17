@@ -128,6 +128,7 @@ export function PartnerDirectory({ role }: { role: AgentRole }) {
   // Every chosen filter has to match (status AND role AND state AND city)
   // "Inactive" also covers any other non-active status (pending / suspended)
   const visibleAgents = agents.filter((agent) => {
+    if (report.service && !report.grouped.has(agent._id)) return false;
     if (filters.status === "active" && agent.status !== "active") return false;
     if (filters.status === "inactive" && agent.status === "active")
       return false;
@@ -219,7 +220,12 @@ export function PartnerDirectory({ role }: { role: AgentRole }) {
               onClick={() => setAll(false)}
             >
               {r === "on_role_agent" ? "Agents" : "Franchises"}{" "}
-              {!isLoading && agents.filter((a) => a.role === r).length}
+              {!isLoading &&
+                agents.filter(
+                  (a) =>
+                    a.role === r &&
+                    (!report.service || report.grouped.has(a._id)),
+                ).length}
             </Link>
           </Button>
         ))}

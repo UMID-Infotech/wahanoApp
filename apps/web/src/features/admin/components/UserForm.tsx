@@ -233,12 +233,15 @@ export function UserForm({
             pricing: "Manage plans and pricing",
             complaints: "View complaints and driver history",
             manageComplaints: "Update complaint status and resolution",
+            dashboard: "View business dashboard",
+            profit: "View estimated profit and margins",
             finance: "Read payments and financial reports",
             requests: "Create and cancel custom payment requests",
             export: "Export financial reports",
           }).map(([key, label]) => {
             const parent: Record<string, string> = {
               manageComplaints: "complaints",
+              profit: "finance",
               requests: "finance",
               export: "finance",
               moderate: "reviews",

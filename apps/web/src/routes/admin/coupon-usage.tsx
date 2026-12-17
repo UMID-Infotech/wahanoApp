@@ -1,3 +1,4 @@
+import { useScope } from "@/features/admin/scope";
 import { getServices, type Service } from "@/shared/api/serviceMaster";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
@@ -51,7 +52,7 @@ const columns = [
   "Payment",
   "Commission",
 ];
-function values(r: CouponUsageDriver, format = false) {
+function values(r: CouponUsageDriver, services: Service[], format = false) {
   const amount = (n: number) => (format ? money(n) : n);
   return [
     date(r.createdAt),
@@ -61,7 +62,9 @@ function values(r: CouponUsageDriver, format = false) {
     r.applicationNumber,
     r.name,
     r.phone,
-    "Safar Suraksha",
+    services.find((s) => s.code === r.service)?.name ||
+      r.service ||
+      "Unassigned",
     r.planName,
     amount(r.price),
     amount(r.discountAmount),
@@ -71,13 +74,13 @@ function values(r: CouponUsageDriver, format = false) {
     amount(r.commission),
   ];
 }
-function download(rows: CouponUsageDriver[]) {
+function download(rows: CouponUsageDriver[], services: Service[]) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
     new Blob(
       [
         "\uFEFF" +
-          [columns, ...rows.map((r) => values(r))]
+          [columns, ...rows.map((r) => values(r, services))]
             .map((row) => row.map(cell).join(","))
             .join("\r\n"),
       ],
@@ -97,7 +100,8 @@ function History() {
     [query, setQuery] = useState(""),
     [kind, setKind] = useState(""),
     [payment, setPayment] = useState(""),
-    [service, setService] = useState(""),
+    scope = useScope(),
+    service = scope.code,
     [selected, setSelected] = useState(coupon ?? "");
   useEffect(() => {
     getServices(true)
@@ -130,7 +134,10 @@ function History() {
     <div className="min-w-0 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold">Coupon usage</h1>
-        <Button disabled={!rows.length} onClick={() => download(rows)}>
+        <Button
+          disabled={!rows.length}
+          onClick={() => download(rows, services)}
+        >
           Export CSV
         </Button>
       </div>
@@ -193,25 +200,13 @@ function History() {
             <option>Paid</option>
             <option>Zero payable</option>
           </select>
-          <select
-            aria-label="Service"
-            className={field}
-            value={service}
-            onChange={(e) => setService(e.target.value)}
-          >
-            <option value="">All services</option>
-            {services.map((x) => (
-              <option key={x._id} value={x.code}>
-                {x.name}
-              </option>
-            ))}
-          </select>
+
           <Button
             variant="ghost"
             onClick={() => {
               setSelected("");
               setKind("");
-              setService("");
+
               setPayment("");
               setQuery("");
               setPeriod(rangeFor("all"));
@@ -249,7 +244,7 @@ function History() {
                 <TableBody>
                   {list.map((r) => (
                     <TableRow key={r.applicationNumber}>
-                      {values(r, true).map((v, i) => (
+                      {values(r, services, true).map((v, i) => (
                         <TableCell
                           className="whitespace-nowrap"
                           key={columns[i]}
