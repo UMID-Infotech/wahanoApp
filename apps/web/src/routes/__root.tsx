@@ -123,13 +123,12 @@ export const Route = createRootRouteWithContext<{
        * can override this.
        */
       {
-        title: "Wahano Safar Suraksha",
+        title: "WAHANO",
       },
 
       {
         name: "description",
-        content:
-          "Wahano Safar Suraksha offers driver protection plans through a simple digital platform.",
+        content: "Explore WAHANO driver services.",
       },
 
       {
@@ -149,12 +148,12 @@ export const Route = createRootRouteWithContext<{
 
       {
         property: "og:title",
-        content: "Wahano Safar Suraksha",
+        content: "WAHANO",
       },
 
       {
         property: "og:description",
-        content: "Driver protection plans by Wahano Safar Suraksha.",
+        content: "Explore WAHANO driver services.",
       },
 
       {
@@ -169,12 +168,12 @@ export const Route = createRootRouteWithContext<{
 
       {
         name: "twitter:title",
-        content: "Wahano Safar Suraksha",
+        content: "WAHANO",
       },
 
       {
         name: "twitter:description",
-        content: "Driver protection plans by Wahano Safar Suraksha.",
+        content: "Explore WAHANO driver services.",
       },
     ],
 

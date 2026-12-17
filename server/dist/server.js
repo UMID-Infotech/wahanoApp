@@ -307,12 +307,12 @@ const selfTestWebsite = async () => {
         return;
     try {
         const handler = await getWebsiteHandler(outputDir);
-        const response = await handler.fetch(new Request("https://localhost/wahano-safar-suraksha/login"));
+        const response = await handler.fetch(new Request("https://localhost/wahano/admin/login"));
         await response.arrayBuffer();
-        console.log(`[wahano] Self-test GET /wahano-safar-suraksha/login -> ${response.status}`);
+        console.log(`[wahano] Self-test GET /wahano/admin/login -> ${response.status}`);
     }
     catch (error) {
-        console.error(`[wahano] Self-test GET /wahano-safar-suraksha/login FAILED:\n${describe(error)}`);
+        console.error(`[wahano] Self-test GET /wahano/admin/login FAILED:\n${describe(error)}`);
     }
 };
 const startServer = async () => {

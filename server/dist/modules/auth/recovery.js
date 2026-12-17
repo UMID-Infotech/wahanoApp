@@ -71,7 +71,7 @@ export function recoveryRouter(send, base) {
                 expiresAt: new Date(Date.now() + lifetime),
             },
         }, { upsert: true });
-        const link = base + "/reset-password#" + token;
+        const link = base + "/wahano/admin/reset-password#" + token;
         const note = "This link works once and expires in 15 minutes. If you did not request it, ignore this email.";
         try {
             await send({

@@ -1,0 +1,1 @@
+import{t as e}from"./Payments-kC1kuTna.js";var t=e;export{t as component};

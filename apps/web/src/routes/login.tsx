@@ -25,7 +25,7 @@ export const Route = createFileRoute("/login")({
   component: LoginPage,
   head: () => ({
     meta: [
-      { title: "Login | Wahano Safar Suraksha" },
+      { title: "Login | WAHANO" },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),

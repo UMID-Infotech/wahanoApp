@@ -83,7 +83,9 @@ test("admin reset binds the account, consumes one link and invalidates prior ses
     assert.equal(m.to, email);
     const token = m.text.split("#")[1].split("\n")[0];
     assert.match(token, /^[a-f0-9]{64}$/);
-    assert.ok(m.html.includes(origin + "/reset-password#" + token));
+    assert.ok(
+      m.html.includes(origin + "/wahano/admin/reset-password#" + token),
+    );
     assert.ok(
       !JSON.stringify(await Reset.find()).includes(token) &&
         !response.includes(token),
@@ -204,7 +206,10 @@ test("only recovery can opt into local SMTP and production still requires HTTPS"
   assert.equal(messages.length, 1);
   assert.equal(messages[0].to, email);
   const link = messages[0].text.split("\n")[1];
-  assert.match(link, /^http:\/\/localhost:5173\/reset-password#[a-f0-9]{64}$/);
+  assert.match(
+    link,
+    /^http:\/\/localhost:5173\/wahano\/admin\/reset-password#[a-f0-9]{64}$/,
+  );
   const token = new URL(link).hash.slice(1);
   assert.ok(!(await response.text()).includes(token));
   const password = randomUUID();

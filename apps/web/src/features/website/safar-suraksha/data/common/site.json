@@ -11,7 +11,7 @@
 
   "routes": {
     "safarSurakshaHome": "/",
-    "login": "/wahano-safar-suraksha/login",
+    "login": "/wahano/admin/login",
     "externalLogin": "https://staging-dashboard.lots247.in/login/wahano",
     "agentLogin": "/wahano-safar-suraksha/agent-login",
     "defaultPlan": "/orzulife-family-shield",

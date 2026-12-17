@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-runtime-CFD9_TfC.js";import{t}from"./RecoveryForm-D5-ZuZnN.js";var n=e(),r=()=>(0,n.jsx)(t,{mode:`forgot`});export{r as component};

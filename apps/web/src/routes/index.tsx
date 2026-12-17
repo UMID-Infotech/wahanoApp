@@ -1,9 +1,7 @@
-//
-// wahano-safar-suraksha has no ride-booking home page, so "/" sends visitors to the Safar Suraksha page.
-import { createFileRoute, redirect } from "@tanstack/react-router";
-
+import { createFileRoute } from "@tanstack/react-router";
+import { safarHead } from "@/features/website/safar-suraksha/landingHead";
+import { SafarSurakshaPage } from "@/features/website/safar-suraksha/landingOptions";
 export const Route = createFileRoute("/")({
-  beforeLoad: () => {
-    throw redirect({ to: "/wahano-safar-suraksha", replace: true });
-  },
+  component: SafarSurakshaPage,
+  head: safarHead,
 });

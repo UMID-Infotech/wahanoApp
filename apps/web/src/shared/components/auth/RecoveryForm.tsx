@@ -155,9 +155,9 @@ export function RecoveryForm({ mode }: { mode: "forgot" | "reset" }) {
           )}
           <div className="flex justify-center gap-4 text-sm text-primary">
             {reset && !notice && (
-              <a href="/forgot-password">Request a new link</a>
+              <a href="/wahano/admin/forgot-password">Request a new link</a>
             )}
-            <a href="/login">Back to Login</a>
+            <a href="/wahano/admin/login">Back to Login</a>
           </div>
         </CardContent>
       </Card>

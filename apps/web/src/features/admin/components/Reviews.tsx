@@ -316,7 +316,7 @@ function Operations({
                 Grant default trial ({data?.defaultRides ?? 0})
               </Button>
               {admin ? (
-                <a href="/admin/business-rules" className="underline">
+                <a href="/wahano/admin/business-rules" className="underline">
                   Allocate extra rides
                 </a>
               ) : (
