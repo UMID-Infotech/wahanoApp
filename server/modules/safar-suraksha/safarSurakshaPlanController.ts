@@ -361,11 +361,11 @@ export const createSafarSurakshaPlan: RequestHandler = async (req, res) => {
     const cost = body["purchaseCostPaise"],
       days = body["validityDays"];
     if (
-      cost !== undefined &&
-      (typeof cost !== "number" ||
-        !Number.isSafeInteger(cost) ||
-        cost < 0 ||
-        cost > PLAN_LIMITS.PRICE_MAX * 100)
+      cost === undefined ||
+      typeof cost !== "number" ||
+      !Number.isSafeInteger(cost) ||
+      cost < 0 ||
+      cost > PLAN_LIMITS.PRICE_MAX * 100
     )
       throw new ValidationError("Invalid purchase cost.");
     if (

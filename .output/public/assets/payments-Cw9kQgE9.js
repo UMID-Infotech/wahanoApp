@@ -1,1 +1,0 @@
-import{t as e}from"./Payments-B-yOA_E2.js";var t=e;export{t as component};

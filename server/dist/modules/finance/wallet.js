@@ -246,7 +246,7 @@ export async function settle(t, app) {
         taxPaise: toPaise(t.gst),
         walletPaise: t.discount,
         amountPaise: toPaise(t.total),
-        costPaise: app.plan.purchaseCostPaise ?? 0,
+        costPaise: app.plan.purchaseCostPaise ?? t.plan?.purchaseCostPaise,
         commissionPaise: toPaise(app.coupon?.commissionAmount ?? 0),
     };
     await new Payment(receipt).validate();

@@ -1,3 +1,4 @@
+import { CostCorrections } from "./CostCorrections";
 import { createPortal } from "react-dom";
 import {
   Database,
@@ -87,7 +88,8 @@ const keys = Object.keys(labels) as (keyof typeof labels)[];
 const cash = (n: number) => money(n / 100);
 function format(m: Metrics, k: keyof Metrics, raw = false) {
   const n = m[k];
-  if (m.missing && ["cost", "gross", "margin"].includes(k)) return "Incomplete";
+  if (m.missing && ["cost", "gross", "margin"].includes(k))
+    return raw ? "" : k === "cost" ? "Cost pending" : "Calculation pending";
   if (n == null) return "—";
   if (["orders", "customers", "missing"].includes(k)) return String(n);
   if (k === "margin") return n + "%";
@@ -281,7 +283,9 @@ function Trend({
   );
 }
 function value(values: Map<string, number | null>, id: string) {
-  return values.get(id) === null ? "Incomplete" : cash(values.get(id) ?? 0);
+  return values.get(id) === null
+    ? "Calculation pending"
+    : cash(values.get(id) ?? 0);
 }
 function Highlights({ data, period }: { data: Data; period: Period }) {
   const m = data.totals!;
@@ -894,6 +898,20 @@ export function Business({ extra }: { extra?: React.ReactNode } = {}) {
                     </p>
                   </section>
                 )}
+                {user?.role === "admin" &&
+                  d.totals &&
+                  (tab === "Overview" || tab === "Finance") && (
+                    <CostCorrections
+                      key={params.toString()}
+                      params={params.toString()}
+                      finance={tab === "Finance"}
+                      orders={d.totals.orders ?? 0}
+                      missing={d.totals.missing ?? 0}
+                      cost={d.totals.cost ?? 0}
+                      net={d.totals.revenue ?? 0}
+                      commission={d.totals.commission ?? 0}
+                    />
+                  )}
                 {tab === "Overview" && (
                   <>
                     <Highlights data={d} period={period} />

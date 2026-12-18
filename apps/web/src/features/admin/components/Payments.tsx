@@ -51,6 +51,7 @@ type Row = {
   tax: number;
   commission?: number;
   cost?: number;
+  costSource?: string;
   request?: string;
   observed?: string;
   evidence?: string;
@@ -162,6 +163,7 @@ function Transactions({ allowExport }: { allowExport: boolean }) {
           "Wallet INR",
           "GST INR",
           "Cost INR",
+          "Cost source",
           "Commission INR",
           "Verified IST",
           "Reason",
@@ -182,6 +184,7 @@ function Transactions({ allowExport }: { allowExport: boolean }) {
           r.wallet / 100,
           r.tax / 100,
           r.cost == null ? "" : r.cost / 100,
+          r.costSource,
           (r.commission ?? 0) / 100,
           date(r.verified),
           r.reason,
@@ -406,6 +409,7 @@ function Transactions({ allowExport }: { allowExport: boolean }) {
                           r.observed ?? r.verified ?? r.created,
                         ),
                         "Recorded cost": format(r.cost),
+                        "Cost source": r.costSource,
                         "Commission status":
                           r.commission && r.status === "successful"
                             ? r.paidOut

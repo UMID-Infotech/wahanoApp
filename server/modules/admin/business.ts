@@ -1,3 +1,4 @@
+import { costScreen } from "./costs.js";
 import { display } from "./complaints.js";
 import { membership } from "./membership.js";
 import type { RequestHandler } from "express";
@@ -169,6 +170,10 @@ export const business: RequestHandler = async (req, res) => {
   const rows = filtered
     .filter((r) => inRange(timestamp(r)))
     .sort((a, b) => +timestamp(b) - +timestamp(a));
+  if (req.path === "/business/costs") {
+    await costScreen(req, res, rows, names);
+    return;
+  }
   const safar = !service || service === "SAFAR_SURAKSHA",
     review = !service || service === "REVIEW_RATING";
   const scope = product

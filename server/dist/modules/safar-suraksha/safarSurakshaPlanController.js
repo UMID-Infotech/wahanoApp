@@ -229,11 +229,11 @@ export const createSafarSurakshaPlan = async (req, res) => {
         const priceRecord = asRecord(body["price"]);
         const amount = Number(priceRecord["amount"]);
         const cost = body["purchaseCostPaise"], days = body["validityDays"];
-        if (cost !== undefined &&
-            (typeof cost !== "number" ||
-                !Number.isSafeInteger(cost) ||
-                cost < 0 ||
-                cost > PLAN_LIMITS.PRICE_MAX * 100))
+        if (cost === undefined ||
+            typeof cost !== "number" ||
+            !Number.isSafeInteger(cost) ||
+            cost < 0 ||
+            cost > PLAN_LIMITS.PRICE_MAX * 100)
             throw new ValidationError("Invalid purchase cost.");
         if (days !== undefined &&
             (typeof days !== "number" ||

@@ -1,1 +1,0 @@
-import{t as e}from"./landingOptions-DiqrG79j.js";var t=e;export{t as component};

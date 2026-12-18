@@ -15,7 +15,7 @@ function Steps({ guide }: { guide: Guide }) {
   return (
     <div className="space-y-5 text-sm leading-6">
       <h3 className="text-base font-semibold">{guide.content[0]}</h3>
-      {["Kaise karein", "Kya hoga", "Agar dikkat aaye"].map((heading, i) => (
+      {["Steps", "Expected result", "Troubleshooting"].map((heading, i) => (
         <div key={heading} className={i === 2 ? "rounded-xl bg-muted p-4" : ""}>
           <h4 className="font-semibold text-primary">{heading}</h4>
           <p className="mt-1">{guide.content[i + 1]}</p>
@@ -135,7 +135,10 @@ export function Tutorials() {
                   className="inline-flex items-center gap-2 font-semibold text-primary"
                   to={guide.path}
                 >
-                  Open {guide === extra[0] ? "Dashboard" : guide.label}
+                  Open{" "}
+                  {guide.path === "/admin/dashboard"
+                    ? "Dashboard"
+                    : guide.label}
                   <ArrowRight size={16} />
                 </Link>
               )

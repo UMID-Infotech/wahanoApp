@@ -24,7 +24,13 @@ export const Payment = model("PaymentTransaction", new Schema({
     taxPaise: count(),
     walletPaise: count(),
     amountPaise: count(),
-    costPaise: count(),
+    // Older Safar applications can settle before their historical cost is known.
+    costPaise: {
+        ...count(),
+        required: function () {
+            return !this.application;
+        },
+    },
     commissionPaise: count(),
 }, timestamps)
     .pre("validate", function () {

@@ -1,0 +1,1 @@
+import{x as e}from"./index-DzvSCCS8.js";async function t(t=!1){return(await e(t?`/api/admin/services`:`/api/services`)).services}async function n(t){let{_id:n,builtIn:r,...i}=t;return(await e(`/api/admin/services`+(n?`/`+n:``),{method:n?`PUT`:`POST`,body:i})).service}export{n,t};

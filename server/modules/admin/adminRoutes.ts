@@ -115,6 +115,11 @@ router.use("/business-rules", ruleRoutes);
 router.get("/agent-requests", getAgentRequests);
 router.patch("/agent-requests/:id/follow-up", updateAgentRequestFollowUp);
 
+router
+  .route("/business/costs")
+  .all(authorizeRoles(ROLES.ADMIN))
+  .get(business)
+  .post(business);
 router.get(["/business", "/business/export"], business);
 router.get("/dashboard", getDashboardStats);
 

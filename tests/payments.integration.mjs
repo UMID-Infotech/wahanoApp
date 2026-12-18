@@ -123,6 +123,7 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
     password,
   });
   await request(url, "GET", undefined, staff.cookie, 403);
+  await request("/admin/business/costs", "GET", undefined, staff.cookie, 403);
   const { Payment } = await import("../server/modules/finance/models.ts");
   const { Checkout } = await import("../server/modules/finance/wallet.ts");
   const { default: Application } =
@@ -592,6 +593,107 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
       assert.equal(first.accounts[0].redeemed, 0);
       assert.equal(second.accounts[0].redeemed, 3);
       assert.equal(second.accounts[0].earned, 0);
+    },
+  );
+
+  await t.test(
+    "Admin fills only missing costs, including confirmed zero, with atomic duplicate protection",
+    async () => {
+      const before = await business();
+      const raw = await Application.collection.findOne({
+        applicationNumber: "B",
+      });
+      const route = "/admin/business/costs";
+      const read = () => business("/costs");
+      const save = (items, expected, extra = {}, filter = "") =>
+        request(
+          route + filter,
+          "POST",
+          { items, reason: "Supplier invoice 42", ...extra },
+          adminCookie,
+          expected,
+        );
+      await request(route, "POST", {}, old, 403);
+      const list = (await read()).missing;
+      const item = (reference, paise) => {
+        const row = list.find((r) => r.reference === reference);
+        assert.ok(row, reference);
+        return { ...row, paise };
+      };
+      const a = item("order_a", 5000),
+        b = item("old", 4500),
+        free = item("free_1", 0);
+      await save([a, a], 409);
+      await save([a], 409, {}, "?service=REVIEW_RATING");
+      await save([{ ...a, paise: -1 }], 400);
+      await save([{ ...a, paise: 2.5 }], 400);
+      await save([free], 400);
+      assert.equal((await read()).history.length, 0);
+      await save([free], 201, { confirmZero: true });
+      assert.equal((await business()).totals.gross, null);
+      await save([a, free], 409, { confirmZero: true });
+      assert.equal((await read()).history.length, 1);
+      const concurrent = await Promise.all(
+        [1, 2].map(() =>
+          fetch("http://127.0.0.1:" + server.address().port + route, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              cookie: adminCookie,
+            },
+            body: JSON.stringify({ items: [a, b], reason: "Invoice 42" }),
+          }),
+        ),
+      );
+      assert.deepEqual(concurrent.map((r) => r.status).sort(), [201, 409]);
+      const after = await business();
+      assert.equal(after.totals.missing, 0);
+      assert.equal(
+        after.totals.gross,
+        after.totals.revenue - after.totals.cost - after.totals.commission,
+      );
+      assert.equal(after.totals.cost, before.totals.cost + 9500);
+      assert.equal(after.totals.collection, before.totals.collection);
+      assert.equal((await read()).history.length, 3);
+      assert.equal((await get("?q=pay_a")).totals.cost, 5000);
+      assert.equal(
+        (await business("/export")).transactions.find((r) => r.id === "old")
+          .cost,
+        4500,
+      );
+      assert.deepEqual(
+        await Application.collection.findOne({ applicationNumber: "B" }),
+        raw,
+      );
+      await save([a], 409);
+      const originalId = oid();
+      await Application.collection.insertOne({
+        ...snapshot,
+        _id: originalId,
+        applicationNumber: "C",
+        plan: { name: "Plan", purchaseCostPaise: 3700 },
+        payment: {
+          ...snapshot.payment,
+          orderId: "snapshot-only",
+          paymentId: "pay_snapshot",
+        },
+      });
+      await Payment.collection.insertOne({
+        ...base,
+        application: originalId,
+        orderId: "snapshot-only",
+        status: "successful",
+        paymentId: "pay_snapshot",
+        verifiedAt: createdAt,
+      });
+      const original = (await get("?q=pay_snapshot")).rows[0];
+      assert.equal(original.cost, 3700);
+      assert.equal(original.costSource, "Original record");
+      assert.equal((await read()).missing.length, 0);
+      await save(
+        [{ key: "a-" + originalId, reference: "snapshot-only", paise: 1200 }],
+        409,
+      );
     },
   );
 });

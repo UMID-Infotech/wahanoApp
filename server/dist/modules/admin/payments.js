@@ -1,3 +1,4 @@
+import { resolveCosts } from "./costs.js";
 import { isObjectIdOrHexString } from "mongoose";
 import express from "express";
 import { partnerSales } from "../agents/agentCommission.js";
@@ -24,7 +25,7 @@ export async function report() {
     const [ledger, apps, tickets, products] = await Promise.all([
         Payment.find().lean(),
         Application.find()
-            .select("createdAt user driver.name driver.phone plan.name plan.priceAmount plan.purchaseCostPaise payment.orderId payment.paymentId payment.amount payment.paidAt walletCheckout status totalAmount subtotalAmount gstAmount walletDiscountPaise coupon commissionRole")
+            .select("createdAt user driver.name driver.phone plan.name plan.planId plan.priceAmount plan.purchaseCostPaise payment.orderId payment.paymentId payment.amount payment.paidAt walletCheckout status totalAmount subtotalAmount gstAmount walletDiscountPaise coupon commissionRole")
             .lean(),
         Checkout.find({ state: { $ne: "complete" }, total: { $gt: 0 } })
             .select("createdAt outcomeAt driver plan.name coupon orderId failedPaymentId partnerRole total gst discount outcome state expires")
@@ -48,7 +49,7 @@ export async function report() {
                 $in: ledger.flatMap((p) => (p.subscription ? [p.subscription] : [])),
             },
         })
-            .select("terms.name couponCode expires")
+            .select("terms.name terms.costPaise plan couponCode expires")
             .lean(),
     ]);
     const [sales, payouts, commissions, bills] = await Promise.all([
@@ -130,7 +131,9 @@ export async function report() {
             wallet: p.walletPaise,
             amount: p.amountPaise,
             commission: byPayment.get(String(p._id))?.amountPaise ?? p.commissionPaise,
-            cost: p.costPaise,
+            cost: p.costPaise ?? a?.plan.purchaseCostPaise ?? sub?.terms?.costPaise,
+            costKey: a ? "a-" + a._id : undefined,
+            planKey: key(a?.plan.planId ?? sub?.plan),
             custom: !!p.request,
             request: p.request ? purposes.get(String(p.request)) : undefined,
             paidOut: byPayment.get(String(p._id))?.status === "paid" ||
@@ -184,6 +187,7 @@ export async function report() {
             amount: paise(a.totalAmount),
             commission: paise(bySale.get(String(a._id))?.commission.amount),
             cost: a.plan.purchaseCostPaise,
+            planKey: key(a.plan.planId),
             paidOut: paidOut.has(String(a._id)) || bySale.get(String(a._id))?.settled,
         });
     }
@@ -244,7 +248,7 @@ export async function report() {
     }
     // A repeated gateway ID must never inflate collections.
     const seen = new Set();
-    return rows
+    const uniqueRows = rows
         .filter((r) => {
         if (r.status !== "successful" || !r.paymentId)
             return true;
@@ -254,6 +258,12 @@ export async function report() {
         return true;
     })
         .sort((a, b) => +b.created - +a.created || a.id.localeCompare(b.id));
+    for (const row of uniqueRows) {
+        if (!row.custom && ["successful", "free"].includes(row.status))
+            row.costSource = row.cost == null ? "Missing" : "Original record";
+    }
+    await resolveCosts(uniqueRows);
+    return uniqueRows;
 }
 export const payments = express.Router();
 payments.use((_req, res, next) => {
