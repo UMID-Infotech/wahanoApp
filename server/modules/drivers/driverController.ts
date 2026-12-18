@@ -1,3 +1,4 @@
+import { activationStatus } from "../safar-suraksha/activation.js";
 //
 // Endpoints for the logged-in driver's own panel.
 //   GET /api/driver/safar-suraksha  -> every plan the driver purchased (with days left until renewal),
@@ -71,6 +72,7 @@ export const describe = (
 
   return {
     applicationNumber: application.applicationNumber,
+    activation: activationStatus(application, now),
     planSlug: application.plan.slug,
     planName: application.plan.name,
     providerName: application.plan.providerName,

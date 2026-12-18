@@ -74,11 +74,10 @@ export function OrderSuccess({
       </dl>
 
       <Link
-        to="/wahano-safar-suraksha"
-        hash="wahano-safar-suraksha-plans"
+        to="/driver/plans"
         className="mt-6 inline-flex min-h-12 w-full max-w-md items-center justify-center rounded-xl border border-brand-200 px-5 text-sm font-black text-brand-700 transition hover:bg-brand-50 focus:outline-none focus:ring-4 focus:ring-brand-100"
       >
-        {getText(COPY.success.done)}
+        {getText({ en: "View my plans", hi: "मेरे प्लान देखें", hinglish: "Mere plans dekhein" })}
       </Link>
     </div>
   );

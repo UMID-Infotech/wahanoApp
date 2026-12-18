@@ -1,3 +1,4 @@
+import { Activation, waiting } from "@/services/third-party/safar-suraksha/Activation";
 //
 // Dashboard page body for drivers, rendered inside the driver layout.
 //   - Alert at the top for every plan that is about to expire (30 days or fewer left) + Renew
@@ -79,10 +80,10 @@ export function DriverDashboardContent() {
 
   // Plans that are still running but have 30 days or fewer left (soonest first)
   const expiringPlans = plans
-    .filter((item) => item.isExpiringSoon && !item.isRenewed)
+    .filter((item) => item.isExpiringSoon && !item.isRenewed && !waiting(item))
     .sort((a, b) => a.daysLeft - b.daysLeft);
 
-  const planExpiringSoon = Boolean(plan && plan.needsRenewal);
+  const planExpiringSoon = Boolean(plan && !waiting(plan) && plan.needsRenewal);
 
   return (
     <div className="space-y-8">
@@ -139,7 +140,7 @@ export function DriverDashboardContent() {
         {/* 1st card: active plan */}
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Plan</CardTitle>
+            <CardTitle className="text-sm font-medium">Plan</CardTitle>
             <ShieldCheck className="h-5 w-5 text-muted-foreground" />
           </CardHeader>
 
@@ -151,8 +152,11 @@ export function DriverDashboardContent() {
                 <div className="text-2xl font-bold leading-tight">
                   {plan.planName}
                 </div>
+                <div className="text-sm">
+                  <Activation plan={plan} />
+                </div>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {plan.providerName} · Started {formatDate(plan.startDate)}
+                  {plan.providerName} · Purchased {formatDate(plan.startDate)}
                 </p>
               </>
             ) : (
@@ -188,6 +192,8 @@ export function DriverDashboardContent() {
           <CardContent>
             {isLoading ? (
               <Skeleton className="h-9 w-24 bg-muted" />
+            ) : plan && waiting(plan) ? (
+              <p>Awaiting activation confirmation</p>
             ) : plan ? (
               <>
                 <div
@@ -216,7 +222,7 @@ export function DriverDashboardContent() {
                   {expiredPlan.planName} ended on{" "}
                   {formatDate(expiredPlan.expiryDate)}
                 </p>
-                <RenewButton plan={expiredPlan} className="mt-3" />
+                {waiting(expiredPlan) ? <Activation plan={expiredPlan} /> : <RenewButton plan={expiredPlan} className="mt-3" />}
               </>
             ) : (
               <>

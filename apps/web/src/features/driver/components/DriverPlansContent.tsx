@@ -1,3 +1,4 @@
+import { Activation, waiting } from "@/services/third-party/safar-suraksha/Activation";
 //
 // "Plans" page body for drivers: every Safar Suraksha plan the driver purchased.
 // A plan that is about to expire (30 days or fewer left) or has expired is shown in red with a
@@ -119,7 +120,7 @@ export function DriverPlansContent() {
 
               <TableBody>
                 {plans.map((item) => {
-                  const red = item.needsRenewal;
+                  const red = item.needsRenewal && !waiting(item);
                   const muted = red ? "" : "text-muted-foreground";
 
                   return (
@@ -147,13 +148,15 @@ export function DriverPlansContent() {
                         {formatDate(item.expiryDate)}
                       </TableCell>
                       <TableCell>
-                        {!item.isActive ? (
+                        {waiting(item) || item.activation === "expired" ? (
+                          <Activation plan={item} />
+                        ) : !item.isActive ? (
                           <Badge
                             variant={item.isRenewed ? "outline" : "destructive"}
                           >
                             {item.isRenewed ? "Renewed" : "Expired"}
                           </Badge>
-                        ) : item.isExpiringSoon && !item.isRenewed ? (
+                        ) : item.isExpiringSoon && !item.isRenewed && !waiting(item) ? (
                           <Badge variant="destructive" className="text-paper">
                             Expires in {formatDays(item.daysLeft)}
                           </Badge>
@@ -162,6 +165,7 @@ export function DriverPlansContent() {
                         )}
                       </TableCell>
                       <TableCell className="text-right">
+                        {item.activation === "confirmed" && <Activation plan={item} />}
                         {red && <RenewButton plan={item} />}
                       </TableCell>
                     </TableRow>

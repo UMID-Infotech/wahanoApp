@@ -3,6 +3,7 @@
 import { apiRequest } from "../../../shared/api/api";
 
 export interface DriverPlan {
+  activation?: "pending" | "delayed" | "scheduled" | "confirmed" | "unknown" | "expired";
   applicationNumber: string;
   planSlug: string; // used to open the plan again for renewal
   planName: string;

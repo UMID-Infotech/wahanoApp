@@ -341,9 +341,9 @@ export const COPY = {
     },
     text: {
       hinglish:
-        "Dhanyavaad! Aapka payment aur details mil gayi hain. Wahano team verification ke liye aapse jald contact karegi.",
-      hi: "धन्यवाद! आपका भुगतान और जानकारी प्राप्त हो गई है। वाहनो टीम सत्यापन के लिए जल्द ही आपसे संपर्क करेगी।",
-      en: "Thank you! Your payment and details have been received. The Wahano team will contact you soon for verification.",
+        "Order save ho gaya. Activation ke liye dobara payment na karein. Driver Plans mein status check karein.",
+      hi: "ऑर्डर दर्ज हो गया है। एक्टिवेशन के लिए दोबारा भुगतान न करें। ड्राइवर प्लान में स्थिति देखें।",
+      en: "Order saved. Check Driver Plans for activation status. Do not pay again while activation is pending.",
     },
     number: {
       hinglish: "Application Number",
