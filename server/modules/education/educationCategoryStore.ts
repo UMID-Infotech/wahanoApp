@@ -1,13 +1,5 @@
-//
-// The education video categories (Protection, Benefits, Claim Process, Real Stories).
-//
-// The category IDS are fixed (they are what each video stores, see EDUCATION_CATEGORY_IDS in
-// models/EducationVideo.ts), so nothing about categories is added to the database. Only the
-// display NAMES (Hinglish / Hindi / English) can be edited by the admin, and the edited names
-// are kept in a small JSON file: server/data/educationCategories.json
-// (override the location with the EDUCATION_CATEGORIES_FILE environment variable).
-//
-// If the file does not exist yet (or a category is missing from it) the defaults below are used.
+// Video IDs stay fixed. Only labels are stored in MongoDB.
+import mongoose from "mongoose";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
@@ -90,48 +82,46 @@ const mergeWithDefaults = (saved: unknown): EducationCategory[] => {
   });
 };
 
-export const readEducationCategories = async (): Promise<
-  EducationCategory[]
-> => {
+const labels = () =>
+  mongoose.connection.collection<{
+    _id: string;
+    categories: EducationCategory[];
+  }>("educationCategorySettings");
+const key = { _id: "labels" };
+export async function readEducationCategories(): Promise<EducationCategory[]> {
+  const stored = await labels().findOne(key);
+  if (stored) return mergeWithDefaults(stored.categories);
+  let raw: string;
   try {
-    const raw = await fs.readFile(STORE_FILE, "utf-8");
-    const parsed: unknown = JSON.parse(raw);
-
-    return mergeWithDefaults(
-      isRecord(parsed) ? parsed["categories"] : undefined,
-    );
+    raw = await fs.readFile(STORE_FILE, "utf8");
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-      console.error(
-        "Could not read education categories file, using defaults:",
-        error,
-      );
-    }
-
-    return mergeWithDefaults(undefined);
+    if (
+      (error as NodeJS.ErrnoException).code === "ENOENT" &&
+      !process.env.EDUCATION_CATEGORIES_FILE
+    )
+      return mergeWithDefaults([]);
+    throw error;
   }
-};
-
-export const saveEducationCategories = async (
-  categories: EducationCategory[],
-): Promise<EducationCategory[]> => {
-  const clean = mergeWithDefaults(categories);
-
-  await fs.mkdir(path.dirname(STORE_FILE), { recursive: true });
-
-  // Write to a temp file first, then rename, so a crash can never leave a half-written file
-  const tempFile = `${STORE_FILE}.tmp`;
-
-  await fs.writeFile(
-    tempFile,
-    JSON.stringify({ categories: clean }, null, 2),
-    "utf-8",
+  const parsed: unknown = JSON.parse(raw);
+  if (!isRecord(parsed) || !Array.isArray(parsed.categories))
+    throw new Error("Invalid legacy education category file");
+  const categories = mergeWithDefaults(parsed.categories);
+  await labels().updateOne(
+    key,
+    { $setOnInsert: { categories } },
+    { upsert: true },
   );
-  await fs.rename(tempFile, STORE_FILE);
-
+  return mergeWithDefaults((await labels().findOne(key))?.categories);
+}
+export async function saveEducationCategories(categories: EducationCategory[]) {
+  const clean = mergeWithDefaults(categories);
+  await labels().updateOne(
+    key,
+    { $set: { categories: clean } },
+    { upsert: true },
+  );
   return clean;
-};
-
+}
 export const isEducationCategoryId = (
   value: string,
 ): value is EducationCategoryId =>

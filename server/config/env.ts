@@ -3,6 +3,7 @@ import { createHmac } from "node:crypto";
 // Loads .env and exposes typed, validated environment variables.
 // Import `env` from here instead of reading process.env directly.
 import "dotenv/config";
+import { validateHosting } from "./hosting.js";
 
 const requireEnv = (name: string): string => {
   const value = process.env[name];
@@ -55,15 +56,26 @@ const demo = process.argv.includes("--demo");
 if (demo && process.env["NODE_ENV"] === "production") {
   throw new Error("Demo mode is restricted to local development.");
 }
+const compiled = /[\\/]dist[\\/](server|jobs)\.js$/.test(process.argv[1] ?? "");
+if (compiled && local && !process.argv.includes("--local"))
+  throw new Error("Set NODE_ENV=production for the built server.");
+const hosting = local
+  ? undefined
+  : validateHosting(
+      process.argv[1]?.endsWith("jobs.js")
+        ? { ...process.env, PORT: "5000" }
+        : process.env,
+    );
 const integration = (key: string) => (demo ? "" : (process.env[key] ?? ""));
 
 export const env = {
   demo,
   NODE_ENV: local ? "development" : "production",
-  PORT: local ? 5000 : Number(process.env["PORT"]) || 5000,
+  PORT: hosting?.port ?? 5000,
+  jobs: local ? "inline" : process.env.WAHANO_JOBS_MODE,
   CLIENT_URL: local
     ? "http://localhost:5173,http://localhost:8080,http://127.0.0.1:5173,http://127.0.0.1:8080"
-    : (process.env["CLIENT_URL"] ?? "http://localhost:5173"),
+    : hosting!.client,
   MONGODB_URI: demo
     ? "mongodb://127.0.0.1:27017/wahano_demo"
     : local

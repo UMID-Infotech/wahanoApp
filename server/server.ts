@@ -401,6 +401,8 @@ const selfTestWebsite = async (): Promise<void> => {
 };
 
 const startServer = async (): Promise<void> => {
+  if (env.isProduction && !outputDir)
+    throw new Error("Missing website build. Run npm run build:deploy.");
   await connectDB();
   if (env.demo) {
     const { default: mongoose } = await import("mongoose");
@@ -421,8 +423,11 @@ const startServer = async (): Promise<void> => {
     );
     console.log(`Node ${process.versions.node}`);
     void selfTestWebsite();
-    if (!env.demo) startLawyeredRetryWorker();
-    startNotificationWorker();
+    if (env.jobs === "inline") {
+      if (!env.demo) startLawyeredRetryWorker();
+      startNotificationWorker();
+    }
+    console.log("Scheduled job mode:", env.jobs);
   });
 };
 

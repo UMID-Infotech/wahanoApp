@@ -56,4 +56,10 @@ export function readSmtpSettings(vars: NodeJS.ProcessEnv): MailConfig {
   return { mode: "smtp", recipients, from, host, port, user, password };
 }
 export const settings = readSettings(process.env, env.demo, env.isProduction);
+if (
+  env.isProduction &&
+  process.env.WAHANO_EMAIL_ENABLED === "true" &&
+  settings.mode !== "smtp"
+)
+  throw new Error("Check SMTP and recipient settings");
 export type SmtpConfig = Extract<MailConfig, { mode: "smtp" }>;

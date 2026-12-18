@@ -5,17 +5,16 @@ import { env } from "./env.js";
 const connectDB = async (): Promise<void> => {
   if (mongoose.connection.readyState === 1) return;
   try {
-    const connection = await mongoose.connect(env.MONGODB_URI);
-
-    console.log(`MongoDB connected: ${connection.connection.host}`);
-    console.log(`Database: ${connection.connection.name}`);
-  } catch (error) {
+    await mongoose.connect(env.MONGODB_URI, {
+      maxPoolSize: 10,
+      serverSelectionTimeoutMS: 15000,
+    });
+    console.log("MongoDB connected");
+  } catch {
     console.error(
-      "MongoDB connection failed:",
-      error instanceof Error ? error.message : error,
+      "MongoDB connection failed. Check Atlas network access and database configuration.",
     );
     process.exit(1);
   }
 };
-
 export default connectDB;
