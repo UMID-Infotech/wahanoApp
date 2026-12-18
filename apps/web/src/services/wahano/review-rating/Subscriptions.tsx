@@ -1,3 +1,4 @@
+import { collectPayment } from "@/core/checkout/collectPayment";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/shared/context/AuthContext";
@@ -5,8 +6,6 @@ import { apiRequest } from "@/shared/api/api";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import {
-  loadRazorpay,
-  openRazorpayCheckout,
   PaymentCancelledError,
   PaymentFailedError,
   type RazorpaySuccess,
@@ -104,9 +103,7 @@ export function Subscriptions() {
         });
         if (!order.activated) {
           try {
-            if (!(await loadRazorpay()))
-              throw new Error("Payment window unavailable.");
-            paid = await openRazorpayCheckout({
+            paid = await collectPayment({
               ...order,
               description: plan.name,
               prefill: {
@@ -114,7 +111,7 @@ export function Subscriptions() {
                 email: user.email,
                 phone: user.phone ?? "",
               },
-            });
+            }, "Payment window unavailable.");
             remember(paid);
           } catch (e) {
             await post("/dismiss", {

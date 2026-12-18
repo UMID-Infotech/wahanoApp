@@ -1,3 +1,4 @@
+import { collectPayment } from "@/core/checkout/collectPayment";
 //
 // The "Buy Plan" form opened from the "Buy Plan" button on a plan card:
 //   1. Your details (the fields of Lawyered's Register Subscriber API: first name, last name,
@@ -27,8 +28,6 @@ import { COPY } from "./copy";
 import {
   PaymentCancelledError,
   PaymentFailedError,
-  loadRazorpay,
-  openRazorpayCheckout,
 } from "@/core/payments/razorpay";
 import { OrderSuccess } from "./OrderSuccess";
 import { StepCheckout } from "./StepCheckout";
@@ -187,7 +186,7 @@ export function SafarSurakshaCheckout({ slug }: { slug: string }) {
       reserved = order.checkout;
       let placed: PlacedApplication;
 
-      if (!order.paymentRequired || !order.payment) {
+      if (order.paymentRequired === false && !order.payment) {
         // Total is ₹0 after the coupon — nothing to pay
         placed = await createSafarSurakshaApplication({
           ...payload,
@@ -197,16 +196,13 @@ export function SafarSurakshaCheckout({ slug }: { slug: string }) {
           checkout: order.checkout,
         });
       } else {
+        if (order.paymentRequired !== true || !order.payment)
+          throw new Error("Incomplete payment order.");
         const details = order.payment;
         if (order.reportToken)
           report = { reportToken: order.reportToken, orderId: details.orderId };
 
-        if (!(await loadRazorpay())) {
-          setOrderError(getText(COPY.errors.paymentScript));
-          return;
-        }
-
-        const paid = await openRazorpayCheckout({
+        const paid = await collectPayment({
           keyId: details.keyId,
           orderId: details.orderId,
           amount: details.amount,
@@ -217,7 +213,7 @@ export function SafarSurakshaCheckout({ slug }: { slug: string }) {
             email: driver.email,
             phone: driver.phone,
           },
-        });
+        }, getText(COPY.errors.paymentScript));
 
         paidPaymentId = paid.razorpayPaymentId;
 
@@ -231,7 +227,7 @@ export function SafarSurakshaCheckout({ slug }: { slug: string }) {
       window.location.assign(POST_PAYMENT_REDIRECT_URL);
       return;
     } catch (error) {
-      if (report)
+      if (report && !paidPaymentId)
         void apiRequest("/api/safar-suraksha/applications/payment-attempt", {
           method: "POST",
           body: {
@@ -241,7 +237,9 @@ export function SafarSurakshaCheckout({ slug }: { slug: string }) {
               error instanceof PaymentFailedError ? error.paymentId : undefined,
           },
         }).catch(() => undefined);
-      if (error instanceof PaymentCancelledError) {
+      if (error instanceof Error && error.message === getText(COPY.errors.paymentScript)) {
+        setOrderError(error.message);
+      } else if (error instanceof PaymentCancelledError) {
         setOrderError(getText(COPY.errors.paymentCancelled));
       } else if (error instanceof PaymentFailedError) {
         setOrderError(
