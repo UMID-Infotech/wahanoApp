@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-runtime-BkSabwWG.js";import{t}from"./MobileLogin-DIiyEx_L.js";var n=e(),r=()=>(0,n.jsx)(t,{portal:`agent`});export{r as component};

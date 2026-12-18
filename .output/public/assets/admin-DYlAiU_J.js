@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-BkSabwWG.js";import{V as t}from"./index-QNZ1yMOQ.js";var n=e(),r=()=>(0,n.jsx)(t,{to:`/admin/dashboard`,replace:!0});export{r as component};

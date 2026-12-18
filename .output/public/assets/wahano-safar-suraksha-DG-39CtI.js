@@ -1,0 +1,1 @@
+import{t as e}from"./landingOptions-BuHT5L2P.js";var t=e;export{t as component};
