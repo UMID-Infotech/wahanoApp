@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-BkSabwWG.js";import{n as t}from"./Wallet-dH550swz.js";import{t as n}from"./DriverLayout-D6_jsEO1.js";var r=e(),i=()=>(0,r.jsx)(n,{children:(0,r.jsx)(t,{})});export{i as component};

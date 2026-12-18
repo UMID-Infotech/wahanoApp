@@ -1,0 +1,1 @@
+import{t as e}from"./Wallet-dH550swz.js";var t=e;export{t as component};

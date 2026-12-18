@@ -1,0 +1,1 @@
+import{t as e}from"./Reviews-CdkieLPZ.js";var t=e;export{t as component};

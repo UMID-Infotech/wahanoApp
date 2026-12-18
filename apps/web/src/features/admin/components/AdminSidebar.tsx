@@ -1,4 +1,4 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
@@ -9,7 +9,7 @@ import {
   SheetTitle,
 } from "@/shared/components/ui/sheet";
 import { cn } from "@/shared/lib/utils";
-import { groups, currentPage } from "../navigation";
+import { usePanelNavigation } from "../usePanelNavigation";
 
 function Navigation({
   compact = false,
@@ -18,8 +18,8 @@ function Navigation({
   compact?: boolean;
   close?: () => void;
 }) {
-  const path = useRouterState({ select: (s) => s.location.pathname });
-  const active = currentPage(path);
+  const { staff, menu, active, home } = usePanelNavigation();
+  const path = active.link.path;
   const [hidden, setHidden] = useState<string[]>([]);
   useEffect(() => {
     setHidden((prev) => prev.filter((x) => x !== active.group));
@@ -27,7 +27,7 @@ function Navigation({
   return (
     <div className="flex h-full flex-col">
       <Link
-        to="/admin/dashboard"
+        to={home}
         onClick={close}
         className={cn(
           "flex h-20 shrink-0 items-center gap-3 border-b",
@@ -51,7 +51,9 @@ function Navigation({
             <div className="font-display text-lg font-extrabold tracking-wider">
               WAHANO
             </div>
-            <div className="text-xs text-muted-foreground">Admin panel</div>
+            <div className="text-xs text-muted-foreground">
+              {staff ? "Sub-admin panel" : "Admin panel"}
+            </div>
           </div>
         )}
       </Link>
@@ -59,7 +61,7 @@ function Navigation({
         aria-label="Admin navigation"
         className="flex-1 overflow-y-auto px-3 py-3"
       >
-        {groups.map(({ title, links }) => {
+        {menu.map(({ title, links }) => {
           const expanded = compact || !hidden.includes(title);
           return (
             <section
@@ -92,7 +94,8 @@ function Navigation({
                 links.map(({ path: to, label, icon: Icon }) => (
                   <Link
                     key={to}
-                    to={to}
+                    to={staff ? home : to}
+                    {...(staff ? { hash: to.slice(7) } : {})}
                     aria-label={label}
                     title={compact ? label : undefined}
                     onClick={close}

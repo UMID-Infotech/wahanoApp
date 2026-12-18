@@ -1,6 +1,7 @@
 import { PageHelp } from "../Tutorials";
 import { useScope } from "@/features/admin/scope";
-import { currentPage } from "../navigation";
+import { usePanelNavigation } from "../usePanelNavigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   ChevronDown,
@@ -39,7 +40,8 @@ export function AdminHeader({
   const path = useRouterState({ select: (s) => s.location.pathname });
   const scope = useScope();
   const dashboard = path === "/admin/dashboard";
-  const page = currentPage(path);
+  const { active: page, staff, home } = usePanelNavigation();
+  const cache = useQueryClient();
   const action = path.startsWith("/admin/partners/")
     ? "Partner profile"
     : path.endsWith("/edit")
@@ -52,6 +54,7 @@ export function AdminHeader({
 
   const handleLogout = async () => {
     await logout();
+    if (staff) cache.clear();
     await navigate({ to: "/login", replace: true });
   };
 
@@ -91,18 +94,15 @@ export function AdminHeader({
             (dashboard ? "xl:hidden" : "")
           }
         >
-          <Link
-            to="/admin/dashboard"
-            aria-label="Home"
-            className="hidden sm:block"
-          >
+          <Link to={home} aria-label="Home" className="hidden sm:block">
             <House className="size-4" />
           </Link>
           <ChevronRight className="hidden size-4 sm:block" />
           <span className="hidden sm:inline">{page.group}</span>
           <ChevronRight className="hidden size-4 sm:block" />
           <Link
-            to={page.link.path}
+            to={staff ? home : page.link.path}
+            {...(staff ? { hash: page.link.path.slice(7) } : {})}
             className="truncate font-semibold text-primary"
           >
             {page.link.label}
@@ -122,24 +122,28 @@ export function AdminHeader({
           ref={scope.setReportHeader}
         />
       )}
-      <PageHelp path={page.link.path} />
-      <select
-        aria-label="Business service"
-        className={
-          "mx-2 h-10 w-[38vw] max-w-60 shrink-0 truncate rounded-lg border bg-surface px-2 text-sm font-semibold text-primary " +
-          (dashboard ? "xl:w-40" : "")
-        }
-        value={scope.id}
-        onChange={(e) => scope.choose(e.target.value)}
-      >
-        <option value="">All Services</option>
-        {scope.services.map((s) => (
-          <option key={s._id} value={s._id}>
-            {s.name}
-            {s.isActive ? "" : " (inactive)"}
-          </option>
-        ))}
-      </select>
+      {!staff && (
+        <>
+          <PageHelp path={page.link.path} />
+          <select
+            aria-label="Business service"
+            className={
+              "mx-2 h-10 w-[38vw] max-w-60 shrink-0 truncate rounded-lg border bg-surface px-2 text-sm font-semibold text-primary " +
+              (dashboard ? "xl:w-40" : "")
+            }
+            value={scope.id}
+            onChange={(e) => scope.choose(e.target.value)}
+          >
+            <option value="">All Services</option>
+            {scope.services.map((s) => (
+              <option key={s._id} value={s._id}>
+                {s.name}
+                {s.isActive ? "" : " (inactive)"}
+              </option>
+            ))}
+          </select>
+        </>
+      )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button

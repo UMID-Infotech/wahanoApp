@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-runtime-BkSabwWG.js";import{t}from"./MobileLogin-DkdHDoQf.js";var n=e(),r=()=>(0,n.jsx)(t,{portal:`franchise`});export{r as component};

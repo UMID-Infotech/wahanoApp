@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-BkSabwWG.js";import{t}from"./RecoveryForm-CPmwXrw7.js";var n=e(),r=()=>(0,n.jsx)(t,{portal:`agent`,mode:`forgot`});export{r as component};

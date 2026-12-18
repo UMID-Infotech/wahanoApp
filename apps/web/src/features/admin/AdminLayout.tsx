@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { SalesPeriod } from "./salesPeriod";
 import { rangeFor } from "./period";
 import { Scope, remember } from "./scope";
@@ -70,6 +71,43 @@ export function AdminLayout() {
         ? (fixed?.name ?? single)
         : scope.name;
   const [period, setPeriod] = useState(() => rangeFor("all"));
+  return (
+    <Scope.Provider value={scope}>
+      <AdminShell>
+        {" "}
+        <SalesPeriod.Provider value={{ period, setPeriod }}>
+          {(path !== "dashboard" || query.isError) && (
+            <div className="mb-4 flex flex-wrap items-center gap-3 text-sm font-semibold text-copy-600">
+              {label}
+              {query.isError && (
+                <button onClick={scope.refresh}>
+                  Service list unavailable · Retry
+                </button>
+              )}
+            </div>
+          )}
+          {selected && !query.data ? (
+            <button onClick={() => choose("")}>Clear service selection</button>
+          ) : incompatible ? (
+            <div className="rounded-xl border bg-surface p-6">
+              No {item.name} records in this section.{" "}
+              <button
+                className="underline"
+                onClick={() => choose(fixed?._id ?? "")}
+              >
+                Switch to {fixed?.name ?? "All Services"}
+              </button>
+            </div>
+          ) : (
+            <Outlet key={globalPage ? "global" : scope.id} />
+          )}
+        </SalesPeriod.Provider>
+      </AdminShell>{" "}
+    </Scope.Provider>
+  );
+}
+
+export function AdminShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [compact, setCompact] = useState(false);
   useEffect(() => {
@@ -92,48 +130,18 @@ export function AdminLayout() {
     }
   }
   return (
-    <Scope.Provider value={scope}>
-      <div className="min-h-screen bg-canvas text-ink">
-        <AdminSidebar compact={compact} open={open} onOpenChange={setOpen} />
-        <div className={compact ? "lg:ml-20" : "lg:ml-64"}>
-          <AdminHeader
-            compact={compact}
-            toggle={toggle}
-            onMenuClick={() => setOpen(true)}
-          />
-          <main className="mx-auto min-w-0 max-w-[1680px] p-4 sm:p-6 xl:p-8">
-            <SalesPeriod.Provider value={{ period, setPeriod }}>
-              {(path !== "dashboard" || query.isError) && (
-                <div className="mb-4 flex flex-wrap items-center gap-3 text-sm font-semibold text-copy-600">
-                  {label}
-                  {query.isError && (
-                    <button onClick={scope.refresh}>
-                      Service list unavailable · Retry
-                    </button>
-                  )}
-                </div>
-              )}
-              {selected && !query.data ? (
-                <button onClick={() => choose("")}>
-                  Clear service selection
-                </button>
-              ) : incompatible ? (
-                <div className="rounded-xl border bg-surface p-6">
-                  No {item.name} records in this section.{" "}
-                  <button
-                    className="underline"
-                    onClick={() => choose(fixed?._id ?? "")}
-                  >
-                    Switch to {fixed?.name ?? "All Services"}
-                  </button>
-                </div>
-              ) : (
-                <Outlet key={globalPage ? "global" : scope.id} />
-              )}
-            </SalesPeriod.Provider>
-          </main>
-        </div>
+    <div className="min-h-screen bg-canvas text-ink">
+      <AdminSidebar compact={compact} open={open} onOpenChange={setOpen} />
+      <div className={compact ? "lg:ml-20" : "lg:ml-64"}>
+        <AdminHeader
+          compact={compact}
+          toggle={toggle}
+          onMenuClick={() => setOpen(true)}
+        />
+        <main className="mx-auto min-w-0 max-w-[1680px] p-4 sm:p-6 xl:p-8">
+          {children}{" "}
+        </main>
       </div>
-    </Scope.Provider>
+    </div>
   );
 }
