@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-BkSabwWG.js";import{t}from"./WebsiteEditor-C4Q7m1_V.js";var n=e(),r=()=>(0,n.jsx)(t,{page:`instructions`});export{r as component};

@@ -41,7 +41,13 @@ function PasswordField({ id, label }: { id: string; label: string }) {
     </div>
   );
 }
-export function RecoveryForm({ mode }: { mode: "forgot" | "reset" }) {
+export function RecoveryForm({
+  mode,
+  portal = "admin",
+}: {
+  portal?: "admin" | "agent" | "franchise";
+  mode: "forgot" | "reset";
+}) {
   const reset = mode === "reset";
   const [token, setToken] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -83,7 +89,7 @@ export function RecoveryForm({ mode }: { mode: "forgot" | "reset" }) {
           method: "POST",
           body: reset
             ? { token, password, confirmPassword }
-            : { email: data.get("email") },
+            : { email: data.get("email"), portal },
         },
       );
       setNotice(response.message);
@@ -98,7 +104,7 @@ export function RecoveryForm({ mode }: { mode: "forgot" | "reset" }) {
     <main className="flex min-h-screen items-center justify-center bg-background px-4 text-foreground">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <CardDescription>WAHANO · Admin</CardDescription>
+          <CardDescription>WAHANO · {portal}</CardDescription>
           <CardTitle className="text-xl">
             {reset ? "Reset Password" : "Forgot Password?"}
           </CardTitle>
@@ -155,9 +161,11 @@ export function RecoveryForm({ mode }: { mode: "forgot" | "reset" }) {
           )}
           <div className="flex justify-center gap-4 text-sm text-primary">
             {reset && !notice && (
-              <a href="/wahano/admin/forgot-password">Request a new link</a>
+              <a href={"/wahano/" + portal + "/forgot-password"}>
+                Request a new link
+              </a>
             )}
-            <a href="/wahano/admin/login">Back to Login</a>
+            <a href={"/wahano/" + portal + "/login"}>Back to Login</a>
           </div>
         </CardContent>
       </Card>

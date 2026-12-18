@@ -49,7 +49,7 @@ export function SafarSurakshaHeader() {
           ))}
 
           <a
-            href={siteData.routes.externalLogin}
+            href={siteData.routes.agentLogin}
             className="whitespace-nowrap text-sm font-semibold text-copy-700 transition hover:text-brand-600"
           >
             {getText(headerData.login.label)}

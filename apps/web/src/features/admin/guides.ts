@@ -42,8 +42,8 @@ const entries: Record<Section, Entry> = {
   ],
   "/admin/users": [
     "Manage account access",
-    "Find a user by email or mobile number. Verify their identity, role and status before changing access. Save the change.",
-    "The role determines available screens. Blocked users cannot sign in. Review changes in Admin activity.",
+    "Select Create sub-admin in Accounts. Enter a unique email and initial password. Check only required features. Select a view permission first to unlock related actions. Save, then filter by Sub-Admin to edit or deactivate access.",
+    "New staff have no access by default. Permission changes end active sessions. Service editing includes plan pricing. Sales and commission summaries are read-only. Blocked users cannot sign in. Review changes in Admin activity.",
     "For sign-in issues, check the account status, blocked numbers and email. For an administrator, see Forgot Password.",
   ],
   "/admin/wallets": [
@@ -209,8 +209,8 @@ export const extra: {
     group: "Access",
     path: "/admin/users",
     content: [
-      "Reset an administrator password",
-      "Choose Forgot Password on the sign-in page. Enter the registered admin email. Open the latest link and enter the same new password in both fields. Use each eye icon to check your entry.",
+      "Reset a staff or partner password",
+      "Use /wahano/admin/login for administrators and sub-admins, /wahano/agent/login for agents or /wahano/franchise/login for franchises. Choose Forgot Password and enter your own registered email. Open the latest link and enter the same new password in both fields. Use each eye icon to check your entry.",
       "The single-use link expires in 15 minutes. Resetting the password ends previous sessions.",
       "Check spam and the registered address. Local delivery requires SMTP opt-in. Never share your reset link.",
     ],

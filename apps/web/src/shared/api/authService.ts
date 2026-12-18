@@ -14,7 +14,7 @@ export const loginRequest = async (
 ): Promise<AuthUser> => {
   const data = await apiRequest<AuthResponse>("/api/auth/login", {
     method: "POST",
-    body: { email, password },
+    body: { email, password, portal: "admin" },
   });
 
   return data.user;
@@ -23,10 +23,11 @@ export const loginRequest = async (
 export const loginWithMobileRequest = async (
   phone: string,
   password: string,
+  role?: string,
 ): Promise<AuthUser> => {
   const data = await apiRequest<AuthResponse>("/api/auth/login-mobile", {
     method: "POST",
-    body: { phone, password },
+    body: { phone, password, role },
   });
 
   return data.user;

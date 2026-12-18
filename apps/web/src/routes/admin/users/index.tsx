@@ -1,3 +1,4 @@
+import { UserForm } from "@/features/admin/components/UserForm";
 import { ROLE_LABELS } from "@/shared/types/auth";
 import { stamp, select } from "@/features/admin/accessFormat";
 import { Link, createFileRoute } from "@tanstack/react-router";
@@ -95,6 +96,41 @@ function Accounts() {
       .then(setRows)
       .catch((e) => setError(e.message));
   }, []);
+  const [creating, create] = useState(false);
+  if (creating)
+    return (
+      <div className="space-y-5">
+        <h2 className="font-bold">Create sub-admin</h2>
+        <UserForm
+          creating
+          onCancel={() => create(false)}
+          initialUser={{
+            _id: "",
+            name: "",
+            email: "",
+            phone: "",
+            status: "active",
+            role: "sub_admin",
+            createdAt: "",
+            updatedAt: "",
+            lastLogin: null,
+          }}
+          onSubmit={async (body) => {
+            const { user } = await apiRequest<{ user: AdminUser }>(
+              "/api/admin/sub-admins",
+              { method: "POST", body },
+            );
+            setRows((old) => [user, ...(old ?? [])]);
+            setQ("");
+            setRole("sub_admin");
+            setStatus("");
+            setFrom("");
+            setTo("");
+            create(false);
+          }}
+        />
+      </div>
+    );
   const match = q.trim().toLowerCase();
   const filtered = (rows ?? []).filter(
     (r) =>
@@ -139,6 +175,9 @@ function Accounts() {
         <h2 className="font-bold">
           Accounts {rows && "(" + filtered.length + " of " + rows.length + ")"}
         </h2>
+        <Button onClick={() => create(true)} disabled={!rows}>
+          Create sub-admin
+        </Button>
         <AdminSearch
           value={q}
           onChange={setQ}

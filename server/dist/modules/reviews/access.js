@@ -1,5 +1,15 @@
 import { ROLES } from "../../constants/roles.js";
 export const reviewPermissions = [
+    "drivers",
+    "agents",
+    "franchises",
+    "registrations",
+    "approveRegistrations",
+    "services",
+    "createServices",
+    "editServices",
+    "salesSummary",
+    "commissions",
     "reviews",
     "moderate",
     "rides",
@@ -17,6 +27,9 @@ export const reviewPermissions = [
     "export",
 ];
 const required = {
+    approveRegistrations: "registrations",
+    createServices: "services",
+    editServices: "services",
     profit: "finance",
     requests: "finance",
     manageComplaints: "complaints",
@@ -42,6 +55,28 @@ export const reviewAccess = (req, res, next) => {
         (!required[p] || allowed.includes(required[p]));
     const path = req.path.replace(/\/$/, "");
     const read = req.method === "GET";
+    const summary = /^\/staff\/(drivers|agents|franchises|salesSummary|commissions)$/.exec(path);
+    if (read && summary && can(summary[1]))
+        return next();
+    if (read && path === "/registrations" && can("registrations"))
+        return next();
+    if (req.method === "PATCH" &&
+        /^\/registrations\/[a-f0-9]{24}$/.test(path) &&
+        can("approveRegistrations"))
+        return next();
+    if (read && path === "/services" && can("services"))
+        return next();
+    if (req.method === "POST" && path === "/services" && can("createServices"))
+        return next();
+    if (can("editServices") &&
+        ((read &&
+            (["/safar-suraksha/plans", "/review-prices"].includes(path) ||
+                /^\/price-history\/(services|plans|review-prices)\/[a-f0-9]{24}$/.test(path))) ||
+            (req.method === "PUT" &&
+                /^\/(services|review-prices)\/[a-f0-9]{24}$/.test(path)) ||
+            (req.method === "PATCH" &&
+                /^\/safar-suraksha\/plans\/[a-f0-9]{24}\/pricing$/.test(path))))
+        return next();
     if (read &&
         can("dashboard") &&
         (path === "/business" || (path === "/business/export" && can("export"))))

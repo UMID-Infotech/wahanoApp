@@ -223,4 +223,41 @@ test("only recovery can opt into local SMTP and production still requires HTTPS"
     ).status,
     200,
   );
+
+  for (const [role, portal] of [
+    ["sub_admin", "admin"],
+    ["on_role_agent", "agent"],
+    ["off_role_agent", "franchise"],
+  ]) {
+    const email = portal + "-reset@example.test";
+    const account = await User.create({
+      name: "Reset Partner",
+      email,
+      role,
+      password: randomUUID(),
+    });
+    const n = messages.length;
+    await post("forgot-password", {
+      email,
+      portal: portal === "admin" ? "agent" : "admin",
+    });
+    await post("forgot-password", { email, portal });
+    for (let i = 0; i < 100 && messages.length === n; i++) await wait(20);
+    assert.equal(messages.length, n + 1);
+    assert.equal(messages[n].to, email);
+    const url = new URL(messages[n].text.split("\n")[1]);
+    assert.equal(url.pathname, "/wahano/" + portal + "/reset-password");
+    const body = {
+      token: url.hash.slice(1),
+      password,
+      confirmPassword: password,
+    };
+    assert.equal((await post("reset-password", body)).status, 200);
+    assert.equal((await post("reset-password", body)).status, 400);
+    const updated = await User.findById(account.id).select(
+      "+password +sessionVersion",
+    );
+    assert.equal(await updated.comparePassword(password), true);
+    assert.equal(updated.sessionVersion, 1);
+  }
 });

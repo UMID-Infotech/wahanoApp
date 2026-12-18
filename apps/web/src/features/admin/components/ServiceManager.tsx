@@ -36,7 +36,10 @@ const blank: Service = {
   purchaseEnabled: false,
   comingSoon: false,
 };
-export function ServiceManager() {
+export function ServiceManager({
+  create = true,
+  modify = true,
+}: { create?: boolean; modify?: boolean } = {}) {
   const scope = useScope();
 
   const [services, update] = useState<Service[]>([]);
@@ -76,7 +79,7 @@ export function ServiceManager() {
             Control availability, visibility and new purchases.
           </p>
         </div>
-        {!editing && (
+        {create && !editing && (
           <Button
             disabled={loading}
             onClick={() => {
@@ -224,17 +227,19 @@ export function ServiceManager() {
                     <TableCell>{s.displayOrder}</TableCell>
                     <TableCell>
                       <div className="flex justify-end gap-2">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => {
-                            clear();
-                            edit(s);
-                          }}
-                        >
-                          <Pencil />
-                          Edit
-                        </Button>
+                        {modify && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              clear();
+                              edit(s);
+                            }}
+                          >
+                            <Pencil />
+                            Edit
+                          </Button>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>

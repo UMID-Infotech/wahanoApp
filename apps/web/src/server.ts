@@ -77,6 +77,14 @@ export default {
           .replace("/insurance/", "/wahano-safar-suraksha/")
           .replace("/driver-login", "/agent-login");
       }
+      const login = path.match(
+        /^\/(?:insurance|safar-suraksha|wahano-safar-suraksha)\/(agent|driver|franchise)-login$/,
+      );
+      if (login)
+        destination =
+          login[1] === "agent"
+            ? "/wahano/login"
+            : "/wahano/" + login[1] + "/login";
       if (/^\/admin\/insurance-plans(?:\/|$)/.test(path)) {
         destination = path.replace(
           "/admin/insurance-plans",

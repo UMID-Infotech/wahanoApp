@@ -28,7 +28,20 @@ export function PrivateRoute({ allowedRoles, children }: PrivateRouteProps) {
 
   // Not logged in -> login page
   if (!user) {
-    return <Navigate to="/login" replace />;
+    return (
+      <Navigate
+        to={
+          allowedRoles?.[0] === "driver"
+            ? "/wahano/driver/login"
+            : allowedRoles?.[0] === "on_role_agent"
+              ? "/wahano/agent/login"
+              : allowedRoles?.[0] === "off_role_agent"
+                ? "/wahano/franchise/login"
+                : "/login"
+        }
+        replace
+      />
+    );
   }
 
   // Logged in, but this page belongs to another role -> send to their own dashboard

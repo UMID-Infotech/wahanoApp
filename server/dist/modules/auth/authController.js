@@ -44,7 +44,11 @@ export const login = async (req, res) => {
             email: email.toLowerCase().trim(),
         }).select("+password +blockedAt +sessionVersion");
         res.locals.account = user?._id;
-        if (!user || !(await user.comparePassword(password))) {
+        if (!user ||
+            (req.body.portal === "admin" &&
+                user.role !== ROLES.ADMIN &&
+                user.role !== ROLES.SUB_ADMIN) ||
+            !(await user.comparePassword(password))) {
             res.status(401).json({
                 success: false,
                 message: "Invalid email or password.",
@@ -125,6 +129,7 @@ export const loginWithMobile = async (req, res) => {
         // Same message for "no user", "wrong password" and "admin account" so nothing is leaked.
         if (!user ||
             !MOBILE_LOGIN_ROLES.includes(user.role) ||
+            (req.body.role !== undefined && req.body.role !== user.role) ||
             !(await user.comparePassword(password))) {
             res.status(401).json({
                 success: false,

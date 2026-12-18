@@ -65,7 +65,9 @@ function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4 text-foreground">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <CardTitle className="text-xl">Sign in</CardTitle>
+          <CardTitle className="text-xl">
+            WAHANO · Admin &amp; Sub-admin
+          </CardTitle>
           <CardDescription>
             Enter your credentials to access your dashboard.
           </CardDescription>

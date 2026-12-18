@@ -214,7 +214,7 @@ function renderErrorPage() {
 }
 var serverEntryPromise;
 async function getServerEntry() {
-	if (!serverEntryPromise) serverEntryPromise = import("./server-Di36aexo.mjs").then((m) => m.default ?? m);
+	if (!serverEntryPromise) serverEntryPromise = import("./server-2fQ-_paY.mjs").then((m) => m.default ?? m);
 	return serverEntryPromise;
 }
 async function normalizeCatastrophicSsrResponse(response) {
@@ -245,6 +245,8 @@ var server_default = { async fetch(request, env, ctx) {
 		const oldPlan = path.match(/^\/insurance\/([a-z0-9][a-z0-9-]*)(\/apply)?$/i);
 		if (oldPlan) destination = "/" + oldPlan[1] + (oldPlan[2] ?? "");
 		if (/^\/insurance\/(profile|login|agent-login|driver-login|become-agent)$/.test(path)) destination = path.replace("/insurance/", "/wahano-safar-suraksha/").replace("/driver-login", "/agent-login");
+		const login = path.match(/^\/(?:insurance|safar-suraksha|wahano-safar-suraksha)\/(agent|driver|franchise)-login$/);
+		if (login) destination = login[1] === "agent" ? "/wahano/login" : "/wahano/" + login[1] + "/login";
 		if (/^\/admin\/insurance-plans(?:\/|$)/.test(path)) destination = path.replace("/admin/insurance-plans", "/admin/wahano-safar-suraksha-plans");
 		if (destination && (request.method === "GET" || request.method === "HEAD")) return new Response(null, {
 			status: 308,

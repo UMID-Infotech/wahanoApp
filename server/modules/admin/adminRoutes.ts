@@ -80,6 +80,7 @@ import {
   updateSafarSurakshaPlanStatus,
 } from "../safar-suraksha/safarSurakshaPlanController.js";
 import {
+  createSubAdmin,
   deleteUserByAdmin,
   getUserById,
   getUsers,
@@ -92,6 +93,7 @@ import { uploadPlanImages } from "../../middleware/planUploadMiddleware.js";
 import { uploadThumbnail } from "../../middleware/uploadMiddleware.js";
 
 import { accessRoutes, recordChanges } from "../operations/accessRoutes.js";
+import { staffSummary } from "./staff.js";
 const router = express.Router();
 
 // Every route below requires a logged-in admin
@@ -160,6 +162,8 @@ router.put("/agents/:id", updateAgentByAdmin);
 router.patch("/agents/:id/status", updateAgentStatus);
 
 // Users (every role) — list, edit (incl. password) and delete
+router.post("/sub-admins", authorizeRoles(ROLES.ADMIN), createSubAdmin);
+router.get("/staff/:section", staffSummary);
 router.get("/users", getUsers);
 router.get("/users/:id", getUserById);
 router.put("/users/:id", updateUserByAdmin);

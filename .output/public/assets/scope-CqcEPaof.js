@@ -1,0 +1,1 @@
+import{r as e}from"./jsx-runtime-BkSabwWG.js";import{t}from"./react-C0VhlDPk.js";var n=e(t(),1),r=(0,n.createContext)({reportHeader:null,setReportHeader:e=>{},shared:!1,id:``,code:``,name:`All Services`,services:[],choose:e=>{},refresh:()=>{}}),i=()=>(0,n.useContext)(r);function a(e){try{sessionStorage.setItem(`wahano.service`,e)}catch{}}export{a as n,i as r,r as t};

@@ -5,6 +5,42 @@ import mongoose from "mongoose";
 import { ROLE_VALUES, ROLES, USER_STATUS, USER_STATUS_VALUES, } from "../../constants/roles.js";
 import { AGENT_LIMITS, EMAIL_PATTERN, PHONE_PATTERN } from "../agents/Agent.js";
 import User from "./User.js";
+export const createSubAdmin = async (req, res) => {
+    try {
+        const b = asRecord(req.body), name = readString(b.name), email = readString(b.email).toLowerCase(), phone = normalizePhone(readString(b.phone)), password = readRaw(b.password), permissions = b.reviewPermissions ?? [];
+        if (req.user?.role !== ROLES.ADMIN) {
+            res.sendStatus(403);
+            return;
+        }
+        if (b.role !== ROLES.SUB_ADMIN ||
+            !validPermissions(permissions) ||
+            !USER_STATUS_VALUES.includes(b.status))
+            throw new ValidationError("Invalid role, status or permissions.");
+        if (name.length < AGENT_LIMITS.NAME_MIN ||
+            name.length > AGENT_LIMITS.NAME_MAX ||
+            !EMAIL_PATTERN.test(email) ||
+            email.length > AGENT_LIMITS.EMAIL_MAX)
+            throw new ValidationError("Enter a valid name and email.");
+        if (readString(b.phone) &&
+            (!PHONE_PATTERN.test(phone) || (await isRestricted(phone))))
+            throw new ValidationError("This mobile number is invalid or restricted.");
+        if (password.trim().length < 8 || Buffer.byteLength(password) > 72)
+            throw new ValidationError("Use at least 8 characters and at most 72 bytes.");
+        const staff = await User.create({
+            name,
+            email,
+            phone: phone || undefined,
+            password,
+            role: ROLES.SUB_ADMIN,
+            status: b.status,
+            reviewPermissions: permissions,
+        });
+        res.status(201).json({ success: true, user: formatUser(staff) });
+    }
+    catch (e) {
+        sendError(res, e, "Create sub-admin");
+    }
+};
 class ValidationError extends Error {
 }
 class ConflictError extends Error {

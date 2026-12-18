@@ -61,7 +61,7 @@ function ProfilePage() {
 
           <div className="mt-6 grid gap-3">
             <a
-              href={siteData.routes.externalLogin}
+              href="/wahano/driver/login"
               className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 text-base font-black text-paper shadow-md shadow-brand-600/15 transition hover:bg-brand-hover"
             >
               {getText({
@@ -72,7 +72,7 @@ function ProfilePage() {
               <ArrowRight className="h-5 w-5" aria-hidden="true" />
             </a>
             <a
-              href={siteData.routes.agentLogin}
+              href="/wahano/agent/login"
               className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-brand-600 bg-paper px-5 text-base font-black text-brand-700 transition hover:bg-brand-50"
             >
               {getText({
@@ -81,6 +81,18 @@ function ProfilePage() {
                 en: "Agent Login",
               })}
               <ArrowRight className="h-5 w-5" aria-hidden="true" />
+            </a>
+            <a
+              className="rounded-xl border p-3 text-center font-bold"
+              href="/wahano/franchise/login"
+            >
+              Franchise Login
+            </a>
+            <a
+              className="text-center text-sm underline"
+              href={siteData.routes.externalLogin}
+            >
+              Lawyered · Safar Suraksha
             </a>
           </div>
         </div>

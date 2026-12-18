@@ -7,7 +7,11 @@ export interface AuthContextValue {
   status: AuthStatus;
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<AuthUser>;
-  loginWithMobile: (phone: string, password: string) => Promise<AuthUser>;
+  loginWithMobile: (
+    phone: string,
+    password: string,
+    role?: string,
+  ) => Promise<AuthUser>;
   logout: () => Promise<void>;
 }
 

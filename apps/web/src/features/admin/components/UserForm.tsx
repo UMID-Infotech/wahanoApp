@@ -52,6 +52,8 @@ const selectClass =
   "flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm";
 
 interface UserFormProps {
+  creating?: boolean;
+  onCancel?: () => void;
   initialUser: AdminUser;
   // True when the user being edited is the logged-in admin (role + status are then locked)
   isSelf?: boolean;
@@ -62,6 +64,8 @@ interface UserFormProps {
 
 export function UserForm({
   initialUser,
+  creating = false,
+  onCancel,
   isSelf = false,
   onSubmit,
 }: UserFormProps) {
@@ -100,6 +104,7 @@ export function UserForm({
       return "Please enter a valid 10-digit mobile number.";
     }
 
+    if (creating && !password) return "Enter an initial password.";
     // A blank password means "keep the current one"
     if (
       password.length > 0 &&
@@ -223,6 +228,16 @@ export function UserForm({
             this user out.
           </p>
           {Object.entries({
+            drivers: "View driver directory",
+            agents: "View agent directory",
+            franchises: "View franchise directory",
+            registrations: "View franchise requests",
+            approveRegistrations: "Approve or reject franchise requests",
+            services: "View services and prices",
+            createServices: "Create services",
+            editServices: "Edit services and plan pricing",
+            salesSummary: "View sales totals by service",
+            commissions: "View commission totals by service",
             reviews: "Read reviews",
             moderate: "View passenger contact and moderate reviews",
             rides: "Monitor rides",
@@ -240,6 +255,9 @@ export function UserForm({
             export: "Export financial reports",
           }).map(([key, label]) => {
             const parent: Record<string, string> = {
+              approveRegistrations: "registrations",
+              createServices: "services",
+              editServices: "services",
               manageComplaints: "complaints",
               profit: "finance",
               requests: "finance",
@@ -279,7 +297,7 @@ export function UserForm({
             id="user-role"
             value={role}
             onChange={(e) => setRole(e.target.value as Role)}
-            disabled={isSaving || isSelf}
+            disabled={creating || isSaving || isSelf}
             className={selectClass}
           >
             {ROLE_OPTIONS.map((option) => (
@@ -326,31 +344,58 @@ export function UserForm({
       <div className="space-y-2">
         <Label htmlFor="user-password">
           New password{" "}
-          <span className="font-normal text-muted-foreground">(optional)</span>
+          <span className="font-normal text-muted-foreground">
+            {creating ? "(required)" : "(optional)"}
+          </span>
         </Label>
         <PasswordInput
           id="user-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          placeholder="Leave blank to keep the current password"
+          placeholder={
+            creating
+              ? "At least 8 characters"
+              : "Leave blank to keep the current password"
+          }
           maxLength={LIMITS.passwordMax}
           autoComplete="new-password"
           disabled={isSaving}
         />
         <p className="text-xs text-muted-foreground">
-          Only fill this in to set a new password. Use the eye icon to see what
-          you typed. The current password cannot be shown because it is stored
-          securely.
+          {creating ? (
+            "Use a unique initial password. The user can reset it by email."
+          ) : (
+            <>
+              Only fill this in to set a new password. Use the eye icon to see
+              what you typed. The current password cannot be shown because it is
+              stored securely.
+            </>
+          )}
         </p>
       </div>
 
       <div className="flex justify-end gap-3 pt-2">
-        <Button asChild type="button" variant="outline" disabled={isSaving}>
-          <Link to="/admin/users">Cancel</Link>
-        </Button>
+        {creating ? (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onCancel}
+            disabled={isSaving}
+          >
+            Cancel
+          </Button>
+        ) : (
+          <Button asChild type="button" variant="outline" disabled={isSaving}>
+            <Link to="/admin/users">Cancel</Link>
+          </Button>
+        )}
 
         <Button type="submit" disabled={isSaving}>
-          {isSaving ? "Saving..." : "Update user"}
+          {isSaving
+            ? "Saving..."
+            : creating
+              ? "Create sub-admin"
+              : "Update user"}
         </Button>
       </div>
     </form>

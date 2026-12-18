@@ -60,8 +60,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Agents and drivers sign in with mobile number + password.
   const loginWithMobile = useCallback(
-    async (phone: string, password: string) => {
-      const loggedInUser = await loginWithMobileRequest(phone, password);
+    async (phone: string, password: string, role?: string) => {
+      const loggedInUser = await loginWithMobileRequest(phone, password, role);
 
       try {
         sessionStorage.removeItem("wahano.service");

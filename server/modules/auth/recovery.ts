@@ -11,7 +11,14 @@ import { smtpChannel, type Channel } from "../notifications/email.js";
 const lifetime = 15 * 60_000;
 const digest = (value: string) =>
   createHash("sha256").update(value).digest("hex");
-const active = { role: "admin", status: "active", blockedAt: null } as const;
+import type { Role } from "../../constants/roles.js";
+const active = {
+  role: {
+    $in: ["admin", "sub_admin", "on_role_agent", "off_role_agent"] as Role[],
+  },
+  status: "active" as const,
+  blockedAt: null,
+};
 const Reset = mongoose.model(
   "AdminReset",
   new mongoose.Schema({
@@ -65,13 +72,21 @@ export function appOrigin(value?: string, local = false) {
 }
 const binding = (user: {
   password: string;
+  role: string;
   email: string;
   sessionVersion?: number;
 }) =>
-  digest(JSON.stringify([user.email, user.password, user.sessionVersion ?? 0]));
+  digest(
+    JSON.stringify([
+      user.role,
+      user.email,
+      user.password,
+      user.sessionVersion ?? 0,
+    ]),
+  );
 export function recoveryRouter(send?: Delivery, base?: string) {
   const router = express.Router();
-  async function issue(email: string, ip: string) {
+  async function issue(email: string, ip: string, portal: unknown) {
     if (
       !send ||
       !base ||
@@ -79,9 +94,17 @@ export function recoveryRouter(send?: Delivery, base?: string) {
       !(await allowed("email:" + email, 3))
     )
       return;
-    const user = await User.findOne({ ...active, email }).select(
-      "+password +sessionVersion",
-    );
+    const roles: Role[] =
+      portal === "agent"
+        ? ["on_role_agent"]
+        : portal === "franchise"
+          ? ["off_role_agent"]
+          : ["admin", "sub_admin"];
+    const user = await User.findOne({
+      ...active,
+      role: { $in: roles },
+      email,
+    }).select("+password +sessionVersion");
     if (!user || (await isRestricted(user.phone))) return;
     const token = randomBytes(32).toString("hex");
     const key = digest(token);
@@ -96,17 +119,26 @@ export function recoveryRouter(send?: Delivery, base?: string) {
       },
       { upsert: true },
     );
-    const link = base + "/wahano/admin/reset-password#" + token;
+    const link =
+      base +
+      "/wahano/" +
+      (user.role === "on_role_agent"
+        ? "agent"
+        : user.role === "off_role_agent"
+          ? "franchise"
+          : "admin") +
+      "/reset-password#" +
+      token;
     const note =
       "This link works once and expires in 15 minutes. If you did not request it, ignore this email.";
     try {
       await send({
         to: user.email,
         messageId: "<" + randomUUID() + "@wahano.in>",
-        subject: "WAHANO | Reset your admin password",
-        text: "Reset your WAHANO admin password\n" + link + "\n" + note,
+        subject: "WAHANO | Reset your password",
+        text: "Reset your WAHANO password\n" + link + "\n" + note,
         html:
-          '<main style="font:16px Arial;color:#102044;padding:24px"><strong>WAHANO</strong><h2>Reset your admin password</h2><p><a style="color:#2256df" href="' +
+          '<main style="font:16px Arial;color:#102044;padding:24px"><strong>WAHANO</strong><h2>Reset your password</h2><p><a style="color:#2256df" href="' +
           link +
           '">Reset Password</a></p><p>' +
           note +
@@ -136,16 +168,18 @@ export function recoveryRouter(send?: Delivery, base?: string) {
     const input = req.body?.email;
     res.set("Cache-Control", "no-store").json({
       message:
-        "If the email matches an eligible admin account, a reset link will be sent. It expires in 15 minutes.",
+        "If the email matches an eligible account, a reset link will be sent. It expires in 15 minutes.",
     });
     if (
       typeof input === "string" &&
       input.length <= 254 &&
       /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(input.trim())
     )
-      void issue(input.trim().toLowerCase(), req.ip ?? "unknown").catch(() =>
-        console.error("[auth] Password recovery unavailable."),
-      );
+      void issue(
+        input.trim().toLowerCase(),
+        req.ip ?? "unknown",
+        req.body?.portal,
+      ).catch(() => console.error("[auth] Password recovery unavailable."));
   });
   router.post("/reset-password", async (req, res) => {
     res.set("Cache-Control", "no-store");
@@ -195,6 +229,7 @@ export function recoveryRouter(send?: Delivery, base?: string) {
       const result = await User.updateOne(
         {
           ...active,
+          role: user.role,
           _id: user._id,
           email: user.email,
           password: user.password,

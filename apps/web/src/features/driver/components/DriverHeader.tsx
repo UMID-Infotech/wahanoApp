@@ -26,7 +26,7 @@ export function DriverHeader({ onMenuClick }: DriverHeaderProps) {
 
   const handleLogout = async () => {
     await logout();
-    await navigate({ to: "/login", replace: true });
+    await navigate({ to: "/wahano/driver/login", replace: true });
   };
 
   const initials = (user?.name ?? "DR")

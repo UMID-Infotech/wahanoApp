@@ -1,0 +1,1 @@
+import{t as e}from"./Complaints-BsPLv_9-.js";var t=e;export{t as component};

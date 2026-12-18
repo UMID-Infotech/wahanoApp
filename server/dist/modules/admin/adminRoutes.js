@@ -27,13 +27,14 @@ import { getLawyeredStatus, retryLawyered } from "./lawyeredAdminController.js";
 import { deleteService, listServices, saveService, } from "../services/serviceController.js";
 import { adminFaqs } from "../faqs/faqRoutes.js";
 import { createSafarSurakshaPlan, deleteSafarSurakshaPlan, getAdminSafarSurakshaPlanById, getAdminSafarSurakshaPlans, updateSafarSurakshaPlan, updateSafarSurakshaPlanStatus, } from "../safar-suraksha/safarSurakshaPlanController.js";
-import { deleteUserByAdmin, getUserById, getUsers, updateUserByAdmin, } from "../users/userController.js";
+import { createSubAdmin, deleteUserByAdmin, getUserById, getUsers, updateUserByAdmin, } from "../users/userController.js";
 import { ROLES } from "../../constants/roles.js";
 import { authorizeRoles, protect } from "../../middleware/authMiddleware.js";
 import { uploadDocument } from "../../middleware/documentUploadMiddleware.js";
 import { uploadPlanImages } from "../../middleware/planUploadMiddleware.js";
 import { uploadThumbnail } from "../../middleware/uploadMiddleware.js";
 import { accessRoutes, recordChanges } from "../operations/accessRoutes.js";
+import { staffSummary } from "./staff.js";
 const router = express.Router();
 // Every route below requires a logged-in admin
 router.use(protect, authorizeRoles(ROLES.ADMIN, ROLES.SUB_ADMIN), reviewAccess, recordChanges);
@@ -88,6 +89,8 @@ router.get("/agents/:id", getAgentById);
 router.put("/agents/:id", updateAgentByAdmin);
 router.patch("/agents/:id/status", updateAgentStatus);
 // Users (every role) — list, edit (incl. password) and delete
+router.post("/sub-admins", authorizeRoles(ROLES.ADMIN), createSubAdmin);
+router.get("/staff/:section", staffSummary);
 router.get("/users", getUsers);
 router.get("/users/:id", getUserById);
 router.put("/users/:id", updateUserByAdmin);

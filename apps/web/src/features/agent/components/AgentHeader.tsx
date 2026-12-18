@@ -26,7 +26,13 @@ export function AgentHeader({ onMenuClick }: AgentHeaderProps) {
 
   const handleLogout = async () => {
     await logout();
-    await navigate({ to: "/login", replace: true });
+    await navigate({
+      to:
+        user?.role === "off_role_agent"
+          ? "/wahano/franchise/login"
+          : "/wahano/agent/login",
+      replace: true,
+    });
   };
 
   const initials = (user?.name ?? "AG")
