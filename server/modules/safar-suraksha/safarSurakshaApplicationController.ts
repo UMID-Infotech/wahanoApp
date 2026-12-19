@@ -1,3 +1,4 @@
+import { externalProduct } from "../services/registry.js";
 import { alertAdmin, purchase, safar } from "../notifications/business.js";
 import { reserve, releaseCoupon } from "../coupons/redemptions.js";
 import { discount } from "../coupons/couponService.js";
@@ -157,10 +158,16 @@ const findActivePlan = async (
   const plan = await SafarSurakshaPlan.findOne({
     _id: id,
     status: "active",
-  }).select("+purchaseCostPaise");
+  }).select("+purchaseCostPaise +providerPlanId");
 
   if (!plan) throw new ValidationError("The selected plan is not available.");
 
+  const product = externalProduct(plan, env.LAWYERED_PLAN_MAP);
+  if (!product)
+    throw new ValidationError(
+      "This plan has no provider mapping. Contact support before paying.",
+    );
+  plan.providerPlanId = product;
   return plan;
 };
 
@@ -516,6 +523,7 @@ const saveApplication = async (
         driver: order.driver,
         plan: {
           planId: order.plan._id,
+          providerPlanId: order.plan.providerPlanId,
           slug: order.plan.slug,
           name: order.plan.name.en,
           providerName: order.plan.provider.name,

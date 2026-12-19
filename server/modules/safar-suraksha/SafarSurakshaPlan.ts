@@ -72,6 +72,7 @@ export interface IPlanBenefit {
 }
 
 export interface ISafarSurakshaPlan {
+  providerPlanId?: number;
   purchaseCostPaise?: number;
   validityDays?: number;
   slug: string; // URL-safe, unique — used in /safar-suraksha/:slug
@@ -214,6 +215,12 @@ const safarSurakshaPlanSchema = new mongoose.Schema<
       ],
     },
 
+    providerPlanId: {
+      type: Number,
+      min: 1,
+      validate: Number.isSafeInteger,
+      select: false,
+    },
     purchaseCostPaise: {
       type: Number,
       min: 0,
@@ -353,10 +360,11 @@ safarSurakshaPlanSchema.pre("validate", function () {
 
 safarSurakshaPlanSchema.set("toJSON", {
   transform: (_doc, ret) => {
-    const { __v: _version, ...safePlan } = ret as unknown as Record<
-      string,
-      unknown
-    >;
+    const {
+      __v: _version,
+      providerPlanId: _providerProduct,
+      ...safePlan
+    } = ret as unknown as Record<string, unknown>;
     const image = safePlan["image"] as Record<string, unknown> | undefined;
 
     if (image) {

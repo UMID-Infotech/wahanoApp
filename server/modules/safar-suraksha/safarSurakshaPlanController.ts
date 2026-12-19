@@ -1,3 +1,5 @@
+import { externalProduct } from "../services/registry.js";
+import { env } from "../../config/env.js";
 import { safarAvailability } from "../services/Service.js";
 import type { RequestHandler } from "express";
 import mongoose from "mongoose";
@@ -226,7 +228,7 @@ export const getPublicSafarSurakshaPlans: RequestHandler = async (
       return;
     }
     const plans = await SafarSurakshaPlan.find({ status: "active" })
-      .select("-price.period")
+      .select("-price.period +providerPlanId")
       .sort({
         featured: -1,
         createdAt: 1,
@@ -234,7 +236,13 @@ export const getPublicSafarSurakshaPlans: RequestHandler = async (
 
     res.status(200).json({
       success: true,
-      plans: plans.map((plan) => ({ ...plan.toJSON(), ...availability })),
+      plans: plans.map((plan) => ({
+        ...plan.toJSON(),
+        ...availability,
+        purchaseEnabled:
+          availability.purchaseEnabled &&
+          !!externalProduct(plan, env.LAWYERED_PLAN_MAP),
+      })),
     });
   } catch (error) {
     console.error("Get Safar Suraksha plans error:", error);
@@ -255,7 +263,7 @@ export const getSafarSurakshaPlanBySlug: RequestHandler = async (req, res) => {
     const plan =
       availability && slug
         ? await SafarSurakshaPlan.findOne({ slug, status: "active" }).select(
-            "-price.period",
+            "-price.period +providerPlanId",
           )
         : null;
 
@@ -269,7 +277,13 @@ export const getSafarSurakshaPlanBySlug: RequestHandler = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      plan: { ...plan.toJSON(), ...availability },
+      plan: {
+        ...plan.toJSON(),
+        ...availability,
+        purchaseEnabled:
+          !!availability?.purchaseEnabled &&
+          !!externalProduct(plan, env.LAWYERED_PLAN_MAP),
+      },
     });
   } catch (error) {
     console.error("Get Safar Suraksha plan error:", error);

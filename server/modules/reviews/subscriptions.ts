@@ -190,6 +190,8 @@ subscriptions.get("/", async (req, res) => {
   const driver = req.user!._id;
   const service = await Service.findOne({
     code: "REVIEW_RATING",
+    integration: { $in: [null, "review"] },
+    serviceType: { $in: [null, "wahano"] },
     isActive: true,
     comingSoon: { $ne: true },
     purchaseEnabled: true,

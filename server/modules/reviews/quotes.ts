@@ -73,6 +73,8 @@ export async function quote(driver: string, plan: string, code: unknown) {
     throw new QuoteError("Invalid selection.");
   const service = await Service.findOne({
     code: "REVIEW_RATING",
+    integration: { $in: [null, "review"] },
+    serviceType: { $in: [null, "wahano"] },
     isActive: true,
     comingSoon: { $ne: true },
     purchaseEnabled: true,

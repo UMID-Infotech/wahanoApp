@@ -91,6 +91,7 @@ export interface ISafarSurakshaApplication {
     panNumber: string;
   };
   plan: {
+    providerPlanId?: number;
     planId: Types.ObjectId;
     slug: string;
     name: string;
@@ -239,6 +240,7 @@ const safarSurakshaApplicationSchema = new mongoose.Schema<
     },
 
     plan: {
+      providerPlanId: { type: Number, min: 1, validate: Number.isSafeInteger },
       planId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "SafarSurakshaPlan",

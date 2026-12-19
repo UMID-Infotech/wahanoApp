@@ -1,3 +1,4 @@
+import { actionFor, bannerDestination } from "./registry.js";
 import { Plan as ReviewPlan, Subscription } from "../reviews/models.js";
 import express, { type RequestHandler } from "express";
 import { isObjectIdOrHexString as validId } from "mongoose";
@@ -55,8 +56,15 @@ publicWebsite.get("/", async (req, res) => {
       .lean(),
   ]);
   res.set("Cache-Control", "no-store").json({
-    services,
-    banners: banners.filter((b) => safeLink(b.link ?? "")),
+    services: services.map((s) => ({ ...s, action: actionFor(s) })),
+    banners: banners
+      .filter((b) => safeLink(b.link ?? ""))
+      .flatMap((b) => {
+        if (b.link !== "/@service-action") return [b];
+        const owner = services.find((s) => String(s._id) === String(b.service));
+        const link = bannerDestination(b.link, owner);
+        return link ? [{ ...b, link }] : [];
+      }),
     content,
   });
 });

@@ -22,7 +22,15 @@ export const requestBadge: RequestHandler = async (req, res) => {
     isObjectIdOrHexString(id) &&
     (await Service.findOne({
       _id: id,
-      ...visible(true),
+      ...visible(req.body?.channel !== "web"),
+      ...(req.body?.channel === "web"
+        ? {
+            integration: { $in: [null, "verification"] },
+            serviceType: { $in: [null, "wahano"] },
+            code: { $nin: ["SAFAR_SURAKSHA", "REVIEW_RATING"] },
+            purchaseEnabled: true,
+          }
+        : {}),
       comingSoon: { $ne: true },
       badgeRequests: true,
     })
