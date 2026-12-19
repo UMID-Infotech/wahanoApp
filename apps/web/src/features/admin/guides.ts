@@ -118,15 +118,9 @@ const entries: Record<Section, Entry> = {
     "The number of uses and the total rupee discount are different measures. Check earnings under Partner commissions.",
     "Match the dates and order status. The discount has already been deducted from net revenue.",
   ],
-  "/admin/plans-services": [
-    "Connect a service to its plans",
-    "Choose the service. Use its plan editor to create or edit a plan. For Safar Suraksha, check the Lawyered product ID against the provider account for this environment. Confirm the mapping before enabling sales.",
-    "The plan ID overrides the configured slug mapping for new orders. Existing orders retain their saved product. Review plans activate internally. Verification requests await a manual decision.",
-    "An unmapped plan cannot proceed to payment. Refresh after an edit conflict. Use Banners and Instructions to select the same service. Leave the banner link blank to open its details.",
-  ],
   "/admin/services": [
     "Add, edit or pause a service",
-    "Choose a service type and a compatible integration. Built-in workflows are locked. Check the generated code and slug. Set the description, display order and website and app visibility. Add price, cost, GST and validity for a fixed offer.",
+    "Enter the name and review the generated code and slug. Set the description, display order and website and app visibility. Add price, cost, GST and validity for a fixed offer.",
     "The slug controls the public URL. The code identifies the service in integrations. For plan-based services, edit the plan. Turn off Allow new purchases to pause sales.",
     "Coming soon also pauses sales. Keep existing customer access in mind. Protected codes and slugs may be locked.",
   ],
@@ -150,8 +144,8 @@ const entries: Record<Section, Entry> = {
   ],
   "/admin/banners": [
     "Publish a promotional banner",
-    "Select the service, image and display order. Choose Open the selected service workflow to follow its approved action, or use a URL. Verify visibility on desktop and mobile.",
-    "Workflow banners hide when sales pause. A blank URL opens service details. Verify the CTA after changing availability.",
+    "Check the service, image, destination URL and display order. Verify visibility on desktop and mobile.",
+    "Selecting the banner opens its configured destination.",
     "For a broken link, verify the public URL and availability of the target service.",
   ],
   "/admin/instructions": [

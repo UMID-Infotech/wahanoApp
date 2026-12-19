@@ -1,9 +1,6 @@
-import { configuration } from "./registry.js";
 import mongoose from "mongoose";
 const schema = new mongoose.Schema(
   {
-    serviceType: { type: String, enum: ["wahano", "third_party"] },
-    integration: { type: String, maxlength: 80 },
     code: {
       type: String,
       required: true,
@@ -91,7 +88,7 @@ export async function safarAvailability() {
     code: "SAFAR_SURAKSHA",
     ...visible(),
   });
-  if (!record || configuration(record)?.integration !== "lawyered") return null;
+  if (!record) return null;
   return {
     comingSoon: record.comingSoon,
     purchaseEnabled: record.purchaseEnabled && !record.comingSoon,

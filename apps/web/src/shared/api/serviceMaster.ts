@@ -1,15 +1,5 @@
 import { apiRequest } from "./api";
-export type ServiceType = "wahano" | "third_party";
-export interface Integration {
-  key: string;
-  kind: ServiceType;
-  code?: string;
-  name: string;
-}
 export interface Service {
-  integration?: string;
-  serviceType?: ServiceType;
-  action?: { key: string; label: string; path: string } | null;
   _id: string;
   builtIn?: boolean;
   badgeRequests?: boolean;
@@ -29,11 +19,6 @@ export interface Service {
   description: string;
   icon: string;
   image: string;
-}
-export function getServiceSettings() {
-  return apiRequest<{ services: Service[]; integrations: Integration[] }>(
-    "/api/admin/services",
-  );
 }
 export async function getServices(admin = false) {
   return (

@@ -1,4 +1,3 @@
-import { configuration, registry, actionFor } from "./registry.js";
 import { Rules } from "../operations/models.js";
 import type { RequestHandler } from "express";
 import Service, { defaults, visible } from "./Service.js";
@@ -17,10 +16,9 @@ export const listServices =
       });
     res.json({
       success: true,
-      ...(admin ? { integrations: registry } : {}),
       services: admin
         ? services.map((s) => ({ ...s.toObject(), builtIn: isBuiltIn(s.code) }))
-        : services.map((s) => ({ ...s.toObject(), action: actionFor(s) })),
+        : services,
     });
   };
 export const saveService: RequestHandler = async (req, res) => {
@@ -130,62 +128,7 @@ export const saveService: RequestHandler = async (req, res) => {
         pricing[key] = value;
       }
     }
-    const requested =
-      req.body.integration ??
-      (flags.badgeRequests !== undefined && !builtin
-        ? flags.badgeRequests
-          ? "verification"
-          : current?.integration === "verification"
-            ? "none"
-            : current?.integration
-        : current?.integration);
-    const selected = configuration({
-      code: nextCode,
-      integration: requested,
-      serviceType: req.body.serviceType ?? current?.serviceType,
-      badgeRequests: flags.badgeRequests ?? current?.badgeRequests,
-    });
-    if (builtin && flags.badgeRequests && !current?.badgeRequests) {
-      res
-        .status(400)
-        .json({
-          message: "Choose a dedicated service for manual verification.",
-        });
-      return;
-    }
-    if (
-      !selected ||
-      (selected.integration === "verification" &&
-        !(flags.badgeRequests ?? current?.badgeRequests)) ||
-      (!builtin &&
-        selected.integration !== "verification" &&
-        (flags.badgeRequests ?? current?.badgeRequests))
-    ) {
-      res
-        .status(400)
-        .json({
-          message: "Choose a compatible service integration and badge setting.",
-        });
-      return;
-    }
-    if (
-      selected.serviceType === "third_party" &&
-      !selected.entry &&
-      isActive &&
-      (flags.purchaseEnabled ?? current?.purchaseEnabled ?? true) &&
-      !(flags.comingSoon ?? current?.comingSoon)
-    ) {
-      res
-        .status(409)
-        .json({
-          message:
-            "An enabled provider is required before selling this service.",
-        });
-      return;
-    }
     const fields = {
-      integration: selected.integration,
-      serviceType: selected.serviceType,
       ...pricing,
       code: nextCode,
       ...flags,

@@ -32,8 +32,8 @@ const NOT_CONFIGURED_REASON =
 export const isLawyeredConfigured = (): boolean =>
   Boolean(
     env.LAWYERED_BASE_URL &&
-      env.LAWYERED_CLIENT_ID &&
-      env.LAWYERED_CLIENT_SECRET,
+    env.LAWYERED_CLIENT_ID &&
+    env.LAWYERED_CLIENT_SECRET,
   );
 // Last-resort Lawyered planId, used when a Wahano plan slug is neither in LAWYERED_PLAN_MAP nor
 // covered by LAWYERED_DEFAULT_PLAN_ID. With this fallback every paid driver is always sent.
@@ -358,9 +358,7 @@ export const syncApplicationToLawyered = async (
     return "skipped";
   }
 
-  // Orders placed before provider IDs were snapshotted retain their original resolver.
-  const planId =
-    claimed.plan.providerPlanId ?? resolveLawyeredPlanId(claimed.plan.slug);
+  const planId = resolveLawyeredPlanId(claimed.plan.slug);
 
   try {
     const result = await registerSubscriber(

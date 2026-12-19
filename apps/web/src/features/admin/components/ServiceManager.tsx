@@ -15,9 +15,7 @@ import {
 } from "@/shared/components/ui/table";
 import { useState, useEffect } from "react";
 import {
-  getServiceSettings,
-  type Integration,
-  type ServiceType,
+  getServices,
   saveService,
   type Service,
 } from "@/shared/api/serviceMaster";
@@ -44,7 +42,6 @@ export function ServiceManager({
 }: { create?: boolean; modify?: boolean } = {}) {
   const scope = useScope();
 
-  const [options, optionsFor] = useState<Integration[]>([]);
   const [services, update] = useState<Service[]>([]);
   const [editing, edit] = useState<Service | null>(null);
   const [loading, load] = useState(true);
@@ -53,12 +50,9 @@ export function ServiceManager({
   useEffect(() => {
     if (!loading) return;
     let active = true;
-    getServiceSettings()
+    getServices(true)
       .then((data) => {
-        if (active) {
-          update(data.services);
-          optionsFor(data.integrations ?? []);
-        }
+        if (active) update(data);
       })
       .catch((err) => {
         if (active) fail(err.message);
@@ -126,7 +120,6 @@ export function ServiceManager({
       {editing ? (
         <ServiceEditor
           key={editing._id}
-          options={options}
           initial={editing}
           cancel={() => {
             clear();
@@ -261,31 +254,21 @@ export function ServiceManager({
 }
 
 function ServiceEditor({
-  options,
   initial,
   cancel,
   saved,
 }: {
-  options: Integration[];
   initial: Service;
   cancel: () => void;
   saved: (item: Service) => void;
 }) {
   const [item, set] = useState(initial);
-  const fixed = options.find((o) => o.code === item.code && item.builtIn);
-  const kind = item.serviceType ?? fixed?.kind ?? "wahano";
-  const integration =
-    item.integration ??
-    fixed?.key ??
-    (item.badgeRequests ? "verification" : "none");
-  const available = options.filter(
-    (o) => o.kind === kind && (fixed ? o.key === fixed.key : !o.code),
-  );
   const pricing = useServiceTerms(initial);
   const [persisted, remember] = useState(initial);
   const [manual, mark] = useState({
     code: !!initial._id,
     slug: !!initial._id,
+    badgeRequests: !!initial._id,
   });
   function editField(
     k: "code" | "slug" | "name" | "description" | "image" | "icon",
@@ -298,7 +281,9 @@ function ServiceEditor({
         name: value,
         code: manual.code ? item.code : generated.code,
         slug: manual.slug ? item.slug : generated.slug,
-        badgeRequests: !!item.badgeRequests,
+        badgeRequests: manual.badgeRequests
+          ? !!item.badgeRequests
+          : generated.code === "DRIVER_VERIFICATION",
       });
       return;
     }
@@ -389,56 +374,6 @@ function ServiceEditor({
             />
           </label>
         ))}
-        <label className="grid gap-1 text-sm">
-          Service type
-          <select
-            className="h-10 rounded-md border bg-background px-3"
-            value={kind}
-            disabled={!!item.builtIn}
-            onChange={(e) => {
-              set({
-                ...item,
-                serviceType: e.target.value as ServiceType,
-                integration: "none",
-                badgeRequests: false,
-                purchaseEnabled: false,
-              });
-            }}
-          >
-            <option value="wahano">WAHANO</option>
-            <option value="third_party">Third party</option>
-          </select>
-        </label>
-        <label className="grid gap-1 text-sm">
-          Service integration
-          <select
-            className="h-10 rounded-md border bg-background px-3"
-            value={integration}
-            disabled={!!item.builtIn}
-            onChange={(e) => {
-              set({
-                ...item,
-                serviceType: kind,
-                integration: e.target.value,
-                badgeRequests: e.target.value === "verification",
-              });
-            }}
-          >
-            {!fixed && <option value="none">Information only</option>}
-            {available.map((o) => (
-              <option key={o.key} value={o.key}>
-                {o.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <p className="text-sm text-muted-foreground sm:col-span-2">
-          {fixed
-            ? "This service has a protected workflow. Manage its products in Plans & services."
-            : kind === "third_party" && !available.length
-              ? "No additional provider is enabled. Save as a draft until the integration is available."
-              : "Verified Driver accepts requests for manual review. Payments never grant a badge."}
-        </p>
         {pricing.editor}
         {pricing.historyPath && (
           <History key={pricing.historyPath} path={pricing.historyPath} />
@@ -467,18 +402,10 @@ function ServiceEditor({
         <label className="flex items-center gap-2 text-sm sm:col-span-2">
           <input
             type="checkbox"
-            disabled={
-              item.builtIn ? !initial.badgeRequests : kind === "third_party"
-            }
             checked={!!item.badgeRequests}
             onChange={(e) => {
-              set({
-                ...item,
-                badgeRequests: e.target.checked,
-                ...(!item.builtIn
-                  ? { integration: e.target.checked ? "verification" : "none" }
-                  : {}),
-              });
+              mark({ ...manual, badgeRequests: true });
+              set({ ...item, badgeRequests: e.target.checked });
             }}
           />
           Accept Verified Driver badge requests through this service

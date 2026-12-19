@@ -90,7 +90,6 @@ export const groups = [
       { label: "Coupons", path: "/admin/coupons", icon: Ticket },
       { label: "Coupon usage", path: "/admin/coupon-usage", icon: BarChart3 },
       { label: "Manage services", path: "/admin/services", icon: Layers },
-      { label: "Plans & services", path: "/admin/plans-services", icon: Tags },
       {
         label: "Safar Suraksha plans",
         path: "/admin/wahano-safar-suraksha-plans",
