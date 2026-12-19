@@ -1,3 +1,4 @@
+import { getServices } from "@/shared/api/serviceMaster";
 import { VerifiedBadge } from "@/features/driver/components/VerifiedBadge";
 import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -27,6 +28,12 @@ export function Verification() {
   });
   const [message, tell] = useState(""),
     [saving, busy] = useState(false);
+  const offers = useQuery({
+    queryKey: ["web-badge-services"],
+    queryFn: () => getServices(),
+    enabled: !!p && p.badge !== "pending" && p.badge !== "verified",
+  });
+  const offer = offers.data?.find((s) => s.action?.key === "verification");
   if (error) return <p role="alert">{error.message}</p>;
   if (!p) return <p>Loading profile…</p>;
   const editable =
@@ -64,6 +71,37 @@ export function Verification() {
         {p.name} {p.badge === "verified" && <VerifiedBadge />} ·{" "}
         {states[p.verification]}
       </p>
+      {offer && p.badge !== "pending" && p.badge !== "verified" && (
+        <section className={panel}>
+          <h2 className="font-semibold">{offer.name}</h2>
+          <p>
+            Request a manual badge review. This is separate from profile
+            verification.
+          </p>
+          <Button
+            type="button"
+            disabled={saving}
+            onClick={async () => {
+              if (saving) return;
+              busy(true);
+              try {
+                await apiRequest(path + "/badge", {
+                  method: "POST",
+                  body: { serviceId: offer._id, channel: "web" },
+                });
+                await refetch();
+                tell("Badge request submitted.");
+              } catch (err) {
+                tell(err instanceof Error ? err.message : "Request failed.");
+              } finally {
+                busy(false);
+              }
+            }}
+          >
+            Request badge review
+          </Button>
+        </section>
+      )}
       {p.badge === "pending" && <p>Verified Driver badge request pending</p>}
       {!editable && <VerificationDetails path={path} p={p} />}
       {editable && (

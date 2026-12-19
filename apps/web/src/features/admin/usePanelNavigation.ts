@@ -38,7 +38,12 @@ export function usePanelNavigation() {
             ),
         }))
         .filter((group) => group.links.length)
-    : groups;
+    : groups.map((group) => ({
+        ...group,
+        links: group.links.filter(
+          (link) => link.path !== "/admin/wahano-safar-suraksha-plans",
+        ),
+      }));
   const links = menu.flatMap((g) => [...g.links]);
   const selected =
     links.find((link) => link.path.slice(7) === hash) ?? links[0];
@@ -49,7 +54,11 @@ export function usePanelNavigation() {
             ?.title ?? "WAHANO",
         link: selected ?? { path: "/review-desk" as const, label: "Sub-admin" },
       }
-    : currentPage(path);
+    : currentPage(
+        path.startsWith("/admin/wahano-safar-suraksha-plans")
+          ? "/admin/plans-services"
+          : path,
+      );
   return {
     staff,
     menu,

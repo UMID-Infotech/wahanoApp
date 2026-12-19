@@ -172,16 +172,18 @@ export function Detail({ slug }: { slug: string }) {
               {s.comingSoon ? (
                 <strong>Coming soon</strong>
               ) : (
-                s.code === "SAFAR_SURAKSHA" && (
+                s.action && (
                   <a
                     className="inline-block rounded-xl bg-brand-600 px-5 py-3 font-semibold text-paper"
-                    href="/wahano-safar-suraksha#wahano-safar-suraksha-plans"
+                    href={s.action.path}
                   >
-                    {getText({
-                      en: "View plans",
-                      hi: "प्लान देखें",
-                      hinglish: "Plans dekhein",
-                    })}
+                    {s.action.key !== "lawyered"
+                      ? s.action.label
+                      : getText({
+                          en: "View plans",
+                          hi: "प्लान देखें",
+                          hinglish: "Plans dekhein",
+                        })}
                   </a>
                 )
               )}

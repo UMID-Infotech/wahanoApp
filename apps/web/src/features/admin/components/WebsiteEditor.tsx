@@ -461,18 +461,35 @@ function BannerForm({
           />
         </label>
         <label className={label}>
+          <span className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={b.link === "/@service-action"}
+              onChange={(e) =>
+                set({ ...b, link: e.target.checked ? "/@service-action" : "" })
+              }
+            />
+            Open the selected service workflow
+          </span>
+        </label>
+        <label className={label}>
           Detail page URL (optional)
+          {b.link === "/@service-action" && (
+            <input type="hidden" name="link" value="/@service-action" />
+          )}
           <Input
             name="link"
             maxLength={1500}
             placeholder={"/services/" + slug}
-            value={b.link ?? ""}
+            disabled={b.link === "/@service-action"}
+            value={b.link === "/@service-action" ? "" : (b.link ?? "")}
             onChange={(e) => set({ ...b, link: e.target.value })}
           />
         </label>
         <p className="text-xs text-muted-foreground">
-          Leave blank for the service detail page, or enter a site path or HTTPS
-          link.
+          Workflow banners appear only while the service accepts requests.
+          Otherwise, leave the URL blank for the details page or enter a site
+          path or HTTPS link.
         </p>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className={label}>
@@ -555,7 +572,9 @@ function BannerForm({
           </div>
         </div>
         <p className="break-all text-xs text-muted-foreground">
-          {b.link || "/services/" + slug}
+          {b.link === "/@service-action"
+            ? "Selected service workflow"
+            : b.link || "/services/" + slug}
         </p>
       </aside>
     </form>
