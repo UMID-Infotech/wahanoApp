@@ -1,6 +1,6 @@
 import { Rules } from "../operations/models.js";
 import type { RequestHandler } from "express";
-import Service, { defaults, visible } from "./Service.js";
+import Service, { defaults, visible, serviceKind } from "./Service.js";
 import mongoose from "mongoose";
 const isBuiltIn = (code: string) => defaults.some((item) => item.code === code);
 export const listServices =
@@ -9,7 +9,7 @@ export const listServices =
     const services = await Service.find(
       admin ? {} : visible(req.query["channel"] === "mobile"),
     )
-      .select(admin ? "+costPaise" : "-costPaise")
+      .select(admin ? "+costPaise +externalServiceId" : "-costPaise")
       .sort({
         displayOrder: 1,
         name: 1,
@@ -17,7 +17,11 @@ export const listServices =
     res.json({
       success: true,
       services: admin
-        ? services.map((s) => ({ ...s.toObject(), builtIn: isBuiltIn(s.code) }))
+        ? services.map((s) => ({
+            ...s.toObject(),
+            serviceType: serviceKind(s.code, s.serviceType),
+            builtIn: isBuiltIn(s.code),
+          }))
         : services,
     });
   };
@@ -63,7 +67,9 @@ export const saveService: RequestHandler = async (req, res) => {
       }
       flags[key] = req.body[key];
     }
-    const current = id ? await Service.findById(id) : null;
+    const current = id
+      ? await Service.findById(id).select("+externalServiceId")
+      : null;
     if (id && !current) {
       res.status(404).json({ message: "Service not found." });
       return;
@@ -128,7 +134,30 @@ export const saveService: RequestHandler = async (req, res) => {
         pricing[key] = value;
       }
     }
+    const serviceType =
+      req.body.serviceType ??
+      (current && serviceKind(current.code, current.serviceType));
+    const externalServiceId =
+      serviceType === "third_party"
+        ? (req.body.externalServiceId ?? current?.externalServiceId ?? "")
+        : "";
+    if (
+      !["third_party", "wahano"].includes(serviceType) ||
+      (builtin && serviceType !== serviceKind(current.code)) ||
+      typeof externalServiceId !== "string" ||
+      externalServiceId.trim().length > 100
+    ) {
+      res
+        .status(400)
+        .json({
+          message:
+            "Choose a valid service type and check the third-party service ID.",
+        });
+      return;
+    }
     const fields = {
+      serviceType,
+      externalServiceId: externalServiceId.trim(),
       ...pricing,
       code: nextCode,
       ...flags,
@@ -145,7 +174,7 @@ export const saveService: RequestHandler = async (req, res) => {
           id,
           { $set: fields },
           { returnDocument: "after", runValidators: true },
-        ).select("+costPaise")
+        ).select("+costPaise +externalServiceId")
       : await Service.create(fields);
     if (!service) {
       res.status(404).json({ success: false, message: "Service not found." });

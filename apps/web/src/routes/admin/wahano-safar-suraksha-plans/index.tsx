@@ -1,5 +1,6 @@
+import { useScope } from "@/features/admin/scope";
 //
-// /admin/safar-suraksha/plans — table of all protection plans with an "Add Plan" button above it,
+// /admin/safar-suraksha/plans — table of all protection plans with an "Create Services & Plan" button above it,
 // a status toggle (Active / Inactive), a Delete button (with confirmation) and an Edit button
 // (opens /admin/safar-suraksha/plans/:id/edit) per plan.
 import { Link, createFileRoute } from "@tanstack/react-router";
@@ -53,7 +54,15 @@ export const Route = createFileRoute("/admin/wahano-safar-suraksha-plans/")({
 });
 
 function AdminSafarSurakshaPlansPage() {
-  const [plans, setPlans] = useState<SafarSurakshaPlan[]>([]);
+  const scope = useScope();
+  const [allPlans, setPlans] = useState<SafarSurakshaPlan[]>([]);
+  const plans = allPlans.filter(
+    (plan) =>
+      !scope.id ||
+      (plan.serviceId
+        ? plan.serviceId === scope.id
+        : scope.code === "SAFAR_SURAKSHA"),
+  );
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
 
@@ -125,11 +134,10 @@ function AdminSafarSurakshaPlansPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold tracking-tight">
-          Wahano Safar Suraksha Plans
+          Plans &amp; Services
         </h1>
         <p className="mt-1 text-muted-foreground">
-          Manage the protection plans shown in the Plans section of the Wahano
-          Safar Suraksha page. Only active plans are visible to visitors.
+          Manage service plans and content for the website and mobile app.
         </p>
       </div>
 
@@ -155,7 +163,7 @@ function AdminSafarSurakshaPlansPage() {
           <Button asChild>
             <Link to="/admin/wahano-safar-suraksha-plans/new">
               <Plus />
-              Add Plan
+              Create Services & Plan
             </Link>
           </Button>
         </CardHeader>
@@ -170,7 +178,8 @@ function AdminSafarSurakshaPlansPage() {
           ) : plans.length === 0 ? (
             <div className="flex min-h-40 items-center justify-center rounded-lg border border-dashed">
               <p className="text-sm text-muted-foreground">
-                No plans yet. Click “Add Plan” to create the first one.
+                No plans yet. Click “Create Services & Plan” to create the first
+                one.
               </p>
             </div>
           ) : (
@@ -253,18 +262,20 @@ function AdminSafarSurakshaPlansPage() {
 
                     <TableCell className="text-right">
                       <div className="flex flex-wrap justify-end gap-2">
-                        {plan.status === "active" && (
-                          <Button asChild variant="ghost" size="sm">
-                            <a
-                              href={`/${plan.slug}`}
-                              target="_blank"
-                              rel="noreferrer"
-                            >
-                              View
-                              <ExternalLink />
-                            </a>
-                          </Button>
-                        )}
+                        {plan.status === "active" &&
+                          (!plan.serviceCode ||
+                            plan.serviceCode === "SAFAR_SURAKSHA") && (
+                            <Button asChild variant="ghost" size="sm">
+                              <a
+                                href={`/${plan.slug}`}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                View
+                                <ExternalLink />
+                              </a>
+                            </Button>
+                          )}
 
                         <Button
                           variant="outline"
@@ -315,9 +326,9 @@ function AdminSafarSurakshaPlansPage() {
             <AlertDialogTitle>Delete this plan?</AlertDialogTitle>
             <AlertDialogDescription>
               “{planToDelete?.name.en}” will be permanently removed from the
-              Wahano Safar Suraksha page, and any images uploaded for it will be
-              deleted from ImageKit. This action cannot be undone. To hide a
-              plan without deleting it, use Deactivate instead.
+              plan list, and any images uploaded for it will be deleted from
+              ImageKit. This action cannot be undone. To hide a plan without
+              deleting it, use Deactivate instead.
             </AlertDialogDescription>
           </AlertDialogHeader>
 

@@ -14,6 +14,7 @@ export type PlanIconName = "shield" | "medical" | "disability" | "family";
 export type PricePeriod = "month" | "quarter" | "year";
 
 export interface PlanHighlight {
+  showOnBanner?: boolean;
   icon: PlanIconName;
   text: LocalizedInput;
 }
@@ -24,7 +25,17 @@ export interface PlanBenefit {
 }
 
 // Same keys as a plan in apps/web/src/features/website/safar-suraksha/data/plans.json, plus what MongoDB adds.
+export type MediaKey =
+  | "webThumbnail"
+  | "mobileThumbnail"
+  | "mobileCard"
+  | "mobileBanner";
+export type MediaFiles = Partial<Record<MediaKey, File>>;
 export interface SafarSurakshaPlan {
+  serviceId?: string;
+  serviceCode?: string;
+  media?: Partial<Record<MediaKey | "webVideo" | "mobileVideo", string>>;
+  longDescription?: LocalizedInput;
   purchaseEnabled?: boolean;
   comingSoon?: boolean;
   validityDays?: number;
@@ -61,6 +72,12 @@ export interface SafarSurakshaPlan {
 }
 
 export interface CreateSafarSurakshaPlanInput {
+  serviceId?: string;
+  updatedAt?: string;
+  webVideo?: string;
+  mobileVideo?: string;
+  mediaFiles?: MediaFiles;
+  longDescription?: LocalizedInput;
   validityDays?: number;
   purchaseCostPaise?: number;
   slug?: string;
@@ -142,35 +159,83 @@ export const getAdminSafarSurakshaPlanById = async (
   return data.plan;
 };
 
-// Sent as multipart/form-data: the text fields go in one JSON "data" field and the
-// images go in "cardImage" (required) and "heroImage" (optional). The server uploads
-// the images to ImageKit.
+type UploadAuth = {
+  token: string;
+  expire: number;
+  signature: string;
+  publicKey: string;
+  folder: string;
+};
+async function planBody(
+  path: string,
+  method: "POST" | "PUT",
+  input: CreateSafarSurakshaPlanInput | UpdateSafarSurakshaPlanInput,
+  cardImage: File | null,
+  heroImage: File | null,
+) {
+  const { mediaFiles, ...fields } = input;
+  const assets: Record<string, { fileId: string; token: string }> = {};
+  for (const [uploadSlot, file] of Object.entries({
+    ...mediaFiles,
+    cardImage,
+    heroImage,
+  })) {
+    if (!file) continue;
+    if (
+      !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+      file.size > 5242880
+    )
+      throw new Error("Choose a JPG, PNG or WebP up to 5 MB.");
+    const auth = await apiRequest<UploadAuth>(path, {
+      method,
+      body: { uploadSlot },
+    });
+    const upload = new FormData();
+    for (const key of [
+      "token",
+      "expire",
+      "signature",
+      "publicKey",
+      "folder",
+    ] as const)
+      upload.append(key, String(auth[key]));
+    upload.append("fileName", uploadSlot + "." + file.type.split("/")[1]);
+    upload.append("file", file);
+    const result = await fetch(
+      "https://upload.imagekit.io/api/v1/files/upload",
+      { method: "POST", body: upload, credentials: "omit", redirect: "error" },
+    );
+    if (!result.ok) throw new Error("ImageKit upload failed. Please retry.");
+    const image = await result.json();
+    if (typeof image.fileId !== "string")
+      throw new Error("ImageKit did not return an image ID.");
+    assets[uploadSlot] = { fileId: image.fileId, token: auth.token };
+  }
+  return { data: JSON.stringify(fields), assets };
+}
 export const createSafarSurakshaPlan = async (
   input: CreateSafarSurakshaPlanInput,
   cardImage: File,
   heroImage: File | null,
 ): Promise<SafarSurakshaPlan> => {
-  const formData = new FormData();
-
-  formData.append("data", JSON.stringify(input));
-  formData.append("cardImage", cardImage);
-
-  if (heroImage) {
-    formData.append("heroImage", heroImage);
-  }
-
   const data = await apiRequest<PlanResponse>(
     "/api/admin/safar-suraksha/plans",
     {
       method: "POST",
-      body: formData,
+      body: await planBody(
+        "/api/admin/safar-suraksha/plans",
+        "POST",
+        input,
+        cardImage,
+        heroImage,
+      ),
     },
   );
 
   return data.plan;
 };
 
-// Same multipart format as createSafarSurakshaPlan, but both images are optional:
+// Same JSON format as createSafarSurakshaPlan, but both images are optional:
 // send a file only to replace the saved image.
 export const updateSafarSurakshaPlan = async (
   _id: string,
@@ -178,23 +243,17 @@ export const updateSafarSurakshaPlan = async (
   cardImage: File | null,
   heroImage: File | null,
 ): Promise<SafarSurakshaPlan> => {
-  const formData = new FormData();
-
-  formData.append("data", JSON.stringify(input));
-
-  if (cardImage) {
-    formData.append("cardImage", cardImage);
-  }
-
-  if (heroImage) {
-    formData.append("heroImage", heroImage);
-  }
-
   const data = await apiRequest<PlanResponse>(
     `/api/admin/safar-suraksha/plans/${encodeURIComponent(_id)}`,
     {
       method: "PUT",
-      body: formData,
+      body: await planBody(
+        `/api/admin/safar-suraksha/plans/${encodeURIComponent(_id)}`,
+        "PUT",
+        input,
+        cardImage,
+        heroImage,
+      ),
     },
   );
 

@@ -1,6 +1,8 @@
 import { apiRequest } from "./api";
 export interface Service {
   _id: string;
+  serviceType?: "third_party" | "wahano";
+  externalServiceId?: string;
   builtIn?: boolean;
   badgeRequests?: boolean;
   name: string;

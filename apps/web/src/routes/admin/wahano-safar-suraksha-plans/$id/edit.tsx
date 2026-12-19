@@ -72,11 +72,10 @@ function EditSafarSurakshaPlanPage() {
 
         <div>
           <h1 className="text-3xl font-bold tracking-tight">
-            Edit Wahano Safar Suraksha Plan
+            Edit Services &amp; Plan
           </h1>
           <p className="mt-1 text-muted-foreground">
-            Update the plan details. Changes appear on the Wahano Safar Suraksha
-            page right after saving.
+            Review the selected service and update its plan content.
           </p>
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { safarOnly } from "./planContent.js";
 import { alertAdmin, purchase, safar } from "../notifications/business.js";
 import { reserve, releaseCoupon } from "../coupons/redemptions.js";
 import { discount } from "../coupons/couponService.js";
@@ -155,6 +156,7 @@ const findActivePlan = async (
   }
 
   const plan = await SafarSurakshaPlan.findOne({
+    ...safarOnly,
     _id: id,
     status: "active",
   }).select("+purchaseCostPaise");

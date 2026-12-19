@@ -297,6 +297,10 @@ function ServiceEditor({
       className="space-y-5 rounded-xl border bg-card p-5 shadow-sm"
       onSubmit={async (e) => {
         e.preventDefault();
+        if (!item.serviceType) {
+          fail("Choose a service type.");
+          return;
+        }
         if (!pricing.confirmPrice()) return;
         let metadataSaved = false;
         lock(true);
@@ -340,6 +344,44 @@ function ServiceEditor({
         </p>
       </div>
       <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
+        <fieldset className="space-y-2 sm:col-span-2">
+          <legend className="text-sm font-medium">Service type *</legend>
+          <div className="flex flex-wrap gap-5">
+            {(["third_party", "wahano"] as const).map((type) => (
+              <label className="flex items-center gap-2 text-sm" key={type}>
+                <input
+                  type="radio"
+                  name="serviceType"
+                  value={type}
+                  required
+                  disabled={!!item.builtIn}
+                  checked={item.serviceType === type}
+                  onChange={() => set({ ...item, serviceType: type })}
+                />
+                {type === "third_party"
+                  ? "Third Party Service"
+                  : "WAHANO Service"}
+              </label>
+            ))}
+          </div>
+          {item.serviceType === "third_party" && (
+            <label className="grid gap-1 text-sm">
+              Service ID
+              <Input
+                maxLength={100}
+                value={item.externalServiceId ?? ""}
+                placeholder="Provider service ID, if assigned"
+                onChange={(e) =>
+                  set({ ...item, externalServiceId: e.target.value })
+                }
+              />
+              <span className="text-xs text-muted-foreground">
+                Use the provider’s service identifier. Keep product IDs and API
+                credentials separate.
+              </span>
+            </label>
+          )}
+        </fieldset>
         {(
           ["name", "code", "slug", "description", "icon", "image"] as const
         ).map((k) => (

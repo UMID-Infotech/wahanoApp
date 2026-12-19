@@ -1,6 +1,13 @@
 import mongoose from "mongoose";
 const schema = new mongoose.Schema(
   {
+    serviceType: { type: String, enum: ["third_party", "wahano"] },
+    externalServiceId: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+      select: false,
+    },
     code: {
       type: String,
       required: true,
@@ -93,4 +100,12 @@ export async function safarAvailability() {
     comingSoon: record.comingSoon,
     purchaseEnabled: record.purchaseEnabled && !record.comingSoon,
   };
+}
+
+export function serviceKind(code: string, saved?: string | null) {
+  return code === "SAFAR_SURAKSHA"
+    ? "third_party"
+    : code === "REVIEW_RATING"
+      ? "wahano"
+      : saved;
 }

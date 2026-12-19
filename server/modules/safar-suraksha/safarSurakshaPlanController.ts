@@ -1,3 +1,5 @@
+import Service from "../services/Service.js";
+import { mediaKeys, safarOnly, youtubeLink } from "./planContent.js";
 import { safarAvailability } from "../services/Service.js";
 import type { RequestHandler } from "express";
 import mongoose from "mongoose";
@@ -19,20 +21,14 @@ import {
   ImageKitConfigError,
   deleteImage,
   isImageKitConfigured,
-  uploadImage,
 } from "../../integrations/imagekit/imagekitService.js";
-
-const IMAGEKIT_FOLDER = "/vahano/safar-suraksha/plans";
 
 class ValidationError extends Error {}
 
-// Minimal shape of a file read by multer (memory storage)
 interface UploadedFile {
-  buffer: Buffer;
-  originalname: string;
-  mimetype: string;
+  url: string;
+  fileId: string;
 }
-
 const slugify = (text: string, maxLength = 60): string =>
   text
     .toLowerCase()
@@ -121,35 +117,95 @@ const readLocalized = (
   return result;
 };
 
-// Pulls the uploaded files out of req.files (multer "fields" mode)
+// Only ImageKit metadata verified by middleware, never URLs supplied by callers.
 const readUploadedFiles = (req: Parameters<RequestHandler>[0]) => {
-  const files = (req as { files?: unknown }).files;
-  const record = asRecord(files);
-
-  const first = (key: string): UploadedFile | undefined => {
-    const list = record[key];
-    return Array.isArray(list)
-      ? (list[0] as UploadedFile | undefined)
-      : undefined;
+  const first = (key: string) =>
+    (req as { verifiedPlanImages?: Record<string, UploadedFile> })
+      .verifiedPlanImages?.[key];
+  return {
+    cardImage: first("cardImage"),
+    heroImage: first("heroImage"),
+    first,
   };
-
-  return { cardImage: first("cardImage"), heroImage: first("heroImage") };
 };
+
+type ExistingPlan = import("./SafarSurakshaPlan.js").SafarSurakshaPlanDocument;
+
+async function contentFields(
+  body: Record<string, unknown>,
+  old?: ExistingPlan,
+) {
+  const id = body["serviceId"];
+  if (
+    id !== undefined &&
+    (typeof id !== "string" || !mongoose.isObjectIdOrHexString(id))
+  )
+    throw new ValidationError("Invalid service.");
+  const service = await Service.findOne(
+    id ? { _id: id } : { code: "SAFAR_SURAKSHA" },
+  );
+  if (
+    !service ||
+    (old &&
+      (old.serviceId
+        ? String(old.serviceId) !== String(service._id)
+        : service.code !== "SAFAR_SURAKSHA"))
+  )
+    throw new ValidationError("Select the original service.");
+  const raw = asRecord(body["longDescription"]);
+  const content: Record<string, unknown> = {};
+  for (const locale of ["hi", "en", "hinglish"]) {
+    if (raw[locale] !== undefined) {
+      if (typeof raw[locale] !== "string" || raw[locale].length > 10000)
+        throw new ValidationError("Invalid long description.");
+      content["longDescription." + locale] = raw[locale].trim();
+    }
+  }
+  return { service, content };
+}
+
+async function extraMedia(
+  req: Parameters<RequestHandler>[0],
+  upload: (
+    file: UploadedFile,
+    label: string,
+  ) => Promise<{ url: string; fileId: string }>,
+  old?: ExistingPlan,
+  replaced: string[] = [],
+) {
+  const first = readUploadedFiles(req).first;
+  const body = asRecord(JSON.parse(readString(req.body.data)));
+  const changes: Record<string, string> = {};
+  for (const key of ["webVideo", "mobileVideo"] as const) {
+    if (body[key] === undefined) continue;
+    const link = youtubeLink(body[key]);
+    if (link === null)
+      throw new ValidationError("Enter a valid HTTPS YouTube video link.");
+    changes["media." + key] = link;
+  }
+  for (const key of mediaKeys) {
+    const file = first(key);
+    if (!file) continue;
+    const saved = await upload(file, key);
+    changes["media." + key] = saved.url;
+    changes["mediaIds." + key] = saved.fileId;
+    const previous = old?.mediaIds?.[key];
+    if (previous) replaced.push(previous);
+  }
+  return changes;
+}
 
 const readHighlights = (value: unknown): IPlanHighlight[] => {
   if (!Array.isArray(value)) {
     throw new ValidationError("Please add at least one highlight.");
   }
 
+  if (value.length < PLAN_LIMITS.HIGHLIGHTS_MIN)
+    throw new ValidationError("Add at least one highlight.");
   if (
-    value.length < PLAN_LIMITS.HIGHLIGHTS_MIN ||
-    value.length > PLAN_LIMITS.HIGHLIGHTS_MAX
-  ) {
-    throw new ValidationError(
-      `A plan needs ${PLAN_LIMITS.HIGHLIGHTS_MIN} to ${PLAN_LIMITS.HIGHLIGHTS_MAX} highlights.`,
-    );
-  }
-
+    value.filter((item) => asRecord(item)["showOnBanner"] === true).length > 4
+  )
+    throw new ValidationError("Choose up to four banner highlights.");
   return value.map((item, index) => {
     const record = asRecord(item);
     const icon = readString(record["icon"]);
@@ -161,6 +217,7 @@ const readHighlights = (value: unknown): IPlanHighlight[] => {
     }
 
     return {
+      showOnBanner: record["showOnBanner"] === true,
       icon: icon as PlanIcon,
       text: readLocalized(
         record["text"],
@@ -176,12 +233,6 @@ const readBenefits = (value: unknown): IPlanBenefit[] => {
 
   if (!Array.isArray(value)) {
     throw new ValidationError("Invalid benefits.");
-  }
-
-  if (value.length > PLAN_LIMITS.BENEFITS_MAX) {
-    throw new ValidationError(
-      `A plan can have at most ${PLAN_LIMITS.BENEFITS_MAX} benefits.`,
-    );
   }
 
   const usedIds = new Set<string>();
@@ -225,7 +276,10 @@ export const getPublicSafarSurakshaPlans: RequestHandler = async (
       res.json({ success: true, plans: [] });
       return;
     }
-    const plans = await SafarSurakshaPlan.find({ status: "active" })
+    const plans = await SafarSurakshaPlan.find({
+      ...safarOnly,
+      status: "active",
+    })
       .select("-price.period")
       .sort({
         featured: -1,
@@ -254,9 +308,11 @@ export const getSafarSurakshaPlanBySlug: RequestHandler = async (req, res) => {
     const availability = await safarAvailability();
     const plan =
       availability && slug
-        ? await SafarSurakshaPlan.findOne({ slug, status: "active" }).select(
-            "-price.period",
-          )
+        ? await SafarSurakshaPlan.findOne({
+            ...safarOnly,
+            slug,
+            status: "active",
+          }).select("-price.period")
         : null;
 
     if (!plan) {
@@ -307,7 +363,7 @@ export const getAdminSafarSurakshaPlans: RequestHandler = async (_req, res) => {
 };
 
 // POST /api/admin/safar-suraksha/plans
-// multipart/form-data: "data" = JSON string, "cardImage" = image (required), "heroImage" = image (optional)
+// JSON plan fields and verified ImageKit references.
 export const createSafarSurakshaPlan: RequestHandler = async (req, res) => {
   const uploadedFileIds: string[] = [];
 
@@ -323,6 +379,7 @@ export const createSafarSurakshaPlan: RequestHandler = async (req, res) => {
       throw new ValidationError("Invalid form data.");
     }
 
+    const extra = await contentFields(body);
     const providerName = readString(asRecord(body["provider"])["name"]);
 
     if (!providerName || providerName.length > PLAN_LIMITS.PROVIDER_MAX) {
@@ -447,28 +504,19 @@ export const createSafarSurakshaPlan: RequestHandler = async (req, res) => {
 
     const slug = providedSlug || (await generateUniqueSlug(name.en));
 
-    // ---- 3. Upload the images to ImageKit ----
-    const uploadOne = async (file: UploadedFile, label: string) => {
-      const uploaded = await uploadImage({
-        buffer: file.buffer,
-        fileName: `${slug}-${label}-${file.originalname}`.replace(
-          /[^a-zA-Z0-9._-]/g,
-          "-",
-        ),
-        mimeType: file.mimetype,
-        folder: IMAGEKIT_FOLDER,
-      });
-
-      uploadedFileIds.push(uploaded.fileId);
-
-      return uploaded;
+    const trackImage = async (file: UploadedFile) => {
+      uploadedFileIds.push(file.fileId);
+      return file;
     };
-
-    const card = await uploadOne(cardImage, "card");
-    const hero = heroImage ? await uploadOne(heroImage, "hero") : null;
+    const card = await trackImage(cardImage);
+    const hero = heroImage ? await trackImage(heroImage) : null;
 
     // ---- 4. Save to MongoDB ----
     const plan = await SafarSurakshaPlan.create({
+      serviceId: extra.service._id,
+      serviceCode: extra.service.code,
+      ...extra.content,
+      ...(await extraMedia(req, trackImage)),
       slug,
       ...(cost !== undefined ? { purchaseCostPaise: cost } : {}),
       validityDays: days ?? 365,
@@ -599,7 +647,7 @@ export const getAdminSafarSurakshaPlanById: RequestHandler = async (
 };
 
 // PUT /api/admin/safar-suraksha/plans/:id   (:id is the MongoDB _id)
-// multipart/form-data: "data" = JSON string (same fields as create, plus optional "removeHero"),
+// JSON plan fields and verified ImageKit references.
 // "cardImage" = image (optional — only to replace), "heroImage" = image (optional — only to replace)
 export const updateSafarSurakshaPlan: RequestHandler = async (req, res) => {
   const uploadedFileIds: string[] = []; // new images — removed again if saving fails
@@ -634,6 +682,12 @@ export const updateSafarSurakshaPlan: RequestHandler = async (req, res) => {
       throw new ValidationError("Invalid form data.");
     }
 
+    const extra = await contentFields(body, plan);
+    if (
+      body["updatedAt"] &&
+      body["updatedAt"] !== plan.updatedAt?.toISOString()
+    )
+      throw new ValidationError("Plan changed. Reload before saving.");
     const providerName = readString(asRecord(body["provider"])["name"]);
 
     if (!providerName || providerName.length > PLAN_LIMITS.PROVIDER_MAX) {
@@ -748,28 +802,26 @@ export const updateSafarSurakshaPlan: RequestHandler = async (req, res) => {
       throw new ImageKitConfigError();
     }
 
-    // ---- 2. Upload the replacement images (only the ones that were sent) ----
-    const uploadOne = async (file: UploadedFile, label: string) => {
-      const uploaded = await uploadImage({
-        buffer: file.buffer,
-        fileName: `${slug}-${label}-${file.originalname}`.replace(
-          /[^a-zA-Z0-9._-]/g,
-          "-",
-        ),
-        mimeType: file.mimetype,
-        folder: IMAGEKIT_FOLDER,
-      });
-
-      uploadedFileIds.push(uploaded.fileId);
-
-      return uploaded;
+    const trackImage = async (file: UploadedFile) => {
+      uploadedFileIds.push(file.fileId);
+      return file;
     };
-
-    const card = cardImage ? await uploadOne(cardImage, "card") : null;
-    const hero = heroImage ? await uploadOne(heroImage, "hero") : null;
+    const card = cardImage ? await trackImage(cardImage) : null;
+    const hero = heroImage ? await trackImage(heroImage) : null;
 
     // ---- 3. Apply the changes ----
+    // Only the original Safar service may claim an unlinked legacy plan.
+    if (
+      !plan.serviceId &&
+      !plan.serviceCode &&
+      extra.service.code === "SAFAR_SURAKSHA"
+    ) {
+      plan.set("serviceId", extra.service._id, { overwriteImmutable: true });
+      plan.set("serviceCode", extra.service.code, { overwriteImmutable: true });
+    }
     plan.set({
+      ...extra.content,
+      ...(await extraMedia(req, trackImage, plan, replacedFileIds)),
       slug,
       ...(cost !== undefined ? { purchaseCostPaise: cost } : {}),
       ...(days !== undefined ? { validityDays: days } : {}),
@@ -961,9 +1013,11 @@ export const deleteSafarSurakshaPlan: RequestHandler = async (req, res) => {
 
     // Remove the images from ImageKit too (only images uploaded from the admin panel have file ids).
     // A failure here should not undo the delete, so it is only logged.
-    const fileIds = [deleted.image.cardFileId, deleted.image.heroFileId].filter(
-      (fileId): fileId is string => Boolean(fileId),
-    );
+    const fileIds = [
+      deleted.image.cardFileId,
+      deleted.image.heroFileId,
+      ...mediaKeys.map((k) => deleted.mediaIds?.[k]),
+    ].filter((fileId): fileId is string => Boolean(fileId));
 
     for (const fileId of fileIds) {
       await deleteImage(fileId).catch((cleanupError: unknown) => {

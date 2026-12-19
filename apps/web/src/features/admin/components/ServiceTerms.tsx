@@ -42,20 +42,22 @@ export function describe(t: Terms) {
 }
 async function load(code: string): Promise<Plan[]> {
   if (code === "SAFAR_SURAKSHA")
-    return (await getAdminSafarSurakshaPlans()).map((p) => ({
-      id: p._id,
-      name: p.name.en,
-      active: p.status === "active",
-      updatedAt: p.updatedAt,
-      pricePaise: Math.round(p.price.amount * 100),
-      ...(p.purchaseCostPaise != null
-        ? { costPaise: p.purchaseCostPaise }
-        : {}),
-      validityDays:
-        p.validityDays ??
-        { month: 30, quarter: 90, year: 365 }[p.price.period ?? "year"],
-      gstPercent: p.price.gstPercent ?? 0,
-    }));
+    return (await getAdminSafarSurakshaPlans())
+      .filter((p) => !p.serviceCode || p.serviceCode === "SAFAR_SURAKSHA")
+      .map((p) => ({
+        id: p._id,
+        name: p.name.en,
+        active: p.status === "active",
+        updatedAt: p.updatedAt,
+        pricePaise: Math.round(p.price.amount * 100),
+        ...(p.purchaseCostPaise != null
+          ? { costPaise: p.purchaseCostPaise }
+          : {}),
+        validityDays:
+          p.validityDays ??
+          { month: 30, quarter: 90, year: 365 }[p.price.period ?? "year"],
+        gstPercent: p.price.gstPercent ?? 0,
+      }));
   if (code !== "REVIEW_RATING") return [];
   const { plans } = await apiRequest<{ plans: Rate[] }>(review);
   return plans.map((p) => ({
@@ -140,7 +142,7 @@ export function useServiceTerms(initial: Service) {
           ) : !plan ? (
             <p>
               No plans yet. Add a plan in{" "}
-              {module === "plans" ? "Safar Suraksha plans" : "Plans & pricing"}.
+              {module === "plans" ? "Plans & Services" : "Plans & pricing"}.
             </p>
           ) : (
             <label className="grid gap-1 text-sm">
