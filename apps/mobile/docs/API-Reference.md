@@ -1,0 +1,44 @@
+## API reference  /  Public and session
+Source audit at 8d672c7. Paths below include /api. No live responses were sampled. The letters on each screen refer to these groups. Gap means a complete driver contract has not been verified. Local means no endpoint is needed.
+### C   Mobile catalogue and CMS
+GET /api/health for reachability. GET /api/services?channel=mobile returns success and services in display order. GET /api/website?channel=mobile returns services, banners and content. Join via service ID and locale. Legacy banner or instruction data may be empty. Confirm the publishing source before enabling CTAs.
+Use the service list as an allowlist. Service name, code, slug, provider service ID and plan slug have different roles. Never route by translated title. The public list excludes procurement cost. Use server order and mobile visibility.
+### A   Current account session
+POST /api/auth/login-mobile with JSON phone and password, optionally role driver. GET /api/auth/me checks the cookie. POST /api/auth/logout requires the session. Protect private routes by role. Verify cookie retention across a restart and removal after logout on both platforms before building private screens.
+Do not assume bearer tokens. Treat 401 as expired access and 403 as restricted access. OTP and automatic creation are pending. Use only an authorised synthetic driver. No Admin credentials.
+### S   Public Safar catalogue
+GET /api/safar-suraksha/plans returns success and plans. GET /api/safar-suraksha/plans/:slug returns success and plan. Resolve by plan slug. Restrict to the selected Safar service. No general catalogue of all third-party plans was verified.
+### First proof of integration
+Change the title or visibility of a disposable test service in Admin. Refresh on the phone. Confirm the correct row changes without a rebuild. Restore the fixture. Capture a redacted screenshot and the source revision.
+Source files under server include server.ts, modules/services/serviceController.ts, modules/services/website.ts, modules/auth/authRoutes.ts, modules/auth/authController.ts and middleware/authMiddleware.ts.
+
+## API reference  /  Driver access
+All paths on this page follow /api/driver and require an authenticated driver cookie. Check server/modules/drivers/driverRoutes.ts for mounts. Fetch only data for the signed-in driver. Avoid logging documents, tokens or precise locations.
+### D   Safar and documents
+GET /safar-suraksha returns plans, activePlan and lastExpiredPlan. Treat missing values as normal. GET /documents lists registration documents supplied by Admin. Confirm attachment access separately. A purchase record alone cannot prove Lawyered activation.
+### V   Review profile
+GET /verification for profile state and GET /verification/review-access for eligibility. GET /verification/media/:slot is protected. Existing POST /verification uses multipart and server memory in drivers/verificationMedia.ts. Keep submission disabled until secure direct ImageKit upload and reference validation are approved.
+### B   Manual badge
+GET /verification/badge and POST /verification/badge cover status and request. Admin makes the final manual decision. Do not couple this badge to review eligibility.
+### T   Ride lifecycle
+GET /rides?page=1 returns rides, 25 per page. POST /rides starts a ride. POST /rides/:id/end completes it. Both need numeric lat and lng plus nonempty address up to 500 characters. Request permission only when required. Never invent coordinates.
+POST /rides/:id/feedback-link refreshes access to feedback. Handle submitted or feedbackToken and confirm the public URL builder with the web team. Passenger submission stays on web. Only display reviews returned as visible. See reviews/rides.ts.
+### W   Wallet
+GET /wallet returns account, rules, batches and entries. Resolve coin value using server units. Avoid exposing supplier fields. See finance/walletRoutes.ts.
+### P   Payment requests
+GET /payment-requests returns rows and notifications. Match the request ID against current rows before opening details. See finance/requests.ts. This response is not a confirmed all-service inbox.
+
+## API reference  /  Checkout
+Use sandbox data only after separate testing permission. This handover authorises no payment or provider execution. Read current server validators before constructing mutations. These are route references, not executable payment payloads.
+### R   Review subscriptions
+Under /api/driver/subscriptions use GET / for plans and items. POST /preview accepts plan and coupon. POST /order reads requestKey, plan, coupon and version. POST /verify confirms payment. POST /dismiss handles a dismissed order. See server/modules/reviews/subscriptions.ts.
+### S   Safar applications
+Under /api/safar-suraksha/applications the POST suffixes are /validate-coupon, /wallet-quote, /cancel-wallet, /payment-attempt, /payment-order, /verify-payment and the root application path. Wallet cancellation needs authentication. Wallet use or checkout may require the session. Confirm eligibility and payload with the backend owner first.
+### P   Custom requests
+Under /api/driver/payment-requests use POST /:id/order and POST /:id/verify. Only the backend verifies gateway results. Never put Razorpay secrets or Lawyered keys in the client. Never hardcode plan 157, provider URLs, GST or price.
+### Payment states
+Re-fetch on network loss before retry. Keep pending, failed, cancelled and verified outcomes distinct. If activation is delayed, offer refresh and support. Never create another order solely because the provider is slow.
+### Outstanding contracts
+Confirm OTP, private uploads, support ticket CRUD, general notifications, invoices, analytics totals, activation confirmation and generic service checkout with the backend owner. Keep unfinished writes disabled. For demo fixtures label the source clearly and exclude fixtures from release.
+### Validation policy
+Capture HTTP method, path, test role, redacted request and response, status, device build and backend revision. Handle validation messages on 400, restricted sessions on 401 or 403, missing records on 404 and timeouts with a safe read retry. Never automatically replay a charge.
