@@ -1,3 +1,4 @@
+// server/config/env.ts
 import { createHmac } from "node:crypto";
 //
 // Loads .env and exposes typed, validated environment variables.
@@ -79,7 +80,10 @@ export const env = {
   MONGODB_URI: demo
     ? "mongodb://127.0.0.1:27017/wahano_demo"
     : local
-      ? "mongodb://127.0.0.1:27017/wahano"
+      ? // Local mode: use LOCAL_MONGODB_URI if set (e.g. a cloud dev database),
+        // otherwise fall back to the MongoDB installed on this PC.
+        process.env["LOCAL_MONGODB_URI"]?.trim() ||
+        "mongodb://127.0.0.1:27017/wahano"
       : requireEnv("MONGODB_URI"),
   JWT_SECRET: demo
     ? createHmac("sha256", requireEnv("JWT_SECRET"))
@@ -88,7 +92,6 @@ export const env = {
     : requireEnv("JWT_SECRET"),
   JWT_EXPIRES_IN: process.env["JWT_EXPIRES_IN"] ?? "1d",
   // ImageKit (image storage). Optional at startup; needed only when uploading images.
-  IMAGEKIT_PUBLIC_KEY: integration("IMAGEKIT_PUBLIC_KEY"),
   IMAGEKIT_PRIVATE_KEY: integration("IMAGEKIT_PRIVATE_KEY"),
   // Razorpay (payments). Optional at startup; payment is unavailable until both are set.
   RAZORPAY_KEY_ID: integration("RAZORPAY_KEY_ID"),
