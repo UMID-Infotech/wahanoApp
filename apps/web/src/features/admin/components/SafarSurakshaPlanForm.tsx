@@ -278,6 +278,9 @@ export function SafarSurakshaPlanForm({
 
   const [step, move] = useState(1);
   const [services, list] = useState<Service[]>([]);
+  const [product, setProduct] = useState(
+    String(initialPlan?.providerPlanId ?? ""),
+  );
   const [selected, choose] = useState(initialPlan?.serviceId ?? "");
   const [mediaFiles, saveMedia] = useState<MediaFiles>({});
   const [videos, editVideos] = useState({
@@ -650,6 +653,13 @@ export function SafarSurakshaPlanForm({
       setError("Select a service first.");
       return;
     }
+    if (
+      service.code === "SAFAR_SURAKSHA" &&
+      (!/^[1-9]\d*$/.test(product) || !Number.isSafeInteger(Number(product)))
+    ) {
+      setError("Enter the numeric Lawyered Plan ID in Step 1.");
+      return;
+    }
     if (step === 2) {
       if (!cardFile && !existingCardUrl) {
         setError("Choose a website featured image.");
@@ -705,6 +715,9 @@ export function SafarSurakshaPlanForm({
 
     const payload: UpdateSafarSurakshaPlanInput = {
       serviceId: service._id,
+      ...(service.code === "SAFAR_SURAKSHA"
+        ? { providerPlanId: Number(product) }
+        : {}),
       mediaFiles,
       ...videos,
       longDescription: trimLocalized(longText),
@@ -855,6 +868,21 @@ export function SafarSurakshaPlanForm({
         <Card>
           <CardHeader>
             <CardTitle>Plan details</CardTitle>
+            {service?.code === "SAFAR_SURAKSHA" && (
+              <div className="space-y-2 pt-3">
+                <Label htmlFor="providerPlanId">Lawyered Plan ID</Label>
+                <Input
+                  id="providerPlanId"
+                  inputMode="numeric"
+                  value={product}
+                  onChange={(e) => setProduct(e.target.value)}
+                />
+                <p className="text-sm text-muted-foreground">
+                  Use the product ID assigned by Lawyered. Changes apply to new
+                  orders only.
+                </p>
+              </div>
+            )}
             <CardDescription>Provider, visibility and price.</CardDescription>
           </CardHeader>
 
@@ -1109,6 +1137,9 @@ export function SafarSurakshaPlanForm({
         disabled={step !== 3 || isSaving}
       >
         <p className="mb-4 break-all text-sm">
+          {service?.code === "SAFAR_SURAKSHA" && (
+            <strong>Lawyered Plan ID {product} · </strong>
+          )}
           {service?.name} · /{service?.slug} · WAHANO ID {service?._id}{" "}
           {service?.externalServiceId &&
             " · Service ID " + service.externalServiceId}

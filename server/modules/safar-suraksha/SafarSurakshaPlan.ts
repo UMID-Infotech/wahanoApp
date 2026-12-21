@@ -75,6 +75,7 @@ export interface IPlanBenefit {
 export interface ISafarSurakshaPlan {
   serviceId?: mongoose.Types.ObjectId;
   serviceCode?: string;
+  providerPlanId?: number;
   longDescription?: ILocalizedText;
   media?: {
     webVideo?: string;
@@ -240,6 +241,12 @@ const safarSurakshaPlanSchema = new mongoose.Schema<
       immutable: true,
     },
     serviceCode: { type: String, immutable: true },
+    providerPlanId: {
+      type: Number,
+      min: 1,
+      validate: Number.isSafeInteger,
+      select: false,
+    },
     longDescription: {
       en: { type: String, maxlength: 10000 },
       hi: { type: String, maxlength: 10000 },

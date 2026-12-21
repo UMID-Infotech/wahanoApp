@@ -98,10 +98,11 @@ export const env = {
   LAWYERED_BASE_URL: integration("LAWYERED_BASE_URL")
     .trim()
     .replace(/\/+$/, ""),
+  LAWYERED_LOGIN_URL: integration("LAWYERED_LOGIN_URL").trim(),
   LAWYERED_CLIENT_ID: integration("LAWYERED_CLIENT_ID").trim(),
   LAWYERED_CLIENT_SECRET: integration("LAWYERED_CLIENT_SECRET").trim(),
   LAWYERED_PLAN_MAP: resolveLawyeredPlanMap(),
-  // Used when a Wahano plan slug is not in LAWYERED_PLAN_MAP (leave empty to skip such plans)
+  // Retained for legacy config readers only. Never used to route a purchase.
   LAWYERED_DEFAULT_PLAN_ID: readPositiveInt("LAWYERED_DEFAULT_PLAN_ID"),
   isProduction: !local,
 };

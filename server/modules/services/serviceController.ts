@@ -1,3 +1,4 @@
+import { integration } from "../finance/paymentController.js";
 import { Rules } from "../operations/models.js";
 import type { RequestHandler } from "express";
 import Service, { defaults, visible, serviceKind } from "./Service.js";
@@ -21,6 +22,7 @@ export const listServices =
             ...s.toObject(),
             serviceType: serviceKind(s.code, s.serviceType),
             builtIn: isBuiltIn(s.code),
+            integration: integration(s),
           }))
         : services,
     });
@@ -147,12 +149,10 @@ export const saveService: RequestHandler = async (req, res) => {
       typeof externalServiceId !== "string" ||
       externalServiceId.trim().length > 100
     ) {
-      res
-        .status(400)
-        .json({
-          message:
-            "Choose a valid service type and check the third-party service ID.",
-        });
+      res.status(400).json({
+        message:
+          "Choose a valid service type and check the third-party service ID.",
+      });
       return;
     }
     const fields = {

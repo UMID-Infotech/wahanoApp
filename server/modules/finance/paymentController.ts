@@ -1,0 +1,88 @@
+// The caller supplies records loaded by existing authenticated handlers, never req.body.
+// A payment request settles the bill, even when the bill references a Safar service.
+export const registry = {
+  SAFAR_SURAKSHA: { kind: "third_party", workflow: "lawyered" },
+  REVIEW_RATING: { kind: "wahano", workflow: "subscription" },
+} as const;
+type Service = {
+  code: string;
+  serviceType?: string | null;
+  badgeRequests?: boolean | null;
+};
+export function integration(s: Service) {
+  if (Object.prototype.hasOwnProperty.call(registry, s.code)) {
+    const entry = registry[s.code as keyof typeof registry];
+    return !s.serviceType || s.serviceType === entry.kind
+      ? entry.workflow
+      : null;
+  }
+  return s.badgeRequests && s.serviceType === "wahano" ? "manual_badge" : null;
+}
+
+type Source =
+  | { request: unknown; subscription?: unknown; application?: unknown }
+  | { request?: unknown; subscription: unknown; application?: unknown }
+  | { request?: unknown; subscription?: unknown; application: unknown };
+export function paymentRoute(s: Partial<Source>) {
+  if ([s.application, s.subscription, s.request].filter(Boolean).length !== 1)
+    throw new Error("Ambiguous payment source");
+  if (s.request) return "request";
+  return s.application ? "lawyered" : "subscription";
+}
+type Route = ReturnType<typeof paymentRoute>;
+type Input = {
+  amountInPaise: number;
+  receipt: string;
+  notes?: Record<string, string>;
+};
+type Order = { id: string; amount: number; currency: string };
+export async function openOrder<T extends Order>(
+  source: Source,
+  input: Input,
+  create: (input: Input) => Promise<T>,
+) {
+  const workflow = paymentRoute(source);
+  if (!Number.isSafeInteger(input.amountInPaise) || input.amountInPaise <= 0)
+    throw new Error("Invalid order amount");
+  const order = await create({ ...input, notes: { ...input.notes, workflow } });
+  if (
+    !order.id ||
+    order.currency !== "INR" ||
+    order.amount !== input.amountInPaise
+  )
+    throw new Error("Gateway order mismatch");
+  return order;
+}
+// Keep verification, leases and idempotent ledger writes in each existing adapter.
+export function dispatch<T>(
+  source: Partial<Source>,
+  handlers: Partial<Record<Route, () => T>>,
+): T {
+  const run = handlers[paymentRoute(source)];
+  if (!run) throw new Error("Payment does not belong to this workflow");
+  return run();
+}
+
+// Called before capture and again on the final gateway record, after signature checks.
+export function matchesPayment(
+  payment: {
+    id: string;
+    order_id: string | null;
+    amount: number;
+    currency: string;
+  },
+  paymentId: string,
+  orderId: string,
+  expectedPaise: number,
+) {
+  return (
+    !!paymentId &&
+    !!orderId &&
+    Number.isSafeInteger(expectedPaise) &&
+    expectedPaise > 0 &&
+    payment.id === paymentId &&
+    payment.order_id === orderId &&
+    payment.currency === "INR" &&
+    payment.amount === expectedPaise
+  );
+}

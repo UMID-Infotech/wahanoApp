@@ -12,6 +12,12 @@ export interface DriverPlan {
   expiryDate: string; // the day the plan has to be renewed
   daysLeft: number; // days until renewal, not counting today
   isActive: boolean;
+  activationStatus?:
+    | "active"
+    | "pending"
+    | "scheduled"
+    | "attention"
+    | "expired";
   isExpiringSoon: boolean; // running, but 30 days or fewer are left
   isRenewed: boolean; // the driver already bought this plan again (newer purchase lasts longer)
   needsRenewal: boolean; // about to expire (or expired) and not renewed yet -> red row + Renew button

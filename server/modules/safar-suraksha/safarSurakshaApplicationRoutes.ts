@@ -4,6 +4,7 @@ import { protect } from "../../middleware/authMiddleware.js";
 import express from "express";
 
 import {
+  activationStatus,
   createSafarSurakshaApplication,
   createPaymentOrder,
   previewWallet,
@@ -15,6 +16,7 @@ import {
 
 const router = express.Router();
 
+router.post("/activation-status", activationStatus);
 router.post("/validate-coupon", validateCoupon);
 const optionalWallet: express.RequestHandler = (req, res, next) => {
   if (req.body?.useWallet === true || req.body?.checkout)

@@ -59,10 +59,6 @@ const FIELD_IDS: Record<DriverField, string> = {
 
 const scrollToTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
 
-// Where the customer goes once the payment is successful and the order is saved
-const POST_PAYMENT_REDIRECT_URL =
-  "https://staging-dashboard.lots247.in/login/wahano";
-
 // The old 4-step form kept a paid order in sessionStorage so a refresh could bring the person
 // back to its documents step. That step is gone; remove anything an earlier visit left behind.
 const OLD_PENDING_STORAGE_KEY = "wahano-pending-details";
@@ -225,10 +221,10 @@ export function SafarSurakshaCheckout({ slug }: { slug: string }) {
         placed = await verifyPayment({ ...payload, ...paid });
       }
 
-      // Paid and saved: the order is complete, send the customer to the dashboard login
+      // Paid and saved: the order is complete, check provider activation separately
       reserved = undefined;
       setApplication(placed);
-      window.location.assign(POST_PAYMENT_REDIRECT_URL);
+
       return;
     } catch (error) {
       if (report)

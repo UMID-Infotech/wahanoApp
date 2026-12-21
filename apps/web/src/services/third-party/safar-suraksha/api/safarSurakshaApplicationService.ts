@@ -30,6 +30,7 @@ export interface CouponResult {
 }
 
 export interface PlacedApplication {
+  activationReceipt?: string;
   walletDiscountPaise?: number;
   applicationNumber: string;
   planName: string;

@@ -33,6 +33,7 @@ export type MediaKey =
 export type MediaFiles = Partial<Record<MediaKey, File>>;
 export interface SafarSurakshaPlan {
   serviceId?: string;
+  providerPlanId?: number;
   serviceCode?: string;
   media?: Partial<Record<MediaKey | "webVideo" | "mobileVideo", string>>;
   longDescription?: LocalizedInput;
@@ -73,6 +74,7 @@ export interface SafarSurakshaPlan {
 
 export interface CreateSafarSurakshaPlanInput {
   serviceId?: string;
+  providerPlanId?: number;
   updatedAt?: string;
   webVideo?: string;
   mobileVideo?: string;
