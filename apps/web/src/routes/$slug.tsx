@@ -1,3 +1,4 @@
+import { PlanExtras } from "@/features/website/HomepageServices";
 import { ServiceCopy } from "@/features/website/ServiceContent";
 //
 // /:slug — the page opened by "Explore More" on a plan card.
@@ -143,6 +144,7 @@ function PlanDetailPage() {
           ) : (
             <>
               <PlanDetail plan={plan} />
+              <PlanExtras plan={plan} />
               <ServiceCopy />
             </>
           )}

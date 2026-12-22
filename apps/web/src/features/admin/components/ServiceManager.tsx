@@ -1,3 +1,4 @@
+import { ImageHint } from "@/shared/components/ImageGuidance";
 import { useScope } from "@/features/admin/scope";
 import { serviceIdentifiers } from "../serviceIdentifiers";
 import { Plus, Pencil } from "lucide-react";
@@ -486,6 +487,11 @@ function ServiceEditor({
               }
               onChange={(e) => editField(k, e.target.value)}
             />
+            {k === "image" ? (
+              <ImageHint kind="webCard" />
+            ) : k === "icon" ? (
+              <ImageHint kind="icon" />
+            ) : null}
           </label>
         ))}
         {pricing.editor}

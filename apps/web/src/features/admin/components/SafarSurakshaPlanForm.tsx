@@ -1,3 +1,4 @@
+import { ImageHint } from "@/shared/components/ImageGuidance";
 import { validVideo } from "./PlanMedia";
 import { PlanMedia } from "./PlanMedia";
 import { getServices, type Service } from "@/shared/api/serviceMaster";
@@ -220,7 +221,7 @@ function ImagePicker({
           <img
             src={preview}
             alt={`${label} preview`}
-            className="size-full object-cover"
+            className="size-full object-contain"
           />
         ) : (
           <div className="flex size-full flex-col items-center justify-center gap-2 text-muted-foreground">
@@ -252,6 +253,7 @@ function ImagePicker({
           </Button>
         )}
       </div>
+      <ImageHint kind={id === "hero-image" ? "webBanner" : "webCard"} />
     </div>
   );
 }
@@ -340,6 +342,9 @@ export function SafarSurakshaPlanForm({
   const [slug, setSlug] = useState(initialPlan?.slug ?? "");
   const [status, setStatus] = useState<PlanStatus>(
     initialPlan?.status ?? "active",
+  );
+  const [showOnHomepageSlider, setSlider] = useState(
+    initialPlan?.showOnHomepageSlider ?? false,
   );
   const [featured, setFeatured] = useState(initialPlan?.featured ?? false);
 
@@ -737,6 +742,7 @@ export function SafarSurakshaPlanForm({
         ? { purchaseCostPaise: Math.round(Number(cost) * 100) }
         : {}),
       status,
+      showOnHomepageSlider,
       featured,
       provider: { name: providerName.trim() },
       name: trimLocalized(name),
@@ -1115,7 +1121,7 @@ export function SafarSurakshaPlanForm({
               preview={cardPreview || existingCardUrl}
               disabled={isSaving}
               onChange={makeImageHandler(setCardFile, "Card image")}
-              aspectClass="aspect-[4/3]"
+              aspectClass="aspect-[2/1]"
             />
 
             <ImagePicker
@@ -1129,8 +1135,23 @@ export function SafarSurakshaPlanForm({
               showClear={
                 Boolean(heroFile) || (Boolean(existingHeroUrl) && !removeHero)
               }
-              aspectClass="aspect-[4/3]"
+              aspectClass="aspect-[8/3]"
             />
+            <label className="flex items-center gap-3 text-sm font-semibold">
+              <input
+                type="checkbox"
+                disabled={isSaving}
+                checked={showOnHomepageSlider}
+                onChange={(e) => setSlider(e.target.checked)}
+              />
+              Show on Homepage Slider
+            </label>
+            {showOnHomepageSlider && (
+              <p className="text-sm">
+                Requires a website banner, an active plan and a live,
+                web-visible service.
+              </p>
+            )}
             <PlanMedia
               files={mediaFiles}
               save={saveMedia}

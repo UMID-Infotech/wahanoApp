@@ -552,6 +552,9 @@ export const createSafarSurakshaPlan: RequestHandler = async (req, res) => {
       ...(cost !== undefined ? { purchaseCostPaise: cost } : {}),
       validityDays: days ?? 365,
       status: status as PlanStatus,
+      ...(typeof body["showOnHomepageSlider"] === "boolean"
+        ? { showOnHomepageSlider: body["showOnHomepageSlider"] }
+        : {}),
       featured,
       provider: { name: providerName },
       name,
@@ -855,6 +858,9 @@ export const updateSafarSurakshaPlan: RequestHandler = async (req, res) => {
       ...(cost !== undefined ? { purchaseCostPaise: cost } : {}),
       ...(days !== undefined ? { validityDays: days } : {}),
       status: status as PlanStatus,
+      ...(typeof body["showOnHomepageSlider"] === "boolean"
+        ? { showOnHomepageSlider: body["showOnHomepageSlider"] }
+        : {}),
       featured,
       provider: { name: providerName },
       name,

@@ -44,6 +44,7 @@ export interface SafarSurakshaPlan {
   _id: string;
   slug: string;
   status: PlanStatus;
+  showOnHomepageSlider?: boolean;
   featured: boolean;
   provider: { name: string };
   name: LocalizedInput;
@@ -84,6 +85,7 @@ export interface CreateSafarSurakshaPlanInput {
   purchaseCostPaise?: number;
   slug?: string;
   status: PlanStatus;
+  showOnHomepageSlider?: boolean;
   featured: boolean;
   provider: { name: string };
   name: LocalizedInput;

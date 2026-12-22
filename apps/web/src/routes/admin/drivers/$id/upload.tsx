@@ -1,3 +1,4 @@
+import { ImageHint } from "@/shared/components/ImageGuidance";
 //
 // /admin/drivers/:id/upload — choose a document for one driver registration, preview it and
 // submit. When a document already exists this page is the "re-upload" page: submitting replaces
@@ -197,6 +198,7 @@ function UploadDriverDocumentPage() {
                 aria-label="Document"
                 className="max-w-sm cursor-pointer"
               />
+              <ImageHint kind="document" />
 
               {file ? (
                 <div className="space-y-2">

@@ -48,7 +48,9 @@ async function load(code: string): Promise<Plan[]> {
       .map((p) => ({
         id: p._id,
         name: p.name.en,
-        providerPlanId: p.providerPlanId,
+        ...(p.providerPlanId != null
+          ? { providerPlanId: p.providerPlanId }
+          : {}),
         active: p.status === "active",
         updatedAt: p.updatedAt,
         pricePaise: Math.round(p.price.amount * 100),

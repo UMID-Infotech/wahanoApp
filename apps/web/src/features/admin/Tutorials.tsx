@@ -1,3 +1,4 @@
+import { ImageGuide } from "@/shared/components/ImageGuidance";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { CircleHelp, Search, ArrowRight } from "lucide-react";
@@ -15,6 +16,7 @@ function Steps({ guide }: { guide: Guide }) {
   return (
     <div className="space-y-5 text-sm leading-6">
       <h3 className="text-base font-semibold">{guide.content[0]}</h3>
+      {/plans|services|education|drivers/.test(guide.path) && <ImageGuide />}
       {["Steps", "Expected result", "Troubleshooting"].map((heading, i) => (
         <div key={heading} className={i === 2 ? "rounded-xl bg-muted p-4" : ""}>
           <h4 className="font-semibold text-primary">{heading}</h4>

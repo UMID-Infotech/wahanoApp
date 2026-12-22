@@ -1,0 +1,369 @@
+import { ArrowRight, Check, ShieldCheck, Star, Layers3 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/shared/api/api";
+import type { Service } from "@/shared/api/serviceMaster";
+import type { SafarSurakshaPlan as Plan } from "@/shared/api/safarSurakshaPlanService";
+import { useSafarSurakshaText } from "./safar-suraksha/i18n/useSafarSurakshaText";
+
+type Entry = Service & { plans: Plan[] };
+export function useCatalogue() {
+  return useQuery({
+    queryKey: ["website-service-plans"],
+    queryFn: async () =>
+      (await apiRequest<{ services: Entry[] }>("/api/services?include=plans"))
+        .services,
+    refetchInterval: 60000,
+  });
+}
+const detail = (s: Entry) =>
+  s.code === "SAFAR_SURAKSHA"
+    ? "/wahano-safar-suraksha"
+    : "/services/" + s.slug;
+const explore = { en: "Explore more", hi: "और जानें", hinglish: "Aur dekhein" };
+const soon = {
+  en: "Coming soon",
+  hi: "जल्द आ रहा है",
+  hinglish: "Jald aa raha hai",
+};
+const button =
+  "inline-block rounded-xl bg-brand-600 px-5 py-3 font-bold text-paper hover:bg-brand-hover";
+export function slidesFor(services: Entry[]) {
+  return services
+    .filter((s) => s.isActive && s.webVisible && !s.comingSoon)
+    .flatMap((s) =>
+      s.plans
+        .filter(
+          (p) =>
+            p.showOnHomepageSlider &&
+            p.status === "active" &&
+            p.image.hero?.trim(),
+        )
+        .map((p) => ({ s, p })),
+    );
+}
+function Slider({ services }: { services: Entry[] }) {
+  const slides = slidesFor(services);
+  const count = slides.length;
+  const [i, set] = useState(0);
+  const [paused, pause] = useState(false);
+  const [hover, hold] = useState(false);
+  const { getText: t } = useSafarSurakshaText();
+  useEffect(() => {
+    if (
+      count < 2 ||
+      paused ||
+      hover ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    const timer = window.setInterval(() => set((v) => (v + 1) % count), 6500);
+    return () => window.clearInterval(timer);
+  }, [count, paused, hover]);
+  const slide = slides[i % count];
+  if (!slide) return null;
+  const { s, p } = slide;
+  return (
+    <section
+      aria-label={t({
+        en: "Featured plans",
+        hi: "खास प्लान",
+        hinglish: "Featured plans",
+      })}
+      className="my-5 w-full max-w-none px-4 lg:px-8"
+      onMouseEnter={() => hold(true)}
+      onMouseLeave={() => hold(false)}
+      onFocusCapture={(e) => {
+        if (e.target.matches(":focus-visible")) pause(true);
+      }}
+    >
+      <div className="overflow-hidden rounded-[26px] bg-[#071944] text-white shadow-[0_14px_35px_-20px_rgba(8,35,108,0.6)]">
+        <div
+          key={p._id}
+          className="relative isolate overflow-hidden bg-[linear-gradient(115deg,#061637,#0c358b)] lg:flex lg:min-h-[clamp(440px,28vw,575px)] lg:items-center"
+        >
+          <picture className="relative block lg:absolute lg:inset-y-0 lg:right-0 lg:w-[72%]">
+            {p.media?.mobileBanner && (
+              <source
+                media="(max-width: 640px)"
+                srcSet={p.media.mobileBanner}
+              />
+            )}
+            <img
+              className="block w-full lg:h-full lg:object-cover lg:object-right"
+              src={p.image.hero}
+              alt={t(p.name)}
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-[linear-gradient(to_top,#081f52,transparent_22%)] lg:hidden"
+            />
+          </picture>
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 hidden bg-[linear-gradient(90deg,#061637_0%,#081f52_30%,rgba(8,31,82,0.97)_39%,rgba(8,31,82,0.82)_51%,transparent_69%)] lg:block"
+          />
+          <div className="relative bg-[#081f52] px-6 pb-8 pt-4 sm:px-10 lg:w-[54%] lg:bg-transparent lg:py-11 lg:pl-[5%]">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-[#80f5d6]">
+              <ShieldCheck size={18} aria-hidden="true" />
+              {s.name}
+            </div>
+            <h2 className="mt-4 text-4xl font-black tracking-tight text-white lg:text-[clamp(2.75rem,3.6vw,5rem)] lg:leading-[1.1]">
+              {t(p.name)}
+            </h2>
+            <p className="mt-2 text-lg font-semibold text-[#b4d8ff] sm:text-xl">
+              {t(p.tagline)}
+            </p>
+            <p className="mt-4 line-clamp-3 max-w-[64ch] text-sm leading-relaxed text-[#e0eaff] xl:text-base">
+              {t(p.summary)}
+            </p>
+            <ul className="my-6 grid max-w-xl gap-x-4 gap-y-3 text-sm font-semibold sm:grid-cols-2 empty:hidden">
+              {p.highlights
+                .filter((h) => h.showOnBanner)
+                .slice(0, 4)
+                .map((h, k) => (
+                  <li key={k} className="flex items-center gap-2">
+                    <span className="grid size-5 shrink-0 place-items-center rounded-full bg-[#80f5d6] text-[#062353]">
+                      <Check aria-hidden="true" size={13} strokeWidth={3} />
+                    </span>
+                    {t(h.text)}
+                  </li>
+                ))}
+            </ul>
+            <a
+              className="group mt-2 inline-flex items-center gap-4 rounded-full bg-[#80f5d6] px-6 py-3.5 font-bold text-[#061637] transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-4"
+              href={
+                s.code === "SAFAR_SURAKSHA"
+                  ? "/" + p.slug
+                  : detail(s) + "#plan-" + p.slug
+              }
+            >
+              {t(p.ctas.explore.label) || t(explore)}{" "}
+              <ArrowRight
+                aria-hidden="true"
+                size={20}
+                className="motion-safe:transition-transform group-hover:translate-x-1"
+              />
+            </a>
+          </div>
+        </div>
+        {count > 1 && (
+          <div className="flex items-center justify-center gap-4 border-t border-white/15 py-1 text-white">
+            <button
+              className="p-3"
+              aria-label={t({
+                en: "Previous",
+                hi: "पिछला",
+                hinglish: "Pichhla",
+              })}
+              onClick={() => set((i + count - 1) % count)}
+            >
+              ←
+            </button>
+            <span>
+              {(i % count) + 1} / {count}
+            </span>
+            <button
+              className="p-3"
+              aria-label={t({ en: "Next", hi: "अगला", hinglish: "Agla" })}
+              onClick={() => set((i + 1) % count)}
+            >
+              →
+            </button>
+            <button className="p-3 text-sm" onClick={() => pause(!paused)}>
+              {paused
+                ? t({ en: "Play", hi: "चलाएँ", hinglish: "Play" })
+                : t({ en: "Pause", hi: "रोकें", hinglish: "Pause" })}
+            </button>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+export function HomepageServices() {
+  const { data = [], isError, isPending, refetch } = useCatalogue();
+  const { getText: t } = useSafarSurakshaText();
+  if (isPending)
+    return <div aria-busy="true" className="h-56 animate-pulse bg-section" />;
+  if (isError)
+    return (
+      <button className="block mx-auto p-6" onClick={() => void refetch()}>
+        {t({
+          en: "Retry loading services",
+          hi: "सेवाएं फिर से लोड करें",
+          hinglish: "Services dobara load karein",
+        })}
+      </button>
+    );
+  const services = data.filter((s) => s.isActive && s.webVisible);
+  if (!services.length) return null;
+  return (
+    <>
+      <Slider services={services} />
+      <section id="services" className="w-full px-4 py-8 lg:px-8">
+        <h2 className="mb-6 flex items-center gap-3 text-3xl font-black tracking-tight before:h-8 before:w-1.5 before:rounded-full before:bg-[#00a57b]">
+          {t({
+            en: "Our Services",
+            hi: "हमारी सेवाएं",
+            hinglish: "Hamari Services",
+          })}
+        </h2>
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
+          {services.map((s) => {
+            const Icon = s.code === "REVIEW_RATING" ? Star : Layers3;
+            const image = s.plans[0]?.image.card || s.image;
+            return (
+              <article
+                key={s._id}
+                className="flex flex-col overflow-hidden rounded-2xl border border-copy-200 bg-paper shadow-sm transition-shadow hover:shadow-lg"
+              >
+                {image ? (
+                  <img
+                    loading="lazy"
+                    className="aspect-[2/1] w-full bg-brand-50 object-contain"
+                    src={image}
+                    alt=""
+                  />
+                ) : (
+                  <div
+                    aria-hidden="true"
+                    className="relative grid aspect-[2/1] w-full place-items-center overflow-hidden bg-[radial-gradient(ellipse_at_80%_0%,#306fe5,#102e75_55%,#061637)]"
+                  >
+                    <div className="grid size-16 place-items-center rounded-2xl border border-white/30 bg-white/10 text-[#80f5d6] shadow-[0_0_0_24px_#ffffff0a,0_0_0_48px_#ffffff08,0_0_0_72px_#ffffff06]">
+                      <Icon size={34} />
+                    </div>
+                  </div>
+                )}
+                <div className="flex flex-1 flex-col items-start gap-3 p-5">
+                  <span className="text-xs font-bold text-brand-700">
+                    {s.comingSoon
+                      ? t(soon)
+                      : t({ en: "Active", hi: "सक्रिय", hinglish: "Active" })}
+                  </span>
+                  <h3 className="text-xl font-bold">{s.name}</h3>
+                  <p className="mb-auto line-clamp-3 text-sm leading-relaxed text-copy-600">
+                    {s.description || t(s.plans[0]?.summary)}
+                  </p>
+                  {!s.comingSoon && (
+                    <a className="font-bold text-brand-700" href={detail(s)}>
+                      {t(explore)} →
+                    </a>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+    </>
+  );
+}
+export function PlanExtras({ plan: p }: { plan: Plan }) {
+  const { getText: t } = useSafarSurakshaText();
+  const video = p.media?.webVideo;
+  return (
+    <>
+      {t(p.longDescription) && (
+        <p className="my-5 whitespace-pre-line">{t(p.longDescription)}</p>
+      )}
+      {video &&
+        /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/.test(video) && (
+          <a
+            className="my-6 block font-bold text-brand-700"
+            href={video}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {p.media?.webThumbnail && (
+              <img
+                className="mb-2 w-full max-w-xl rounded-xl"
+                loading="lazy"
+                src={p.media.webThumbnail}
+                alt=""
+              />
+            )}
+            ▶{" "}
+            {t({
+              en: "Watch tutorial",
+              hi: "वीडियो देखें",
+              hinglish: "Video dekhein",
+            })}
+          </a>
+        )}
+    </>
+  );
+}
+export function ServiceOffers({ service: s }: { service: Entry }) {
+  const { getText: t } = useSafarSurakshaText();
+  useEffect(() => {
+    const id = location.hash.slice(1);
+    if (id.startsWith("plan-")) document.getElementById(id)?.scrollIntoView();
+  }, [s.slug]);
+  if (s.comingSoon) return null;
+  const path =
+    s.code === "REVIEW_RATING"
+      ? "/driver/subscriptions"
+      : s.badgeRequests
+        ? "/driver/verification"
+        : null;
+  return (
+    <div className="mx-auto max-w-5xl space-y-6 px-4">
+      {s.plans.map((p) => (
+        <article
+          key={p._id}
+          id={"plan-" + p.slug}
+          className="scroll-mt-24 space-y-4 rounded-2xl border border-copy-200 bg-paper p-6"
+        >
+          {p.image.hero && (
+            <img
+              src={p.image.hero}
+              className="max-h-96 w-full object-contain"
+              alt=""
+            />
+          )}
+          <h2 className="text-2xl font-bold">{t(p.name)}</h2>
+          <p>{t(p.tagline)}</p>
+          {p.image.card && (
+            <img
+              className="max-h-60 max-w-full rounded-xl"
+              alt=""
+              src={p.image.card}
+            />
+          )}
+          <p>{t(p.summary)}</p>
+          <PlanExtras plan={p} />
+          <p className="font-bold">
+            ₹{p.price.amount.toLocaleString("en-IN")}
+            {p.price.gstPercent ? " + " + p.price.gstPercent + "% GST" : ""}
+          </p>
+          <ul>
+            {p.highlights.map((h, i) => (
+              <li key={i}>✓ {t(h.text)}</li>
+            ))}
+          </ul>
+          <ul className="list-inside list-disc">
+            {p.benefits.map((b, i) => (
+              <li key={i}>{t(b.title)}</li>
+            ))}
+          </ul>
+          {s.code === "SAFAR_SURAKSHA" && (
+            <a className={button} href={"/" + p.slug}>
+              {t(explore)}
+            </a>
+          )}
+        </article>
+      ))}
+      {path && (s.purchaseEnabled || s.badgeRequests) && (
+        <a className={button} href={path}>
+          {t({
+            en: "Continue to driver dashboard",
+            hi: "ड्राइवर डैशबोर्ड पर जाएँ",
+            hinglish: "Driver dashboard par jaayein",
+          })}{" "}
+          →
+        </a>
+      )}
+    </div>
+  );
+}
