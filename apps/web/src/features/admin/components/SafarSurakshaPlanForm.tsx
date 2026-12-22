@@ -341,6 +341,9 @@ export function SafarSurakshaPlanForm({
   const [status, setStatus] = useState<PlanStatus>(
     initialPlan?.status ?? "active",
   );
+  const [showOnHomepageSlider, setSlider] = useState(
+    initialPlan?.showOnHomepageSlider ?? false,
+  );
   const [featured, setFeatured] = useState(initialPlan?.featured ?? false);
 
   const [priceAmount, setPriceAmount] = useState(
@@ -737,6 +740,7 @@ export function SafarSurakshaPlanForm({
         ? { purchaseCostPaise: Math.round(Number(cost) * 100) }
         : {}),
       status,
+      showOnHomepageSlider,
       featured,
       provider: { name: providerName.trim() },
       name: trimLocalized(name),
@@ -1131,6 +1135,21 @@ export function SafarSurakshaPlanForm({
               }
               aspectClass="aspect-[4/3]"
             />
+            <label className="flex items-center gap-3 text-sm font-semibold">
+              <input
+                type="checkbox"
+                disabled={isSaving}
+                checked={showOnHomepageSlider}
+                onChange={(e) => setSlider(e.target.checked)}
+              />
+              Show on Homepage Slider
+            </label>
+            {showOnHomepageSlider && (
+              <p className="text-sm">
+                Requires a website banner, an active plan and a live,
+                web-visible service.
+              </p>
+            )}
             <PlanMedia
               files={mediaFiles}
               save={saveMedia}

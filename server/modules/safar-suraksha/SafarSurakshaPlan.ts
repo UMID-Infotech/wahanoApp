@@ -95,6 +95,7 @@ export interface ISafarSurakshaPlan {
   validityDays?: number;
   slug: string; // URL-safe, unique — used in /safar-suraksha/:slug
   status: PlanStatus;
+  showOnHomepageSlider?: boolean;
   featured: boolean;
   provider: { name: string };
   name: ILocalizedText;
@@ -280,6 +281,7 @@ const safarSurakshaPlanSchema = new mongoose.Schema<
       index: true,
     },
 
+    showOnHomepageSlider: { type: Boolean, default: false },
     featured: { type: Boolean, default: false },
 
     provider: {

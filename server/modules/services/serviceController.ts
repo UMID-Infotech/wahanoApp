@@ -5,6 +5,7 @@ import {
 } from "../finance/paymentController.js";
 import { Rules } from "../operations/models.js";
 import type { RequestHandler } from "express";
+import { publicOffers } from "./publicOffers.js";
 import Service, { defaults, visible, serviceKind } from "./Service.js";
 import mongoose from "mongoose";
 const isBuiltIn = (code: string) => defaults.some((item) => item.code === code);
@@ -34,6 +35,27 @@ export const listServices =
         displayOrder: 1,
         name: 1,
       });
+    if (
+      !admin &&
+      req.query["include"] === "plans" &&
+      req.query["channel"] !== "mobile"
+    ) {
+      const { default: Plan } =
+        await import("../safar-suraksha/SafarSurakshaPlan.js");
+      const plans = await Plan.find({ status: "active" })
+        .select(
+          "serviceId serviceCode status slug featured showOnHomepageSlider image media name tagline summary longDescription highlights benefits price validityDays ctas provider audience",
+        )
+        .sort({ featured: -1, createdAt: 1 });
+      res.json({
+        success: true,
+        services: services.map((service) => ({
+          ...service.toObject(),
+          plans: publicOffers(service, plans).map((plan) => plan.toJSON()),
+        })),
+      });
+      return;
+    }
     res.json({
       success: true,
       ...(admin ? { integrationOptions } : {}),

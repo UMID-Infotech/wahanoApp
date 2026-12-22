@@ -1,4 +1,4 @@
-import { Promotions } from "@/features/website/ServiceContent";
+import { HomepageServices } from "../HomepageServices";
 import { useEffect } from "react";
 import { SafarSurakshaHeader } from "@/features/website/safar-suraksha/components/SafarSurakshaHeader";
 import { SafarSurakshaBottomNav } from "@/features/website/safar-suraksha/components/SafarSurakshaBottomNav";
@@ -11,7 +11,11 @@ import { EducationSection } from "@/features/website/safar-suraksha/sections/Edu
 import { SafarSurakshaFaqSection } from "@/features/website/safar-suraksha/sections/SafarSurakshaFaqSection";
 import { CallbackRequestSection } from "@/features/website/safar-suraksha/sections/CallbackRequestSection";
 
-export function SafarSurakshaLandingPage() {
+export function SafarSurakshaLandingPage({
+  homepage = false,
+}: {
+  homepage?: boolean;
+}) {
   useEffect(() => {
     const { hash, pathname, search } = window.location;
     if (
@@ -41,7 +45,7 @@ export function SafarSurakshaLandingPage() {
       <SafarSurakshaHeader />
 
       <main className="pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
-        <Promotions />
+        {homepage && <HomepageServices />}
         <SafarSurakshaPlansSection />
         <EducationSection />
         <AboutSection />
