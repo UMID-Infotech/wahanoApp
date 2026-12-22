@@ -5,12 +5,14 @@ import { colors } from "../../theme/colors";
 import { radius, spacing } from "../../theme/spacing";
 import AppText from "./AppText";
 
-type ButtonVariant = "primary" | "light";
+type ButtonVariant = "primary" | "light" | "dark";
 
 interface ButtonProps {
   label: string;
   onPress: () => void;
   variant?: ButtonVariant;
+  // Wide, taller button used for the main action of a form.
+  fullWidth?: boolean;
   disabled?: boolean;
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
@@ -20,11 +22,13 @@ export default function Button({
   label,
   onPress,
   variant = "primary",
+  fullWidth = false,
   disabled = false,
   accessibilityLabel,
   style,
 }: ButtonProps) {
   const isLight = variant === "light";
+  const isDark = variant === "dark";
 
   return (
     <Pressable
@@ -35,15 +39,16 @@ export default function Button({
       onPress={onPress}
       style={({ pressed }) => [
         styles.base,
-        isLight ? styles.light : styles.primary,
+        isLight ? styles.light : isDark ? styles.dark : styles.primary,
+        fullWidth && styles.fullWidth,
         pressed && styles.pressed,
         disabled && styles.disabled,
         style,
       ]}
     >
       <AppText
-        size="sm"
-        weight="bold"
+        size={fullWidth ? "md" : "sm"}
+        weight={fullWidth ? "medium" : "bold"}
         color={isLight ? colors.brand[600] : colors.paper}
       >
         {label}
@@ -62,6 +67,12 @@ const styles = StyleSheet.create({
   },
   primary: { backgroundColor: colors.brand[600] },
   light: { backgroundColor: colors.paper },
+  dark: { backgroundColor: colors.action },
+  fullWidth: {
+    width: "100%",
+    minHeight: 54,
+    borderRadius: radius.md,
+  },
   pressed: { opacity: 0.85 },
   disabled: { opacity: 0.5 },
 });

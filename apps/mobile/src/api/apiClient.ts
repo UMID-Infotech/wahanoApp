@@ -27,7 +27,11 @@ export async function apiRequest<T>(
 ): Promise<T> {
   const { method = "GET", body, timeoutMs = DEFAULT_TIMEOUT_MS } = options;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let didTimeOut = false;
+  const timer = setTimeout(() => {
+    didTimeOut = true;
+    controller.abort();
+  }, timeoutMs);
 
   try {
     const response = await fetch(`${API_BASE_URL}${path}`, {
@@ -53,6 +57,13 @@ export async function apiRequest<T>(
     }
 
     return data as T;
+  } catch (error) {
+    if (didTimeOut) {
+      throw new Error(
+        `No answer from the server after ${timeoutMs / 1000} seconds`,
+      );
+    }
+    throw error;
   } finally {
     clearTimeout(timer);
   }

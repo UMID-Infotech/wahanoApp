@@ -1,0 +1,118 @@
+// apps/mobile/src/components/services/ServiceCard.tsx
+import { Ionicons } from "@expo/vector-icons";
+import { Pressable, StyleSheet, View } from "react-native";
+
+import { colors } from "../../theme/colors";
+import { radius, spacing } from "../../theme/spacing";
+import type { Service } from "../../types/Service";
+import AppText from "../common/AppText";
+import ImageKitImage from "../common/ImageKitImage";
+
+interface ServiceCardProps {
+  service: Service;
+  width: number;
+  // Leave empty until the service details screen exists.
+  // Without it the card is not tappable (no dead buttons).
+  onPress?: (service: Service) => void;
+}
+
+export default function ServiceCard({
+  service,
+  width,
+  onPress,
+}: ServiceCardProps) {
+  const cardStyle = [
+    styles.card,
+    { width, backgroundColor: service.tint ?? colors.brand[100] },
+  ];
+
+  const content = (
+    <>
+      {service.iconName ? (
+        // Built-in icon with a coloured square (used by the sample content).
+        <View
+          style={[
+            styles.iconBox,
+            { backgroundColor: service.iconBackground ?? colors.brand[600] },
+          ]}
+        >
+          <Ionicons name={service.iconName} size={28} color={colors.paper} />
+        </View>
+      ) : (
+        // Icon image from the backend.
+        <View style={[styles.iconBox, styles.iconBoxLight]}>
+          <ImageKitImage
+            uri={service.icon}
+            style={styles.icon}
+            resizeMode="contain"
+            fallback={
+              <Ionicons
+                name="shield-checkmark-outline"
+                size={26}
+                color={colors.brand[600]}
+              />
+            }
+          />
+        </View>
+      )}
+      <AppText
+        size="xs"
+        weight="semibold"
+        color={colors.copy[900]}
+        numberOfLines={3}
+        style={styles.name}
+      >
+        {service.name}
+      </AppText>
+    </>
+  );
+
+  if (!onPress) {
+    return (
+      <View accessible accessibilityLabel={service.name} style={cardStyle}>
+        {content}
+      </View>
+    );
+  }
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={service.name}
+      onPress={() => onPress(service)}
+      style={({ pressed }) => [cardStyle, pressed && styles.pressed]}
+    >
+      {content}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    minHeight: 124,
+    alignItems: "center",
+    padding: spacing.md,
+    gap: spacing.sm,
+    borderRadius: radius.lg,
+  },
+  iconBox: {
+    width: 52,
+    height: 52,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.md,
+  },
+  iconBoxLight: {
+    backgroundColor: colors.paper,
+  },
+  icon: {
+    width: 34,
+    height: 34,
+  },
+  name: {
+    textAlign: "center",
+  },
+  pressed: {
+    opacity: 0.85,
+  },
+});

@@ -6,6 +6,7 @@ export const fontSizes = {
   md: 15,
   lg: 18,
   xl: 22,
+  xxl: 26,
 } as const;
 
 export const fontWeights = {
