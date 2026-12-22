@@ -292,7 +292,9 @@ export function SafarSurakshaPlanForm({
     ...initialPlan?.longDescription,
   });
   const service = services.find((s) =>
-    selected ? s._id === selected : isEdit && s.code === "SAFAR_SURAKSHA",
+    selected
+      ? s._id === selected
+      : isEdit && s.code === (initialPlan?.serviceCode ?? "SAFAR_SURAKSHA"),
   );
   useEffect(() => {
     let active = true;
@@ -310,6 +312,7 @@ export function SafarSurakshaPlanForm({
   function selectService(id: string) {
     const row = services.find((s) => s._id === id);
     choose(id);
+    setProduct("");
     setProviderName(
       row?.code === "SAFAR_SURAKSHA" ? "Powered By LOTS247" : (row?.name ?? ""),
     );
@@ -860,7 +863,13 @@ export function SafarSurakshaPlanForm({
                 ? "WAHANO Service"
                 : "Service type not set"}{" "}
             · {service.code}{" "}
-            {service.code === "SAFAR_SURAKSHA" ? " · Lawyered" : ""}{" "}
+            {service.integration === "lawyered"
+              ? " · Lawyered"
+              : service.integration === "subscription"
+                ? " · Review subscriptions use Plans & pricing"
+                : service.integration === "manual_badge"
+                  ? " · Manual verification"
+                  : " · No automatic activation"}{" "}
             {service.externalServiceId &&
               " · Service ID " + service.externalServiceId}
           </p>

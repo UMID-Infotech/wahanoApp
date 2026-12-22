@@ -1,9 +1,27 @@
 // The caller supplies records loaded by existing authenticated handlers, never req.body.
 // A payment request settles the bill, even when the bill references a Safar service.
 export const registry = {
-  SAFAR_SURAKSHA: { kind: "third_party", workflow: "lawyered" },
-  REVIEW_RATING: { kind: "wahano", workflow: "subscription" },
+  SAFAR_SURAKSHA: {
+    kind: "third_party",
+    workflow: "lawyered",
+    label: "Lawyered · Safar Suraksha",
+  },
+  REVIEW_RATING: {
+    kind: "wahano",
+    workflow: "subscription",
+    label: "Review & Rating subscription",
+  },
 } as const;
+// Only deployed adapters may be offered to the service editor.
+export const integrationOptions = [
+  ...Object.entries(registry).map(([code, entry]) => ({ ...entry, code })),
+  {
+    kind: "wahano",
+    workflow: "manual_badge",
+    label: "Verified Driver · Manual review",
+    code: null,
+  },
+];
 type Service = {
   code: string;
   serviceType?: string | null;
@@ -19,6 +37,11 @@ export function integration(s: Service) {
   return s.badgeRequests && s.serviceType === "wahano" ? "manual_badge" : null;
 }
 
+export function validBinding(service: Service, choice: unknown) {
+  const resolved = integration(service);
+  if (service.badgeRequests && resolved !== "manual_badge") return false;
+  return choice === undefined || choice === resolved;
+}
 type Source =
   | { request: unknown; subscription?: unknown; application?: unknown }
   | { request?: unknown; subscription: unknown; application?: unknown }

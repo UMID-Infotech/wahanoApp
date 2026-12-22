@@ -1,5 +1,18 @@
 import { apiRequest } from "./api";
+export interface IntegrationOption {
+  code: string | null;
+  kind: string;
+  workflow: string;
+  label: string;
+}
+export async function getAdminCatalog() {
+  return apiRequest<{
+    services: Service[];
+    integrationOptions: IntegrationOption[];
+  }>("/api/admin/services");
+}
 export interface Service {
+  integration?: string | null;
   _id: string;
   serviceType?: "third_party" | "wahano";
   externalServiceId?: string;

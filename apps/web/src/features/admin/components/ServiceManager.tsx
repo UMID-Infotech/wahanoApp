@@ -15,7 +15,8 @@ import {
 } from "@/shared/components/ui/table";
 import { useState, useEffect } from "react";
 import {
-  getServices,
+  getAdminCatalog,
+  type IntegrationOption,
   saveService,
   type Service,
 } from "@/shared/api/serviceMaster";
@@ -42,6 +43,7 @@ export function ServiceManager({
 }: { create?: boolean; modify?: boolean } = {}) {
   const scope = useScope();
 
+  const [options, setOptions] = useState<IntegrationOption[]>([]);
   const [services, update] = useState<Service[]>([]);
   const [editing, edit] = useState<Service | null>(null);
   const [loading, load] = useState(true);
@@ -50,9 +52,12 @@ export function ServiceManager({
   useEffect(() => {
     if (!loading) return;
     let active = true;
-    getServices(true)
+    getAdminCatalog()
       .then((data) => {
-        if (active) update(data);
+        if (active) {
+          update(data.services);
+          setOptions(data.integrationOptions ?? []);
+        }
       })
       .catch((err) => {
         if (active) fail(err.message);
@@ -121,6 +126,7 @@ export function ServiceManager({
         <ServiceEditor
           key={editing._id}
           initial={editing}
+          options={options}
           cancel={() => {
             clear();
             edit(null);
@@ -179,6 +185,13 @@ export function ServiceManager({
                     <TableCell>
                       <p className="font-semibold">{s.name}</p>
                       <p className="text-xs text-muted-foreground">{s.slug}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {options.find((o) => o.workflow === s.integration)
+                          ?.label ??
+                          (s.serviceType === "third_party"
+                            ? "Provider not connected"
+                            : "No automatic activation")}
+                      </p>
                     </TableCell>
                     <TableCell className="font-mono text-xs">
                       {s.code}
@@ -254,21 +267,29 @@ export function ServiceManager({
 }
 
 function ServiceEditor({
+  options,
   initial,
   cancel,
   saved,
 }: {
+  options: IntegrationOption[];
   initial: Service;
   cancel: () => void;
   saved: (item: Service) => void;
 }) {
   const [item, set] = useState(initial);
   const pricing = useServiceTerms(initial);
+  const compatible = options.filter(
+    (o) =>
+      o.kind === item.serviceType &&
+      (item.builtIn ? o.code === item.code : o.code === null),
+  );
+  const binding = compatible.find((o) => o.workflow === item.integration);
+  const blocked = item.serviceType === "third_party" && !binding;
   const [persisted, remember] = useState(initial);
   const [manual, mark] = useState({
     code: !!initial._id,
     slug: !!initial._id,
-    badgeRequests: !!initial._id,
   });
   function editField(
     k: "code" | "slug" | "name" | "description" | "image" | "icon",
@@ -281,9 +302,6 @@ function ServiceEditor({
         name: value,
         code: manual.code ? item.code : generated.code,
         slug: manual.slug ? item.slug : generated.slug,
-        badgeRequests: manual.badgeRequests
-          ? !!item.badgeRequests
-          : generated.code === "DRIVER_VERIFICATION",
       });
       return;
     }
@@ -299,6 +317,10 @@ function ServiceEditor({
         e.preventDefault();
         if (!item.serviceType) {
           fail("Choose a service type.");
+          return;
+        }
+        if (blocked && item.purchaseEnabled) {
+          fail("Turn off new purchases until an integration is available.");
           return;
         }
         if (!pricing.confirmPrice()) return;
@@ -356,7 +378,16 @@ function ServiceEditor({
                   required
                   disabled={!!item.builtIn}
                   checked={item.serviceType === type}
-                  onChange={() => set({ ...item, serviceType: type })}
+                  onChange={() =>
+                    set({
+                      ...item,
+                      serviceType: type,
+                      integration: null,
+                      badgeRequests: false,
+                      externalServiceId: "",
+                      purchaseEnabled: false,
+                    })
+                  }
                 />
                 {type === "third_party"
                   ? "Third Party Service"
@@ -364,22 +395,63 @@ function ServiceEditor({
               </label>
             ))}
           </div>
-          {item.serviceType === "third_party" && (
-            <label className="grid gap-1 text-sm">
-              Service ID
-              <Input
-                maxLength={100}
-                value={item.externalServiceId ?? ""}
-                placeholder="Provider service ID, if assigned"
-                onChange={(e) =>
-                  set({ ...item, externalServiceId: e.target.value })
-                }
-              />
-              <span className="text-xs text-muted-foreground">
-                Use the provider’s service identifier. Keep product IDs and API
-                credentials separate.
-              </span>
-            </label>
+          {item.serviceType && (
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <label className="grid content-start gap-1 text-sm">
+                Service integration
+                <select
+                  className="h-10 w-full rounded-md border bg-card px-3 disabled:opacity-80"
+                  value={binding?.workflow ?? ""}
+                  disabled={item.builtIn || !compatible.length}
+                  onChange={(e) =>
+                    set({
+                      ...item,
+                      integration: e.target.value || null,
+                      badgeRequests: e.target.value === "manual_badge",
+                    })
+                  }
+                >
+                  {!item.builtIn && (
+                    <option value="">
+                      {compatible.length
+                        ? "No automatic activation"
+                        : "No compatible integration available"}
+                    </option>
+                  )}
+                  {compatible.map((o) => (
+                    <option key={o.workflow} value={o.workflow}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+                <span className="text-xs text-muted-foreground">
+                  {item.builtIn
+                    ? "Linked to the existing service workflow."
+                    : blocked
+                      ? "Save as a listing. Purchases stay off until a provider is connected."
+                      : item.badgeRequests
+                        ? "Admin approval is required after a driver applies."
+                        : "Manual payment requests only settle the bill."}
+                </span>
+              </label>
+              {item.serviceType === "third_party" && (
+                <label className="grid gap-1 text-sm">
+                  Service ID
+                  <Input
+                    maxLength={100}
+                    value={item.externalServiceId ?? ""}
+                    placeholder="Provider service ID, if assigned"
+                    onChange={(e) =>
+                      set({ ...item, externalServiceId: e.target.value })
+                    }
+                  />
+                  <span className="text-xs text-muted-foreground">
+                    Use the provider’s service identifier. Keep product IDs and
+                    API credentials separate.
+                  </span>
+                </label>
+              )}
+            </div>
           )}
         </fieldset>
         {(
@@ -441,17 +513,6 @@ function ServiceEditor({
           Active service
         </label>
 
-        <label className="flex items-center gap-2 text-sm sm:col-span-2">
-          <input
-            type="checkbox"
-            checked={!!item.badgeRequests}
-            onChange={(e) => {
-              mark({ ...manual, badgeRequests: true });
-              set({ ...item, badgeRequests: e.target.checked });
-            }}
-          />
-          Accept Verified Driver badge requests through this service
-        </label>
         {(
           [
             ["webVisible", "Show on website"],
@@ -464,6 +525,9 @@ function ServiceEditor({
             <input
               type="checkbox"
               checked={item[key]}
+              disabled={
+                key === "purchaseEnabled" && blocked && !item.purchaseEnabled
+              }
               onChange={(e) => set({ ...item, [key]: e.target.checked })}
             />
             {label}

@@ -165,7 +165,7 @@ async function contentFields(
     (old &&
       (old.serviceId
         ? String(old.serviceId) !== String(service._id)
-        : service.code !== "SAFAR_SURAKSHA"))
+        : service.code !== (old.serviceCode ?? "SAFAR_SURAKSHA")))
   )
     throw new ValidationError("Select the original service.");
   const raw = asRecord(body["longDescription"]);
@@ -583,7 +583,7 @@ export const createSafarSurakshaPlan: RequestHandler = async (req, res) => {
     res.status(201).json({
       success: true,
       message: "Plan created successfully.",
-      plan,
+      plan: adminPlan(plan),
     });
   } catch (error) {
     // Don't leave orphan images in ImageKit if saving to the database failed
@@ -843,12 +843,8 @@ export const updateSafarSurakshaPlan: RequestHandler = async (req, res) => {
     const hero = heroImage ? await trackImage(heroImage) : null;
 
     // ---- 3. Apply the changes ----
-    // Only the original Safar service may claim an unlinked legacy plan.
-    if (
-      !plan.serviceId &&
-      !plan.serviceCode &&
-      extra.service.code === "SAFAR_SURAKSHA"
-    ) {
+    // contentFields verifies ownership before a legacy plan is linked.
+    if (!plan.serviceId) {
       plan.set("serviceId", extra.service._id, { overwriteImmutable: true });
       plan.set("serviceCode", extra.service.code, { overwriteImmutable: true });
     }
@@ -915,7 +911,7 @@ export const updateSafarSurakshaPlan: RequestHandler = async (req, res) => {
     res.status(200).json({
       success: true,
       message: "Plan updated successfully.",
-      plan,
+      plan: adminPlan(plan),
     });
   } catch (error) {
     // Don't leave orphan images in ImageKit if saving to the database failed
@@ -1022,7 +1018,7 @@ export const updateSafarSurakshaPlanStatus: RequestHandler = async (
     res.status(200).json({
       success: true,
       message: "Plan status updated.",
-      plan,
+      plan: adminPlan(plan),
     });
   } catch (error) {
     console.error("Update Safar Suraksha plan status error:", error);
