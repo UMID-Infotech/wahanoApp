@@ -1,3 +1,4 @@
+import { ImageHint } from "@/shared/components/ImageGuidance";
 import { useState, useEffect } from "react";
 import type {
   MediaFiles,
@@ -11,13 +12,13 @@ function Asset({
   file,
   saved,
   change,
-  thumbnail = false,
+  kind,
 }: {
   title: string;
   file: File | undefined;
   saved: string | undefined;
   change: (file: File) => void;
-  thumbnail?: boolean;
+  kind: "thumbnail" | "mobileBanner" | "mobileCard";
 }) {
   const [url, preview] = useState("");
   const [size, measure] = useState("");
@@ -35,11 +36,6 @@ function Asset({
     <div className="space-y-2 rounded-lg border p-3">
       <label className="grid gap-2 text-sm font-medium">
         {title}
-        {thumbnail && (
-          <span className="font-normal text-muted-foreground">
-            Recommended 1280 × 720 px (W × H, 16:9)
-          </span>
-        )}
         <Input
           type="file"
           accept="image/jpeg,image/png,image/webp"
@@ -59,6 +55,7 @@ function Asset({
             change(next);
           }}
         />
+        <ImageHint kind={kind} />{" "}
       </label>
       {url ? (
         <>
@@ -97,14 +94,16 @@ export function PlanMedia({
   videos: { webVideo: string; mobileVideo: string };
   edit: (value: typeof videos) => void;
 }) {
-  function asset(key: MediaKey, title: string, thumbnail = false) {
+  function asset(key: MediaKey, title: string) {
     return (
       <Asset
         title={title}
         file={files[key]}
         saved={initial?.media?.[key]}
         change={(file) => save({ ...files, [key]: file })}
-        thumbnail={thumbnail}
+        kind={
+          key === "mobileBanner" || key === "mobileCard" ? key : "thumbnail"
+        }
       />
     );
   }
@@ -137,7 +136,6 @@ export function PlanMedia({
             {asset(
               mobile ? "mobileThumbnail" : "webThumbnail",
               "Video thumbnail",
-              true,
             )}
           </section>
         );

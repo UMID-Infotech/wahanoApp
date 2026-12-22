@@ -1,3 +1,4 @@
+import { ImageHint } from "@/shared/components/ImageGuidance";
 import { VerifiedBadge } from "@/features/driver/components/VerifiedBadge";
 import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -93,6 +94,7 @@ export function Verification() {
                   name={name}
                   defaultValue={value}
                 />
+                <ImageHint kind="vehicle" />
               </label>
             ))}
           </div>
@@ -120,6 +122,7 @@ export function Verification() {
                 name="licencePhoto"
                 accept="image/png,image/jpeg,image/webp"
               />
+              <ImageHint kind="licence" />
             </label>
             <label className="min-w-0">
               Video (optional, MP4 / WebM up to 12 MB)

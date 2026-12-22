@@ -1,3 +1,4 @@
+import { ImageHint } from "@/shared/components/ImageGuidance";
 import { validVideo } from "./PlanMedia";
 import { PlanMedia } from "./PlanMedia";
 import { getServices, type Service } from "@/shared/api/serviceMaster";
@@ -220,7 +221,7 @@ function ImagePicker({
           <img
             src={preview}
             alt={`${label} preview`}
-            className="size-full object-cover"
+            className="size-full object-contain"
           />
         ) : (
           <div className="flex size-full flex-col items-center justify-center gap-2 text-muted-foreground">
@@ -252,6 +253,7 @@ function ImagePicker({
           </Button>
         )}
       </div>
+      <ImageHint kind={id === "hero-image" ? "webBanner" : "webCard"} />
     </div>
   );
 }
@@ -1119,7 +1121,7 @@ export function SafarSurakshaPlanForm({
               preview={cardPreview || existingCardUrl}
               disabled={isSaving}
               onChange={makeImageHandler(setCardFile, "Card image")}
-              aspectClass="aspect-[4/3]"
+              aspectClass="aspect-[2/1]"
             />
 
             <ImagePicker
@@ -1133,7 +1135,7 @@ export function SafarSurakshaPlanForm({
               showClear={
                 Boolean(heroFile) || (Boolean(existingHeroUrl) && !removeHero)
               }
-              aspectClass="aspect-[4/3]"
+              aspectClass="aspect-[8/3]"
             />
             <label className="flex items-center gap-3 text-sm font-semibold">
               <input
