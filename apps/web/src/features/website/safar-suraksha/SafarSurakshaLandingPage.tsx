@@ -45,8 +45,13 @@ export function SafarSurakshaLandingPage({
       <SafarSurakshaHeader />
 
       <main className="pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0">
-        {homepage && <HomepageServices />}
-        <SafarSurakshaPlansSection />
+        {homepage ? (
+          <div id="wahano-safar-suraksha-plans" className="scroll-mt-24">
+            <HomepageServices />
+          </div>
+        ) : (
+          <SafarSurakshaPlansSection />
+        )}
         <EducationSection />
         <AboutSection />
         <QuickBenefitsSection />
