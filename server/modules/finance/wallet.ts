@@ -204,6 +204,8 @@ export async function calculate(
       plan: {
         _id: order.plan._id,
         slug: order.plan.slug,
+        providerPlanId: order.plan.providerPlanId,
+        serviceCode: "SAFAR_SURAKSHA",
         name: { en: order.plan.name.en },
         provider: { name: order.plan.provider.name },
         price: order.plan.price,

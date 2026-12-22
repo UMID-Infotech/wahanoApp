@@ -3,32 +3,12 @@
 // (credentials: "include") and turns API errors into a normal Error with the
 // server's message.
 
-// Where the API lives:
-//  - Production VITE_API_URL set (e.g. "https://api.wahano.in")  -> use it.
-//  - VITE_API_URL empty / not set in PRODUCTION       -> same origin ("/api/...").
-//    This is the single-app setup where Express serves both the API and the website.
-//  - Development uses Vite’s same-origin /api proxy in the browser.
+// All browser requests stay on the current origin. Vite proxies /api locally.
+// Only server-side rendering needs an absolute URL for Node's fetch.
 const resolveBaseUrl = (): string => {
-  if (import.meta.env.MODE === "development")
-    return typeof window === "undefined" ? "http://127.0.0.1:5000" : "";
-
-  const configured = (
-    import.meta.env["VITE_API_URL"] as string | undefined
-  )?.trim();
-
-  if (configured) {
-    return configured.replace(/\/+$/, "");
-  }
-
-  // Production, same origin. In the browser a relative URL works. During server-side
-  // rendering (Node) a relative URL is invalid, so call the Express API on loopback.
-  if (typeof window === "undefined") {
-    const port =
-      (typeof process !== "undefined" && process.env["PORT"]) || "5000";
-    return `http://127.0.0.1:${port}`;
-  }
-
-  return "";
+  if (!import.meta.env.SSR) return "";
+  const port = import.meta.env.DEV ? "5000" : process.env["PORT"] || "5000";
+  return `http://127.0.0.1:${port}`;
 };
 
 export const API_BASE_URL = resolveBaseUrl();

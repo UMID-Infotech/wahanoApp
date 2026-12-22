@@ -120,15 +120,15 @@ const entries: Record<Section, Entry> = {
   ],
   "/admin/services": [
     "Add, edit or pause a service",
-    "Enter the name and review the generated code and slug. Set the description, display order and website and app visibility. Add price, cost, GST and validity for a fixed offer.",
+    "Choose WAHANO Service or Third Party Service. Check the service integration. Safar and Review have fixed workflows. For an internal verification service select Verified Driver and approve requests manually. Enter a provider service ID only if assigned. Enter the name and review the generated code and slug. Set the description, display order and website and app visibility. Add price, cost, GST and validity for a fixed offer.",
     "The slug controls the public URL. The code identifies the service in integrations. For plan-based services, edit the plan. Turn off Allow new purchases to pause sales.",
     "Coming soon also pauses sales. Keep existing customer access in mind. Protected codes and slugs may be locked.",
   ],
   "/admin/wahano-safar-suraksha-plans": [
-    "Set Safar plan prices and validity",
-    "Edit the plan. Enter the selling price, purchase cost, GST and validity. Verify the provider mapping and website availability.",
-    "The selling price is the customer’s base price. Purchase cost is what WAHANO pays. GST is tax.",
-    "A price edit does not fill historical costs. Use Finance to record verified costs for older orders.",
+    "Create or update a public plan",
+    "Select an existing service and check the price, cost and tax. For Safar, enter the numeric Lawyered Plan ID assigned to this product. It is separate from the service ID. Changes affect new orders only. Add separate web and mobile images, YouTube links and thumbnails. Enter the three translations and choose up to four banner highlights.",
+    "Review all five steps. Previous retains edits. Submit saves the linked plan. The existing Safar purchase route remains limited to Safar plans.",
+    "If saving fails, check the service, image sizes and YouTube URL. Use 1280 × 720 px thumbnails. Do not substitute zero for unknown costs.",
   ],
   "/admin/about": [
     "Edit the About section",
@@ -142,18 +142,7 @@ const entries: Record<Section, Entry> = {
     "The question appears on the selected service page when published.",
     "If it appears in the wrong place, check the service assignment and display order.",
   ],
-  "/admin/banners": [
-    "Publish a promotional banner",
-    "Check the service, image, destination URL and display order. Verify visibility on desktop and mobile.",
-    "Selecting the banner opens its configured destination.",
-    "For a broken link, verify the public URL and availability of the target service.",
-  ],
-  "/admin/instructions": [
-    "Explain instructions and benefits",
-    "Choose the service and describe eligibility, benefits and steps to use it. Save and check the public view.",
-    "Customers can see how that service works.",
-    "Compare every published benefit with the terms of the actual plan.",
-  ],
+
   "/admin/terms": [
     "Publish service terms",
     "Select the service, compare the existing terms with the approved wording and save the update.",

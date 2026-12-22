@@ -1,3 +1,4 @@
+import { mappedProduct } from "./planMapping.js";
 //
 // Lawyered platform integration (REST API, no extra npm package needed).
 // After a driver has paid, the driver is registered there as a "subscriber":
@@ -35,17 +36,8 @@ export const isLawyeredConfigured = (): boolean =>
     env.LAWYERED_CLIENT_ID &&
     env.LAWYERED_CLIENT_SECRET,
   );
-// Last-resort Lawyered planId, used when a Wahano plan slug is neither in LAWYERED_PLAN_MAP nor
-// covered by LAWYERED_DEFAULT_PLAN_ID. With this fallback every paid driver is always sent.
-export const SAFAR_SURAKSHA_MANUAL_PLAN_ID = 157;
-
-// Wahano plan slug -> Lawyered planId (LAWYERED_PLAN_MAP),
-// else LAWYERED_DEFAULT_PLAN_ID, else SAFAR_SURAKSHA_MANUAL_PLAN_ID.
-export const resolveLawyeredPlanId = (planSlug: string): number =>
-  env.LAWYERED_PLAN_MAP[planSlug] ??
-  env.LAWYERED_DEFAULT_PLAN_ID ??
-  SAFAR_SURAKSHA_MANUAL_PLAN_ID;
-
+export const resolveLawyeredPlanId = (slug: string, saved?: number) =>
+  mappedProduct(slug, saved, env.LAWYERED_PLAN_MAP);
 // What the server currently sees of the Lawyered settings (never includes the secret itself).
 // Shown by GET /api/admin/lawyered and printed to the log at start-up.
 export interface LawyeredConfigStatus {
@@ -54,7 +46,7 @@ export interface LawyeredConfigStatus {
   baseUrl: string;
   planMap: Record<string, number>;
   defaultPlanId: number | null;
-  fallbackPlanId: number;
+  fallbackPlanId: null;
 }
 
 export const getLawyeredConfigStatus = (): LawyeredConfigStatus => {
@@ -69,8 +61,8 @@ export const getLawyeredConfigStatus = (): LawyeredConfigStatus => {
     missing,
     baseUrl: env.LAWYERED_BASE_URL,
     planMap: env.LAWYERED_PLAN_MAP,
-    defaultPlanId: env.LAWYERED_DEFAULT_PLAN_ID,
-    fallbackPlanId: SAFAR_SURAKSHA_MANUAL_PLAN_ID,
+    defaultPlanId: null,
+    fallbackPlanId: null,
   };
 };
 
@@ -296,7 +288,10 @@ const registerSubscriber = async (
     expiresAt: timestamp(body.data?.expiresAt),
     userId: String(userId),
     planId: Number.isFinite(planId) ? planId : null,
-    hasSubscription: body.data?.hasSubscription ?? null,
+    hasSubscription:
+      typeof body.data?.hasSubscription === "boolean"
+        ? body.data.hasSubscription
+        : null,
     chargedAmount: body.data?.chargedAmount ?? null,
   };
 };
@@ -342,7 +337,11 @@ export const syncApplicationToLawyered = async (
 
   const finish = async (set: Record<string, unknown>): Promise<void> => {
     await SafarSurakshaApplication.updateOne(
-      { _id: claimed._id },
+      {
+        _id: claimed._id,
+        "lawyered.status": "in_progress",
+        "lawyered.lastAttemptAt": claimed.lawyered.lastAttemptAt,
+      },
       { $set: set },
     );
   };
@@ -358,7 +357,18 @@ export const syncApplicationToLawyered = async (
     return "skipped";
   }
 
-  const planId = resolveLawyeredPlanId(claimed.plan.slug);
+  const planId = resolveLawyeredPlanId(
+    claimed.plan.slug,
+    claimed.plan.providerPlanId,
+  );
+  if (!planId) {
+    await finish({
+      "lawyered.status": "failed",
+      "lawyered.error":
+        "Missing historical product mapping. Reconcile with the original order.",
+    });
+    return "failed";
+  }
 
   try {
     const result = await registerSubscriber(
@@ -372,7 +382,7 @@ export const syncApplicationToLawyered = async (
       !result.expiresAt ||
       result.expiresAt > result.activatedAt;
     await finish({
-      ...(matches && typeof result.hasSubscription === "boolean"
+      ...(matches && validDates && typeof result.hasSubscription === "boolean"
         ? { "lawyered.hasSubscription": result.hasSubscription }
         : {}),
       ...(matches && validDates && result.activatedAt
@@ -383,9 +393,13 @@ export const syncApplicationToLawyered = async (
         : {}),
       "lawyered.status": "synced",
       "lawyered.userId": result.userId,
-      "lawyered.planId": result.planId ?? planId,
+      "lawyered.planId": result.planId,
       "lawyered.syncedAt": new Date(),
-      "lawyered.error": "",
+      "lawyered.error": !matches
+        ? "Provider plan unconfirmed. Reconcile before any resubmission."
+        : !validDates
+          ? "Invalid coverage dates."
+          : "",
     });
 
     if (
@@ -402,6 +416,11 @@ export const syncApplicationToLawyered = async (
         "Coverage activated",
         "Purchases · " + claimed.applicationNumber,
         safar,
+      ).catch(() =>
+        console.error(
+          "Activation notification failed",
+          claimed.applicationNumber,
+        ),
       );
     console.log(
       `Lawyered sync done (${claimed.applicationNumber}): userId ${result.userId}, planId ${result.planId ?? planId}, hasSubscription ${result.hasSubscription}, chargedAmount ${result.chargedAmount}.`,

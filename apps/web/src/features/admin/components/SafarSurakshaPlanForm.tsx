@@ -1,10 +1,14 @@
+import { validVideo } from "./PlanMedia";
+import { PlanMedia } from "./PlanMedia";
+import { getServices, type Service } from "@/shared/api/serviceMaster";
+import type { MediaFiles } from "@/shared/api/safarSurakshaPlanService";
+
 //
 // The safar-suraksha-plan form used by BOTH
 //   /admin/safar-suraksha/plans/new          (mode="create")
 //   /admin/safar-suraksha/plans/:id/edit     (mode="edit", pre-filled from `initialPlan`)
 //
-// Text fields are entered in Hinglish, Hindi and English; the card image (and an optional
-// larger hero image) are sent to the server, which uploads them to ImageKit.
+// Text fields are entered in Hinglish, Hindi and English; the browser uploads images directly to ImageKit.
 // In edit mode the images are optional: leave them alone to keep the current ones.
 import { Link } from "@tanstack/react-router";
 import { CircleAlert, ImagePlus, Plus, Trash2 } from "lucide-react";
@@ -41,9 +45,9 @@ const LIMITS = {
   summaryMax: 500,
   highlightTextMax: 80,
   highlightsMin: 1,
-  highlightsMax: 6,
+
   benefitTitleMax: 100,
-  benefitsMax: 20,
+
   ctaLabelMax: 40,
   priceMax: 10_000_000,
   gstMin: 0,
@@ -125,6 +129,7 @@ function LocalizedFields({
   onChange,
   maxLength,
   multiline = false,
+  optional = false,
   disabled,
   placeholders,
 }: {
@@ -133,6 +138,7 @@ function LocalizedFields({
   value: LocalizedInput;
   onChange: (language: keyof LocalizedInput, text: string) => void;
   maxLength: number;
+  optional?: boolean;
   multiline?: boolean;
   disabled: boolean;
   placeholders?: LocalizedInput;
@@ -159,7 +165,7 @@ function LocalizedFields({
                 rows={3}
                 maxLength={maxLength}
                 disabled={disabled}
-                required
+                required={!optional}
               />
             ) : (
               <Input
@@ -169,7 +175,7 @@ function LocalizedFields({
                 placeholder={placeholders?.[code]}
                 maxLength={maxLength}
                 disabled={disabled}
-                required
+                required={!optional}
               />
             )}
           </div>
@@ -270,6 +276,64 @@ export function SafarSurakshaPlanForm({
 }: SafarSurakshaPlanFormProps) {
   const isEdit = mode === "edit";
 
+  const [step, move] = useState(1);
+  const [services, list] = useState<Service[]>([]);
+  const [product, setProduct] = useState(
+    String(initialPlan?.providerPlanId ?? ""),
+  );
+  const [selected, choose] = useState(initialPlan?.serviceId ?? "");
+  const [mediaFiles, saveMedia] = useState<MediaFiles>({});
+  const [videos, editVideos] = useState({
+    webVideo: initialPlan?.media?.webVideo ?? "",
+    mobileVideo: initialPlan?.media?.mobileVideo ?? "",
+  });
+  const [longText, updateLong] = useState<LocalizedInput>({
+    ...emptyLocalized(),
+    ...initialPlan?.longDescription,
+  });
+  const service = services.find((s) =>
+    selected
+      ? s._id === selected
+      : isEdit && s.code === (initialPlan?.serviceCode ?? "SAFAR_SURAKSHA"),
+  );
+  useEffect(() => {
+    let active = true;
+    getServices(true)
+      .then((rows) => {
+        if (active) list(rows);
+      })
+      .catch(() => {
+        if (active) setError("Unable to load services. Refresh the page.");
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+  function selectService(id: string) {
+    const row = services.find((s) => s._id === id);
+    choose(id);
+    setProduct("");
+    setProviderName(
+      row?.code === "SAFAR_SURAKSHA" ? "Powered By LOTS247" : (row?.name ?? ""),
+    );
+    setPriceAmount(row?.pricePaise == null ? "" : String(row.pricePaise / 100));
+    setCost(row?.costPaise == null ? "" : String(row.costPaise / 100));
+    setGstPercent(String(row?.gstPercent ?? 0));
+    setDays(String(row?.validityDays ?? 365));
+  }
+  const steps = [
+    "Service",
+    "Media",
+    "Content",
+    "Highlights & benefits",
+    "Preview",
+  ];
+  function go(next: number) {
+    setError("");
+    move(next);
+    window.scrollTo({ top: 0 });
+  }
+
   const [providerName, setProviderName] = useState(
     initialPlan?.provider.name ?? "",
   );
@@ -319,6 +383,7 @@ export function SafarSurakshaPlanForm({
   const [highlights, setHighlights] = useState<PlanHighlight[]>(() =>
     initialPlan && initialPlan.highlights.length > 0
       ? initialPlan.highlights.map((item) => ({
+          showOnBanner: !!item.showOnBanner,
           icon: item.icon,
           text: { ...item.text },
         }))
@@ -461,11 +526,7 @@ export function SafarSurakshaPlanForm({
     );
 
   const addHighlight = () =>
-    setHighlights((current) =>
-      current.length >= LIMITS.highlightsMax
-        ? current
-        : [...current, emptyHighlight()],
-    );
+    setHighlights((current) => [...current, emptyHighlight()]);
 
   const removeHighlight = (index: number) =>
     setHighlights((current) =>
@@ -487,17 +548,14 @@ export function SafarSurakshaPlanForm({
     );
 
   const addBenefit = () =>
-    setBenefits((current) =>
-      current.length >= LIMITS.benefitsMax
-        ? current
-        : [...current, emptyLocalized()],
-    );
+    setBenefits((current) => [...current, emptyLocalized()]);
 
   const removeBenefit = (index: number) =>
     setBenefits((current) =>
       current.filter((_, itemIndex) => itemIndex !== index),
     );
 
+  const bannerCount = highlights.filter((h) => h.showOnBanner).length;
   const validate = (): string => {
     const provider = providerName.trim();
     const cleanSlug = slug.trim().toLowerCase();
@@ -594,7 +652,31 @@ export function SafarSurakshaPlanForm({
     event.preventDefault();
 
     if (isSaving) return;
-
+    if (!service) {
+      setError("Select a service first.");
+      return;
+    }
+    if (
+      service.code === "SAFAR_SURAKSHA" &&
+      (!/^[1-9]\d*$/.test(product) || !Number.isSafeInteger(Number(product)))
+    ) {
+      setError("Enter the numeric Lawyered Plan ID in Step 1.");
+      return;
+    }
+    if (step === 2) {
+      if (!cardFile && !existingCardUrl) {
+        setError("Choose a website featured image.");
+        return;
+      }
+      if (Object.values(videos).some((v) => v && !validVideo(v))) {
+        setError("Enter a valid HTTPS YouTube video link.");
+        return;
+      }
+    }
+    if (step < 4) {
+      go(step + 1);
+      return;
+    }
     const validationError = validate();
 
     if (validationError) {
@@ -602,13 +684,21 @@ export function SafarSurakshaPlanForm({
       return;
     }
 
+    if (step === 4) {
+      go(5);
+      return;
+    }
     setError("");
     if (
       (!initialPlan ||
         Number(priceAmount) !== initialPlan.price.amount ||
         Number(gstPercent) !== (initialPlan.price.gstPercent ?? 0) ||
         Math.round(Number(cost) * 100) !== initialPlan.purchaseCostPaise ||
-        Number(days) !== initialPlan.validityDays) &&
+        Number(days) !==
+          (initialPlan.validityDays ??
+            { month: 30, quarter: 90, year: 365 }[
+              initialPlan.price.period ?? "year"
+            ])) &&
       !window.confirm(
         "Save pricing for " +
           name.en +
@@ -627,7 +717,22 @@ export function SafarSurakshaPlanForm({
     setIsSaving(true);
 
     const payload: UpdateSafarSurakshaPlanInput = {
-      validityDays: Number(days),
+      serviceId: service._id,
+      ...(service.code === "SAFAR_SURAKSHA"
+        ? { providerPlanId: Number(product) }
+        : {}),
+      mediaFiles,
+      ...videos,
+      longDescription: trimLocalized(longText),
+      ...(initialPlan?.updatedAt ? { updatedAt: initialPlan.updatedAt } : {}),
+      ...(!initialPlan ||
+      initialPlan.validityDays != null ||
+      Number(days) !==
+        { month: 30, quarter: 90, year: 365 }[
+          initialPlan.price.period ?? "year"
+        ]
+        ? { validityDays: Number(days) }
+        : {}),
       ...(cost !== ""
         ? { purchaseCostPaise: Math.round(Number(cost) * 100) }
         : {}),
@@ -645,6 +750,7 @@ export function SafarSurakshaPlanForm({
         isPlaceholder: priceIsPlaceholder,
       },
       highlights: highlights.map((highlight) => ({
+        showOnBanner: !!highlight.showOnBanner,
         icon: highlight.icon,
         text: trimLocalized(highlight.text),
       })),
@@ -683,519 +789,679 @@ export function SafarSurakshaPlanForm({
         </Alert>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Plan details</CardTitle>
-          <CardDescription>Provider, visibility and price.</CardDescription>
-        </CardHeader>
+      <ol className="flex flex-wrap gap-2" aria-label="Plan steps">
+        {steps.map((label, i) => (
+          <li
+            key={label}
+            className={
+              "rounded-full px-3 py-1 text-xs font-semibold " +
+              (step === i + 1
+                ? "bg-primary text-primary-foreground"
+                : "bg-muted")
+            }
+            aria-current={step === i + 1 ? "step" : undefined}
+          >
+            {i + 1}. {label}
+          </li>
+        ))}
+      </ol>
+      {step === 5 && (
+        <p role="status">
+          Review all entries. Use Previous to edit before submitting.
+          {((!heroFile && (removeHero || !existingHeroUrl)) ||
+            (
+              [
+                "mobileBanner",
+                "mobileCard",
+                "webThumbnail",
+                "mobileThumbnail",
+              ] as const
+            ).some(
+              (key) => !mediaFiles[key] && !initialPlan?.media?.[key],
+            )) && (
+            <span className="block">
+              Some optional images are missing. Review Media before publishing.
+            </span>
+          )}
+          {[name, tagline, summary, longText].some((field) =>
+            Object.values(field).some((value) => !value?.trim()),
+          ) && (
+            <span className="block">
+              Review missing translations in Content.
+            </span>
+          )}
+        </p>
+      )}
+      <fieldset
+        className="grid gap-4"
+        hidden={step !== 1 && step !== 5}
+        disabled={step !== 1 || isSaving}
+        style={{ display: step !== 1 && step !== 5 ? "none" : undefined }}
+      >
+        <label className="grid gap-2 text-sm font-medium">
+          Service *
+          <select
+            className="rounded-md border bg-background p-2"
+            required
+            disabled={isEdit}
+            value={service?._id ?? ""}
+            onChange={(e) => selectService(e.target.value)}
+          >
+            <option value="">Select an existing service</option>
+            {services.map((s) => (
+              <option key={s._id} value={s._id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        {service && (
+          <p className="break-words text-sm">
+            {service.serviceType === "third_party"
+              ? "Third Party Service"
+              : service.serviceType === "wahano"
+                ? "WAHANO Service"
+                : "Service type not set"}{" "}
+            · {service.code}{" "}
+            {service.integration === "lawyered"
+              ? " · Lawyered"
+              : service.integration === "subscription"
+                ? " · Review subscriptions use Plans & pricing"
+                : service.integration === "manual_badge"
+                  ? " · Manual verification"
+                  : " · No automatic activation"}{" "}
+            {service.externalServiceId &&
+              " · Service ID " + service.externalServiceId}
+          </p>
+        )}
+        <Card>
+          <CardHeader>
+            <CardTitle>Plan details</CardTitle>
+            {service?.code === "SAFAR_SURAKSHA" && (
+              <div className="space-y-2 pt-3">
+                <Label htmlFor="providerPlanId">Lawyered Plan ID</Label>
+                <Input
+                  id="providerPlanId"
+                  inputMode="numeric"
+                  value={product}
+                  onChange={(e) => setProduct(e.target.value)}
+                />
+                <p className="text-sm text-muted-foreground">
+                  Use the product ID assigned by Lawyered. Changes apply to new
+                  orders only.
+                </p>
+              </div>
+            )}
+            <CardDescription>Provider, visibility and price.</CardDescription>
+          </CardHeader>
 
-        <CardContent className="space-y-5">
-          <div className="grid gap-5 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="provider">Provider name</Label>
-              <Input
-                id="provider"
-                value={providerName}
-                onChange={(event) => setProviderName(event.target.value)}
-                placeholder="e.g. OrzuLife"
-                maxLength={LIMITS.providerMax}
-                disabled={isSaving}
-                required
-              />
+          <CardContent className="space-y-5">
+            <div className="grid gap-5 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="provider">Provider name</Label>
+                <Input
+                  id="provider"
+                  value={providerName}
+                  onChange={(event) => setProviderName(event.target.value)}
+                  placeholder="e.g. OrzuLife"
+                  maxLength={LIMITS.providerMax}
+                  disabled={isSaving}
+                  required
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="status">Status</Label>
+                <select
+                  id="status"
+                  value={status}
+                  onChange={(event) =>
+                    setStatus(event.target.value as PlanStatus)
+                  }
+                  disabled={isSaving}
+                  className={SELECT_CLASS}
+                >
+                  <option value="active">
+                    Active (visible on the website)
+                  </option>
+                  <option value="inactive">Inactive (hidden)</option>
+                </select>
+              </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="status">Status</Label>
-              <select
-                id="status"
-                value={status}
-                onChange={(event) =>
-                  setStatus(event.target.value as PlanStatus)
-                }
-                disabled={isSaving}
-                className={SELECT_CLASS}
-              >
-                <option value="active">Active (visible on the website)</option>
-                <option value="inactive">Inactive (hidden)</option>
-              </select>
-            </div>
-          </div>
+            <div className="grid gap-5 sm:grid-cols-3">
+              <div className="space-y-2">
+                <Label htmlFor="price-amount">Price (₹)</Label>
+                <Input
+                  id="price-amount"
+                  type="number"
+                  min={0}
+                  max={LIMITS.priceMax}
+                  step="any"
+                  value={priceAmount}
+                  onChange={(event) => setPriceAmount(event.target.value)}
+                  placeholder="e.g. 1500"
+                  disabled={isSaving}
+                  required
+                />
+              </div>
 
-          <div className="grid gap-5 sm:grid-cols-3">
-            <div className="space-y-2">
-              <Label htmlFor="price-amount">Price (₹)</Label>
-              <Input
-                id="price-amount"
-                type="number"
-                min={0}
-                max={LIMITS.priceMax}
-                step="any"
-                value={priceAmount}
-                onChange={(event) => setPriceAmount(event.target.value)}
-                placeholder="e.g. 1500"
-                disabled={isSaving}
-                required
-              />
+              <div className="space-y-2">
+                <Label htmlFor="days">Validity (days)</Label>
+                <Input
+                  id="days"
+                  type="number"
+                  min={1}
+                  max={36500}
+                  required
+                  value={days}
+                  onChange={(e) => setDays(e.target.value)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="cost">Service purchase cost (₹)</Label>
+                <Input
+                  id="cost"
+                  type="number"
+                  min={0}
+                  max={10000000}
+                  step="0.01"
+                  required={
+                    !initialPlan || initialPlan.purchaseCostPaise != null
+                  }
+                  value={cost}
+                  onChange={(e) => setCost(e.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Admin only · Margin before commission and discounts{" "}
+                  {cost !== "" && priceAmount !== ""
+                    ? "₹" +
+                      roundMoney(priceNumber - Number(cost)).toLocaleString(
+                        "en-IN",
+                      )
+                    : "—"}
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="slug">
+                  Slug{" "}
+                  <span className="font-normal text-muted-foreground">
+                    (optional)
+                  </span>
+                </Label>
+                <Input
+                  id="slug"
+                  value={slug}
+                  onChange={(event) => setSlug(event.target.value)}
+                  placeholder="e.g. family-shield"
+                  maxLength={LIMITS.slugMax}
+                  disabled={isSaving}
+                  className="font-mono"
+                />
+              </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="days">Validity (days)</Label>
-              <Input
-                id="days"
-                type="number"
-                min={1}
-                max={36500}
-                required
-                value={days}
-                onChange={(e) => setDays(e.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="cost">Service purchase cost (₹)</Label>
-              <Input
-                id="cost"
-                type="number"
-                min={0}
-                max={10000000}
-                step="0.01"
-                required
-                value={cost}
-                onChange={(e) => setCost(e.target.value)}
-              />
-              <p className="text-xs text-muted-foreground">
-                Admin only · Margin before commission and discounts{" "}
-                {cost !== "" && priceAmount !== ""
-                  ? "₹" +
-                    roundMoney(priceNumber - Number(cost)).toLocaleString(
-                      "en-IN",
-                    )
-                  : "—"}
+            <div className="grid gap-5 sm:grid-cols-3">
+              <div className="space-y-2">
+                <Label htmlFor="gst-percent">GST (%)</Label>
+                <Input
+                  id="gst-percent"
+                  type="number"
+                  min={LIMITS.gstMin}
+                  max={LIMITS.gstMax}
+                  step="any"
+                  value={gstPercent}
+                  onChange={(event) => setGstPercent(event.target.value)}
+                  placeholder="e.g. 18"
+                  disabled={isSaving}
+                  required
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="price-total">Total (₹)</Label>
+                <Input
+                  id="price-total"
+                  value={
+                    totalPreview === null
+                      ? ""
+                      : totalPreview.toLocaleString("en-IN")
+                  }
+                  placeholder="Price + GST"
+                  readOnly
+                  tabIndex={-1}
+                  className="bg-muted font-semibold"
+                />
+              </div>
+
+              <p className="text-xs text-muted-foreground sm:pt-7">
+                {totalPreview === null
+                  ? "Total = price + GST. It is calculated automatically."
+                  : `₹${priceNumber.toLocaleString("en-IN")} + GST ₹${gstAmountPreview.toLocaleString("en-IN")} (${gstNumber}%)`}
               </p>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="slug">
-                Slug{" "}
-                <span className="font-normal text-muted-foreground">
-                  (optional)
-                </span>
-              </Label>
-              <Input
-                id="slug"
-                value={slug}
-                onChange={(event) => setSlug(event.target.value)}
-                placeholder="e.g. family-shield"
-                maxLength={LIMITS.slugMax}
-                disabled={isSaving}
-                className="font-mono"
-              />
-            </div>
-          </div>
-
-          <div className="grid gap-5 sm:grid-cols-3">
-            <div className="space-y-2">
-              <Label htmlFor="gst-percent">GST (%)</Label>
-              <Input
-                id="gst-percent"
-                type="number"
-                min={LIMITS.gstMin}
-                max={LIMITS.gstMax}
-                step="any"
-                value={gstPercent}
-                onChange={(event) => setGstPercent(event.target.value)}
-                placeholder="e.g. 18"
-                disabled={isSaving}
-                required
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="price-total">Total (₹)</Label>
-              <Input
-                id="price-total"
-                value={
-                  totalPreview === null
-                    ? ""
-                    : totalPreview.toLocaleString("en-IN")
-                }
-                placeholder="Price + GST"
-                readOnly
-                tabIndex={-1}
-                className="bg-muted font-semibold"
-              />
-            </div>
-
-            <p className="text-xs text-muted-foreground sm:pt-7">
-              {totalPreview === null
-                ? "Total = price + GST. It is calculated automatically."
-                : `₹${priceNumber.toLocaleString("en-IN")} + GST ₹${gstAmountPreview.toLocaleString("en-IN")} (${gstNumber}%)`}
+            <p className="-mt-2 text-xs text-muted-foreground">
+              The slug is the page address: /
+              <span className="font-mono">slug</span>. Lowercase letters,
+              numbers and hyphens only.{" "}
+              {isEdit
+                ? "Changing it changes the plan's page address."
+                : "Leave blank to generate it from the English name."}
             </p>
-          </div>
 
-          <p className="-mt-2 text-xs text-muted-foreground">
-            The slug is the page address: /
-            <span className="font-mono">slug</span>. Lowercase letters, numbers
-            and hyphens only.{" "}
-            {isEdit
-              ? "Changing it changes the plan's page address."
-              : "Leave blank to generate it from the English name."}
-          </p>
-
-          <div className="space-y-3">
-            <label className="flex cursor-pointer items-start gap-3 text-sm">
-              <input
-                type="checkbox"
-                checked={priceIsPlaceholder}
-                onChange={(event) =>
-                  setPriceIsPlaceholder(event.target.checked)
-                }
-                disabled={isSaving}
-                className="mt-0.5 size-4"
-              />
-              <span>
-                <span className="font-medium">Indicative price</span>
-                <span className="block text-xs text-muted-foreground">
-                  Shows a note that the final price is subject to the plan
-                  terms.
+            <div className="space-y-3">
+              <label className="flex cursor-pointer items-start gap-3 text-sm">
+                <input
+                  type="checkbox"
+                  checked={priceIsPlaceholder}
+                  onChange={(event) =>
+                    setPriceIsPlaceholder(event.target.checked)
+                  }
+                  disabled={isSaving}
+                  className="mt-0.5 size-4"
+                />
+                <span>
+                  <span className="font-medium">Indicative price</span>
+                  <span className="block text-xs text-muted-foreground">
+                    Shows a note that the final price is subject to the plan
+                    terms.
+                  </span>
                 </span>
-              </span>
-            </label>
+              </label>
 
-            <label className="flex cursor-pointer items-start gap-3 text-sm">
-              <input
-                type="checkbox"
-                checked={featured}
-                onChange={(event) => setFeatured(event.target.checked)}
-                disabled={isSaving}
-                className="mt-0.5 size-4"
-              />
-              <span>
-                <span className="font-medium">Featured plan</span>
-                <span className="block text-xs text-muted-foreground">
-                  Featured plans are listed first and show the audience badge on
-                  the card.
+              <label className="flex cursor-pointer items-start gap-3 text-sm">
+                <input
+                  type="checkbox"
+                  checked={featured}
+                  onChange={(event) => setFeatured(event.target.checked)}
+                  disabled={isSaving}
+                  className="mt-0.5 size-4"
+                />
+                <span>
+                  <span className="font-medium">Featured plan</span>
+                  <span className="block text-xs text-muted-foreground">
+                    Featured plans are listed first and show the audience badge
+                    on the card.
+                  </span>
                 </span>
+              </label>
+            </div>
+          </CardContent>
+        </Card>
+      </fieldset>
+      <fieldset
+        hidden={step !== 2 && step !== 5}
+        disabled={step !== 2 || isSaving}
+      >
+        <Card>
+          <CardHeader>
+            <CardTitle>Images</CardTitle>
+            <CardDescription>
+              JPG, PNG or WebP, up to 5 MB each. They are uploaded to ImageKit.
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent className="space-y-8">
+            <ImagePicker
+              id="card-image"
+              label={
+                isEdit
+                  ? "Website featured image"
+                  : "Website featured image (required)"
+              }
+              hint="Shown on the plan card."
+              preview={cardPreview || existingCardUrl}
+              disabled={isSaving}
+              onChange={makeImageHandler(setCardFile, "Card image")}
+              aspectClass="aspect-[4/3]"
+            />
+
+            <ImagePicker
+              id="hero-image"
+              label="Website banner image"
+              hint="Used as the hero image on the detail page."
+              preview={heroPreview || (removeHero ? "" : existingHeroUrl)}
+              disabled={isSaving}
+              onChange={makeImageHandler(handleHeroFileChange, "Hero image")}
+              onClear={handleHeroClear}
+              showClear={
+                Boolean(heroFile) || (Boolean(existingHeroUrl) && !removeHero)
+              }
+              aspectClass="aspect-[4/3]"
+            />
+            <PlanMedia
+              files={mediaFiles}
+              save={saveMedia}
+              initial={initialPlan}
+              videos={videos}
+              edit={editVideos}
+            />
+          </CardContent>
+        </Card>
+      </fieldset>
+      <fieldset
+        hidden={step !== 3 && step !== 5}
+        disabled={step !== 3 || isSaving}
+      >
+        <p className="mb-4 break-all text-sm">
+          {service?.code === "SAFAR_SURAKSHA" && (
+            <strong>Lawyered Plan ID {product} · </strong>
+          )}
+          {service?.name} · /{service?.slug} · WAHANO ID {service?._id}{" "}
+          {service?.externalServiceId &&
+            " · Service ID " + service.externalServiceId}
+        </p>
+        <Card>
+          <CardHeader>
+            <CardTitle>Content (3 languages)</CardTitle>
+            <CardDescription>
+              Every field is shown on the website in the language the visitor
+              selects.
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent className="space-y-5">
+            <LocalizedFields
+              legend="Title / plan name"
+              idPrefix="name"
+              value={name}
+              onChange={updateLocalized(setName)}
+              maxLength={LIMITS.nameMax}
+              disabled={isSaving}
+              placeholders={{
+                hinglish: "OrzuLife Family Shield",
+                hi: "OrzuLife Family Shield",
+                en: "OrzuLife Family Shield",
+              }}
+            />
+
+            <LocalizedFields
+              legend="Tagline"
+              idPrefix="tagline"
+              value={tagline}
+              onChange={updateLocalized(setTagline)}
+              maxLength={LIMITS.taglineMax}
+              disabled={isSaving}
+              placeholders={{
+                hinglish: "One Membership. Multiple Layers of Protection.",
+                hi: "एक सदस्यता। सुरक्षा की कई परतें।",
+                en: "One Membership. Multiple Layers of Protection.",
+              }}
+            />
+
+            <LocalizedFields
+              legend="Audience badge"
+              idPrefix="audience"
+              value={audience}
+              onChange={updateLocalized(setAudience)}
+              maxLength={LIMITS.audienceMax}
+              disabled={isSaving}
+              placeholders={{
+                hinglish: "Specially Designed for Drivers",
+                hi: "विशेष रूप से ड्राइवरों के लिए",
+                en: "Specially Designed for Drivers",
+              }}
+            />
+
+            <LocalizedFields
+              legend="Short description"
+              idPrefix="summary"
+              value={summary}
+              onChange={updateLocalized(setSummary)}
+              maxLength={LIMITS.summaryMax}
+              multiline
+              disabled={isSaving}
+              placeholders={{
+                hinglish: "Driver-focused protection membership jo ...",
+                hi: "ड्राइवर-केंद्रित सुरक्षा सदस्यता, जो ...",
+                en: "A driver-focused protection membership designed to ...",
+              }}
+            />
+            <LocalizedFields
+              legend="Long description"
+              idPrefix="long-description"
+              value={longText}
+              onChange={updateLocalized(updateLong)}
+              maxLength={10000}
+              multiline
+              disabled={isSaving}
+              optional
+            />
+          </CardContent>
+        </Card>
+      </fieldset>
+      <fieldset
+        className="space-y-5"
+        hidden={step !== 4 && step !== 5}
+        disabled={step !== 4 || isSaving}
+      >
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              Highlights{" "}
+              <span className="font-normal text-muted-foreground">
+                ({highlights.length} · {bannerCount}/4 on banner)
               </span>
-            </label>
-          </div>
-        </CardContent>
-      </Card>
+            </CardTitle>
+            <CardDescription>
+              Short points with an icon, shown on the plan card and the detail
+              page.
+            </CardDescription>
+          </CardHeader>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Images</CardTitle>
-          <CardDescription>
-            JPG, PNG or WebP, up to 5 MB each. They are uploaded to ImageKit.
-          </CardDescription>
-        </CardHeader>
-
-        <CardContent className="space-y-8">
-          <ImagePicker
-            id="card-image"
-            label={isEdit ? "Card image" : "Card image (required)"}
-            hint={
-              isEdit
-                ? "Shown on the plan card on the Wahano Safar Suraksha page. Choose a new file only if you want to replace the current image."
-                : "Shown on the plan card on the Wahano Safar Suraksha page. A wide image works best."
-            }
-            preview={cardPreview || existingCardUrl}
-            disabled={isSaving}
-            onChange={makeImageHandler(setCardFile, "Card image")}
-            aspectClass="aspect-[4/3]"
-          />
-
-          <ImagePicker
-            id="hero-image"
-            label="Hero image (optional)"
-            hint={
-              isEdit
-                ? "Large image at the top of the plan detail page. Choose a new file to replace it, or remove it to use the card image instead."
-                : "Large image at the top of the plan detail page. If skipped, the card image is used."
-            }
-            preview={heroPreview || (removeHero ? "" : existingHeroUrl)}
-            disabled={isSaving}
-            onChange={makeImageHandler(handleHeroFileChange, "Hero image")}
-            onClear={handleHeroClear}
-            showClear={
-              Boolean(heroFile) || (Boolean(existingHeroUrl) && !removeHero)
-            }
-            aspectClass="aspect-[4/3]"
-          />
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Content (3 languages)</CardTitle>
-          <CardDescription>
-            Every field is shown on the website in the language the visitor
-            selects.
-          </CardDescription>
-        </CardHeader>
-
-        <CardContent className="space-y-5">
-          <LocalizedFields
-            legend="Plan name"
-            idPrefix="name"
-            value={name}
-            onChange={updateLocalized(setName)}
-            maxLength={LIMITS.nameMax}
-            disabled={isSaving}
-            placeholders={{
-              hinglish: "OrzuLife Family Shield",
-              hi: "OrzuLife Family Shield",
-              en: "OrzuLife Family Shield",
-            }}
-          />
-
-          <LocalizedFields
-            legend="Tagline"
-            idPrefix="tagline"
-            value={tagline}
-            onChange={updateLocalized(setTagline)}
-            maxLength={LIMITS.taglineMax}
-            disabled={isSaving}
-            placeholders={{
-              hinglish: "One Membership. Multiple Layers of Protection.",
-              hi: "एक सदस्यता। सुरक्षा की कई परतें।",
-              en: "One Membership. Multiple Layers of Protection.",
-            }}
-          />
-
-          <LocalizedFields
-            legend="Audience badge"
-            idPrefix="audience"
-            value={audience}
-            onChange={updateLocalized(setAudience)}
-            maxLength={LIMITS.audienceMax}
-            disabled={isSaving}
-            placeholders={{
-              hinglish: "Specially Designed for Drivers",
-              hi: "विशेष रूप से ड्राइवरों के लिए",
-              en: "Specially Designed for Drivers",
-            }}
-          />
-
-          <LocalizedFields
-            legend="Summary"
-            idPrefix="summary"
-            value={summary}
-            onChange={updateLocalized(setSummary)}
-            maxLength={LIMITS.summaryMax}
-            multiline
-            disabled={isSaving}
-            placeholders={{
-              hinglish: "Driver-focused protection membership jo ...",
-              hi: "ड्राइवर-केंद्रित सुरक्षा सदस्यता, जो ...",
-              en: "A driver-focused protection membership designed to ...",
-            }}
-          />
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            Highlights{" "}
-            <span className="font-normal text-muted-foreground">
-              ({highlights.length}/{LIMITS.highlightsMax})
-            </span>
-          </CardTitle>
-          <CardDescription>
-            Short points with an icon, shown on the plan card and the detail
-            page.
-          </CardDescription>
-        </CardHeader>
-
-        <CardContent className="space-y-5">
-          {highlights.map((highlight, index) => (
-            <div
-              key={index}
-              className="space-y-3 rounded-lg border bg-muted/20 p-4"
-            >
-              <div className="flex items-end justify-between gap-3">
-                <div className="w-full max-w-xs space-y-1.5">
-                  <Label
-                    htmlFor={`highlight-${index}-icon`}
-                    className="text-xs"
-                  >
-                    Highlight {index + 1} icon
-                  </Label>
-                  <select
-                    id={`highlight-${index}-icon`}
-                    value={highlight.icon}
-                    onChange={(event) =>
-                      updateHighlightIcon(
-                        index,
-                        event.target.value as PlanIconName,
+          <CardContent className="space-y-5">
+            {highlights.map((highlight, index) => (
+              <div
+                key={index}
+                className="space-y-3 rounded-lg border bg-muted/20 p-4"
+              >
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={!!highlight.showOnBanner}
+                    disabled={!highlight.showOnBanner && bannerCount >= 4}
+                    onChange={(e) =>
+                      setHighlights(
+                        highlights.map((h, i) =>
+                          i === index
+                            ? { ...h, showOnBanner: e.target.checked }
+                            : h,
+                        ),
                       )
                     }
-                    disabled={isSaving}
-                    className={SELECT_CLASS}
+                  />
+                  Show on Banner
+                </label>
+                <div className="flex items-end justify-between gap-3">
+                  <div className="w-full max-w-xs space-y-1.5">
+                    <Label
+                      htmlFor={`highlight-${index}-icon`}
+                      className="text-xs"
+                    >
+                      Highlight {index + 1} icon
+                    </Label>
+                    <select
+                      id={`highlight-${index}-icon`}
+                      value={highlight.icon}
+                      onChange={(event) =>
+                        updateHighlightIcon(
+                          index,
+                          event.target.value as PlanIconName,
+                        )
+                      }
+                      disabled={isSaving}
+                      className={SELECT_CLASS}
+                    >
+                      {ICON_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => removeHighlight(index)}
+                    disabled={
+                      isSaving || highlights.length <= LIMITS.highlightsMin
+                    }
+                    aria-label={`Remove highlight ${index + 1}`}
                   >
-                    {ICON_OPTIONS.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
+                    <Trash2 />
+                    Remove
+                  </Button>
                 </div>
+
+                <LocalizedFields
+                  legend={`Highlight ${index + 1} text`}
+                  idPrefix={`highlight-${index}`}
+                  value={highlight.text}
+                  onChange={(language, text) =>
+                    updateHighlightText(index, language, text)
+                  }
+                  maxLength={LIMITS.highlightTextMax}
+                  disabled={isSaving}
+                  placeholders={{
+                    hinglish: "Personal Accident Protection",
+                    hi: "व्यक्तिगत दुर्घटना सुरक्षा",
+                    en: "Personal Accident Protection",
+                  }}
+                />
+              </div>
+            ))}
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={addHighlight}
+              disabled={isSaving}
+            >
+              <Plus />
+              Add highlight
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              Covered benefits{" "}
+              <span className="font-normal text-muted-foreground">
+                ({benefits.length})
+              </span>
+            </CardTitle>
+            <CardDescription>
+              The full list of benefits shown on the plan detail page
+              (optional).
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent className="space-y-5">
+            {benefits.length === 0 && (
+              <p className="text-sm text-muted-foreground">
+                No benefits added yet.
+              </p>
+            )}
+
+            {benefits.map((benefit, index) => (
+              <div
+                key={index}
+                className="space-y-3 rounded-lg border bg-muted/20 p-4"
+              >
+                <LocalizedFields
+                  legend={`Benefit ${index + 1}`}
+                  idPrefix={`benefit-${index}`}
+                  value={benefit}
+                  onChange={(language, text) =>
+                    updateBenefit(index, language, text)
+                  }
+                  maxLength={LIMITS.benefitTitleMax}
+                  disabled={isSaving}
+                  placeholders={{
+                    hinglish: "Accidental Death",
+                    hi: "दुर्घटनात्मक मृत्यु",
+                    en: "Accidental Death",
+                  }}
+                />
 
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
-                  onClick={() => removeHighlight(index)}
-                  disabled={
-                    isSaving || highlights.length <= LIMITS.highlightsMin
-                  }
-                  aria-label={`Remove highlight ${index + 1}`}
+                  onClick={() => removeBenefit(index)}
+                  disabled={isSaving}
                 >
                   <Trash2 />
-                  Remove
+                  Remove benefit
                 </Button>
               </div>
+            ))}
 
-              <LocalizedFields
-                legend={`Highlight ${index + 1} text`}
-                idPrefix={`highlight-${index}`}
-                value={highlight.text}
-                onChange={(language, text) =>
-                  updateHighlightText(index, language, text)
-                }
-                maxLength={LIMITS.highlightTextMax}
-                disabled={isSaving}
-                placeholders={{
-                  hinglish: "Personal Accident Protection",
-                  hi: "व्यक्तिगत दुर्घटना सुरक्षा",
-                  en: "Personal Accident Protection",
-                }}
-              />
-            </div>
-          ))}
-
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={addHighlight}
-            disabled={isSaving || highlights.length >= LIMITS.highlightsMax}
-          >
-            <Plus />
-            Add highlight
-          </Button>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            Covered benefits{" "}
-            <span className="font-normal text-muted-foreground">
-              ({benefits.length}/{LIMITS.benefitsMax})
-            </span>
-          </CardTitle>
-          <CardDescription>
-            The full list of benefits shown on the plan detail page (optional).
-          </CardDescription>
-        </CardHeader>
-
-        <CardContent className="space-y-5">
-          {benefits.length === 0 && (
-            <p className="text-sm text-muted-foreground">
-              No benefits added yet.
-            </p>
-          )}
-
-          {benefits.map((benefit, index) => (
-            <div
-              key={index}
-              className="space-y-3 rounded-lg border bg-muted/20 p-4"
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={addBenefit}
+              disabled={isSaving}
             >
-              <LocalizedFields
-                legend={`Benefit ${index + 1}`}
-                idPrefix={`benefit-${index}`}
-                value={benefit}
-                onChange={(language, text) =>
-                  updateBenefit(index, language, text)
-                }
-                maxLength={LIMITS.benefitTitleMax}
-                disabled={isSaving}
-                placeholders={{
-                  hinglish: "Accidental Death",
-                  hi: "दुर्घटनात्मक मृत्यु",
-                  en: "Accidental Death",
-                }}
-              />
+              <Plus />
+              Add benefit
+            </Button>
+          </CardContent>
+        </Card>
 
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => removeBenefit(index)}
-                disabled={isSaving}
-              >
-                <Trash2 />
-                Remove benefit
-              </Button>
-            </div>
-          ))}
+        <Card>
+          <CardHeader>
+            <CardTitle>Button labels</CardTitle>
+            <CardDescription>
+              Text of the two buttons on the plan card.
+            </CardDescription>
+          </CardHeader>
 
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={addBenefit}
-            disabled={isSaving || benefits.length >= LIMITS.benefitsMax}
-          >
-            <Plus />
-            Add benefit
-          </Button>
-        </CardContent>
-      </Card>
+          <CardContent className="space-y-5">
+            <LocalizedFields
+              legend="“Explore” button"
+              idPrefix="cta-explore"
+              value={exploreLabel}
+              onChange={updateLocalized(setExploreLabel)}
+              maxLength={LIMITS.ctaLabelMax}
+              disabled={isSaving}
+            />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Button labels</CardTitle>
-          <CardDescription>
-            Text of the two buttons on the plan card.
-          </CardDescription>
-        </CardHeader>
-
-        <CardContent className="space-y-5">
-          <LocalizedFields
-            legend="“Explore” button"
-            idPrefix="cta-explore"
-            value={exploreLabel}
-            onChange={updateLocalized(setExploreLabel)}
-            maxLength={LIMITS.ctaLabelMax}
-            disabled={isSaving}
-          />
-
-          <LocalizedFields
-            legend="“Purchase” button"
-            idPrefix="cta-purchase"
-            value={purchaseLabel}
-            onChange={updateLocalized(setPurchaseLabel)}
-            maxLength={LIMITS.ctaLabelMax}
-            disabled={isSaving}
-          />
-        </CardContent>
-      </Card>
-
+            <LocalizedFields
+              legend="“Purchase” button"
+              idPrefix="cta-purchase"
+              value={purchaseLabel}
+              onChange={updateLocalized(setPurchaseLabel)}
+              maxLength={LIMITS.ctaLabelMax}
+              disabled={isSaving}
+            />
+          </CardContent>
+        </Card>
+      </fieldset>
       <div className="flex justify-end gap-3">
         <Button asChild type="button" variant="outline" disabled={isSaving}>
           <Link to="/admin/wahano-safar-suraksha-plans">Cancel</Link>
         </Button>
 
+        {step > 1 && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isSaving}
+            onClick={() => go(step - 1)}
+          >
+            Previous
+          </Button>
+        )}
         <Button type="submit" disabled={isSaving}>
-          {isSaving
-            ? isEdit
-              ? "Saving changes..."
-              : "Uploading & saving..."
-            : isEdit
-              ? "Update plan"
-              : "Save plan"}
+          {isSaving ? "Saving…" : step === 5 ? "Submit" : "Next"}
         </Button>
       </div>
     </form>

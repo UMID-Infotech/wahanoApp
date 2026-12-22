@@ -1,3 +1,4 @@
+import { safarOnly } from "../safar-suraksha/planContent.js";
 import type { RequestHandler } from "express";
 import { isObjectIdOrHexString } from "mongoose";
 import Safar, {
@@ -30,7 +31,7 @@ export const updateSafarPrice: RequestHandler = async (req, res) => {
   }
   const amount = pricePaise / 100;
   const plan = await Safar.findOneAndUpdate(
-    { _id: req.params.id, updatedAt: new Date(updatedAt) },
+    { ...safarOnly, _id: req.params.id, updatedAt: new Date(updatedAt) },
     {
       $set: {
         "price.amount": amount,

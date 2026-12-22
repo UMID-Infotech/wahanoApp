@@ -1,3 +1,15 @@
+import jwt from "jsonwebtoken";
+import { coverage } from "../../integrations/lawyered/planMapping.js";
+import {
+  dispatch,
+  openOrder,
+  matchesPayment,
+} from "../finance/paymentController.js";
+import {
+  resolveLawyeredPlanId,
+  isLawyeredConfigured,
+} from "../../integrations/lawyered/lawyeredService.js";
+import { safarOnly } from "./planContent.js";
 import { alertAdmin, purchase, safar } from "../notifications/business.js";
 import { reserve, releaseCoupon } from "../coupons/redemptions.js";
 import { discount } from "../coupons/couponService.js";
@@ -19,7 +31,7 @@ import { isRestricted } from "../operations/accessPolicy.js";
 // 3 checkout / payment. After the payment the driver is registered on Lawyered (lawyeredService.ts).
 import { randomBytes } from "node:crypto";
 
-import { safarAvailability } from "../services/Service.js";
+import Service, { safarAvailability } from "../services/Service.js";
 import type { RequestHandler } from "express";
 import mongoose from "mongoose";
 
@@ -155,12 +167,24 @@ const findActivePlan = async (
   }
 
   const plan = await SafarSurakshaPlan.findOne({
+    ...safarOnly,
     _id: id,
     status: "active",
-  }).select("+purchaseCostPaise");
+  }).select("+purchaseCostPaise +providerPlanId");
 
   if (!plan) throw new ValidationError("The selected plan is not available.");
 
+  if (
+    plan.serviceId &&
+    !(await Service.exists({ _id: plan.serviceId, code: "SAFAR_SURAKSHA" }))
+  )
+    throw new ValidationError("Wrong service for this plan.");
+  const product = resolveLawyeredPlanId(plan.slug, plan.providerPlanId);
+  if (!product)
+    throw new ValidationError(
+      "This plan requires a Lawyered product mapping. Contact support.",
+    );
+  plan.providerPlanId = product;
   return plan;
 };
 
@@ -314,6 +338,8 @@ const prepareOrder = async (
   if (!(await safarAvailability())?.purchaseEnabled)
     throw new ValidationError("New purchases are currently unavailable.");
   const plan = await findActivePlan(body["planId"]);
+  if (!env.demo && !isLawyeredConfigured())
+    throw new ValidationError("Safar registration is temporarily unavailable.");
 
   // A driver is also a user. Check for an existing account NOW (before any payment is taken).
   const matches = await User.find({
@@ -410,7 +436,55 @@ const prepareOrder = async (
   };
 };
 
+// A short-lived, order-specific status receipt. Never accept a client-provided application ID.
+const receiptAudience = "safar-activation";
+export const activationStatus: RequestHandler = async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  let id: string;
+  try {
+    const payload = jwt.verify(req.body?.receipt, env.JWT_SECRET, {
+      audience: receiptAudience,
+      algorithms: ["HS256"],
+    });
+    if (
+      typeof payload === "string" ||
+      !payload.sub ||
+      !mongoose.isObjectIdOrHexString(payload.sub)
+    )
+      throw new Error();
+    id = payload.sub;
+  } catch {
+    res.status(403).json({ message: "Invalid or expired receipt." });
+    return;
+  }
+  const record = await SafarSurakshaApplication.findOne({
+    _id: id,
+    status: "confirmed",
+  }).select("lawyered plan.providerPlanId activatedAt expiresAt");
+  if (!record) {
+    res.status(404).json({ message: "Order unavailable." });
+    return;
+  }
+  const state = coverage(record);
+  let portal: string | undefined;
+  if (state === "active" && env.LAWYERED_LOGIN_URL) {
+    try {
+      const url = new URL(env.LAWYERED_LOGIN_URL);
+      if (url.protocol === "https:" && !url.username && !url.password)
+        portal = url.href;
+    } catch {
+      /* Missing or invalid configuration must never select a staging URL. */
+    }
+  }
+  res.json({ success: true, state, portal });
+};
 const formatApplication = (application: SafarSurakshaApplicationDocument) => ({
+  activationReceipt: jwt.sign({}, env.JWT_SECRET, {
+    algorithm: "HS256",
+    subject: String(application._id),
+    audience: receiptAudience,
+    expiresIn: "15m",
+  }),
   walletDiscountPaise: application.walletDiscountPaise ?? 0,
   applicationNumber: application.applicationNumber,
   planName: application.plan.name,
@@ -516,6 +590,7 @@ const saveApplication = async (
         driver: order.driver,
         plan: {
           planId: order.plan._id,
+          providerPlanId: order.plan.providerPlanId,
           slug: order.plan.slug,
           name: order.plan.name.en,
           providerName: order.plan.provider.name,
@@ -624,15 +699,21 @@ export const createPaymentOrder: RequestHandler = async (req, res) => {
       throw new PaymentError(
         "Online payment is not available right now. Please try again later.",
       );
-    const razorpayOrder = await createRazorpayOrder({
-      amountInPaise: toPaise(calc.result.total),
-      receipt: makeApplicationNumber(),
-      notes: {
-        plan: order.plan.slug,
-        phone: order.driver.phone,
-        ...(order.couponSnapshot ? { coupon: order.couponSnapshot.code } : {}),
+    const razorpayOrder = await openOrder(
+      { application: order.plan._id },
+      {
+        amountInPaise: toPaise(calc.result.total),
+        receipt: makeApplicationNumber(),
+        notes: {
+          plan: order.plan.slug,
+          phone: order.driver.phone,
+          ...(order.couponSnapshot
+            ? { coupon: order.couponSnapshot.code }
+            : {}),
+        },
       },
-    });
+      createRazorpayOrder,
+    );
     if (
       !ticket ||
       razorpayOrder.amount !== toPaise(ticket.total) ||
@@ -684,6 +765,12 @@ async function restore(
   )
     throw new ValidationError("Order details changed. Use the original order.");
   const plan = SafarSurakshaPlan.hydrate(t.plan);
+  const product = resolveLawyeredPlanId(plan.slug, plan.providerPlanId);
+  if (!product || (plan.serviceCode && plan.serviceCode !== "SAFAR_SURAKSHA"))
+    throw new ValidationError(
+      "Order mapping unavailable. Contact support before trying again.",
+    );
+  plan.providerPlanId = product;
   const existingUser = t.driver
     ? await User.findOne({ _id: t.driver, role: "driver" })
     : null;
@@ -757,7 +844,10 @@ const finishPayment = async (
   });
 
   // Payment is verified and saved: register the driver on Lawyered too
-  queueLawyeredSync(application);
+  dispatch(
+    { application: application._id },
+    { lawyered: () => queueLawyeredSync(application) },
+  );
 };
 
 // POST /api/safar-suraksha/applications/verify-payment   (step 2 — after the popup reports success)
@@ -802,12 +892,7 @@ export const verifyPaymentAndCreateApplication: RequestHandler = async (
 
     let payment = await fetchRazorpayPayment(paymentId);
 
-    if (
-      payment.id !== paymentId ||
-      payment.currency !== "INR" ||
-      payment.order_id !== orderId ||
-      payment.amount !== expectedPaise
-    ) {
+    if (!matchesPayment(payment, paymentId, orderId, expectedPaise)) {
       throw new ValidationError(
         "Payment amount did not match the order. Please contact support.",
       );
@@ -831,17 +916,11 @@ export const verifyPaymentAndCreateApplication: RequestHandler = async (
 
     if (
       payment.status !== "captured" ||
-      payment.amount !== expectedPaise ||
-      payment.currency !== "INR" ||
-      payment.order_id !== orderId ||
-      payment.id !== paymentId
+      !matchesPayment(payment, paymentId, orderId, expectedPaise)
     ) {
       if (
         payment.status === "failed" &&
-        payment.id === paymentId &&
-        payment.order_id === orderId &&
-        payment.currency === "INR" &&
-        payment.amount === expectedPaise
+        matchesPayment(payment, paymentId, orderId, expectedPaise)
       ) {
         await alertAdmin(
           "payment.failed",
@@ -955,7 +1034,10 @@ export const createSafarSurakshaApplication: RequestHandler = async (
     });
 
     // Free (₹0) order: nothing to pay, register the driver on Lawyered too
-    queueLawyeredSync(application);
+    dispatch(
+      { application: application._id },
+      { lawyered: () => queueLawyeredSync(application) },
+    );
   } catch (error) {
     sendError(res, error, "Create Safar Suraksha application error");
   }

@@ -1,6 +1,5 @@
 import {
   SlidersHorizontal,
-  Image as Photo,
   BookOpen,
   FileText,
   Banknote,
@@ -90,24 +89,18 @@ export const groups = [
       { label: "Coupons", path: "/admin/coupons", icon: Ticket },
       { label: "Coupon usage", path: "/admin/coupon-usage", icon: BarChart3 },
       { label: "Manage services", path: "/admin/services", icon: Layers },
-      {
-        label: "Safar Suraksha plans",
-        path: "/admin/wahano-safar-suraksha-plans",
-        icon: ShieldCheck,
-      },
     ],
   },
   {
-    title: "Website",
+    title: "Web/App (Public)",
     links: [
+      {
+        label: "Plans & Services",
+        path: "/admin/wahano-safar-suraksha-plans",
+        icon: ShieldCheck,
+      },
       { label: "About us", path: "/admin/about", icon: Info },
       { label: "FAQs", path: "/admin/faqs", icon: CircleHelp },
-      { label: "Promotional banners", path: "/admin/banners", icon: Photo },
-      {
-        label: "Instructions & benefits",
-        path: "/admin/instructions",
-        icon: BookOpen,
-      },
       { label: "Terms & conditions", path: "/admin/terms", icon: FileText },
       { label: "Education videos", path: "/admin/education", icon: Video },
       { label: "Categories", path: "/admin/categories", icon: Tags },

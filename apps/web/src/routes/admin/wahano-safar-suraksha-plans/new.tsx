@@ -32,11 +32,10 @@ function AddSafarSurakshaPlanPage() {
 
         <div>
           <h1 className="text-3xl font-bold tracking-tight">
-            Add Wahano Safar Suraksha Plan
+            Create Services &amp; Plan
           </h1>
           <p className="mt-1 text-muted-foreground">
-            The new plan appears in the Plans section of the Wahano Safar
-            Suraksha page, and “Explore More” opens its detail page.
+            Choose a service and prepare its web and mobile content.
           </p>
         </div>
       </div>

@@ -41,12 +41,7 @@ export function AdminLayout() {
     name: item?.name ?? "All Services",
     refresh: () => void query.refetch(),
   };
-  const single = [
-    "drivers",
-    "about",
-    "wahano-safar-suraksha-plans",
-    "withdraw-requests",
-  ].includes(path)
+  const single = ["drivers", "about", "withdraw-requests"].includes(path)
     ? "SAFAR_SURAKSHA"
     : ["reviews", "review-plans"].includes(path)
       ? "REVIEW_RATING"

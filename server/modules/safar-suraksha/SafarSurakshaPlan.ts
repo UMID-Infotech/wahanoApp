@@ -1,7 +1,7 @@
 import { collections } from "../../config/safarSurakshaCollections.js";
 //
 // One document per protection plan shown in the /wahano-safar-suraksha "Protection Plans" section
-// and on the plan detail page (/safar-suraksha/:slug). Stored in the "safar_suraksha_plans" collection.
+// and on the plan detail page (/safar-suraksha/:slug). Stored in services_and_plans or its existing legacy collection.
 //
 // The fields mirror the objects inside "plans" in
 // apps/web/src/features/website/safar-suraksha/data/plans.json:
@@ -62,6 +62,7 @@ export interface ILocalizedText {
 }
 
 export interface IPlanHighlight {
+  showOnBanner?: boolean;
   icon: PlanIcon;
   text: ILocalizedText;
 }
@@ -72,6 +73,24 @@ export interface IPlanBenefit {
 }
 
 export interface ISafarSurakshaPlan {
+  serviceId?: mongoose.Types.ObjectId;
+  serviceCode?: string;
+  providerPlanId?: number;
+  longDescription?: ILocalizedText;
+  media?: {
+    webVideo?: string;
+    mobileVideo?: string;
+    webThumbnail?: string;
+    mobileThumbnail?: string;
+    mobileCard?: string;
+    mobileBanner?: string;
+  };
+  mediaIds?: {
+    webThumbnail?: string;
+    mobileThumbnail?: string;
+    mobileCard?: string;
+    mobileBanner?: string;
+  };
   purchaseCostPaise?: number;
   validityDays?: number;
   slug: string; // URL-safe, unique — used in /safar-suraksha/:slug
@@ -119,9 +138,9 @@ export const PLAN_LIMITS = Object.freeze({
   SUMMARY_MAX: 500,
   HIGHLIGHT_TEXT_MAX: 80,
   HIGHLIGHTS_MIN: 1,
-  HIGHLIGHTS_MAX: 6,
+
   BENEFIT_TITLE_MAX: 100,
-  BENEFITS_MAX: 20,
+
   CTA_LABEL_MAX: 40,
   PRICE_MAX: 10_000_000,
   GST_MIN: 0,
@@ -166,6 +185,7 @@ const localizedTextSchema = (label: string, maxlength: number) =>
 
 const highlightSchema = new mongoose.Schema<IPlanHighlight>(
   {
+    showOnBanner: { type: Boolean, default: false },
     icon: {
       type: String,
       enum: { values: PLAN_ICONS, message: "Invalid highlight icon." },
@@ -214,6 +234,38 @@ const safarSurakshaPlanSchema = new mongoose.Schema<
       ],
     },
 
+    serviceId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Service",
+      index: true,
+      immutable: true,
+    },
+    serviceCode: { type: String, immutable: true },
+    providerPlanId: {
+      type: Number,
+      min: 1,
+      validate: Number.isSafeInteger,
+      select: false,
+    },
+    longDescription: {
+      en: { type: String, maxlength: 10000 },
+      hi: { type: String, maxlength: 10000 },
+      hinglish: { type: String, maxlength: 10000 },
+    },
+    media: {
+      webVideo: String,
+      mobileVideo: String,
+      webThumbnail: String,
+      mobileThumbnail: String,
+      mobileCard: String,
+      mobileBanner: String,
+    },
+    mediaIds: {
+      webThumbnail: String,
+      mobileThumbnail: String,
+      mobileCard: String,
+      mobileBanner: String,
+    },
     purchaseCostPaise: {
       type: Number,
       min: 0,
@@ -297,21 +349,17 @@ const safarSurakshaPlanSchema = new mongoose.Schema<
     highlights: {
       type: [highlightSchema],
       validate: {
-        validator: (value: unknown[]) =>
+        validator: (value: IPlanHighlight[]) =>
           value.length >= PLAN_LIMITS.HIGHLIGHTS_MIN &&
-          value.length <= PLAN_LIMITS.HIGHLIGHTS_MAX,
-        message: `A plan needs ${PLAN_LIMITS.HIGHLIGHTS_MIN} to ${PLAN_LIMITS.HIGHLIGHTS_MAX} highlights.`,
+          value.filter((h) => h.showOnBanner).length <= 4,
+        message:
+          "Add at least one highlight and choose up to four for the banner.",
       },
     },
 
     benefits: {
       type: [benefitSchema],
       default: [],
-      validate: {
-        validator: (value: unknown[]) =>
-          value.length <= PLAN_LIMITS.BENEFITS_MAX,
-        message: `A plan can have at most ${PLAN_LIMITS.BENEFITS_MAX} benefits.`,
-      },
     },
 
     ctas: {
@@ -353,10 +401,11 @@ safarSurakshaPlanSchema.pre("validate", function () {
 
 safarSurakshaPlanSchema.set("toJSON", {
   transform: (_doc, ret) => {
-    const { __v: _version, ...safePlan } = ret as unknown as Record<
-      string,
-      unknown
-    >;
+    const {
+      __v: _version,
+      mediaIds: _mediaIds,
+      ...safePlan
+    } = ret as unknown as Record<string, unknown>;
     const image = safePlan["image"] as Record<string, unknown> | undefined;
 
     if (image) {

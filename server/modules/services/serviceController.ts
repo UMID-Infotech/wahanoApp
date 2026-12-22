@@ -1,24 +1,43 @@
+import {
+  integration,
+  integrationOptions,
+  validBinding,
+} from "../finance/paymentController.js";
 import { Rules } from "../operations/models.js";
 import type { RequestHandler } from "express";
-import Service, { defaults, visible } from "./Service.js";
+import Service, { defaults, visible, serviceKind } from "./Service.js";
 import mongoose from "mongoose";
 const isBuiltIn = (code: string) => defaults.some((item) => item.code === code);
+function adminService(s: InstanceType<typeof Service>) {
+  const serviceType =
+    serviceKind(s.code, s.serviceType) ??
+    (s.badgeRequests ? "wahano" : undefined);
+  return {
+    ...s.toObject(),
+    serviceType,
+    builtIn: isBuiltIn(s.code),
+    integration: integration({
+      code: s.code,
+      serviceType,
+      badgeRequests: s.badgeRequests,
+    }),
+  };
+}
 export const listServices =
   (admin = false): RequestHandler =>
   async (req, res) => {
     const services = await Service.find(
       admin ? {} : visible(req.query["channel"] === "mobile"),
     )
-      .select(admin ? "+costPaise" : "-costPaise")
+      .select(admin ? "+costPaise +externalServiceId" : "-costPaise")
       .sort({
         displayOrder: 1,
         name: 1,
       });
     res.json({
       success: true,
-      services: admin
-        ? services.map((s) => ({ ...s.toObject(), builtIn: isBuiltIn(s.code) }))
-        : services,
+      ...(admin ? { integrationOptions } : {}),
+      services: admin ? services.map(adminService) : services,
     });
   };
 export const saveService: RequestHandler = async (req, res) => {
@@ -63,12 +82,18 @@ export const saveService: RequestHandler = async (req, res) => {
       }
       flags[key] = req.body[key];
     }
-    const current = id ? await Service.findById(id) : null;
+    const current = id
+      ? await Service.findById(id).select("+externalServiceId")
+      : null;
     if (id && !current) {
       res.status(404).json({ message: "Service not found." });
       return;
     }
-    const nextCode = code ?? current?.code;
+    const nextCode = (code ?? current?.code)?.trim();
+    if (!nextCode || !/^[A-Z][A-Z0-9_]{1,59}$/.test(nextCode)) {
+      res.status(400).json({ message: "Enter a valid service code." });
+      return;
+    }
     const builtin = current && isBuiltIn(current.code);
     if (
       (builtin && (current.slug !== slug || current.code !== nextCode)) ||
@@ -128,7 +153,58 @@ export const saveService: RequestHandler = async (req, res) => {
         pricing[key] = value;
       }
     }
+    const serviceType =
+      req.body.serviceType ??
+      (current && serviceKind(current.code, current.serviceType));
+    const externalServiceId =
+      serviceType === "third_party"
+        ? (req.body.externalServiceId ?? current?.externalServiceId ?? "")
+        : "";
+    if (
+      !["third_party", "wahano"].includes(serviceType) ||
+      (builtin && serviceType !== serviceKind(current.code)) ||
+      typeof externalServiceId !== "string" ||
+      externalServiceId.trim().length > 100
+    ) {
+      res.status(400).json({
+        message:
+          "Choose a valid service type and check the third-party service ID.",
+      });
+      return;
+    }
+    const badgeRequests =
+      flags.badgeRequests ?? current?.badgeRequests ?? false;
+    if (
+      !validBinding(
+        { code: nextCode, serviceType, badgeRequests },
+        req.body.integration,
+      )
+    ) {
+      res
+        .status(400)
+        .json({ message: "Choose a supported integration for this service." });
+      return;
+    }
+    if (
+      !builtin &&
+      serviceType === "third_party" &&
+      (req.body.purchaseEnabled ?? current?.purchaseEnabled ?? false) &&
+      !integration({ code: nextCode, serviceType })
+    ) {
+      res.status(400).json({
+        message: "New purchases require an enabled third-party integration.",
+      });
+      return;
+    }
+    if (
+      !current &&
+      serviceType === "third_party" &&
+      flags.purchaseEnabled === undefined
+    )
+      flags.purchaseEnabled = false;
     const fields = {
+      serviceType,
+      externalServiceId: externalServiceId.trim(),
       ...pricing,
       code: nextCode,
       ...flags,
@@ -145,7 +221,7 @@ export const saveService: RequestHandler = async (req, res) => {
           id,
           { $set: fields },
           { returnDocument: "after", runValidators: true },
-        ).select("+costPaise")
+        ).select("+costPaise +externalServiceId")
       : await Service.create(fields);
     if (!service) {
       res.status(404).json({ success: false, message: "Service not found." });
@@ -153,7 +229,7 @@ export const saveService: RequestHandler = async (req, res) => {
     }
     res.status(id ? 200 : 201).json({
       success: true,
-      service: { ...service.toObject(), builtIn: isBuiltIn(service.code) },
+      service: adminService(service),
     });
   } catch (e) {
     if (e instanceof mongoose.Error.ValidationError) {
