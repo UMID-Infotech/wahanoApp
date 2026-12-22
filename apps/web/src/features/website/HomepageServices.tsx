@@ -69,7 +69,7 @@ function Slider({ services }: { services: Entry[] }) {
         hi: "खास प्लान",
         hinglish: "Featured plans",
       })}
-      className="mx-auto my-5 max-w-6xl px-4"
+      className="my-5 w-full max-w-none px-4 lg:px-8"
       onMouseEnter={() => hold(true)}
       onMouseLeave={() => hold(false)}
       onFocusCapture={(e) => {
