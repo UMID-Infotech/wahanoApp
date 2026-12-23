@@ -36,6 +36,7 @@ export default function ScreenLayout({
   return (
     <View style={styles.container}>
       <Header
+        onHomePress={() => router.navigate("/")}
         userName={user?.name ?? null}
         isSessionLoading={status === "loading"}
         onLoginPress={handleLoginPress}
