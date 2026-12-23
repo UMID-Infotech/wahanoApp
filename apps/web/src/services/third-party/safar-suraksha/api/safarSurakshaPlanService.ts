@@ -33,6 +33,7 @@ export type MediaKey =
 export type MediaFiles = Partial<Record<MediaKey, File>>;
 export interface SafarSurakshaPlan {
   serviceId?: string;
+  providerPlanId?: number;
   serviceCode?: string;
   media?: Partial<Record<MediaKey | "webVideo" | "mobileVideo", string>>;
   longDescription?: LocalizedInput;
@@ -43,6 +44,7 @@ export interface SafarSurakshaPlan {
   _id: string;
   slug: string;
   status: PlanStatus;
+  showOnHomepageSlider?: boolean;
   featured: boolean;
   provider: { name: string };
   name: LocalizedInput;
@@ -73,6 +75,7 @@ export interface SafarSurakshaPlan {
 
 export interface CreateSafarSurakshaPlanInput {
   serviceId?: string;
+  providerPlanId?: number;
   updatedAt?: string;
   webVideo?: string;
   mobileVideo?: string;
@@ -82,6 +85,7 @@ export interface CreateSafarSurakshaPlanInput {
   purchaseCostPaise?: number;
   slug?: string;
   status: PlanStatus;
+  showOnHomepageSlider?: boolean;
   featured: boolean;
   provider: { name: string };
   name: LocalizedInput;

@@ -1,3 +1,4 @@
+import { ImageHint } from "@/shared/components/ImageGuidance";
 //
 // The education-video form used by BOTH
 //   /admin/education/new          (mode="create")
@@ -485,6 +486,7 @@ export function EducationVideoForm({
             aria-label="Featured image"
             className="max-w-sm cursor-pointer"
           />
+          <ImageHint kind="thumbnail" />
         </CardContent>
       </Card>
 

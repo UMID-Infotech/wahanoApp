@@ -1,3 +1,4 @@
+import { ServiceOffers, useCatalogue } from "./HomepageServices";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/shared/api/api";
 import type { Website } from "@/shared/api/website";
@@ -140,8 +141,8 @@ export function ServiceCopy({
   );
 }
 export function Detail({ slug }: { slug: string }) {
-  const { data, isPending, isError } = useWebsite();
-  const s = data?.services.find((item) => item.slug === slug);
+  const { data, isPending, isError } = useCatalogue();
+  const s = data?.find((item) => item.slug === slug);
   const { getText } = useSafarSurakshaText();
   return (
     <>
@@ -162,7 +163,7 @@ export function Detail({ slug }: { slug: string }) {
                 />
               )}
               <p>{s.description}</p>
-              {s.pricePaise !== undefined && (
+              {!s.plans.length && s.pricePaise !== undefined && (
                 <p className="text-lg font-semibold">
                   ₹{(s.pricePaise / 100).toLocaleString("en-IN")}
                   {s.gstPercent ? " + " + s.gstPercent + "% GST" : ""}
@@ -186,6 +187,7 @@ export function Detail({ slug }: { slug: string }) {
                 )
               )}
             </section>
+            <ServiceOffers service={s} />
             <ServiceCopy slug={slug} />
           </>
         ) : (

@@ -1,3 +1,4 @@
+import { ImageHint } from "@/shared/components/ImageGuidance";
 import { validVideo } from "./PlanMedia";
 import { PlanMedia } from "./PlanMedia";
 import { getServices, type Service } from "@/shared/api/serviceMaster";
@@ -220,7 +221,7 @@ function ImagePicker({
           <img
             src={preview}
             alt={`${label} preview`}
-            className="size-full object-cover"
+            className="size-full object-contain"
           />
         ) : (
           <div className="flex size-full flex-col items-center justify-center gap-2 text-muted-foreground">
@@ -252,6 +253,7 @@ function ImagePicker({
           </Button>
         )}
       </div>
+      <ImageHint kind={id === "hero-image" ? "webBanner" : "webCard"} />
     </div>
   );
 }
@@ -278,6 +280,9 @@ export function SafarSurakshaPlanForm({
 
   const [step, move] = useState(1);
   const [services, list] = useState<Service[]>([]);
+  const [product, setProduct] = useState(
+    String(initialPlan?.providerPlanId ?? ""),
+  );
   const [selected, choose] = useState(initialPlan?.serviceId ?? "");
   const [mediaFiles, saveMedia] = useState<MediaFiles>({});
   const [videos, editVideos] = useState({
@@ -289,7 +294,9 @@ export function SafarSurakshaPlanForm({
     ...initialPlan?.longDescription,
   });
   const service = services.find((s) =>
-    selected ? s._id === selected : isEdit && s.code === "SAFAR_SURAKSHA",
+    selected
+      ? s._id === selected
+      : isEdit && s.code === (initialPlan?.serviceCode ?? "SAFAR_SURAKSHA"),
   );
   useEffect(() => {
     let active = true;
@@ -307,6 +314,7 @@ export function SafarSurakshaPlanForm({
   function selectService(id: string) {
     const row = services.find((s) => s._id === id);
     choose(id);
+    setProduct("");
     setProviderName(
       row?.code === "SAFAR_SURAKSHA" ? "Powered By LOTS247" : (row?.name ?? ""),
     );
@@ -334,6 +342,9 @@ export function SafarSurakshaPlanForm({
   const [slug, setSlug] = useState(initialPlan?.slug ?? "");
   const [status, setStatus] = useState<PlanStatus>(
     initialPlan?.status ?? "active",
+  );
+  const [showOnHomepageSlider, setSlider] = useState(
+    initialPlan?.showOnHomepageSlider ?? false,
   );
   const [featured, setFeatured] = useState(initialPlan?.featured ?? false);
 
@@ -650,6 +661,13 @@ export function SafarSurakshaPlanForm({
       setError("Select a service first.");
       return;
     }
+    if (
+      service.code === "SAFAR_SURAKSHA" &&
+      (!/^[1-9]\d*$/.test(product) || !Number.isSafeInteger(Number(product)))
+    ) {
+      setError("Enter the numeric Lawyered Plan ID in Step 1.");
+      return;
+    }
     if (step === 2) {
       if (!cardFile && !existingCardUrl) {
         setError("Choose a website featured image.");
@@ -705,6 +723,9 @@ export function SafarSurakshaPlanForm({
 
     const payload: UpdateSafarSurakshaPlanInput = {
       serviceId: service._id,
+      ...(service.code === "SAFAR_SURAKSHA"
+        ? { providerPlanId: Number(product) }
+        : {}),
       mediaFiles,
       ...videos,
       longDescription: trimLocalized(longText),
@@ -721,6 +742,7 @@ export function SafarSurakshaPlanForm({
         ? { purchaseCostPaise: Math.round(Number(cost) * 100) }
         : {}),
       status,
+      showOnHomepageSlider,
       featured,
       provider: { name: providerName.trim() },
       name: trimLocalized(name),
@@ -847,7 +869,13 @@ export function SafarSurakshaPlanForm({
                 ? "WAHANO Service"
                 : "Service type not set"}{" "}
             · {service.code}{" "}
-            {service.code === "SAFAR_SURAKSHA" ? " · Lawyered" : ""}{" "}
+            {service.integration === "lawyered"
+              ? " · Lawyered"
+              : service.integration === "subscription"
+                ? " · Review subscriptions use Plans & pricing"
+                : service.integration === "manual_badge"
+                  ? " · Manual verification"
+                  : " · No automatic activation"}{" "}
             {service.externalServiceId &&
               " · Service ID " + service.externalServiceId}
           </p>
@@ -855,6 +883,21 @@ export function SafarSurakshaPlanForm({
         <Card>
           <CardHeader>
             <CardTitle>Plan details</CardTitle>
+            {service?.code === "SAFAR_SURAKSHA" && (
+              <div className="space-y-2 pt-3">
+                <Label htmlFor="providerPlanId">Lawyered Plan ID</Label>
+                <Input
+                  id="providerPlanId"
+                  inputMode="numeric"
+                  value={product}
+                  onChange={(e) => setProduct(e.target.value)}
+                />
+                <p className="text-sm text-muted-foreground">
+                  Use the product ID assigned by Lawyered. Changes apply to new
+                  orders only.
+                </p>
+              </div>
+            )}
             <CardDescription>Provider, visibility and price.</CardDescription>
           </CardHeader>
 
@@ -1078,7 +1121,7 @@ export function SafarSurakshaPlanForm({
               preview={cardPreview || existingCardUrl}
               disabled={isSaving}
               onChange={makeImageHandler(setCardFile, "Card image")}
-              aspectClass="aspect-[4/3]"
+              aspectClass="aspect-[2/1]"
             />
 
             <ImagePicker
@@ -1092,8 +1135,23 @@ export function SafarSurakshaPlanForm({
               showClear={
                 Boolean(heroFile) || (Boolean(existingHeroUrl) && !removeHero)
               }
-              aspectClass="aspect-[4/3]"
+              aspectClass="aspect-[8/3]"
             />
+            <label className="flex items-center gap-3 text-sm font-semibold">
+              <input
+                type="checkbox"
+                disabled={isSaving}
+                checked={showOnHomepageSlider}
+                onChange={(e) => setSlider(e.target.checked)}
+              />
+              Show on Homepage Slider
+            </label>
+            {showOnHomepageSlider && (
+              <p className="text-sm">
+                Requires a website banner, an active plan and a live,
+                web-visible service.
+              </p>
+            )}
             <PlanMedia
               files={mediaFiles}
               save={saveMedia}
@@ -1109,6 +1167,9 @@ export function SafarSurakshaPlanForm({
         disabled={step !== 3 || isSaving}
       >
         <p className="mb-4 break-all text-sm">
+          {service?.code === "SAFAR_SURAKSHA" && (
+            <strong>Lawyered Plan ID {product} · </strong>
+          )}
           {service?.name} · /{service?.slug} · WAHANO ID {service?._id}{" "}
           {service?.externalServiceId &&
             " · Service ID " + service.externalServiceId}

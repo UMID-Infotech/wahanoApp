@@ -1,3 +1,9 @@
+import {
+  mappedProduct,
+  productId,
+} from "../../integrations/lawyered/planMapping.js";
+import { env } from "../../config/env.js";
+import { integration } from "../finance/paymentController.js";
 import Service from "../services/Service.js";
 import { mediaKeys, safarOnly, youtubeLink } from "./planContent.js";
 import { safarAvailability } from "../services/Service.js";
@@ -131,6 +137,16 @@ const readUploadedFiles = (req: Parameters<RequestHandler>[0]) => {
 
 type ExistingPlan = import("./SafarSurakshaPlan.js").SafarSurakshaPlanDocument;
 
+function adminPlan(plan: ExistingPlan) {
+  const dto = plan.toJSON();
+  if ((plan.serviceCode ?? "SAFAR_SURAKSHA") !== "SAFAR_SURAKSHA") return dto;
+  return {
+    ...dto,
+    providerPlanId:
+      mappedProduct(plan.slug, plan.providerPlanId, env.LAWYERED_PLAN_MAP) ??
+      undefined,
+  };
+}
 async function contentFields(
   body: Record<string, unknown>,
   old?: ExistingPlan,
@@ -149,7 +165,7 @@ async function contentFields(
     (old &&
       (old.serviceId
         ? String(old.serviceId) !== String(service._id)
-        : service.code !== "SAFAR_SURAKSHA"))
+        : service.code !== (old.serviceCode ?? "SAFAR_SURAKSHA")))
   )
     throw new ValidationError("Select the original service.");
   const raw = asRecord(body["longDescription"]);
@@ -161,6 +177,21 @@ async function contentFields(
       content["longDescription." + locale] = raw[locale].trim();
     }
   }
+  const rawId = body["providerPlanId"];
+  if (service.code === "SAFAR_SURAKSHA") {
+    if (integration(service) !== "lawyered")
+      throw new ValidationError("Check the Safar service configuration.");
+    const id =
+      rawId === undefined && old
+        ? mappedProduct(old.slug, old.providerPlanId, env.LAWYERED_PLAN_MAP)
+        : productId(rawId);
+    if (!id)
+      throw new ValidationError("Enter a positive integer Lawyered Plan ID.");
+    content["providerPlanId"] = id;
+  } else if (rawId !== undefined)
+    throw new ValidationError(
+      "Lawyered Plan ID is only valid for Safar Suraksha.",
+    );
   return { service, content };
 }
 
@@ -345,12 +376,12 @@ export const getSafarSurakshaPlanBySlug: RequestHandler = async (req, res) => {
 export const getAdminSafarSurakshaPlans: RequestHandler = async (_req, res) => {
   try {
     const plans = await SafarSurakshaPlan.find()
-      .select("+purchaseCostPaise")
+      .select("+purchaseCostPaise +providerPlanId")
       .sort({ createdAt: -1 });
 
     res.status(200).json({
       success: true,
-      plans,
+      plans: plans.map(adminPlan),
     });
   } catch (error) {
     console.error("Get admin Safar Suraksha plans error:", error);
@@ -521,6 +552,9 @@ export const createSafarSurakshaPlan: RequestHandler = async (req, res) => {
       ...(cost !== undefined ? { purchaseCostPaise: cost } : {}),
       validityDays: days ?? 365,
       status: status as PlanStatus,
+      ...(typeof body["showOnHomepageSlider"] === "boolean"
+        ? { showOnHomepageSlider: body["showOnHomepageSlider"] }
+        : {}),
       featured,
       provider: { name: providerName },
       name,
@@ -552,7 +586,7 @@ export const createSafarSurakshaPlan: RequestHandler = async (req, res) => {
     res.status(201).json({
       success: true,
       message: "Plan created successfully.",
-      plan,
+      plan: adminPlan(plan),
     });
   } catch (error) {
     // Don't leave orphan images in ImageKit if saving to the database failed
@@ -621,8 +655,9 @@ export const getAdminSafarSurakshaPlanById: RequestHandler = async (
       return;
     }
 
-    const plan =
-      await SafarSurakshaPlan.findById(id).select("+purchaseCostPaise");
+    const plan = await SafarSurakshaPlan.findById(id).select(
+      "+purchaseCostPaise +providerPlanId",
+    );
 
     if (!plan) {
       res.status(404).json({
@@ -634,7 +669,7 @@ export const getAdminSafarSurakshaPlanById: RequestHandler = async (
 
     res.status(200).json({
       success: true,
-      plan,
+      plan: adminPlan(plan),
     });
   } catch (error) {
     console.error("Get admin Safar Suraksha plan error:", error);
@@ -660,8 +695,9 @@ export const updateSafarSurakshaPlan: RequestHandler = async (req, res) => {
       throw new ValidationError("Invalid plan id.");
     }
 
-    const plan =
-      await SafarSurakshaPlan.findById(id).select("+purchaseCostPaise");
+    const plan = await SafarSurakshaPlan.findById(id).select(
+      "+purchaseCostPaise +providerPlanId",
+    );
 
     if (!plan) {
       res.status(404).json({
@@ -810,12 +846,8 @@ export const updateSafarSurakshaPlan: RequestHandler = async (req, res) => {
     const hero = heroImage ? await trackImage(heroImage) : null;
 
     // ---- 3. Apply the changes ----
-    // Only the original Safar service may claim an unlinked legacy plan.
-    if (
-      !plan.serviceId &&
-      !plan.serviceCode &&
-      extra.service.code === "SAFAR_SURAKSHA"
-    ) {
+    // contentFields verifies ownership before a legacy plan is linked.
+    if (!plan.serviceId) {
       plan.set("serviceId", extra.service._id, { overwriteImmutable: true });
       plan.set("serviceCode", extra.service.code, { overwriteImmutable: true });
     }
@@ -826,6 +858,9 @@ export const updateSafarSurakshaPlan: RequestHandler = async (req, res) => {
       ...(cost !== undefined ? { purchaseCostPaise: cost } : {}),
       ...(days !== undefined ? { validityDays: days } : {}),
       status: status as PlanStatus,
+      ...(typeof body["showOnHomepageSlider"] === "boolean"
+        ? { showOnHomepageSlider: body["showOnHomepageSlider"] }
+        : {}),
       featured,
       provider: { name: providerName },
       name,
@@ -882,7 +917,7 @@ export const updateSafarSurakshaPlan: RequestHandler = async (req, res) => {
     res.status(200).json({
       success: true,
       message: "Plan updated successfully.",
-      plan,
+      plan: adminPlan(plan),
     });
   } catch (error) {
     // Don't leave orphan images in ImageKit if saving to the database failed
@@ -959,8 +994,9 @@ export const updateSafarSurakshaPlanStatus: RequestHandler = async (
       return;
     }
 
-    const plan =
-      await SafarSurakshaPlan.findById(id).select("+purchaseCostPaise");
+    const plan = await SafarSurakshaPlan.findById(id).select(
+      "+purchaseCostPaise +providerPlanId",
+    );
 
     if (!plan) {
       res.status(404).json({
@@ -970,13 +1006,25 @@ export const updateSafarSurakshaPlanStatus: RequestHandler = async (
       return;
     }
 
+    if (
+      status === "active" &&
+      (plan.serviceCode ?? "SAFAR_SURAKSHA") === "SAFAR_SURAKSHA" &&
+      !mappedProduct(plan.slug, plan.providerPlanId, env.LAWYERED_PLAN_MAP)
+    ) {
+      res.status(400).json({
+        success: false,
+        message:
+          "Edit this plan and set its Lawyered Plan ID before activation.",
+      });
+      return;
+    }
     plan.status = status as PlanStatus;
     await plan.save();
 
     res.status(200).json({
       success: true,
       message: "Plan status updated.",
-      plan,
+      plan: adminPlan(plan),
     });
   } catch (error) {
     console.error("Update Safar Suraksha plan status error:", error);

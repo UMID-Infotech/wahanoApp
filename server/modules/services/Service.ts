@@ -1,3 +1,4 @@
+import { integration } from "../finance/paymentController.js";
 import mongoose from "mongoose";
 const schema = new mongoose.Schema(
   {
@@ -95,7 +96,7 @@ export async function safarAvailability() {
     code: "SAFAR_SURAKSHA",
     ...visible(),
   });
-  if (!record) return null;
+  if (!record || integration(record) !== "lawyered") return null;
   return {
     comingSoon: record.comingSoon,
     purchaseEnabled: record.purchaseEnabled && !record.comingSoon,

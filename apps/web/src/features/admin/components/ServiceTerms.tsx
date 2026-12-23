@@ -13,6 +13,7 @@ const fields = [
 ] as const;
 export type Terms = Pick<Service, (typeof fields)[number][0]>;
 type Plan = Terms & {
+  providerPlanId?: number;
   id: string;
   name: string;
   active: boolean;
@@ -47,6 +48,9 @@ async function load(code: string): Promise<Plan[]> {
       .map((p) => ({
         id: p._id,
         name: p.name.en,
+        ...(p.providerPlanId != null
+          ? { providerPlanId: p.providerPlanId }
+          : {}),
         active: p.status === "active",
         updatedAt: p.updatedAt,
         pricePaise: Math.round(p.price.amount * 100),
@@ -165,6 +169,7 @@ export function useServiceTerms(initial: Service) {
                 {plans.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name} · {p.validityDays} days
+                    {p.providerPlanId ? " · Lawyered #" + p.providerPlanId : ""}
                     {p.active ? "" : " · Inactive"}
                   </option>
                 ))}

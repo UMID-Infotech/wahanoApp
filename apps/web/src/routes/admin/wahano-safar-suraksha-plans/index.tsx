@@ -218,7 +218,17 @@ function AdminSafarSurakshaPlansPage() {
                       </p>
                     </TableCell>
 
-                    <TableCell>{plan.provider.name}</TableCell>
+                    <TableCell>
+                      {plan.provider.name}
+                      <p className="text-xs text-muted-foreground">
+                        {(plan.serviceCode ?? "SAFAR_SURAKSHA") ===
+                        "SAFAR_SURAKSHA"
+                          ? plan.providerPlanId
+                            ? "Lawyered #" + plan.providerPlanId
+                            : "Set Lawyered Plan ID"
+                          : plan.serviceCode}
+                      </p>
+                    </TableCell>
 
                     <TableCell className="whitespace-nowrap">
                       <span className="font-medium">

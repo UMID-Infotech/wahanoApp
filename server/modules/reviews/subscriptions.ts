@@ -1,3 +1,8 @@
+import {
+  dispatch,
+  openOrder,
+  matchesPayment,
+} from "../finance/paymentController.js";
 import { alertAdmin, review, purchase } from "../notifications/business.js";
 import express from "express";
 import { Types } from "mongoose";
@@ -101,6 +106,17 @@ async function assignCommission(p: Receipt, at: Date) {
 }
 // Keep the driver lock until the wallet, commission and validity are all durable.
 async function finish(sub: Sub, p: Receipt, paymentId?: string) {
+  if (
+    String(p.subscription) !== String(sub._id) ||
+    String(p.service) !== String(sub.checkout?.service) ||
+    String(sub.driver) !== String(p.driver)
+  )
+    throw conflict();
+  return dispatch(p, {
+    subscription: () => activateSubscription(sub, p, paymentId),
+  });
+}
+async function activateSubscription(sub: Sub, p: Receipt, paymentId?: string) {
   const id = sub._id,
     driver = sub.driver,
     s = sub.checkout as Snapshot;
@@ -334,10 +350,14 @@ subscriptions.post("/order", async (req, res) => {
     }
     if (s.referral) await reserve(s.referral.id, phone!, String(id));
     const order = summary.total
-      ? await createRazorpayOrder({
-          amountInPaise: summary.total,
-          receipt: "rev_" + id,
-        })
+      ? await openOrder(
+          { subscription: id },
+          {
+            amountInPaise: summary.total,
+            receipt: "rev_" + id,
+          },
+          createRazorpayOrder,
+        )
       : null;
     if (
       summary.total &&
@@ -393,6 +413,8 @@ subscriptions.post("/dismiss", async (req, res) => {
     orderId,
     status: "pending",
     subscription: { $ne: null },
+    request: null,
+    application: null,
   });
   if (
     p?.subscription &&
@@ -441,6 +463,8 @@ subscriptions.post("/verify", async (req, res) => {
       driver,
       orderId,
       subscription: { $ne: null },
+      request: null,
+      application: null,
       gateway: "razorpay",
     });
     if (
@@ -470,13 +494,11 @@ subscriptions.post("/verify", async (req, res) => {
       { $set: { verifyingUntil: new Date(Date.now() + 120000) } },
       { returnDocument: "after" },
     ).select("+checkout");
-    if (!lease) throw conflict();
+    if (!lease || String(lease.checkout?.service) !== String(p.service))
+      throw conflict();
     let payment = await fetchRazorpayPayment(paymentId);
     const matches = () =>
-      payment.id === paymentId &&
-      payment.order_id === orderId &&
-      payment.amount === p.amountPaise &&
-      payment.currency === "INR";
+      matchesPayment(payment, paymentId, orderId, p.amountPaise);
     if (!matches())
       throw new QuoteError("Payment details do not match this order.");
     if (payment.status === "failed" && !lease.settlingAt) {

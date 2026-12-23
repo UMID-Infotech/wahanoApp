@@ -63,44 +63,6 @@ function getBenefitAppearance(type: string) {
   }
 }
 
-// The four boxes shown inside every plan card.
-// "icon" decides the icon and colour: shield (red), medical (purple),
-// disability (blue), family (orange). To change the text, edit it here.
-const PLAN_BENEFITS = [
-  {
-    icon: "shield",
-    text: {
-      hinglish: "Challan Check & Pay",
-      hi: "चालान चेक और भुगतान",
-      en: "Challan Check & Pay",
-    },
-  },
-  {
-    icon: "medical",
-    text: {
-      hinglish: "24×7 Legal Help",
-      hi: "24×7 कानूनी सहायता",
-      en: "24×7 Legal Help",
-    },
-  },
-  {
-    icon: "disability",
-    text: {
-      hinglish: "Free 1100 Points*",
-      hi: "1100 फ्री पॉइंट्स*",
-      en: "Free 1100 Points*",
-    },
-  },
-  {
-    icon: "family",
-    text: {
-      hinglish: "Free Wahano Safar Suraksha",
-      hi: "फ्री वाहनो सफर सुरक्षा",
-      en: "Free Wahano Safar Suraksha",
-    },
-  },
-];
-
 const SECTION_TEXT = {
   eyebrow: {
     hinglish: "PROTECTION PLANS",
@@ -296,7 +258,7 @@ function PlanCard({
           )}
 
           <div className="mt-3 grid grid-cols-2 gap-2 lg:mt-6 lg:gap-2.5">
-            {PLAN_BENEFITS.map((item, index) => {
+            {plan.highlights.slice(0, 4).map((item, index) => {
               const appearance = getBenefitAppearance(item.icon);
               const BenefitIcon = appearance.Icon;
 

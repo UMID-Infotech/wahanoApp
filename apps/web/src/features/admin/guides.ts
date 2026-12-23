@@ -120,13 +120,13 @@ const entries: Record<Section, Entry> = {
   ],
   "/admin/services": [
     "Add, edit or pause a service",
-    "Choose WAHANO Service or Third Party Service. Enter a provider service ID only if assigned. Enter the name and review the generated code and slug. Set the description, display order and website and app visibility. Add price, cost, GST and validity for a fixed offer.",
+    "Choose WAHANO Service or Third Party Service. Check the service integration. Safar and Review have fixed workflows. For an internal verification service select Verified Driver and approve requests manually. Enter a provider service ID only if assigned. Enter the name and review the generated code and slug. Set the description, display order and website and app visibility. Add price, cost, GST and validity for a fixed offer.",
     "The slug controls the public URL. The code identifies the service in integrations. For plan-based services, edit the plan. Turn off Allow new purchases to pause sales.",
     "Coming soon also pauses sales. Keep existing customer access in mind. Protected codes and slugs may be locked.",
   ],
   "/admin/wahano-safar-suraksha-plans": [
     "Create or update a public plan",
-    "Select an existing service and check the price, cost and tax. Add separate web and mobile images, YouTube links and thumbnails. Enter the three translations and choose up to four banner highlights.",
+    "Select an existing service and check the price, cost and tax. For Safar, enter the numeric Lawyered Plan ID assigned to this product. It is separate from the service ID. Changes affect new orders only. Add separate web and mobile images, YouTube links and thumbnails. Enter the three translations and choose up to four banner highlights.",
     "Review all five steps. Previous retains edits. Submit saves the linked plan. The existing Safar purchase route remains limited to Safar plans.",
     "If saving fails, check the service, image sizes and YouTube URL. Use 1280 × 720 px thumbnails. Do not substitute zero for unknown costs.",
   ],

@@ -120,6 +120,9 @@ export function DriverPlansContent() {
               <TableBody>
                 {plans.map((item) => {
                   const red = item.needsRenewal;
+                  const pending =
+                    item.activationStatus === "pending" ||
+                    item.activationStatus === "attention";
                   const muted = red ? "" : "text-muted-foreground";
 
                   return (
@@ -141,13 +144,21 @@ export function DriverPlansContent() {
                         {item.applicationNumber}
                       </TableCell>
                       <TableCell className={muted}>
-                        {formatDate(item.startDate)}
+                        {pending ? "—" : formatDate(item.startDate)}
                       </TableCell>
                       <TableCell className={muted}>
-                        {formatDate(item.expiryDate)}
+                        {pending ? "—" : formatDate(item.expiryDate)}
                       </TableCell>
                       <TableCell>
-                        {!item.isActive ? (
+                        {pending ? (
+                          <Badge variant="outline">
+                            {item.activationStatus === "attention"
+                              ? "Contact support"
+                              : "Activation pending"}
+                          </Badge>
+                        ) : item.activationStatus === "scheduled" ? (
+                          <Badge variant="outline">Scheduled</Badge>
+                        ) : !item.isActive ? (
                           <Badge
                             variant={item.isRenewed ? "outline" : "destructive"}
                           >

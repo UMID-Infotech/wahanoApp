@@ -1,3 +1,4 @@
+import { coverage } from "../../integrations/lawyered/planMapping.js";
 //
 // Endpoints for the logged-in driver's own panel.
 //   GET /api/driver/safar-suraksha  -> every plan the driver purchased (with days left until renewal),
@@ -57,17 +58,21 @@ export const describe = (
 ) => {
   const months = PERIOD_MONTHS[application.plan.pricePeriod] ?? 12;
 
-  const startDate = fromIstDayNumber(istDayNumber(application.createdAt));
-  const expiryDate = application.plan.validityDays
-    ? fromIstDayNumber(
-        istDayNumber(application.createdAt) + application.plan.validityDays,
-      )
-    : addMonths(application.createdAt, months);
+  const state = coverage(application, now);
+  const start = application.activatedAt ?? application.createdAt;
+  const startDate = fromIstDayNumber(istDayNumber(start));
+  const expiryDate =
+    application.expiresAt ??
+    (application.plan.validityDays
+      ? fromIstDayNumber(istDayNumber(start) + application.plan.validityDays)
+      : addMonths(start, months));
 
   // Days left not counting today: registered today on a 1-year plan -> 365
   const daysLeft = Math.max(0, istDayNumber(expiryDate) - istDayNumber(now));
 
-  const isActive = istDayNumber(expiryDate) > istDayNumber(now);
+  const activationStatus =
+    state === "active" && expiryDate <= now ? "expired" : state;
+  const isActive = activationStatus === "active";
 
   return {
     applicationNumber: application.applicationNumber,
@@ -79,6 +84,7 @@ export const describe = (
     expiryDate,
     daysLeft,
     isActive,
+    activationStatus,
     // Running, but 30 days (or fewer) are left
     isExpiringSoon: isActive && daysLeft <= RENEWAL_WINDOW_DAYS,
   };
@@ -91,6 +97,7 @@ const withRenewal = (plans: PlanSummary[]) =>
     const isRenewed = plans.some(
       (other) =>
         other !== plan &&
+        (other.isActive || other.activationStatus === "scheduled") &&
         other.planSlug === plan.planSlug &&
         other.expiryDate.getTime() > plan.expiryDate.getTime(),
     );
@@ -99,7 +106,10 @@ const withRenewal = (plans: PlanSummary[]) =>
       ...plan,
       isRenewed,
       // Red row + Renew button: about to expire, or already expired, and not renewed yet
-      needsRenewal: !isRenewed && plan.daysLeft <= RENEWAL_WINDOW_DAYS,
+      needsRenewal:
+        (plan.isActive || plan.activationStatus === "expired") &&
+        !isRenewed &&
+        plan.daysLeft <= RENEWAL_WINDOW_DAYS,
     };
   });
 
@@ -143,7 +153,9 @@ export const getMySafarSuraksha: RequestHandler = async (req, res) => {
       null;
 
     // No running plan: tell the driver about the most recent one that has ended
-    const lastExpired = active ? null : (plans[0] ?? null);
+    const lastExpired = active
+      ? null
+      : (plans.find((p) => p.activationStatus === "expired") ?? null);
 
     res.status(200).json({
       success: true,
