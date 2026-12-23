@@ -1,3 +1,4 @@
+import { driverTheme } from "../../../packages/theme/driver";
 import plugin from "tailwindcss/plugin";
 import { colors, tokens, bannerStops } from "../../../packages/theme/colors";
 
@@ -6,7 +7,12 @@ import { colors, tokens, bannerStops } from "../../../packages/theme/colors";
 export default {
   theme: {
     extend: {
-      colors,
+      colors: {
+        ...colors,
+        driver: { navy: driverTheme.navy, yellow: driverTheme.yellow },
+      },
+      fontFamily: { driver: [driverTheme.family, "sans-serif"] },
+      borderRadius: { "driver-banner": driverTheme.banner.radius + "px" },
       backgroundImage: {
         banner: `linear-gradient(to bottom, ${bannerStops.map(([stop, color]) => `${color} ${stop}%`).join(", ")})`,
         callback: `linear-gradient(135deg, ${tokens.brand}, ${colors.brand[700]} 45%, ${colors.brand[900]})`,

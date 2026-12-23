@@ -49,7 +49,7 @@ export default function Button({
       <AppText
         size={fullWidth ? "md" : "sm"}
         weight={fullWidth ? "medium" : "bold"}
-        color={isLight ? colors.brand[600] : colors.paper}
+        color={isDark ? colors.paper : colors.action}
       >
         {label}
       </AppText>
@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  primary: { backgroundColor: colors.brand[600] },
+  primary: { backgroundColor: colors.accent.yellow },
   light: { backgroundColor: colors.paper },
   dark: { backgroundColor: colors.action },
   fullWidth: {

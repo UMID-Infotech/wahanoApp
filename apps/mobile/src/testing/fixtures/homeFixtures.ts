@@ -1,3 +1,4 @@
+import { colors } from "../../theme/colors";
 // apps/mobile/src/testing/fixtures/homeFixtures.ts
 
 // FIXTURE DATA. It proves layout only and is NOT live data.
@@ -32,11 +33,6 @@ export const FIXTURE_FEATURED_PLANS: FeaturedPlan[] = [
   },
 ];
 
-const BLUE_TINT = "#E6F2FF";
-const LAVENDER_TINT = "#EFEAFB";
-const PINK_TINT = "#F6EEFA";
-const BLUE_ICON = "#2F5BEA";
-const PURPLE_ICON = "#3B1D8F";
 
 // "Everything for your drive" cards, in this order.
 export const FIXTURE_SERVICES: Service[] = [
@@ -51,8 +47,8 @@ export const FIXTURE_SERVICES: Service[] = [
     image: "",
     displayOrder: 1,
     iconName: "shield-checkmark-outline",
-    iconBackground: PURPLE_ICON,
-    tint: LAVENDER_TINT,
+    iconBackground: colors.action,
+    tint: colors.paper,
   },
   {
     id: "fixture-challan",
@@ -64,8 +60,8 @@ export const FIXTURE_SERVICES: Service[] = [
     image: "",
     displayOrder: 2,
     iconName: "receipt-outline",
-    iconBackground: BLUE_ICON,
-    tint: BLUE_TINT,
+    iconBackground: colors.action,
+    tint: colors.paper,
   },
   {
     id: "fixture-driver-rating",
@@ -77,7 +73,7 @@ export const FIXTURE_SERVICES: Service[] = [
     image: "",
     displayOrder: 3,
     iconName: "star-outline",
-    iconBackground: BLUE_ICON,
-    tint: PINK_TINT,
+    iconBackground: colors.action,
+    tint: colors.paper,
   },
 ];

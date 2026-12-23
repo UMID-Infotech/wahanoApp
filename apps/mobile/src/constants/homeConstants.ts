@@ -13,7 +13,7 @@ export const HERO_ASPECT_RATIO = 1.75; // width / height (matches the design)
 
 // Services grid ("Everything for your drive")
 export const SERVICE_GRID_COLUMNS = 3;
-export const SERVICE_GRID_GAP = 12;
+export const SERVICE_GRID_GAP = 10;
 
 // Language used for Admin content until the language selector exists.
 export const DEFAULT_CONTENT_LOCALE = "en";

@@ -1,3 +1,8 @@
+import { useFonts } from "expo-font";
+import { Inter_400Regular } from "@expo-google-fonts/inter/400Regular";
+import { Inter_500Medium } from "@expo-google-fonts/inter/500Medium";
+import { Inter_600SemiBold } from "@expo-google-fonts/inter/600SemiBold";
+import { Inter_700Bold } from "@expo-google-fonts/inter/700Bold";
 // apps/mobile/src/app/_layout.tsx
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -11,6 +16,12 @@ import PreloaderScreen from "../screens/PreloaderScreen";
 
 // Root of the app: shared providers, the screen stack and the preloader.
 export default function RootLayout() {
+  const [ready, fontError] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+  });
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
@@ -24,9 +35,11 @@ export default function RootLayout() {
       <AuthProvider>
         <StatusBar style="light" />
         <View style={styles.root}>
-          <Stack screenOptions={{ headerShown: false }} />
+          {ready || fontError ? (
+            <Stack screenOptions={{ headerShown: false }} />
+          ) : null}
           {/* The preloader covers the screens until its time is over. */}
-          {isLoading ? (
+          {isLoading || (!ready && !fontError) ? (
             <View style={styles.overlay}>
               <PreloaderScreen />
             </View>

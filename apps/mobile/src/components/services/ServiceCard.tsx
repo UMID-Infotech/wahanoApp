@@ -1,5 +1,5 @@
 // apps/mobile/src/components/services/ServiceCard.tsx
-import { Ionicons } from "@expo/vector-icons";
+import AppIcon from "../common/AppIcon";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { colors } from "../../theme/colors";
@@ -11,6 +11,7 @@ import ImageKitImage from "../common/ImageKitImage";
 interface ServiceCardProps {
   service: Service;
   width: number;
+  compact?: boolean;
   // Leave empty until the service details screen exists.
   // Without it the card is not tappable (no dead buttons).
   onPress?: (service: Service) => void;
@@ -19,24 +20,26 @@ interface ServiceCardProps {
 export default function ServiceCard({
   service,
   width,
+  compact = false,
   onPress,
 }: ServiceCardProps) {
   const cardStyle = [
     styles.card,
+    compact && styles.compact,
     { width, backgroundColor: service.tint ?? colors.brand[100] },
   ];
 
   const content = (
     <>
       {service.iconName ? (
-        // Built-in icon with a coloured square (used by the sample content).
+        // CDN glyph with an offline fallback.
         <View
           style={[
             styles.iconBox,
             { backgroundColor: service.iconBackground ?? colors.brand[600] },
           ]}
         >
-          <Ionicons name={service.iconName} size={28} color={colors.paper} />
+          <AppIcon name={service.iconName} size={28} color={colors.paper} />
         </View>
       ) : (
         // Icon image from the backend.
@@ -46,7 +49,7 @@ export default function ServiceCard({
             style={styles.icon}
             resizeMode="contain"
             fallback={
-              <Ionicons
+              <AppIcon
                 name="shield-checkmark-outline"
                 size={26}
                 color={colors.brand[600]}
@@ -89,12 +92,13 @@ export default function ServiceCard({
 
 const styles = StyleSheet.create({
   card: {
-    minHeight: 124,
+    minHeight: 118,
     alignItems: "center",
     padding: spacing.md,
     gap: spacing.sm,
     borderRadius: radius.lg,
   },
+  compact: { minHeight: 94, padding: spacing.xs, gap: spacing.xs },
   iconBox: {
     width: 52,
     height: 52,

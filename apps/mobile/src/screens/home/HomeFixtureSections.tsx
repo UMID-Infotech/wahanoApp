@@ -1,10 +1,11 @@
+import BrandBanner from "../../components/common/BrandBanner";
 // apps/mobile/src/screens/home/HomeFixtureSections.tsx
 
 // FIXTURE ONLY. These sections show the layout from the design.
 // There is no verified backend contract for their content yet, so they are
 // rendered only in development builds (HomeScreen checks __DEV__).
 // They never appear in a release build. Delete this file when real data exists.
-import { Ionicons } from "@expo/vector-icons";
+import AppIcon from "../../components/common/AppIcon";
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 
@@ -16,7 +17,7 @@ function PartnerBanner() {
   return (
     <View style={styles.partner}>
       <View style={styles.partnerIcon}>
-        <Ionicons name="people" size={26} color={colors.accent.yellow} />
+        <AppIcon name="people" size={26} color={colors.accent.yellow} />
       </View>
       <View style={styles.partnerText}>
         <AppText size="md" weight="bold" color={colors.paper}>
@@ -32,7 +33,7 @@ function PartnerBanner() {
         <AppText size="sm" weight="bold" color={colors.brand[600]}>
           Apply
         </AppText>
-        <Ionicons name="arrow-forward" size={16} color={colors.brand[600]} />
+        <AppIcon name="arrow-forward" size={16} color={colors.brand[600]} />
       </View>
     </View>
   );
@@ -51,7 +52,7 @@ function ReputationCard() {
           </AppText>
         </View>
         <View style={styles.checkRow}>
-          <Ionicons
+          <AppIcon
             name="checkmark-circle"
             size={20}
             color={colors.accent.green}
@@ -62,7 +63,7 @@ function ReputationCard() {
         </View>
       </View>
       <View style={styles.reputationImage}>
-        <Ionicons name="person" size={40} color={colors.brand[600]} />
+        <AppIcon name="person" size={40} color={colors.brand[600]} />
       </View>
     </View>
   );
@@ -71,7 +72,7 @@ function ReputationCard() {
 function InfoReels() {
   return (
     <View style={[styles.card, styles.row]}>
-      <Ionicons name="play-circle" size={28} color={colors.brand[600]} />
+      <AppIcon name="play-circle" size={28} color={colors.brand[600]} />
       <View style={styles.flex}>
         <AppText size="sm" weight="bold" color={colors.copy[900]}>
           Driver Info Reels
@@ -85,7 +86,7 @@ function InfoReels() {
         <View style={styles.thumb} />
         <View style={styles.thumb} />
       </View>
-      <Ionicons name="chevron-forward" size={20} color={colors.brand[600]} />
+      <AppIcon name="chevron-forward" size={20} color={colors.brand[600]} />
     </View>
   );
 }
@@ -104,7 +105,7 @@ function FaqRow() {
         pressed && styles.pressed,
       ]}
     >
-      <Ionicons name="help-circle" size={28} color={colors.brand[600]} />
+      <AppIcon name="help-circle" size={28} color={colors.brand[600]} />
       <View style={styles.flex}>
         <AppText size="sm" weight="bold" color={colors.copy[900]}>
           FAQs
@@ -113,7 +114,7 @@ function FaqRow() {
           Our products, Plan, Payment & More
         </AppText>
       </View>
-      <Ionicons name="chevron-forward" size={20} color={colors.brand[600]} />
+      <AppIcon name="chevron-forward" size={20} color={colors.brand[600]} />
     </Pressable>
   );
 }
@@ -125,6 +126,11 @@ export default function HomeFixtureSections() {
         LAYOUT PREVIEW. Fixture, development build only, not live data.
       </AppText>
       <PartnerBanner />
+      <BrandBanner
+        heading="Driver Connect Tour"
+        tagline="Meet Drivers. Build Trust. Grow Together."
+        description="Taking Wahano directly to India's Cab Owners & Travel Agent Communities."
+      />
       <ReputationCard />
       <InfoReels />
       <FaqRow />

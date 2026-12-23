@@ -1,18 +1,2 @@
-// apps/mobile/src/theme/spacing.ts
-
-export const spacing = {
-  xs: 4,
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 24,
-  xxl: 32,
-} as const;
-
-export const radius = {
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 32,
-  pill: 999,
-} as const;
+import { driverTheme } from "../../../../packages/theme/driver";
+export const { spacing, radius } = driverTheme;

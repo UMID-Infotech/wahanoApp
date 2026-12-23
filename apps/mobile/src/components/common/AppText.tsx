@@ -1,3 +1,5 @@
+import { isLoaded } from "expo-font";
+import { families } from "../../theme/typography";
 // apps/mobile/src/components/common/AppText.tsx
 import { Text, type TextProps } from "react-native";
 
@@ -27,7 +29,13 @@ export default function AppText({
       // Large system fonts are supported, but capped so layouts do not break.
       maxFontSizeMultiplier={1.3}
       style={[
-        { fontSize: fontSizes[size], fontWeight: fontWeights[weight], color },
+        {
+          fontSize: fontSizes[size],
+          ...(isLoaded(families[weight])
+            ? { fontFamily: families[weight] }
+            : { fontWeight: fontWeights[weight] }),
+          color,
+        },
         style,
       ]}
       {...rest}

@@ -1,5 +1,5 @@
 // apps/mobile/src/components/services/FaqList.tsx
-import { Ionicons } from "@expo/vector-icons";
+import AppIcon from "../common/AppIcon";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
@@ -48,7 +48,7 @@ export default function FaqList({ faqs, variant = "outlined" }: FaqListProps) {
               onPress={() => toggle(faq.id)}
               style={styles.question}
             >
-              <Ionicons
+              <AppIcon
                 name="help-circle"
                 size={24}
                 color={colors.brand[600]}
@@ -60,7 +60,7 @@ export default function FaqList({ faqs, variant = "outlined" }: FaqListProps) {
               >
                 {faq.question}
               </AppText>
-              <Ionicons
+              <AppIcon
                 name={isOpen ? "chevron-up" : "chevron-down"}
                 size={20}
                 color={colors.brand[600]}

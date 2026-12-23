@@ -1,32 +1,23 @@
-// apps/mobile/src/theme/colors.ts
-// Mirrors the shared tokens in packages/theme/colors.ts.
+import { colors as shared } from "../../../../packages/theme/colors";
+import { driverTheme as theme } from "../../../../packages/theme/driver";
 
 export const colors = {
   brand: {
-    50: "#F5F8FF",
-    100: "#EBF1FF",
-    600: "#2455E6",
-    700: "#1348F3",
-    900: "#102E91",
-    950: "#081B52",
+    ...shared.brand,
+    600: theme.navy,
+    700: theme.navy,
+    900: theme.navy,
+    950: theme.navy,
   },
-  accent: {
-    yellow: "#FFC83D",
-    green: "#2BA84A",
-    red: "#E5322D",
-  },
+  accent: { yellow: theme.yellow, green: "#2BA84A", red: "#E5322D" },
   lavender: "#EEF0FB",
-  action: "#002EB5",
-  heading: "#102C40",
+  action: theme.navy,
+  heading: theme.navy,
   link: "#008848",
   danger: "#C62828",
-  paper: "#FFFFFF",
-  canvas: "#F4F7FC",
-  ink: "#0B183B",
-  copy: {
-    400: "#69778F",
-    700: "#34435F",
-    900: "#142447",
-  },
-  shadow: "#030B24",
+  paper: theme.white,
+  canvas: shared.canvas,
+  ink: shared.ink,
+  copy: shared.copy,
+  shadow: shared.overlay,
 } as const;

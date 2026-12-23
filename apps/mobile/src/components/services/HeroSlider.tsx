@@ -1,5 +1,5 @@
 // apps/mobile/src/components/services/HeroSlider.tsx
-import { Ionicons } from "@expo/vector-icons";
+import AppIcon from "../common/AppIcon";
 import { useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
@@ -124,7 +124,7 @@ export default function HeroSlider({ slides, onVideoPress }: HeroSliderProps) {
               ]}
             >
               <View style={styles.playButton}>
-                <Ionicons name="play" size={22} color={colors.paper} />
+                <AppIcon name="play" size={22} color={colors.paper} />
               </View>
             </Pressable>
           ) : null}

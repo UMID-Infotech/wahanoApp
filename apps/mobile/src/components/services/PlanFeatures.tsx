@@ -1,5 +1,5 @@
 // apps/mobile/src/components/services/PlanFeatures.tsx
-import { Ionicons } from "@expo/vector-icons";
+import AppIcon from "../common/AppIcon";
 import { ScrollView, StyleSheet, View } from "react-native";
 
 import { colors } from "../../theme/colors";
@@ -19,14 +19,14 @@ function FeatureCard({ feature }: { feature: ServiceFeature }) {
   return (
     <View accessible style={styles.card}>
       {feature.iconName ? (
-        <Ionicons name={feature.iconName} size={28} color={colors.brand[600]} />
+        <AppIcon name={feature.iconName} size={28} color={colors.brand[600]} />
       ) : (
         <ImageKitImage
           uri={feature.iconUri}
           style={styles.iconImage}
           resizeMode="contain"
           fallback={
-            <Ionicons
+            <AppIcon
               name="ellipse-outline"
               size={28}
               color={colors.brand[600]}

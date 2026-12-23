@@ -1,3 +1,4 @@
+import { isLoaded } from "expo-font";
 // apps/mobile/src/components/common/Input.tsx
 import { useState } from "react";
 import {
@@ -8,7 +9,7 @@ import {
 } from "react-native";
 
 import { colors } from "../../theme/colors";
-import { fontSizes } from "../../theme/typography";
+import { families, fontSizes } from "../../theme/typography";
 import { spacing } from "../../theme/spacing";
 import AppText from "./AppText";
 
@@ -77,7 +78,10 @@ export default function Input({
           onSubmitEditing={onSubmitEditing}
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
-          style={styles.input}
+          style={[
+            styles.input,
+            isLoaded(families.regular) && { fontFamily: families.regular },
+          ]}
         />
       </View>
 

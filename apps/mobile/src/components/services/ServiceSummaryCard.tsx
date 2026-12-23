@@ -1,5 +1,5 @@
 // apps/mobile/src/components/services/ServiceSummaryCard.tsx
-import { Ionicons } from "@expo/vector-icons";
+import AppIcon from "../common/AppIcon";
 import { Image, StyleSheet, View } from "react-native";
 
 import { colors } from "../../theme/colors";
@@ -52,7 +52,7 @@ export default function ServiceSummaryCard({
           <View style={styles.highlights}>
             {highlights.map((text) => (
               <View key={text} style={styles.highlightRow}>
-                <Ionicons
+                <AppIcon
                   name="checkmark-circle"
                   size={18}
                   color={colors.accent.green}

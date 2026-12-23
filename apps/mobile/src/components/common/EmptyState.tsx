@@ -1,5 +1,5 @@
 // apps/mobile/src/components/common/EmptyState.tsx
-import { Ionicons } from "@expo/vector-icons";
+import AppIcon from "./AppIcon";
 import { StyleSheet, View } from "react-native";
 
 import { colors } from "../../theme/colors";
@@ -14,7 +14,7 @@ interface EmptyStateProps {
 export default function EmptyState({ title, message }: EmptyStateProps) {
   return (
     <View accessible style={styles.container}>
-      <Ionicons name="albums-outline" size={36} color={colors.copy[400]} />
+      <AppIcon name="albums-outline" size={36} color={colors.copy[400]} />
       <AppText weight="semibold" color={colors.copy[900]} style={styles.text}>
         {title}
       </AppText>

@@ -1,5 +1,5 @@
 // apps/mobile/src/components/layout/Footer.tsx
-import { Ionicons } from "@expo/vector-icons";
+import AppIcon from "../common/AppIcon";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -46,7 +46,7 @@ export default function Footer({ activeTab, onTabPress }: FooterProps) {
             onPress={() => onTabPress(tab.key)}
             style={[styles.tab, isActive && styles.tabActive]}
           >
-            <Ionicons
+            <AppIcon
               name={isActive ? tab.activeIcon : tab.icon}
               size={22}
               color={tintColor}
@@ -82,6 +82,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl,
   },
   tabActive: {
-    backgroundColor: colors.paper,
+    backgroundColor: colors.accent.yellow,
   },
 });

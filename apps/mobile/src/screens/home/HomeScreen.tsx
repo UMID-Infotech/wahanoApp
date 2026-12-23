@@ -1,3 +1,4 @@
+import { tileWidth } from "../../../../../packages/theme/driver";
 // apps/mobile/src/screens/home/HomeScreen.tsx
 import { useRouter } from "expo-router";
 import {
@@ -15,7 +16,9 @@ import EmptyState from "../../components/common/EmptyState";
 import ErrorState from "../../components/common/ErrorState";
 import Skeleton from "../../components/common/Skeleton";
 import ScreenLayout from "../../components/layout/ScreenLayout";
-import HeroSlider, { type HeroSlide } from "../../components/services/HeroSlider";
+import HeroSlider, {
+  type HeroSlide,
+} from "../../components/services/HeroSlider";
 import ServiceCard from "../../components/services/ServiceCard";
 import {
   HERO_ASPECT_RATIO,
@@ -49,7 +52,10 @@ export default function HomeScreen() {
 
   // Opens the page of the tapped service: /service/<slug>
   const handleServicePress = (service: Service) => {
-    router.push({ pathname: "/service/[slug]", params: { slug: service.slug } });
+    router.push({
+      pathname: "/service/[slug]",
+      params: { slug: service.slug },
+    });
   };
 
   const handleVideoPress = (slide: HeroSlide) => {
@@ -69,11 +75,17 @@ export default function HomeScreen() {
     if (plansState.status === "error") void plansState.retry();
   };
 
-  const cardWidth =
-    (screenWidth -
-      spacing.lg * 2 -
-      SERVICE_GRID_GAP * (SERVICE_GRID_COLUMNS - 1)) /
-    SERVICE_GRID_COLUMNS;
+  const available = screenWidth - spacing.lg * 2;
+  const cardWidth = tileWidth(
+    available,
+    SERVICE_GRID_COLUMNS,
+    SERVICE_GRID_GAP,
+  );
+  const compactWidth = tileWidth(
+    available,
+    available >= 350 ? 5 : 4,
+    SERVICE_GRID_GAP,
+  );
 
   // Hero slides = plans ticked as "Featured plan" in Admin.
   const heroSlides: HeroSlide[] = plansState.plans.map((plan) => ({
@@ -149,7 +161,8 @@ export default function HomeScreen() {
           />
           {__DEV__ ? (
             <AppText size="xs" color={colors.copy[400]} style={styles.devHint}>
-              DEV: services request failed ({servicesState.errorDetail ?? "unknown"})
+              DEV: services request failed (
+              {servicesState.errorDetail ?? "unknown"})
             </AppText>
           ) : null}
         </View>
@@ -164,11 +177,12 @@ export default function HomeScreen() {
 
     return (
       <View style={styles.grid}>
-        {servicesState.services.map((service) => (
+        {servicesState.services.map((service, index) => (
           <ServiceCard
             key={service.id}
             service={service}
-            width={cardWidth}
+            compact={index >= SERVICE_GRID_COLUMNS}
+            width={index >= SERVICE_GRID_COLUMNS ? compactWidth : cardWidth}
             // A service without a slug has no page to open.
             onPress={service.slug ? handleServicePress : undefined}
           />

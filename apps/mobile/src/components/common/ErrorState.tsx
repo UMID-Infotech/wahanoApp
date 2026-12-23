@@ -1,5 +1,5 @@
 // apps/mobile/src/components/common/ErrorState.tsx
-import { Ionicons } from "@expo/vector-icons";
+import AppIcon from "./AppIcon";
 import { StyleSheet, View } from "react-native";
 
 import { RETRY_LABEL } from "../../constants/homeConstants";
@@ -25,7 +25,7 @@ export default function ErrorState({
       accessibilityLiveRegion="polite"
       style={styles.container}
     >
-      <Ionicons name="alert-circle-outline" size={36} color={colors.copy[400]} />
+      <AppIcon name="alert-circle-outline" size={36} color={colors.copy[400]} />
       <AppText color={colors.copy[700]} style={styles.text}>
         {message}
       </AppText>

@@ -1,3 +1,4 @@
+import { colors } from "../theme/colors";
 // apps/mobile/src/constants/preloaderConstants.ts
 
 // How long the preloader screen stays visible (in milliseconds).
@@ -5,5 +6,4 @@
 export const PRELOADER_DURATION_MS = 4500;
 
 // Background colour behind the preloader image.
-// Matches the dark blue edges of the image so it blends on tall phone screens.
-export const PRELOADER_BACKGROUND_COLOR = "#010d52";
+export const PRELOADER_BACKGROUND_COLOR = colors.action;
