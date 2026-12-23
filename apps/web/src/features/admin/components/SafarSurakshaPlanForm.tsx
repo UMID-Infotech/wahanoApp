@@ -1,5 +1,4 @@
 import { IconPicker, remote } from "./IconPicker";
-import { PlanIcon } from "@/features/website/safar-suraksha/components/PlanIcon";
 import { ImageHint } from "@/shared/components/ImageGuidance";
 import { validVideo } from "./PlanMedia";
 import { PlanMedia } from "./PlanMedia";
@@ -82,11 +81,11 @@ const LANGUAGE_NAMES: Record<keyof LocalizedInput, string> = {
   en: "English",
 };
 
-const ICON_OPTIONS: Array<{ value: PlanIconName; label: string }> = [
-  { value: "shield", label: "Shield (protection)" },
-  { value: "medical", label: "Heart (medical)" },
-  { value: "disability", label: "Wallet (disability support)" },
-  { value: "family", label: "People (family)" },
+const legacyIcons: readonly PlanIconName[] = [
+  "shield",
+  "medical",
+  "disability",
+  "family",
 ];
 
 const SELECT_CLASS =
@@ -634,10 +633,10 @@ export function SafarSurakshaPlanForm({
 
     for (const [index, highlight] of highlights.entries()) {
       if (
-        !ICON_OPTIONS.some((o) => o.value === highlight.icon) &&
+        !legacyIcons.includes(highlight.icon) &&
         !(highlight.icon.startsWith("https://") && remote(highlight.icon))
       )
-        return `Highlight ${index + 1}: choose a preset or enter a valid HTTPS icon URL.`;
+        return `Highlight ${index + 1}: upload an icon or enter a valid HTTPS icon URL.`;
       for (const { code } of LANGUAGES) {
         const text = highlight.text[code].trim();
 
@@ -1314,29 +1313,11 @@ export function SafarSurakshaPlanForm({
                   Show on Banner
                 </label>
                 <div className="space-y-3">
-                  <div
-                    className="flex flex-wrap gap-2"
-                    role="group"
-                    aria-label={`Highlight ${index + 1} presets`}
-                  >
-                    {ICON_OPTIONS.map((o) => (
-                      <button
-                        type="button"
-                        key={o.value}
-                        aria-pressed={highlight.icon === o.value}
-                        className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-                        onClick={() => updateHighlightIcon(index, o.value)}
-                      >
-                        <PlanIcon type={o.value} />
-                        {o.label}
-                      </button>
-                    ))}
-                  </div>
                   <IconPicker
                     label={`Highlight ${index + 1} icon`}
                     endpoint="/api/admin/plan-icons"
                     value={
-                      ICON_OPTIONS.some((o) => o.value === highlight.icon)
+                      legacyIcons.includes(highlight.icon)
                         ? ""
                         : highlight.icon
                     }
