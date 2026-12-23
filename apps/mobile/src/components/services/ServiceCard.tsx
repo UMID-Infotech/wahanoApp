@@ -6,7 +6,8 @@ import { colors } from "../../theme/colors";
 import { radius, spacing } from "../../theme/spacing";
 import type { Service } from "../../types/Service";
 import AppText from "../common/AppText";
-import ImageKitImage from "../common/ImageKitImage";
+import { Image } from "expo-image";
+import { useState } from "react";
 
 interface ServiceCardProps {
   service: Service;
@@ -23,6 +24,7 @@ export default function ServiceCard({
   compact = false,
   onPress,
 }: ServiceCardProps) {
+  const [failed, mark] = useState("");
   const cardStyle = [
     styles.card,
     compact && styles.compact,
@@ -44,18 +46,22 @@ export default function ServiceCard({
       ) : (
         // Icon image from the backend.
         <View style={[styles.iconBox, styles.iconBoxLight]}>
-          <ImageKitImage
-            uri={service.icon}
-            style={styles.icon}
-            resizeMode="contain"
-            fallback={
-              <AppIcon
-                name="shield-checkmark-outline"
-                size={26}
-                color={colors.brand[600]}
-              />
-            }
-          />
+          {/^https?:\/\//i.test(service.icon) && failed !== service.icon ? (
+            <Image
+              key={service.icon}
+              source={{ uri: service.icon }}
+              contentFit="contain"
+              cachePolicy="memory-disk"
+              style={styles.icon}
+              onError={() => mark(service.icon)}
+            />
+          ) : (
+            <AppIcon
+              name="shield-checkmark-outline"
+              size={26}
+              color={colors.brand[600]}
+            />
+          )}
         </View>
       )}
       <AppText

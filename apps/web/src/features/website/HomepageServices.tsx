@@ -7,6 +7,22 @@ import type { SafarSurakshaPlan as Plan } from "@/shared/api/safarSurakshaPlanSe
 import { useSafarSurakshaText } from "./safar-suraksha/i18n/useSafarSurakshaText";
 
 type Entry = Service & { plans: Plan[] };
+function ServiceGlyph({ url, review }: { url: string; review: boolean }) {
+  const [failed, mark] = useState("");
+  const Fallback = review ? Star : Layers3;
+  return /^https?:\/\//i.test(url) && failed !== url ? (
+    <img
+      alt=""
+      loading="lazy"
+      referrerPolicy="no-referrer"
+      className="size-12 rounded-lg bg-paper object-contain p-1"
+      src={url}
+      onError={() => mark(url)}
+    />
+  ) : (
+    <Fallback size={34} />
+  );
+}
 export function useCatalogue() {
   return useQuery({
     queryKey: ["website-service-plans"],
@@ -211,7 +227,6 @@ export function HomepageServices() {
         </h2>
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
           {services.map((s) => {
-            const Icon = s.code === "REVIEW_RATING" ? Star : Layers3;
             const image = s.plans[0]?.image.card || s.image;
             return (
               <article
@@ -231,7 +246,10 @@ export function HomepageServices() {
                     className="relative grid aspect-[2/1] w-full place-items-center overflow-hidden bg-service-cover"
                   >
                     <div className="grid size-16 place-items-center rounded-2xl border border-white/30 bg-white/10 text-brand-highlight shadow-[0_0_0_24px_#ffffff0a,0_0_0_48px_#ffffff08,0_0_0_72px_#ffffff06]">
-                      <Icon size={34} />
+                      <ServiceGlyph
+                        url={s.icon}
+                        review={s.code === "REVIEW_RATING"}
+                      />
                     </div>
                   </div>
                 )}

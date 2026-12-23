@@ -1,3 +1,5 @@
+import { serviceIcons } from "../services/serviceIcons.js";
+import { env } from "../../config/env.js";
 import { updateSafarPrice, priceHistory } from "../services/planPricing.js";
 import { business } from "./business.js";
 import { complaints } from "./complaints.js";
@@ -133,6 +135,7 @@ router.put("/about", saveAbout);
 
 router.get("/price-history/:module/:id", priceHistory);
 router.patch("/safar-suraksha/plans/:id/pricing", updateSafarPrice);
+router.use("/service-icons", serviceIcons(env.IMAGEKIT_PRIVATE_KEY));
 router.get("/services", listServices(true));
 router.post("/services", saveService);
 router.put("/services/:id", saveService);

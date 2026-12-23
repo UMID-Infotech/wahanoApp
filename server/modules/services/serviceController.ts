@@ -5,6 +5,7 @@ import {
 } from "../finance/paymentController.js";
 import { Rules } from "../operations/models.js";
 import type { RequestHandler } from "express";
+import { validIcon } from "./serviceIcons.js";
 import { publicOffers } from "./publicOffers.js";
 import Service, { defaults, visible, serviceKind } from "./Service.js";
 import mongoose from "mongoose";
@@ -109,6 +110,10 @@ export const saveService: RequestHandler = async (req, res) => {
       : null;
     if (id && !current) {
       res.status(404).json({ message: "Service not found." });
+      return;
+    }
+    if (icon && icon !== current?.icon && !validIcon(icon)) {
+      res.status(400).json({message:"Enter a public HTTPS icon URL of up to 500 characters."});
       return;
     }
     const nextCode = (code ?? current?.code)?.trim();
@@ -236,7 +241,7 @@ export const saveService: RequestHandler = async (req, res) => {
       isActive,
       description,
       image,
-      icon,
+      icon: req.body.icon === undefined ? current?.icon ?? "" : icon,
     };
     const service = id
       ? await Service.findByIdAndUpdate(
