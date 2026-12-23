@@ -206,7 +206,7 @@ export function SafarSurakshaBottomNav() {
         <span
           className={`absolute left-1/2 flex -translate-x-1/2 items-center justify-center transition-all duration-300 ${
             active
-              ? "-top-4 h-14 w-14 rounded-full border-4 border-paper bg-gradient-to-br from-brand-500 to-brand-700 text-paper shadow-nav-active"
+              ? "-top-4 h-14 w-14 rounded-full border-4 border-paper bg-brand-highlight text-brand shadow-nav-active"
               : "top-1 h-10 w-10 rounded-full text-copy-500"
           }`}
         >

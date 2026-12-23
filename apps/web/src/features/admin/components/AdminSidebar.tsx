@@ -103,7 +103,7 @@ function Navigation({
                       "flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors focus-visible:outline-2",
                       compact && "justify-center",
                       active.link.path === to
-                        ? "bg-primary text-primary-foreground shadow-nav-active"
+                        ? "bg-brand-highlight text-brand shadow-nav-active"
                         : "text-brand-100 hover:bg-accent hover:text-paper",
                     )}
                   >

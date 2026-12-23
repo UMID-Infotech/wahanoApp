@@ -1,4 +1,4 @@
-// Platform-independent defaults. Existing admin and website palettes stay intact.
+// Platform-independent defaults. Used by native screens and the website, including admin.
 export const driverTheme = {
   navy: "#0B1D65",
   yellow: "#FFD51A",
