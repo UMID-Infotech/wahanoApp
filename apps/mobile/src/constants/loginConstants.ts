@@ -15,10 +15,7 @@ export function nationalNumber(input: string) {
   return compact;
 }
 
-// The backend has no OTP contract yet (handover: "OTP is pending").
-// While false, "Get OTP" only checks the number and shows a notice.
-// It never pretends that a code was sent.
-export const OTP_LOGIN_AVAILABLE = false;
+export const OTP_PATTERN = /^\d{6}$/;
 
 // Links. An empty value means "no destination confirmed yet".
 // Privacy policy: public website page /privacy-policy (WEB_BASE_URL + path).
@@ -34,7 +31,7 @@ export const LOGIN_TITLE = "Sign In / Sign Up";
 export const LOGIN_SUBTITLE = "Every ride builds your reputation.";
 export const LOGIN_PHONE_LABEL = "Mobile number";
 export const LOGIN_PHONE_PLACEHOLDER = "Enter mobile number";
-export const LOGIN_PHONE_HELPER = "A verification code will be sent by SMS.";
+export const LOGIN_PHONE_HELPER = "Local demo uses a terminal code. No SMS or call.";
 export const LOGIN_BUTTON_LABEL = "Get OTP";
 export const LOGIN_TERMS_PREFIX = "By continuing, you agree to our";
 export const LOGIN_TERMS_LABEL = "Terms & Conditions";
@@ -42,8 +39,7 @@ export const LOGIN_PRIVACY_LABEL = "Privacy Policy";
 export const LOGIN_HELP_PROMPT = "Need help getting started?";
 export const LOGIN_SUPPORT_LABEL = "Contact support";
 export const LOGIN_PHONE_ERROR = "Enter a valid 10-digit mobile number.";
-export const LOGIN_OTP_UNAVAILABLE =
-  "OTP sign-in is not available yet. Please try again later.";
+
 export const LINK_UNAVAILABLE_TITLE = "Not available yet";
 export const LINK_UNAVAILABLE_MESSAGE =
   "This page is not available in the app yet.";

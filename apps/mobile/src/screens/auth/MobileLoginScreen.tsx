@@ -1,5 +1,8 @@
 // apps/mobile/src/screens/auth/MobileLoginScreen.tsx
-import { useState } from "react";
+import { useRouter } from "expo-router";
+import { useSession } from "../../hooks/useSession";
+import { apiRequest, ApiError } from "../../api/apiClient";
+import { useEffect, useState } from "react";
 import {
   Alert,
   Image,
@@ -27,7 +30,6 @@ import {
   LOGIN_BADGE,
   LOGIN_BUTTON_LABEL,
   LOGIN_HELP_PROMPT,
-  LOGIN_OTP_UNAVAILABLE,
   LOGIN_PHONE_ERROR,
   LOGIN_PHONE_HELPER,
   LOGIN_PHONE_LABEL,
@@ -38,7 +40,7 @@ import {
   LOGIN_TERMS_LABEL,
   LOGIN_TERMS_PREFIX,
   LOGIN_TITLE,
-  OTP_LOGIN_AVAILABLE,
+  OTP_PATTERN,
   PHONE_COUNTRY_CODE,
   nationalNumber,
   PHONE_PATTERN,
@@ -64,7 +66,10 @@ const openLink = (url: string) => {
 export default function MobileLoginScreen() {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const heroHeight = Math.max(insets.top + 172, Math.min(width * 355 / 390, height * 0.42, 390));
+  const heroHeight = Math.max(
+    insets.top + 172,
+    Math.min((width * 355) / 390, height * 0.42, 390),
+  );
   const top = Math.max(insets.top, heroHeight * 0.17);
   const artHeight = heroHeight - top;
   const [phone, setPhone] = useState<string>("");
@@ -78,23 +83,71 @@ export default function MobileLoginScreen() {
     setNotice(null);
   };
 
-  const handleSubmit = () => {
+  const router = useRouter();
+  const { status, refreshSession } = useSession();
+  const [challenge, setChallenge] = useState("");
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [deadline, setDeadline] = useState(0);
+  const [seconds, setSeconds] = useState(0);
+  const [verified, setVerified] = useState(false);
+  useEffect(() => {
+    if (status === "authenticated") router.replace("/");
+  }, [status, router]);
+  useEffect(() => {
+    if (!deadline) return;
+    const timer = setInterval(() => {
+      const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      setSeconds(left);
+      if (!left) clearInterval(timer);
+    }, 500);
+    return () => clearInterval(timer);
+  }, [deadline]);
+
+  const submit = async (resend = false) => {
+    if (busy) return;
     Keyboard.dismiss();
-    if (!PHONE_PATTERN.test(phone)) {
-      setNotice(null);
-      setErrorMessage(LOGIN_PHONE_ERROR);
-      return;
+    setNotice(null);
+    setErrorMessage(null);
+    if (!PHONE_PATTERN.test(phone)) return setErrorMessage(LOGIN_PHONE_ERROR);
+    setBusy(true);
+    try {
+      if (!challenge || resend) {
+        const result = await apiRequest<{
+          challenge: string;
+          resendSeconds: number;
+        }>("/api/auth/driver-otp/request", { method: "POST", body: { phone } });
+        if (!result?.challenge) throw new Error();
+        setChallenge(result.challenge);
+        setCode("");
+        setSeconds(result.resendSeconds);
+        setDeadline(Date.now() + result.resendSeconds * 1000);
+      } else {
+        if (!verified) {
+          if (!OTP_PATTERN.test(code))
+            return setErrorMessage("Enter the six-digit code.");
+          const result = await apiRequest<{ success: boolean }>(
+            "/api/auth/driver-otp/verify",
+            { method: "POST", body: { phone, challenge, code } },
+          );
+          if (!result?.success) throw new Error();
+          setVerified(true);
+          setCode("");
+        }
+        await refreshSession();
+        setNotice("If Home does not open, retry the session check.");
+      }
+    } catch (error) {
+      setNotice(
+        error instanceof ApiError
+          ? error.message
+          : "Cannot reach the demo server. Check your connection.",
+      );
+    } finally {
+      setBusy(false);
     }
-
-    if (!OTP_LOGIN_AVAILABLE) {
-      // No OTP contract yet: never show a "code sent" result.
-      setNotice(LOGIN_OTP_UNAVAILABLE);
-      return;
-    }
-
-    // TODO(backend): request the OTP for `phone`, then open the
-    // verify-code screen. Show success only after the server accepts it.
   };
+  const handleSubmit = () => void submit();
 
   return (
     <KeyboardAvoidingView
@@ -107,12 +160,20 @@ export default function MobileLoginScreen() {
         contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xl }}
       >
         <View style={[styles.hero, { height: heroHeight, paddingTop: top }]}>
-          <View accessible accessibilityRole="image" accessibilityLabel="Wahano"
-            style={[styles.logo, { height: artHeight * 0.4 }]}>
+          <View
+            accessible
+            accessibilityRole="image"
+            accessibilityLabel="Wahano"
+            style={[styles.logo, { height: artHeight * 0.4 }]}
+          >
             <WahanoLogo />
           </View>
-          <Image source={loginCar} resizeMode="contain" accessible={false}
-            style={[styles.car, { height: artHeight * 0.52 }]} />
+          <Image
+            source={loginCar}
+            resizeMode="contain"
+            accessible={false}
+            style={[styles.car, { height: artHeight * 0.52 }]}
+          />
         </View>
 
         <View style={[styles.card, shadows.card]}>
@@ -135,28 +196,84 @@ export default function MobileLoginScreen() {
               accessibilityRole="header"
               style={styles.centered}
             >
-              {LOGIN_TITLE}
+              {challenge ? "Verify mobile number" : LOGIN_TITLE}
             </AppText>
             <AppText size="sm" color={colors.copy[500]} style={styles.centered}>
-              {LOGIN_SUBTITLE}
+              {challenge ? "+91 " + phone : LOGIN_SUBTITLE}
             </AppText>
           </View>
 
           <View style={styles.form}>
-            <Input
-              label={LOGIN_PHONE_LABEL}
-              value={phone}
-              onChangeText={handlePhoneChange}
-              placeholder={LOGIN_PHONE_PLACEHOLDER}
-              prefix={PHONE_COUNTRY_CODE}
-              keyboardType="number-pad"
-              errorMessage={errorMessage}
-              onSubmitEditing={handleSubmit}
-            />
-            <AppText size="xs" color={colors.copy[500]} style={styles.centered}>
-              {LOGIN_PHONE_HELPER}
-            </AppText>
-
+            {challenge ? (
+              <>
+                {!verified && (
+                  <Input
+                    label="Verification code"
+                    value={code}
+                    keyboardType="number-pad"
+                    maxLength={6}
+                    errorMessage={errorMessage}
+                    onChangeText={(value) => {
+                      setCode(value.replace(/\D/g, ""));
+                      setErrorMessage(null);
+                      setNotice(null);
+                    }}
+                    onSubmitEditing={handleSubmit}
+                  />
+                )}
+                <AppText size="sm" style={styles.centered}>
+                  {verified
+                    ? "Code verified."
+                    : "Demo only · Check the server terminal for " +
+                      challenge.slice(0, 6) +
+                      ". Valid for 5 minutes."}
+                </AppText>
+                {!verified && (
+                  <Button
+                    disabled={busy || seconds > 0}
+                    variant="light"
+                    label={
+                      seconds ? "Resend in " + seconds + "s" : "Resend code"
+                    }
+                    onPress={() => void submit(true)}
+                  />
+                )}
+                <Button
+                  disabled={busy}
+                  variant="light"
+                  label="Change number"
+                  onPress={() => {
+                    setChallenge("");
+                    setCode("");
+                    setNotice(null);
+                    setErrorMessage(null);
+                    setVerified(false);
+                  }}
+                />
+              </>
+            ) : (
+              <>
+                <Input
+                  label={LOGIN_PHONE_LABEL}
+                  value={phone}
+                  onChangeText={(value) => {
+                    if (!busy) handlePhoneChange(value);
+                  }}
+                  placeholder={LOGIN_PHONE_PLACEHOLDER}
+                  prefix={PHONE_COUNTRY_CODE}
+                  keyboardType="number-pad"
+                  errorMessage={errorMessage}
+                  onSubmitEditing={handleSubmit}
+                />
+                <AppText
+                  size="xs"
+                  color={colors.copy[500]}
+                  style={styles.centered}
+                >
+                  {LOGIN_PHONE_HELPER}
+                </AppText>
+              </>
+            )}
             {notice ? (
               <AppText
                 size="sm"
@@ -170,7 +287,16 @@ export default function MobileLoginScreen() {
 
             <Button
               style={styles.submit}
-              label={LOGIN_BUTTON_LABEL}
+              disabled={busy}
+              label={
+                busy
+                  ? "Please wait…"
+                  : verified
+                    ? "Retry session"
+                    : challenge
+                      ? "Verify & continue"
+                      : LOGIN_BUTTON_LABEL
+              }
               variant="dark"
               fullWidth
               onPress={handleSubmit}

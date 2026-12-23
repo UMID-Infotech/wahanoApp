@@ -1,4 +1,6 @@
-import { isRestricted } from "../operations/accessPolicy.js";
+import { randomUUID } from "node:crypto";
+import { createDemoOtp, demoEnabled, eligibleDriver } from "./demoOtp.js";
+import { canUseOtp, isRestricted } from "../operations/accessPolicy.js";
 import type { CookieOptions, RequestHandler } from "express";
 import jwt, { type SignOptions } from "jsonwebtoken";
 import type { Types } from "mongoose";
@@ -248,4 +250,105 @@ export const logout: RequestHandler = (_req, res) => {
     success: true,
     message: "Logout successful.",
   });
+};
+
+const demoOtp = demoEnabled(env.demo, env.isProduction, env.MONGODB_URI)
+  ? createDemoOtp((code, tag) =>
+      console.log(`[LOCAL DEMO ONLY] ${tag} OTP ${code}`),
+    )
+  : null;
+
+export const requestDriverOtp: RequestHandler = async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (!demoOtp) {
+    res
+      .status(503)
+      .json({
+        message: "OTP login is available on the local demo server only.",
+      });
+    return;
+  }
+  const phone = req.body?.phone;
+  if (
+    typeof phone !== "string" ||
+    !MOBILE_PATTERN.test(phone) ||
+    !(await canUseOtp(phone))
+  ) {
+    res.status(400).json({ message: "Cannot issue a code for this number." });
+    return;
+  }
+  const result = demoOtp.issue(req.body?.phone, req.ip ?? "unknown");
+  if (!result) {
+    res
+      .status(result === null ? 400 : 429)
+      .json({
+        message:
+          result === null
+            ? "Invalid mobile number."
+            : "Please wait before requesting another code. After repeated requests, wait 10 minutes.",
+      });
+    return;
+  }
+  res.json({ success: true, ...result });
+};
+
+export const verifyDriverOtp: RequestHandler = async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const { phone, challenge, code } = req.body ?? {};
+  if (!demoOtp || !demoOtp.consume(phone, challenge, code)) {
+    res
+      .status(401)
+      .json({
+        message: "Invalid or expired code. Check the code or request another.",
+      });
+    return;
+  }
+  const deny = () =>
+    res
+      .status(403)
+      .json({ message: "Driver login unavailable. Contact support." });
+  try {
+    if (!(await canUseOtp(phone))) {
+      deny();
+      return;
+    }
+    // Include historical country/trunk prefixes and formatted numbers.
+    const pattern = new RegExp(
+      "^(?:(?:\\+?91|0)[ ()-]*)?" + phone.split("").join("[ ()-]*") + "$",
+    );
+    const matches = await User.find({ phone: pattern })
+      .select("+blockedAt +sessionVersion")
+      .limit(2);
+    if (matches.length > 1) {
+      deny();
+      return;
+    }
+    let user = matches[0];
+    if (!user) {
+      // Required fields until profile completion. Non-deliverable demo address.
+      user = await User.create({
+        phone,
+        role: ROLES.DRIVER,
+        status: USER_STATUS.ACTIVE,
+        name: "Driver",
+        email: randomUUID() + "@driver.invalid",
+        password: randomUUID(),
+      });
+    }
+    if (!eligibleDriver(user)) {
+      deny();
+      return;
+    }
+    user.lastLogin = new Date();
+    await user.save();
+    res.cookie(AUTH_COOKIE_NAME, createToken(user._id, user.sessionVersion), {
+      ...cookieOptions(),
+      maxAge: COOKIE_MAX_AGE,
+    });
+    res.json({ success: true });
+  } catch {
+    res
+      .status(500)
+      .json({ message: "Unable to sign in. Please request a new code." });
+  }
 };

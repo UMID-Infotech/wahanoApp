@@ -42,3 +42,11 @@ Passed TypeScript, node --test address.test.mjs location.test.mjs theme.test.mjs
 Updated the shared sign-in and registration screen against Figma 3:2231 using the approved palette, shared ImageKit logo and bundled car illustration. Indian number formatting and input validation only. SMS, verification and account creation are pending. Terms and support destinations still need confirmation.
 
 Passed TypeScript, node --test *.test.mjs (16 tests), mocked input and notice checks, and Expo Android/iOS exports. Device review pending for keyboard layout, gradient, small screens and logo fallback.
+
+## MOBILE-04.2 and 04.3 — Local demo OTP and driver registration
+
+Run npm run demo:server with a ready local wahano_demo database. Point Expo at the PC LAN origin via EXPO_PUBLIC_API_BASE_URL. Use a synthetic Indian mobile number. Match the six-character reference to the demo terminal code. No SMS or voice delivery. Normal and production servers reject these challenges.
+
+POST /api/auth/driver-otp/request accepts phone. POST /api/auth/driver-otp/verify accepts phone, challenge and code. Recheck the driver session via /api/auth/me. A new demo driver gets a temporary name and non-deliverable email until profile completion. Existing accounts retain their details.
+
+Automated checks passed for mobile tests, mobile and auth route TypeScript, Android and iOS Expo exports and isolated OTP tests with mocked database methods. Device QA pending for cookies, Home, GPS prompt and repeat login. Real SMS remains pending.
