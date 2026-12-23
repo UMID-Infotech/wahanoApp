@@ -2,6 +2,7 @@ import * as Location from "expo-location";
 import { useEffect } from "react";
 import { Alert, AppState, Linking, Platform } from "react-native";
 import { useSession } from "../hooks/useSession";
+import { resolveAddress } from "./address";
 import { captureLocation, type DeviceLocation } from "./capture";
 
 const device: DeviceLocation = {
@@ -15,20 +16,36 @@ const device: DeviceLocation = {
   }),
 };
 
-export const captureCurrentLocation = () => captureLocation(device);
+// Start and end actions must each request a separate fresh fix.
+export async function captureCurrentLocation(current: () => boolean = () => true) {
+  const active = () => current() && device.active();
+  const fix = await captureLocation({ ...device, active });
+  if (fix.status !== "ok") return fix;
+  return resolveAddress(fix, Location.reverseGeocodeAsync, active);
+}
 
 let busy = false;
 async function check(test: boolean, current: () => boolean) {
   if (busy || !current() || !device.active()) return;
   busy = true;
-  const result = await captureLocation({ ...device, active: () => current() && device.active() });
+  const result = await captureCurrentLocation(current);
   busy = false;
   if (!current() || !device.active() || result.status === "inactive") return;
   if (result.status === "ok") {
     if (test) {
       const accuracy = result.accuracy == null ? "Unavailable" : Math.round(result.accuracy) + " m";
-      Alert.alert("Location received", "Accuracy: " + accuracy + "\nTime: " +
-        new Date(result.capturedAt).toLocaleTimeString());
+      const place = result.place;
+      const summary = [
+        result.address,
+        place && [place.city, place.state, place.postalCode].filter(Boolean).join(" · "),
+        "Accuracy: " + accuracy,
+        "Time: " + new Date(result.capturedAt).toLocaleTimeString(),
+      ].filter(Boolean).join("\n");
+      Alert.alert(place ? "Location received" : "GPS received", summary,
+        place ? [{ text: "OK" }] : [
+          { text: "Close", style: "cancel" },
+          { text: "Retry", onPress: () => void check(true, current) },
+        ]);
     }
     return;
   }
@@ -48,8 +65,8 @@ async function check(test: boolean, current: () => boolean) {
 }
 
 function explain(test: boolean, current: () => boolean) {
-  Alert.alert(test ? "Test GPS" : "Set up ride location",
-    "Check your current location once while Wahano is open. This check is not saved or sent to Wahano.",
+  Alert.alert(test ? "Test GPS and address" : "Set up ride location",
+    "Use your phone’s location service to check your current location and address once. This check is not saved or sent to Wahano.",
     [{ text: "Later", style: "cancel" },
      { text: "Continue", onPress: () => void check(test, current) }]);
 }

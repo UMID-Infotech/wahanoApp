@@ -30,3 +30,9 @@ The header city row is removed. First authenticated foreground setup offers a on
 Node 24.24.0 isolated checks passed with TypeScript (tsc --noEmit), node --test location.test.mjs theme.test.mjs (8 tests), Expo config introspection and Android/iOS Expo bundle exports. No physical device verification yet.
 
 Device QA pending. While mobile OTP is unavailable, long-press the home logo in Expo development mode, confirm the GPS test and check time and accuracy. Check denial, retry, disabled services and system settings. No driver login is required for this diagnostic. Verify authenticated first-use and both platforms before release.
+
+### MOBILE-03.3 | 23 December 2026
+
+Foreground address lookup uses Expo reverse geocoding on a fresh position. The platform geocoder may need network access. The eight-second timeout retains the fix with an explicit unavailable address. No persistence or ride submission. The header city selector remains removed.
+
+Passed TypeScript, node --test address.test.mjs location.test.mjs theme.test.mjs (13 tests using synthetic data), and Android/iOS Expo exports. Device QA pending. Long-press the logo in development, confirm Test GPS and address, and verify address, timestamp and accuracy locally. Avoid sharing precise addresses. Test offline and retry.
