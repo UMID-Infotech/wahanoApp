@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { apiRequest } from "@/shared/api/api";
 
 type Library = { icons: { url: string; name: string }[]; more: boolean };
@@ -74,6 +74,7 @@ export function IconPicker({
   busy: boolean;
   setBusy: (busy: boolean) => void;
 }) {
+  const fileInput = useRef<HTMLInputElement>(null);
   const [mode, select] = useState<(typeof modes)[number]>("Upload");
   const [library, show] = useState<Library>();
   const [page, at] = useState(0);
@@ -156,6 +157,7 @@ export function IconPicker({
                 : action
             }
             onClick={() => {
+              if (m === "Upload") fileInput.current?.click();
               select(m);
               fail("");
               if (m === "Media Library") browse(0);
@@ -165,28 +167,29 @@ export function IconPicker({
           </button>
         ))}
       </div>
+      <input
+        aria-label={"Upload " + label.toLowerCase()}
+        type="file"
+        accept="image/png,image/webp,image/svg+xml"
+        ref={fileInput}
+        hidden
+        onChange={(e) => {
+          const file = e.currentTarget.files?.[0];
+          e.currentTarget.value = "";
+          if (file)
+            void run(async () => {
+              const body = new FormData();
+              body.append("icon", await renderIcon(file), "service.png");
+              const result = await apiRequest<{ url: string }>(endpoint, {
+                method: "POST",
+                body,
+              });
+              apply(result.url);
+            });
+        }}
+      />
       {mode === "Upload" ? (
         <>
-          <input
-            aria-label={"Upload " + label.toLowerCase()}
-            type="file"
-            accept="image/png,image/webp,image/svg+xml"
-            className="block w-full text-sm"
-            onChange={(e) => {
-              const file = e.currentTarget.files?.[0];
-              e.currentTarget.value = "";
-              if (file)
-                void run(async () => {
-                  const body = new FormData();
-                  body.append("icon", await renderIcon(file), "service.png");
-                  const result = await apiRequest<{ url: string }>(endpoint, {
-                    method: "POST",
-                    body,
-                  });
-                  apply(result.url);
-                });
-            }}
-          />
           <p className="text-xs text-muted-foreground">
             PNG, WebP or SVG · 500 KB max · Saved immediately to ImageKit as a
             512 × 512 PNG. Save the form to apply it.
