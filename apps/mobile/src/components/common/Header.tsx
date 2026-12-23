@@ -1,3 +1,4 @@
+import { testLocation } from "../../location/foreground";
 import Constants from "expo-constants";
 import { Image } from "expo-image";
 import { useState } from "react";
@@ -27,12 +28,9 @@ interface HeaderProps {
   onHomePress?: () => void;
   onWalletPress?: () => void;
   onNotificationsPress?: () => void;
-  onLocationPress?: () => void;
   avatarUrl?: string;
   balancePaise?: number;
   unreadCount?: number;
-  city?: string;
-  stateName?: string;
 }
 
 export default function Header({
@@ -43,12 +41,9 @@ export default function Header({
   onHomePress,
   onWalletPress,
   onNotificationsPress,
-  onLocationPress,
   avatarUrl,
   balancePaise,
   unreadCount = 0,
-  city,
-  stateName,
 }: HeaderProps) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -65,10 +60,6 @@ export default function Header({
         })
       : "₹ —";
   const count = signedIn ? unreadCount : 0;
-  const location =
-    [city?.trim(), stateName?.trim()].filter(Boolean).join(", ") ||
-    "Select city";
-
   return (
     <View
       style={[
@@ -84,6 +75,7 @@ export default function Header({
         <Pressable
           accessibilityLabel="Wahano home"
           accessibilityRole={onHomePress ? "button" : "image"}
+          onLongPress={__DEV__ ? testLocation : undefined}
           onPress={onHomePress}
           disabled={!onHomePress}
           style={styles.logo}
@@ -193,29 +185,6 @@ export default function Header({
           )}
         </View>
       </View>
-      <Pressable
-        style={styles.location}
-        disabled={!onLocationPress}
-        onPress={onLocationPress}
-        accessibilityRole={onLocationPress ? "button" : "text"}
-        accessibilityLabel={location}
-      >
-        <AppIcon
-          name="location-outline"
-          size={16}
-          color={colors.accent.yellow}
-        />
-        <AppText
-          numberOfLines={1}
-          color={colors.paper}
-          weight="semibold"
-          size="sm"
-          style={styles.city}
-        >
-          {location}
-        </AppText>
-        <AppIcon name="chevron-down" size={14} color={colors.accent.yellow} />
-      </Pressable>
     </View>
   );
 }
@@ -273,13 +242,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.danger,
   },
   login: { paddingHorizontal: spacing.sm },
-  location: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    maxWidth: "100%",
-    minHeight: 40,
-    gap: spacing.sm,
-  },
-  city: { flexShrink: 1 },
 });

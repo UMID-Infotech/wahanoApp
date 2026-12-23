@@ -22,3 +22,11 @@ Scaffold ready. Runtime and all device checks pending. Pair each screen ID in De
 For each machine record OS, Node, npm, Expo SDK, React Native, React, Expo Router, TypeScript, lockfile commit, phone OS, Expo Go or dev client version and launch outcome. Both records pending.
 ## Backend dependencies
 Agraj to confirm test origin, synthetic users, session compatibility, private uploads, OTP, tickets, notifications, invoice and activation contracts. No production access needed.
+
+### MOBILE-03.2 | 23 December 2026
+
+The header city row is removed. First authenticated foreground setup offers a one-time location check when permission is undetermined. No background tracking, address lookup, ride mutation, storage or coordinate logging. A fresh capture is required per future ride action.
+
+Node 24.24.0 isolated checks passed with TypeScript (tsc --noEmit), node --test location.test.mjs theme.test.mjs (8 tests), Expo config introspection and Android/iOS Expo bundle exports. No physical device verification yet.
+
+Device QA pending. While mobile OTP is unavailable, long-press the home logo in Expo development mode, confirm the GPS test and check time and accuracy. Check denial, retry, disabled services and system settings. No driver login is required for this diagnostic. Verify authenticated first-use and both platforms before release.
