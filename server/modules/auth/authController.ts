@@ -21,11 +21,15 @@ const cookieOptions = (): CookieOptions => ({
   sameSite: "lax",
 });
 
-const createToken = (userId: Types.ObjectId, version = 0): string => {
+const createToken = (
+  userId: Types.ObjectId,
+  version = 0,
+  expiresIn: SignOptions["expiresIn"] = env.JWT_EXPIRES_IN as SignOptions["expiresIn"],
+): string => {
   const payload: AuthTokenPayload = { userId: userId.toString(), version };
 
   return jwt.sign(payload, env.JWT_SECRET, {
-    expiresIn: env.JWT_EXPIRES_IN as SignOptions["expiresIn"],
+    expiresIn,
   });
 };
 
@@ -258,35 +262,56 @@ const demoOtp = demoEnabled(env.demo, env.isProduction, env.MONGODB_URI)
     )
   : null;
 
+const driverSeconds = 30 * 24 * 60 * 60;
+const unavailable =
+  "Driver login unavailable. Please contact the administrator.";
+
+async function driverAccess(phone: string) {
+  if (!(await canUseOtp(phone))) {
+    return {
+      message:
+        "Your mobile number has been blacklisted. Kindly contact the administrator.",
+    };
+  }
+  // Include historical country/trunk prefixes and formatted numbers.
+  const pattern = new RegExp(
+    "^(?:(?:\\+?91|0)[ ()-]*)?" + phone.split("").join("[ ()-]*") + "$",
+  );
+  const matches = await User.find({ phone: pattern })
+    .select("+blockedAt +sessionVersion")
+    .limit(2);
+  if (matches.length > 1 || (matches[0] && !eligibleDriver(matches[0]))) {
+    return { message: unavailable };
+  }
+  return { user: matches[0] };
+}
+
 export const requestDriverOtp: RequestHandler = async (req, res) => {
   res.set("Cache-Control", "no-store");
   if (!demoOtp) {
-    res
-      .status(503)
-      .json({
-        message: "OTP login is available on the local demo server only.",
-      });
+    res.status(503).json({
+      message: "OTP login is available on the local demo server only.",
+    });
     return;
   }
   const phone = req.body?.phone;
-  if (
-    typeof phone !== "string" ||
-    !MOBILE_PATTERN.test(phone) ||
-    !(await canUseOtp(phone))
-  ) {
+  if (typeof phone !== "string" || !MOBILE_PATTERN.test(phone)) {
     res.status(400).json({ message: "Cannot issue a code for this number." });
     return;
   }
-  const result = demoOtp.issue(req.body?.phone, req.ip ?? "unknown");
+  const access = await driverAccess(phone);
+  if ("message" in access) {
+    res.status(403).json(access);
+    return;
+  }
+  const result = demoOtp.issue(phone, req.ip ?? "unknown");
   if (!result) {
-    res
-      .status(result === null ? 400 : 429)
-      .json({
-        message:
-          result === null
-            ? "Invalid mobile number."
-            : "Please wait before requesting another code. After repeated requests, wait 10 minutes.",
-      });
+    res.status(result === null ? 400 : 429).json({
+      message:
+        result === null
+          ? "Invalid mobile number."
+          : "Please wait before requesting another code. After repeated requests, wait 10 minutes.",
+    });
     return;
   }
   res.json({ success: true, ...result });
@@ -296,34 +321,18 @@ export const verifyDriverOtp: RequestHandler = async (req, res) => {
   res.set("Cache-Control", "no-store");
   const { phone, challenge, code } = req.body ?? {};
   if (!demoOtp || !demoOtp.consume(phone, challenge, code)) {
-    res
-      .status(401)
-      .json({
-        message: "Invalid or expired code. Check the code or request another.",
-      });
+    res.status(401).json({
+      message: "Invalid or expired code. Check the code or request another.",
+    });
     return;
   }
-  const deny = () =>
-    res
-      .status(403)
-      .json({ message: "Driver login unavailable. Contact support." });
   try {
-    if (!(await canUseOtp(phone))) {
-      deny();
+    const access = await driverAccess(phone);
+    if ("message" in access) {
+      res.status(403).json(access);
       return;
     }
-    // Include historical country/trunk prefixes and formatted numbers.
-    const pattern = new RegExp(
-      "^(?:(?:\\+?91|0)[ ()-]*)?" + phone.split("").join("[ ()-]*") + "$",
-    );
-    const matches = await User.find({ phone: pattern })
-      .select("+blockedAt +sessionVersion")
-      .limit(2);
-    if (matches.length > 1) {
-      deny();
-      return;
-    }
-    let user = matches[0];
+    let user = access.user;
     if (!user) {
       // Required fields until profile completion. Non-deliverable demo address.
       user = await User.create({
@@ -336,15 +345,19 @@ export const verifyDriverOtp: RequestHandler = async (req, res) => {
       });
     }
     if (!eligibleDriver(user)) {
-      deny();
+      res.status(403).json({ message: unavailable });
       return;
     }
     user.lastLogin = new Date();
     await user.save();
-    res.cookie(AUTH_COOKIE_NAME, createToken(user._id, user.sessionVersion), {
-      ...cookieOptions(),
-      maxAge: COOKIE_MAX_AGE,
-    });
+    res.cookie(
+      AUTH_COOKIE_NAME,
+      createToken(user._id, user.sessionVersion, driverSeconds),
+      {
+        ...cookieOptions(),
+        maxAge: driverSeconds * 1000,
+      },
+    );
     res.json({ success: true });
   } catch {
     res

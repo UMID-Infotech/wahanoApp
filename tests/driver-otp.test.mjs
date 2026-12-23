@@ -35,9 +35,8 @@ test("cooldown, binding, resend invalidation, expiry, replay and attempts", () =
   assert.ok(!otp.consume(phone, two.challenge, code));
   time += 30000;
   const three = send();
-  for (let i = 0; i < 5; i++)
-    assert.ok(!otp.consume(phone, three.challenge, "wrong"));
-  assert.ok(!otp.consume(phone, three.challenge, code));
+  assert.ok(!otp.consume(phone, three.challenge, "wrong"));
+  assert.ok(!otp.consume(phone, three.challenge, "bad"));
   time += 30000;
   const four = send();
   time += 300000;
@@ -63,7 +62,7 @@ test("mock DB: verify before creation, session issued, reuse driver and respect 
   process.env.NODE_ENV = "development";
   process.env.JWT_SECRET = randomUUID();
   process.argv.push("--demo", "--local");
-  const { requestDriverOtp, verifyDriverOtp } =
+  const { requestDriverOtp, verifyDriverOtp, logout } =
     await import("../server/modules/auth/authController.ts");
   const { default: User } = await import("../server/modules/users/User.ts");
   const { Restriction } =
@@ -96,14 +95,19 @@ test("mock DB: verify before creation, session issued, reuse driver and respect 
     json(data) {
       this.data = data;
     },
-    cookie(name) {
+    clearCookie(name) {
+      this.cleared = name;
+    },
+    cookie(name, token, options) {
+      this.token = token;
+      this.options = options;
       this.name = name;
     },
   };
   const req = { body: { phone }, ip: "local" };
   await requestDriverOtp(req, res);
   assert.equal(rows.length, 0);
-  assert.match(code, /^\d{6}$/);
+  assert.match(code, /^\d{4}$/);
   assert.equal(res.data.code, undefined);
   req.body.challenge = res.data.challenge;
   req.body.code = code;
@@ -111,6 +115,13 @@ test("mock DB: verify before creation, session issued, reuse driver and respect 
   assert.equal(res.name, "token");
   assert.equal(rows.length, 1);
   assert.equal(rows[0].role, "driver");
+  const { default: jwt } = await import("jsonwebtoken");
+  const { env } = await import("../server/config/env.ts");
+  const payload = jwt.verify(res.token, env.JWT_SECRET);
+  assert.equal(payload.exp - payload.iat, 30 * 86400);
+  assert.equal(res.options.maxAge, 30 * 86400000);
+  await logout(req, res);
+  assert.equal(res.cleared, "token");
   await verifyDriverOtp(req, res);
   assert.equal(res.n, 401);
   req.body.phone = "6000000001";
@@ -124,5 +135,45 @@ test("mock DB: verify before creation, session issued, reuse driver and respect 
   assert.equal(rows.length, 1);
   blocked = true;
   await requestDriverOtp(req, res);
-  assert.equal(res.n, 400);
+  assert.equal(res.n, 403);
+  assert.match(res.data.message, /blacklisted/);
+  blocked = false;
+  rows[0].blockedAt = new Date();
+  code = null;
+  await requestDriverOtp(req, res);
+  assert.equal(res.n, 403);
+  assert.equal(code, null);
+  rows[0].blockedAt = undefined;
+  req.body.phone = "6000000002";
+  await requestDriverOtp(req, res);
+  req.body.challenge = res.data.challenge;
+  req.body.code = code;
+  blocked = true;
+  res.name = null;
+  await verifyDriverOtp(req, res);
+  assert.equal(res.n, 403);
+  assert.match(res.data.message, /blacklisted/);
+  assert.equal(res.name, null);
+  assert.equal(rows.length, 1);
+});
+
+test("five wrong codes across resends lock the number even on a different IP", () => {
+  let time = 0,
+    code;
+  const otp = createDemoOtp(
+    (c) => (code = c),
+    () => time,
+  );
+  const first = otp.issue(phone, "a");
+  for (let i = 0; i < 4; i++)
+    assert.equal(otp.consume(phone, first.challenge, "bad"), false);
+  time = 30000;
+  const next = otp.issue(phone, "b");
+  assert.ok(next.challenge);
+  assert.equal(otp.consume(phone, next.challenge, "bad"), false);
+  assert.equal(otp.consume(phone, next.challenge, code), false);
+  time = 60000;
+  assert.equal(otp.issue(phone, "c"), false);
+  time = 630001;
+  assert.ok(otp.issue(phone, "c").challenge);
 });

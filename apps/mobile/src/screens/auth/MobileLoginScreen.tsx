@@ -125,7 +125,7 @@ export default function MobileLoginScreen() {
       } else {
         if (!verified) {
           if (!OTP_PATTERN.test(code))
-            return setErrorMessage("Enter the six-digit code.");
+            return setErrorMessage("Enter the four-digit code.");
           const result = await apiRequest<{ success: boolean }>(
             "/api/auth/driver-otp/verify",
             { method: "POST", body: { phone, challenge, code } },
@@ -208,10 +208,10 @@ export default function MobileLoginScreen() {
               <>
                 {!verified && (
                   <Input
-                    label="Verification code"
+                    label="4-digit verification code"
                     value={code}
                     keyboardType="number-pad"
-                    maxLength={6}
+                    maxLength={4}
                     errorMessage={errorMessage}
                     onChangeText={(value) => {
                       setCode(value.replace(/\D/g, ""));

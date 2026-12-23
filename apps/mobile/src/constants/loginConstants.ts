@@ -15,7 +15,7 @@ export function nationalNumber(input: string) {
   return compact;
 }
 
-export const OTP_PATTERN = /^\d{6}$/;
+export const OTP_PATTERN = /^\d{4}$/;
 
 // Links. An empty value means "no destination confirmed yet".
 // Privacy policy: public website page /privacy-policy (WEB_BASE_URL + path).

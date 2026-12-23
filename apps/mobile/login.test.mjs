@@ -32,8 +32,8 @@ test("rejects invalid prefixes, foreign codes, letters and extra digits", () => 
   }
 });
 
-test("OTP requires six digits", () => {
-  assert.ok(OTP_PATTERN.test("123456"));
-  for (const code of ["12345", "1234567", "12345a"])
+test("OTP requires four digits", () => {
+  assert.ok(OTP_PATTERN.test("0123"));
+  for (const code of ["123", "12345", "123456", "123a"])
     assert.ok(!OTP_PATTERN.test(code));
 });

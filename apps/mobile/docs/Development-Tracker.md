@@ -50,3 +50,11 @@ Run npm run demo:server with a ready local wahano_demo database. Point Expo at t
 POST /api/auth/driver-otp/request accepts phone. POST /api/auth/driver-otp/verify accepts phone, challenge and code. Recheck the driver session via /api/auth/me. A new demo driver gets a temporary name and non-deliverable email until profile completion. Existing accounts retain their details.
 
 Automated checks passed for mobile tests, mobile and auth route TypeScript, Android and iOS Expo exports and isolated OTP tests with mocked database methods. Device QA pending for cookies, Home, GPS prompt and repeat login. Real SMS remains pending.
+
+## MOBILE-04.4 — Driver demo sign-in
+
+Match the six-character terminal reference, then enter the four-digit code. It expires after five minutes. Resend is available after 30 seconds, up to five requests per number in ten minutes. Five wrong attempts within ten minutes stop further attempts across resends. Limits are in memory for the local demo process.
+
+The API checks the blacklist and account eligibility at request and verification. Eligible new drivers land on Home after verification. Driver OTP sessions last 30 days. Tap the avatar and confirm Log out. Password-based sessions are unchanged.
+
+Passed 16 mobile and 5 isolated backend tests, mobile and auth TypeScript checks and Android/iOS Expo exports. Physical phone checks pending for session persistence, logout and admin blocking. No live delivery or checkout changes.
