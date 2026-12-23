@@ -1,3 +1,4 @@
+import { CustomPlanIcon } from "@/features/website/safar-suraksha/components/PlanIcon";
 import { ArrowRight, Check, ShieldCheck, Star, Layers3 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -139,9 +140,12 @@ function Slider({ services }: { services: Entry[] }) {
                 .slice(0, 4)
                 .map((h, k) => (
                   <li key={k} className="flex items-center gap-2">
-                    <span className="grid size-5 shrink-0 place-items-center rounded-full bg-brand-highlight text-brand">
-                      <Check aria-hidden="true" size={13} strokeWidth={3} />
-                    </span>
+                    <CustomPlanIcon url={h.icon}>
+                      {" "}
+                      <span className="grid size-5 shrink-0 place-items-center rounded-full bg-brand-highlight text-brand">
+                        <Check aria-hidden="true" size={13} strokeWidth={3} />
+                      </span>
+                    </CustomPlanIcon>
                     {t(h.text)}
                   </li>
                 ))}
@@ -357,12 +361,17 @@ export function ServiceOffers({ service: s }: { service: Entry }) {
           </p>
           <ul>
             {p.highlights.map((h, i) => (
-              <li key={i}>✓ {t(h.text)}</li>
+              <li key={i}>
+                <CustomPlanIcon url={h.icon}>✓</CustomPlanIcon> {t(h.text)}
+              </li>
             ))}
           </ul>
           <ul className="list-inside list-disc">
             {p.benefits.map((b, i) => (
-              <li key={i}>{t(b.title)}</li>
+              <li key={i} className={b.icon ? "list-none" : undefined}>
+                {b.icon && <CustomPlanIcon url={b.icon}>•</CustomPlanIcon>}{" "}
+                {t(b.title)}
+              </li>
             ))}
           </ul>
           {s.code === "SAFAR_SURAKSHA" && (

@@ -3,22 +3,13 @@ import ImageKit, { toFile } from "@imagekit/nodejs";
 import multer from "multer";
 import { Router } from "express";
 
-const folder = "/wahano/icons/services";
+import { validIcon } from "./iconUrl.js";
+export { validIcon } from "./iconUrl.js";
 const limit = 24;
 const receive = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 500 * 1024, files: 1, fields: 0 },
 }).single("icon");
-
-export function validIcon(url: string) {
-  if (!/^https:\/\/[^\s\\]+$/i.test(url) || url.length > 500) return false;
-  try {
-    const value = new URL(url);
-    return !value.username && !value.password && !!value.hostname;
-  } catch {
-    return false;
-  }
-}
 
 // Only the PNG rendered by the picker is accepted. Never host raw SVG markup.
 export function iconPng(bytes: Buffer) {
@@ -68,7 +59,14 @@ export function iconPng(bytes: Buffer) {
   return false;
 }
 
-export function serviceIcons(key: string) {
+export function serviceIcons(
+  key: string,
+  scope: "services" | "plans" = "services",
+) {
+  const folder =
+    scope === "plans"
+      ? "/wahano/icons/services/plans"
+      : "/wahano/icons/services";
   const router = Router();
   const client = key.trim()
     ? new ImageKit({ privateKey: key.trim(), timeout: 20000, maxRetries: 0 })
@@ -101,8 +99,10 @@ export function serviceIcons(key: string) {
       const icons = files
         .slice(0, limit)
         .flatMap((f) =>
-          f.filePath?.startsWith(folder + "/") && f.url && validIcon(f.url)
-            ? [{ url: f.url, name: f.name || "Service icon" }]
+          f.filePath?.slice(0, f.filePath.lastIndexOf("/")) === folder &&
+          f.url &&
+          validIcon(f.url)
+            ? [{ url: f.url, name: f.name || "Icon" }]
             : [],
         );
       res.json({ icons, more: files.length > limit });

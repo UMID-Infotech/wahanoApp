@@ -135,6 +135,7 @@ router.put("/about", saveAbout);
 
 router.get("/price-history/:module/:id", priceHistory);
 router.patch("/safar-suraksha/plans/:id/pricing", updateSafarPrice);
+router.use("/plan-icons", serviceIcons(env.IMAGEKIT_PRIVATE_KEY, "plans"));
 router.use("/service-icons", serviceIcons(env.IMAGEKIT_PRIVATE_KEY));
 router.get("/services", listServices(true));
 router.post("/services", saveService);

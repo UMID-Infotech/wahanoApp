@@ -1,3 +1,4 @@
+import { CustomPlanIcon } from "@/features/website/safar-suraksha/components/PlanIcon";
 //apps/web/src/features/website/safar-suraksha/sections/SafarSurakshaPlansSection.tsx
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -270,11 +271,17 @@ function PlanCard({
                   <div
                     className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-paper shadow-sm lg:h-9 lg:w-9 lg:rounded-xl ${appearance.icon}`}
                   >
-                    <BenefitIcon
-                      aria-hidden="true"
-                      strokeWidth={2}
-                      className="h-4 w-4 lg:h-5 lg:w-5"
-                    />
+                    <CustomPlanIcon
+                      url={item.icon}
+                      className="size-full rounded-lg bg-paper p-1"
+                    >
+                      {" "}
+                      <BenefitIcon
+                        aria-hidden="true"
+                        strokeWidth={2}
+                        className="h-4 w-4 lg:h-5 lg:w-5"
+                      />
+                    </CustomPlanIcon>
                   </div>
 
                   <span className="min-w-0 break-words text-[12px] font-bold leading-[1.1rem] text-copy-900 lg:text-[11px] lg:leading-4">

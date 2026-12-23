@@ -6,7 +6,7 @@ const action =
   "rounded-lg border px-3 py-2 text-sm font-semibold text-primary hover:bg-secondary disabled:opacity-50";
 const modes = ["Upload", "CDN URL", "Media Library"] as const;
 const limit = 500 * 1024;
-function remote(s: string) {
+export function remote(s: string) {
   try {
     const url = new URL(s);
     return (
@@ -62,12 +62,14 @@ async function renderIcon(file: File) {
 export function IconPicker({
   value,
   onChange,
+  label = "Service icon",
   endpoint,
   busy,
   setBusy,
 }: {
   value: string;
   onChange: (url: string) => void;
+  label?: string;
   endpoint: string;
   busy: boolean;
   setBusy: (busy: boolean) => void;
@@ -105,13 +107,13 @@ export function IconPicker({
       className="min-w-0 space-y-3 rounded-xl border p-4 sm:col-span-2"
       disabled={busy}
     >
-      <legend className="px-1 font-semibold">Service icon</legend>
+      <legend className="px-1 font-semibold">{label}</legend>
       <div className="flex items-center gap-3">
         <div className="grid size-16 shrink-0 place-items-center rounded-xl border bg-section">
           {remote(value) && broken !== value ? (
             <img
               key={value}
-              alt="Service icon preview"
+              alt={label + " preview"}
               referrerPolicy="no-referrer"
               className="size-12 object-contain"
               src={value}
@@ -166,7 +168,7 @@ export function IconPicker({
       {mode === "Upload" ? (
         <>
           <input
-            aria-label="Upload service icon"
+            aria-label={"Upload " + label.toLowerCase()}
             type="file"
             accept="image/png,image/webp,image/svg+xml"
             className="block w-full text-sm"
@@ -187,12 +189,12 @@ export function IconPicker({
           />
           <p className="text-xs text-muted-foreground">
             PNG, WebP or SVG · 500 KB max · Saved immediately to ImageKit as a
-            512 × 512 PNG. Save the service to apply it.
+            512 × 512 PNG. Save the form to apply it.
           </p>
         </>
       ) : mode === "CDN URL" ? (
         <input
-          aria-label="Icon CDN URL"
+          aria-label={label + " CDN URL"}
           type="text"
           inputMode="url"
           maxLength={500}

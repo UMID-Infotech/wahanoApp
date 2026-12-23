@@ -71,45 +71,52 @@ test("sub-admin needs service management rights", () => {
       assert.equal(passed, permissions.length === 2);
     }
 });
-test("upload and library stay scoped to service icons", async (t) => {
-  const nativeFetch = globalThis.fetch;
-  const url = "https://ik.imagekit.io/wahano/wahano/icons/services/new.png";
-  const calls = [];
-  t.mock.method(globalThis, "fetch", async (input, opts) => {
-    const path = new URL(input.url ?? input);
-    if (path.protocol === "data:") return nativeFetch(input, opts);
-    calls.push(path);
-    if (path.pathname.endsWith("/upload")) {
-      const data = await new Request(input, opts).formData();
-      assert.equal(data.get("folder"), "/wahano/icons/services");
-      return Response.json({ url, fileType: "image" });
-    }
-    assert.equal(path.searchParams.get("path"), "/wahano/icons/services/");
-    return Response.json([
-      { url, name: "new.png", filePath: "/wahano/icons/services/new.png" },
-      { url, filePath: "/private/x" },
-    ]);
+for (const scope of ["services", "plans"]) {
+  const folder =
+    scope === "plans"
+      ? "/wahano/icons/services/plans"
+      : "/wahano/icons/services";
+  test("upload and library stay scoped to " + scope, async (t) => {
+    const nativeFetch = globalThis.fetch;
+    const url = "https://ik.imagekit.io/wahano" + folder + "/new.png";
+    const calls = [];
+    t.mock.method(globalThis, "fetch", async (input, opts) => {
+      const path = new URL(input.url ?? input);
+      if (path.protocol === "data:") return nativeFetch(input, opts);
+      calls.push(path);
+      if (path.pathname.endsWith("/upload")) {
+        const data = await new Request(input, opts).formData();
+        assert.equal(data.get("folder"), folder);
+        return Response.json({ url, fileType: "image" });
+      }
+      assert.equal(path.searchParams.get("path"), folder + "/");
+      return Response.json([
+        { url, name: "new.png", filePath: folder + "/new.png" },
+        { url, filePath: "/private/x" },
+        { url, filePath: folder + "/subfolder/example.png" },
+      ]);
+    });
+    const app = express();
+    app.use("/icons", serviceIcons("mock", scope));
+    app.use("/disabled", serviceIcons(""));
+    const server = app.listen(0, "127.0.0.1");
+    t.after(() => server.close());
+    await once(server, "listening");
+    const base = "http://127.0.0.1:" + server.address().port;
+    const upload = (bytes) => {
+      const body = new FormData();
+      body.append("icon", new Blob([bytes], { type: "image/png" }), "test.png");
+      return nativeFetch(base + "/icons", { method: "POST", body });
+    };
+    assert.equal((await nativeFetch(base + "/disabled")).status, 503);
+    assert.equal((await upload(Buffer.alloc(513000))).status, 400);
+    assert.equal((await upload(Buffer.from("bad"))).status, 400);
+    assert.equal(calls.length, 0);
+    assert.deepEqual(await (await upload(png)).json(), { url });
+    assert.deepEqual(await (await nativeFetch(base + "/icons")).json(), {
+      icons: [{ url, name: "new.png" }],
+      more: false,
+    });
+    assert.equal(calls.length, 2);
   });
-  const app = express();
-  app.use("/icons", serviceIcons("mock"));
-  app.use("/disabled", serviceIcons(""));
-  const server = app.listen(0, "127.0.0.1");
-  t.after(() => server.close());
-  await once(server, "listening");
-  const base = "http://127.0.0.1:" + server.address().port;
-  const upload = (bytes) => {
-    const body = new FormData();
-    body.append("icon", new Blob([bytes], { type: "image/png" }), "test.png");
-    return nativeFetch(base + "/icons", { method: "POST", body });
-  };
-  assert.equal((await nativeFetch(base + "/disabled")).status, 503);
-  assert.equal((await upload(Buffer.alloc(513000))).status, 400);
-  assert.equal((await upload(Buffer.from("bad"))).status, 400);
-  assert.equal(calls.length, 0);
-  assert.deepEqual(await (await upload(png)).json(), { url });
-  assert.deepEqual(await (await nativeFetch(base + "/icons")).json(), {
-    icons: [{ url, name: "new.png" }],
-    more: false,
-  });
-  assert.equal(calls.length, 2);
-});
+}

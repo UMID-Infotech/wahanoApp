@@ -18,7 +18,10 @@ import { useState } from "react";
 import { SafarSurakshaBottomNav } from "@/features/website/safar-suraksha/components/SafarSurakshaBottomNav";
 import { SafarSurakshaFooter } from "@/features/website/safar-suraksha/components/SafarSurakshaFooter";
 import { SafarSurakshaHeader } from "@/features/website/safar-suraksha/components/SafarSurakshaHeader";
-import { PlanIcon } from "@/features/website/safar-suraksha/components/PlanIcon";
+import {
+  PlanIcon,
+  CustomPlanIcon,
+} from "@/features/website/safar-suraksha/components/PlanIcon";
 import { SafarSurakshaLanguageProvider } from "@/features/website/safar-suraksha/i18n/SafarSurakshaLanguageProvider";
 import { useSafarSurakshaText } from "@/features/website/safar-suraksha/i18n/useSafarSurakshaText";
 import { ApiError } from "@/shared/api/api";
@@ -322,7 +325,9 @@ function PlanDetail({ plan }: { plan: SafarSurakshaPlan }) {
                 key={benefit.id}
                 className="flex items-start gap-3 rounded-2xl border border-copy-200 p-4"
               >
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" />
+                <CustomPlanIcon url={benefit.icon}>
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" />
+                </CustomPlanIcon>
                 <span className="text-sm font-bold leading-6 text-copy-800">
                   {getText(benefit.title)}
                 </span>

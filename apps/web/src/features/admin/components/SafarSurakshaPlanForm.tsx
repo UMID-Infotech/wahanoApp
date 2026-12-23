@@ -1,3 +1,5 @@
+import { IconPicker, remote } from "./IconPicker";
+import { PlanIcon } from "@/features/website/safar-suraksha/components/PlanIcon";
 import { ImageHint } from "@/shared/components/ImageGuidance";
 import { validVideo } from "./PlanMedia";
 import { PlanMedia } from "./PlanMedia";
@@ -394,8 +396,12 @@ export function SafarSurakshaPlanForm({
         }))
       : [emptyHighlight()],
   );
-  const [benefits, setBenefits] = useState<LocalizedInput[]>(() =>
-    initialPlan ? initialPlan.benefits.map((item) => ({ ...item.title })) : [],
+  const [benefits, setBenefits] = useState<
+    (LocalizedInput & { icon?: string })[]
+  >(() =>
+    initialPlan
+      ? initialPlan.benefits.map((item) => ({ ...item.title, icon: item.icon }))
+      : [],
   );
 
   const [exploreLabel, setExploreLabel] = useState<LocalizedInput>(() =>
@@ -418,7 +424,9 @@ export function SafarSurakshaPlanForm({
   const [removeHero, setRemoveHero] = useState(false); // edit mode: delete the saved hero image
 
   const [error, setError] = useState("");
-  const [isSaving, setIsSaving] = useState(false);
+  const [saving, setIsSaving] = useState(false);
+  const [iconBusy, setIconBusy] = useState(false);
+  const isSaving = saving || iconBusy;
 
   // Total = price + GST, shown live while the admin types
   const priceNumber = Number(priceAmount);
@@ -625,6 +633,11 @@ export function SafarSurakshaPlanForm({
       return "Please add at least one highlight.";
 
     for (const [index, highlight] of highlights.entries()) {
+      if (
+        !ICON_OPTIONS.some((o) => o.value === highlight.icon) &&
+        !(highlight.icon.startsWith("https://") && remote(highlight.icon))
+      )
+        return `Highlight ${index + 1}: choose a preset or enter a valid HTTPS icon URL.`;
       for (const { code } of LANGUAGES) {
         const text = highlight.text[code].trim();
 
@@ -637,6 +650,8 @@ export function SafarSurakshaPlanForm({
     }
 
     for (const [index, benefit] of benefits.entries()) {
+      if (benefit.icon && !remote(benefit.icon))
+        return `Benefit ${index + 1}: enter a valid HTTPS icon URL.`;
       for (const { code } of LANGUAGES) {
         const text = benefit[code].trim();
 
@@ -760,7 +775,10 @@ export function SafarSurakshaPlanForm({
         icon: highlight.icon,
         text: trimLocalized(highlight.text),
       })),
-      benefits: benefits.map((benefit) => ({ title: trimLocalized(benefit) })),
+      benefits: benefits.map((benefit) => ({
+        title: trimLocalized(benefit),
+        ...(benefit.icon ? { icon: benefit.icon } : {}),
+      })),
       ctas: {
         explore: { label: trimLocalized(exploreLabel) },
         purchase: { label: trimLocalized(purchaseLabel) },
@@ -1295,34 +1313,42 @@ export function SafarSurakshaPlanForm({
                   />
                   Show on Banner
                 </label>
-                <div className="flex items-end justify-between gap-3">
-                  <div className="w-full max-w-xs space-y-1.5">
-                    <Label
-                      htmlFor={`highlight-${index}-icon`}
-                      className="text-xs"
-                    >
-                      Highlight {index + 1} icon
-                    </Label>
-                    <select
-                      id={`highlight-${index}-icon`}
-                      value={highlight.icon}
-                      onChange={(event) =>
-                        updateHighlightIcon(
-                          index,
-                          event.target.value as PlanIconName,
-                        )
-                      }
-                      disabled={isSaving}
-                      className={SELECT_CLASS}
-                    >
-                      {ICON_OPTIONS.map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
+                <div className="space-y-3">
+                  <div
+                    className="flex flex-wrap gap-2"
+                    role="group"
+                    aria-label={`Highlight ${index + 1} presets`}
+                  >
+                    {ICON_OPTIONS.map((o) => (
+                      <button
+                        type="button"
+                        key={o.value}
+                        aria-pressed={highlight.icon === o.value}
+                        className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                        onClick={() => updateHighlightIcon(index, o.value)}
+                      >
+                        <PlanIcon type={o.value} />
+                        {o.label}
+                      </button>
+                    ))}
                   </div>
-
+                  <IconPicker
+                    label={`Highlight ${index + 1} icon`}
+                    endpoint="/api/admin/plan-icons"
+                    value={
+                      ICON_OPTIONS.some((o) => o.value === highlight.icon)
+                        ? ""
+                        : highlight.icon
+                    }
+                    onChange={(url) =>
+                      updateHighlightIcon(
+                        index,
+                        (url || "shield") as PlanIconName,
+                      )
+                    }
+                    busy={iconBusy}
+                    setBusy={setIconBusy}
+                  />
                   <Button
                     type="button"
                     variant="ghost"
@@ -1395,6 +1421,20 @@ export function SafarSurakshaPlanForm({
                 key={index}
                 className="space-y-3 rounded-lg border bg-muted/20 p-4"
               >
+                <IconPicker
+                  label={`Benefit ${index + 1} icon`}
+                  endpoint="/api/admin/plan-icons"
+                  value={benefit.icon ?? ""}
+                  onChange={(icon) =>
+                    setBenefits((rows) =>
+                      rows.map((row, i) =>
+                        i === index ? { ...row, icon } : row,
+                      ),
+                    )
+                  }
+                  busy={iconBusy}
+                  setBusy={setIconBusy}
+                />
                 <LocalizedFields
                   legend={`Benefit ${index + 1}`}
                   idPrefix={`benefit-${index}`}
@@ -1416,6 +1456,7 @@ export function SafarSurakshaPlanForm({
                   variant="ghost"
                   size="sm"
                   onClick={() => removeBenefit(index)}
+                  aria-label={`Remove benefit ${index + 1}`}
                   disabled={isSaving}
                 >
                   <Trash2 />
@@ -1482,7 +1523,13 @@ export function SafarSurakshaPlanForm({
           </Button>
         )}
         <Button type="submit" disabled={isSaving}>
-          {isSaving ? "Saving…" : step === 5 ? "Submit" : "Next"}
+          {iconBusy
+            ? "Processing icon…"
+            : saving
+              ? "Saving…"
+              : step === 5
+                ? "Submit"
+                : "Next"}
         </Button>
       </div>
     </form>
