@@ -1,11 +1,10 @@
 import { testLocation } from "../../location/foreground";
-import Constants from "expo-constants";
+import WahanoLogo from "./WahanoLogo";
 import { Image } from "expo-image";
 import { useState } from "react";
 import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { assetUrl } from "../../../../../packages/theme/driver";
 import { LOGIN_BUTTON_LABEL } from "../../constants/authConstants";
 import { colors } from "../../theme/colors";
 import { radius, spacing } from "../../theme/spacing";
@@ -13,12 +12,6 @@ import { getInitials } from "../../utils/nameUtils";
 import AppIcon from "./AppIcon";
 import AppText from "./AppText";
 import Button from "./Button";
-
-const localLogo = require("../../../assets/images/wahano-logo-light.png");
-const logoUrl = assetUrl(
-  Constants.expoConfig?.extra?.imageKitEndpoint || "",
-  "branding/logos/wahano-logo-white.svg",
-);
 
 interface HeaderProps {
   userName: string | null;
@@ -49,7 +42,6 @@ export default function Header({
   const { width } = useWindowDimensions();
   const compact = width - insets.left - insets.right < 380;
   const side = compact ? spacing.md : 20;
-  const [loadedLogo, setLoadedLogo] = useState(false);
   const [failedPhoto, setFailedPhoto] = useState("");
   const signedIn = userName !== null && !isSessionLoading;
   const balance =
@@ -80,26 +72,7 @@ export default function Header({
           disabled={!onHomePress}
           style={styles.logo}
         >
-          {!loadedLogo && (
-            <Image
-              source={localLogo}
-              tintColor={colors.paper}
-              style={StyleSheet.absoluteFill}
-              contentFit="contain"
-              accessible={false}
-            />
-          )}
-          {!!logoUrl && (
-            <Image
-              source={{ uri: logoUrl }}
-              contentFit="contain"
-              cachePolicy="memory-disk"
-              style={StyleSheet.absoluteFill}
-              accessible={false}
-              onLoad={() => setLoadedLogo(true)}
-              onError={() => setLoadedLogo(false)}
-            />
-          )}
+          <WahanoLogo />
         </Pressable>
         <View style={styles.actions}>
           <Pressable

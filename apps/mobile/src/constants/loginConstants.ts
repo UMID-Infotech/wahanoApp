@@ -5,6 +5,16 @@ export const PHONE_COUNTRY_CODE = "+91";
 export const PHONE_LENGTH = 10;
 export const PHONE_PATTERN = /^[6-9]\d{9}$/;
 
+// Accept pasted Indian numbers with a country code or national trunk prefix.
+// Keep excess digits invalid instead of silently submitting a different number.
+export function nationalNumber(input: string) {
+  const compact = input.replace(/[\s()-]/g, "");
+  if (/^\+91\d{10}$/.test(compact)) return compact.slice(3);
+  if (/^91\d{10}$/.test(compact)) return compact.slice(2);
+  if (/^0\d{10}$/.test(compact)) return compact.slice(1);
+  return compact;
+}
+
 // The backend has no OTP contract yet (handover: "OTP is pending").
 // While false, "Get OTP" only checks the number and shows a notice.
 // It never pretends that a code was sent.

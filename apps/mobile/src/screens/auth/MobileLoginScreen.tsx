@@ -3,6 +3,7 @@ import { useState } from "react";
 import {
   Alert,
   Image,
+  Keyboard,
   KeyboardAvoidingView,
   Linking,
   Platform,
@@ -14,6 +15,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import WahanoLogo from "../../components/common/WahanoLogo";
 import AppText from "../../components/common/AppText";
 import Button from "../../components/common/Button";
 import Input from "../../components/common/Input";
@@ -38,7 +40,7 @@ import {
   LOGIN_TITLE,
   OTP_LOGIN_AVAILABLE,
   PHONE_COUNTRY_CODE,
-  PHONE_LENGTH,
+  nationalNumber,
   PHONE_PATTERN,
   PRIVACY_POLICY_PATH,
   SUPPORT_URL,
@@ -48,11 +50,7 @@ import { colors } from "../../theme/colors";
 import { radius, spacing } from "../../theme/spacing";
 import { shadows } from "../../theme/shadows";
 
-const loginHero = require("../../../assets/images/login-hero.jpg");
-
-// width / height of the artwork (assets/images/login-hero.jpg)
-const HERO_ASPECT_RATIO = 386 / 352;
-const CARD_MARGIN = 22;
+const loginCar = require("../../../assets/images/login-car.png");
 
 // Opens a link, or says clearly that it is not available yet.
 const openLink = (url: string) => {
@@ -65,21 +63,23 @@ const openLink = (url: string) => {
 
 export default function MobileLoginScreen() {
   const insets = useSafeAreaInsets();
-  const { width: screenWidth } = useWindowDimensions();
-  // Exact size, so the artwork always fits the screen width and stays centred.
-  const heroHeight = Math.round(screenWidth / HERO_ASPECT_RATIO);
+  const { width, height } = useWindowDimensions();
+  const heroHeight = Math.max(insets.top + 172, Math.min(width * 355 / 390, height * 0.42, 390));
+  const top = Math.max(insets.top, heroHeight * 0.17);
+  const artHeight = heroHeight - top;
   const [phone, setPhone] = useState<string>("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  // Digits only. The number is kept when an error is shown.
+  // Keep the entered value editable after validation.
   const handlePhoneChange = (text: string) => {
-    setPhone(text.replace(/\D/g, "").slice(0, PHONE_LENGTH));
+    setPhone(nationalNumber(text));
     setErrorMessage(null);
     setNotice(null);
   };
 
   const handleSubmit = () => {
+    Keyboard.dismiss();
     if (!PHONE_PATTERN.test(phone)) {
       setNotice(null);
       setErrorMessage(LOGIN_PHONE_ERROR);
@@ -106,14 +106,13 @@ export default function MobileLoginScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xl }}
       >
-        <View style={{ width: screenWidth, height: heroHeight }}>
-          <Image
-            source={loginHero}
-            style={{ width: screenWidth, height: heroHeight }}
-            resizeMode="cover"
-            accessible
-            accessibilityLabel="Wahano Driver Protection"
-          />
+        <View style={[styles.hero, { height: heroHeight, paddingTop: top }]}>
+          <View accessible accessibilityRole="image" accessibilityLabel="Wahano"
+            style={[styles.logo, { height: artHeight * 0.4 }]}>
+            <WahanoLogo />
+          </View>
+          <Image source={loginCar} resizeMode="contain" accessible={false}
+            style={[styles.car, { height: artHeight * 0.52 }]} />
         </View>
 
         <View style={[styles.card, shadows.card]}>
@@ -121,7 +120,7 @@ export default function MobileLoginScreen() {
             <AppText
               size="xs"
               weight="bold"
-              color={colors.paper}
+              color={colors.action}
               style={styles.badgeText}
             >
               {LOGIN_BADGE}
@@ -138,7 +137,7 @@ export default function MobileLoginScreen() {
             >
               {LOGIN_TITLE}
             </AppText>
-            <AppText size="sm" color={colors.copy[400]} style={styles.centered}>
+            <AppText size="sm" color={colors.copy[500]} style={styles.centered}>
               {LOGIN_SUBTITLE}
             </AppText>
           </View>
@@ -151,11 +150,10 @@ export default function MobileLoginScreen() {
               placeholder={LOGIN_PHONE_PLACEHOLDER}
               prefix={PHONE_COUNTRY_CODE}
               keyboardType="number-pad"
-              maxLength={PHONE_LENGTH}
               errorMessage={errorMessage}
               onSubmitEditing={handleSubmit}
             />
-            <AppText size="xs" color={colors.copy[400]} style={styles.centered}>
+            <AppText size="xs" color={colors.copy[500]} style={styles.centered}>
               {LOGIN_PHONE_HELPER}
             </AppText>
 
@@ -164,13 +162,14 @@ export default function MobileLoginScreen() {
                 size="sm"
                 color={colors.copy[700]}
                 accessibilityLiveRegion="polite"
-                style={styles.centered}
+                style={styles.notice}
               >
                 {notice}
               </AppText>
             ) : null}
 
             <Button
+              style={styles.submit}
               label={LOGIN_BUTTON_LABEL}
               variant="dark"
               fullWidth
@@ -178,13 +177,13 @@ export default function MobileLoginScreen() {
             />
           </View>
 
-          <AppText size="xs" color={colors.copy[400]} style={styles.legal}>
+          <AppText size="xs" color={colors.copy[500]} style={styles.legal}>
             {LOGIN_TERMS_PREFIX}
             {"\n"}
             <AppText
               size="xs"
               weight="semibold"
-              color={colors.link}
+              color={colors.action}
               accessibilityRole="link"
               onPress={() => openLink(TERMS_URL)}
             >
@@ -194,7 +193,7 @@ export default function MobileLoginScreen() {
             <AppText
               size="xs"
               weight="semibold"
-              color={colors.link}
+              color={colors.action}
               accessibilityRole="link"
               onPress={() => openLink(`${WEB_BASE_URL}${PRIVACY_POLICY_PATH}`)}
             >
@@ -204,7 +203,7 @@ export default function MobileLoginScreen() {
         </View>
 
         <View style={styles.help}>
-          <AppText size="sm" color={colors.copy[400]}>
+          <AppText size="sm" color={colors.copy[500]}>
             {LOGIN_HELP_PROMPT}
           </AppText>
           <Pressable
@@ -213,7 +212,7 @@ export default function MobileLoginScreen() {
             onPress={() => openLink(SUPPORT_URL)}
             hitSlop={spacing.sm}
           >
-            <AppText size="sm" weight="bold" color={colors.link}>
+            <AppText size="sm" weight="bold" color={colors.action}>
               {LOGIN_SUPPORT_LABEL}
             </AppText>
           </Pressable>
@@ -228,20 +227,31 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.paper,
   },
+  hero: {
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: colors.action,
+    experimental_backgroundImage: `linear-gradient(180deg, ${colors.action} 0%, ${colors.action} 43%, ${colors.brand[400]} 80%, ${colors.paper} 100%)`,
+  },
+  logo: { width: "81%", maxWidth: 340 },
+  car: { width: "82%", maxWidth: 350, marginBottom: spacing.sm },
   card: {
-    marginHorizontal: CARD_MARGIN,
-    marginTop: spacing.md,
+    width: "90%",
+    maxWidth: 420,
+    alignSelf: "center",
+    marginTop: 10,
     alignItems: "center",
     gap: spacing.lg,
-    padding: spacing.xl,
-    borderRadius: radius.xl,
+    paddingVertical: 26,
+    paddingHorizontal: 20,
+    borderRadius: spacing.xl,
     backgroundColor: colors.paper,
   },
   badge: {
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
     borderRadius: radius.pill,
-    backgroundColor: colors.brand[600],
+    backgroundColor: colors.accent.yellow,
   },
   badgeText: {
     letterSpacing: 1.5,
@@ -255,11 +265,19 @@ const styles = StyleSheet.create({
   },
   form: {
     width: "100%",
-    gap: spacing.md,
+    gap: 14,
+    marginTop: spacing.sm,
+  },
+  submit: { minHeight: 56, borderRadius: radius.lg },
+  notice: {
+    padding: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.brand[50],
+    textAlign: "center",
   },
   legal: {
     textAlign: "center",
-    lineHeight: 22,
+    lineHeight: 18,
   },
   help: {
     alignItems: "center",

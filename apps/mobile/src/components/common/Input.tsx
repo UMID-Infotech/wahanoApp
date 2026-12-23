@@ -71,7 +71,8 @@ export default function Input({
           placeholderTextColor={colors.copy[400]}
           keyboardType={keyboardType}
           maxLength={maxLength}
-          accessibilityLabel={label}
+          accessibilityLabel={prefix ? label + ", " + prefix : label}
+          selectionColor={colors.action}
           autoComplete="tel"
           textContentType="telephoneNumber"
           returnKeyType="done"
@@ -101,7 +102,7 @@ export default function Input({
 
 const styles = StyleSheet.create({
   field: {
-    minHeight: 52,
+    minHeight: 56,
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,

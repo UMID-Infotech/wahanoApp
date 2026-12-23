@@ -36,3 +36,9 @@ Device QA pending. While mobile OTP is unavailable, long-press the home logo in 
 Foreground address lookup uses Expo reverse geocoding on a fresh position. The platform geocoder may need network access. The eight-second timeout retains the fix with an explicit unavailable address. No persistence or ride submission. The header city selector remains removed.
 
 Passed TypeScript, node --test address.test.mjs location.test.mjs theme.test.mjs (13 tests using synthetic data), and Android/iOS Expo exports. Device QA pending. Long-press the logo in development, confirm Test GPS and address, and verify address, timestamp and accuracy locally. Avoid sharing precise addresses. Test offline and retry.
+
+### MOBILE-04.1 | 23 December 2026
+
+Updated the shared sign-in and registration screen against Figma 3:2231 using the approved palette, shared ImageKit logo and bundled car illustration. Indian number formatting and input validation only. SMS, verification and account creation are pending. Terms and support destinations still need confirmation.
+
+Passed TypeScript, node --test *.test.mjs (16 tests), mocked input and notice checks, and Expo Android/iOS exports. Device review pending for keyboard layout, gradient, small screens and logo fallback.
