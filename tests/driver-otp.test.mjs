@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import {
-  createDemoOtp,
+  createOtp,
   demoEnabled,
   eligibleDriver,
 } from "../server/modules/auth/demoOtp.ts";
@@ -15,35 +15,35 @@ test("only local demo is eligible", () => {
   assert.ok(!demoEnabled(true, true, uri));
   assert.ok(!demoEnabled(true, false, "mongodb://remote/wahano"));
 });
-test("cooldown, binding, resend invalidation, expiry, replay and attempts", () => {
+test("cooldown, binding, resend invalidation, expiry, replay and attempts", async () => {
   let time = 0,
     code;
-  const otp = createDemoOtp(
+  const otp = createOtp(
     (c) => (code = c),
     () => time,
   );
   const send = () => otp.issue(phone, "ip");
-  const one = send();
-  assert.equal(otp.issue("invalid", "ip"), null);
+  const one = await send();
+  assert.equal(await otp.issue("invalid", "ip"), null);
   assert.equal(otp.consume("6000000001", one.challenge, code), false);
   time = 29999;
-  assert.equal(send(), false);
+  assert.equal(await send(), false);
   time++;
-  const two = send();
+  const two = await send();
   assert.equal(otp.consume(phone, one.challenge, code), false);
   assert.ok(otp.consume(phone, two.challenge, code));
   assert.ok(!otp.consume(phone, two.challenge, code));
   time += 30000;
-  const three = send();
+  const three = await send();
   assert.ok(!otp.consume(phone, three.challenge, "wrong"));
   assert.ok(!otp.consume(phone, three.challenge, "bad"));
   time += 30000;
-  const four = send();
+  const four = await send();
   time += 300000;
   assert.ok(!otp.consume(phone, four.challenge, code));
-  assert.ok(send());
+  assert.ok(await send());
   time += 30000;
-  assert.equal(send(), false);
+  assert.equal(await send(), false);
 });
 test("reject other roles and blocked, inactive or unapproved drivers", () => {
   for (const overrides of [
@@ -157,23 +157,23 @@ test("mock DB: verify before creation, session issued, reuse driver and respect 
   assert.equal(rows.length, 1);
 });
 
-test("five wrong codes across resends lock the number even on a different IP", () => {
+test("five wrong codes across resends lock the number even on a different IP", async () => {
   let time = 0,
     code;
-  const otp = createDemoOtp(
+  const otp = createOtp(
     (c) => (code = c),
     () => time,
   );
-  const first = otp.issue(phone, "a");
+  const first = await otp.issue(phone, "a");
   for (let i = 0; i < 4; i++)
     assert.equal(otp.consume(phone, first.challenge, "bad"), false);
   time = 30000;
-  const next = otp.issue(phone, "b");
+  const next = await otp.issue(phone, "b");
   assert.ok(next.challenge);
   assert.equal(otp.consume(phone, next.challenge, "bad"), false);
   assert.equal(otp.consume(phone, next.challenge, code), false);
   time = 60000;
-  assert.equal(otp.issue(phone, "c"), false);
+  assert.equal(await otp.issue(phone, "c"), false);
   time = 630001;
-  assert.ok(otp.issue(phone, "c").challenge);
+  assert.ok((await otp.issue(phone, "c")).challenge);
 });

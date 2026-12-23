@@ -85,6 +85,7 @@ export default function MobileLoginScreen() {
 
   const router = useRouter();
   const { status, refreshSession } = useSession();
+  const [sms, setSms] = useState(false);
   const [challenge, setChallenge] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -114,10 +115,12 @@ export default function MobileLoginScreen() {
     try {
       if (!challenge || resend) {
         const result = await apiRequest<{
+          channel: "sms" | "demo";
           challenge: string;
           resendSeconds: number;
         }>("/api/auth/driver-otp/request", { method: "POST", body: { phone } });
         if (!result?.challenge) throw new Error();
+        setSms(result.channel === "sms");
         setChallenge(result.challenge);
         setCode("");
         setSeconds(result.resendSeconds);
@@ -141,7 +144,7 @@ export default function MobileLoginScreen() {
       setNotice(
         error instanceof ApiError
           ? error.message
-          : "Cannot reach the demo server. Check your connection.",
+          : "Cannot reach the server. Check your connection.",
       );
     } finally {
       setBusy(false);
@@ -224,9 +227,11 @@ export default function MobileLoginScreen() {
                 <AppText size="sm" style={styles.centered}>
                   {verified
                     ? "Code verified."
-                    : "Demo only · Check the server terminal for " +
-                      challenge.slice(0, 6) +
-                      ". Valid for 5 minutes."}
+                    : sms
+                      ? "Enter the code sent by SMS. Valid for 5 minutes."
+                      : "Demo only · Check the server terminal for " +
+                        challenge.slice(0, 6) +
+                        ". Valid for 5 minutes."}
                 </AppText>
                 {!verified && (
                   <Button

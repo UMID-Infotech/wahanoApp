@@ -58,3 +58,11 @@ Match the six-character terminal reference, then enter the four-digit code. It e
 The API checks the blacklist and account eligibility at request and verification. Eligible new drivers land on Home after verification. Driver OTP sessions last 30 days. Tap the avatar and confirm Log out. Password-based sessions are unchanged.
 
 Passed 16 mobile and 5 isolated backend tests, mobile and auth TypeScript checks and Android/iOS Expo exports. Physical phone checks pending for session persistence, logout and admin blocking. No live delivery or checkout changes.
+
+## MOBILE-04.5 — 2Factor SMS delivery
+
+The non-demo backend reads TWOFACTOR_OTP_ENABLED=true, TWOFACTOR_API_KEY and optional TWOFACTOR_OTP_TEMPLATE from the server environment. Keep keys out of Expo and Git. Demo mode remains terminal-only. Confirm SMS-only account settings before a chargeable test. Use an isolated LOCAL_MONGODB_URI with npm run dev:server. Successful verification can create a driver there.
+
+WAHANO verifies the four-digit code. Only the manual SMS endpoint is called. No automatic retries, voice API or terminal fallback. Provider acceptance does not guarantee handset delivery. Challenges and limits are per process and reset on restart. Check shared storage before adding server instances.
+
+Passed 10 isolated auth and SMS tests, 16 mobile tests, auth and mobile type checks and Android/iOS Expo exports. Account permissions, template eligibility and physical delivery remain unverified.

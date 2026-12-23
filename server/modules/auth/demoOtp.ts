@@ -4,16 +4,16 @@ export function demoEnabled(demo: boolean, production: boolean, uri: string) {
   return demo && !production && uri === "mongodb://127.0.0.1:27017/wahano_demo";
 }
 
-// Single-process local demo only. Restarting the server invalidates all codes.
-export function createDemoOtp(
-  deliver: (code: string, tag: string) => void,
+// Single-process challenge store. Restarting the server invalidates all codes.
+export function createOtp(
+  deliver: (code: string, tag: string, phone: string) => void | Promise<void>,
   now = Date.now,
 ) {
   const pending = new Map<string, { id: string; code: string; sent: number }>();
   const failures = new Map<string, number[]>();
   const limits = new Map<string, number[]>();
   return {
-    issue(phone: unknown, ip: string) {
+    async issue(phone: unknown, ip: string) {
       if (typeof phone !== "string" || !/^[6-9]\d{9}$/.test(phone)) return null;
       const time = now();
       for (const [key, entry] of pending)
@@ -40,8 +40,14 @@ export function createDemoOtp(
       keys.forEach((key, i) => limits.set(key, [...buckets[i]!, time]));
       const id = randomUUID();
       const code = String(randomInt(10000)).padStart(4, "0");
+      // Reserve quota before network I/O. Never activate a rejected challenge.
+      try {
+        await deliver(code, id.slice(0, 6), phone);
+      } catch {
+        throw new Error("OTP delivery failed");
+      }
+      if ((failures.get(phone)?.length ?? 0) >= 5) return false;
       pending.set(phone, { id, code, sent: time });
-      deliver(code, id.slice(0, 6));
       return { challenge: id, resendSeconds: 30 };
     },
     consume(phone: unknown, challenge: unknown, code: unknown) {

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { createDemoOtp, demoEnabled, eligibleDriver } from "./demoOtp.js";
+import { driverOtpService } from "./otpDelivery.js";
+import { eligibleDriver } from "./demoOtp.js";
 import { canUseOtp, isRestricted } from "../operations/accessPolicy.js";
 import type { CookieOptions, RequestHandler } from "express";
 import jwt, { type SignOptions } from "jsonwebtoken";
@@ -256,11 +257,7 @@ export const logout: RequestHandler = (_req, res) => {
   });
 };
 
-const demoOtp = demoEnabled(env.demo, env.isProduction, env.MONGODB_URI)
-  ? createDemoOtp((code, tag) =>
-      console.log(`[LOCAL DEMO ONLY] ${tag} OTP ${code}`),
-    )
-  : null;
+const driverOtp = driverOtpService(env);
 
 const driverSeconds = 30 * 24 * 60 * 60;
 const unavailable =
@@ -288,9 +285,9 @@ async function driverAccess(phone: string) {
 
 export const requestDriverOtp: RequestHandler = async (req, res) => {
   res.set("Cache-Control", "no-store");
-  if (!demoOtp) {
+  if (!driverOtp) {
     res.status(503).json({
-      message: "OTP login is available on the local demo server only.",
+      message: "OTP login is unavailable. Check the server SMS configuration.",
     });
     return;
   }
@@ -304,7 +301,18 @@ export const requestDriverOtp: RequestHandler = async (req, res) => {
     res.status(403).json(access);
     return;
   }
-  const result = demoOtp.issue(phone, req.ip ?? "unknown");
+  const result = await driverOtp
+    .issue(phone, req.ip ?? "unknown")
+    .catch(() => undefined);
+  if (result === undefined) {
+    res
+      .status(502)
+      .json({
+        message:
+          "Could not confirm SMS delivery. Wait 30 seconds before retrying.",
+      });
+    return;
+  }
   if (!result) {
     res.status(result === null ? 400 : 429).json({
       message:
@@ -314,13 +322,13 @@ export const requestDriverOtp: RequestHandler = async (req, res) => {
     });
     return;
   }
-  res.json({ success: true, ...result });
+  res.json({ success: true, channel: driverOtp.channel, ...result });
 };
 
 export const verifyDriverOtp: RequestHandler = async (req, res) => {
   res.set("Cache-Control", "no-store");
   const { phone, challenge, code } = req.body ?? {};
-  if (!demoOtp || !demoOtp.consume(phone, challenge, code)) {
+  if (!driverOtp || !driverOtp.consume(phone, challenge, code)) {
     res.status(401).json({
       message: "Invalid or expired code. Check the code or request another.",
     });
@@ -334,7 +342,7 @@ export const verifyDriverOtp: RequestHandler = async (req, res) => {
     }
     let user = access.user;
     if (!user) {
-      // Required fields until profile completion. Non-deliverable demo address.
+      // Required fields until profile completion. Non-deliverable placeholder address.
       user = await User.create({
         phone,
         role: ROLES.DRIVER,
