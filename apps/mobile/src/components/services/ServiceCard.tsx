@@ -1,10 +1,11 @@
 // apps/mobile/src/components/services/ServiceCard.tsx
-import { getCardStyle } from "../../../../../packages/theme/driver";
+import { cardIcons } from "../../../../../packages/theme/cards";
+import WahanoCard from "../common/WahanoCard";
 import AppIcon from "../common/AppIcon";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { colors } from "../../theme/colors";
-import { radius, spacing } from "../../theme/spacing";
+import { radius } from "../../theme/spacing";
 import type { Service } from "../../types/Service";
 import AppText from "../common/AppText";
 import { Image } from "expo-image";
@@ -28,17 +29,20 @@ export default function ServiceCard({
   onPress,
 }: ServiceCardProps) {
   const [failed, mark] = useState("");
-  const cardStyle = [
-    styles.card,
-    compact && styles.compact,
-    { width },
-    gradientIndex === undefined
-      ? { backgroundColor: service.tint ?? colors.brand[100] }
-      : getCardStyle(gradientIndex),
-  ];
-
-  const content = (
-    <>
+  return (
+    <WahanoCard
+      accessible
+      accessibilityLabel={service.name}
+      variant={compact ? "compact" : "service"}
+      width={width}
+      gradientIndex={gradientIndex}
+      backgroundColor={
+        gradientIndex === undefined
+          ? (service.tint ?? colors.brand[100])
+          : undefined
+      }
+      onPress={onPress ? () => onPress(service) : undefined}
+    >
       {service.iconName ? (
         // CDN glyph with an offline fallback.
         <View
@@ -47,7 +51,11 @@ export default function ServiceCard({
             { backgroundColor: service.iconBackground ?? colors.brand[600] },
           ]}
         >
-          <AppIcon name={service.iconName} size={28} color={colors.paper} />
+          <AppIcon
+            name={service.iconName}
+            size={cardIcons.service.glyph}
+            color={colors.paper}
+          />
         </View>
       ) : (
         // Icon image from the backend.
@@ -64,7 +72,7 @@ export default function ServiceCard({
           ) : (
             <AppIcon
               name="shield-checkmark-outline"
-              size={26}
+              size={cardIcons.service.fallback}
               color={colors.brand[600]}
             />
           )}
@@ -79,41 +87,14 @@ export default function ServiceCard({
       >
         {service.name}
       </AppText>
-    </>
-  );
-
-  if (!onPress) {
-    return (
-      <View accessible accessibilityLabel={service.name} style={cardStyle}>
-        {content}
-      </View>
-    );
-  }
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={service.name}
-      onPress={() => onPress(service)}
-      style={({ pressed }) => [cardStyle, pressed && styles.pressed]}
-    >
-      {content}
-    </Pressable>
+    </WahanoCard>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    minHeight: 118,
-    alignItems: "center",
-    padding: spacing.md,
-    gap: spacing.sm,
-    borderRadius: radius.lg,
-  },
-  compact: { minHeight: 94, padding: spacing.xs, gap: spacing.xs },
   iconBox: {
-    width: 52,
-    height: 52,
+    width: cardIcons.service.box,
+    height: cardIcons.service.box,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: radius.md,
@@ -122,13 +103,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.paper,
   },
   icon: {
-    width: 34,
-    height: 34,
+    width: cardIcons.service.image,
+    height: cardIcons.service.image,
   },
   name: {
     textAlign: "center",
-  },
-  pressed: {
-    opacity: 0.85,
   },
 });
