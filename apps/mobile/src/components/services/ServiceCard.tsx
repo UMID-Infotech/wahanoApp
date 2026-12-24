@@ -82,7 +82,7 @@ export default function ServiceCard({
         size="xs"
         weight="semibold"
         color={colors.copy[900]}
-        numberOfLines={3}
+        numberOfLines={compact ? 3 : undefined}
         style={styles.name}
       >
         {service.name}

@@ -5,6 +5,6 @@ import { useLocalSearchParams } from "expo-router";
 import ServiceDetailsScreen from "../../screens/home/ServiceDetailsScreen";
 
 export default function ServiceRoute() {
-  const { slug } = useLocalSearchParams<{ slug: string }>();
-  return <ServiceDetailsScreen slug={slug ?? ""} />;
+  const { slug, from } = useLocalSearchParams<{ slug: string; from?: string }>();
+  return <ServiceDetailsScreen slug={slug ?? ""} activeTab={from === "services" ? "services" : "home"} />;
 }

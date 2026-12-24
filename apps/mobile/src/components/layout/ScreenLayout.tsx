@@ -56,8 +56,9 @@ export default function ScreenLayout({
   };
 
   const handleTabPress = (tab: FooterTabKey) => {
-    // Only Home has a screen so far. Other tabs are linked as they are built.
+    // Rides and My Purchase remain unlinked until their screens are built.
     if (tab === "home") router.navigate("/");
+    if (tab === "services") router.navigate("/services");
   };
 
   return (

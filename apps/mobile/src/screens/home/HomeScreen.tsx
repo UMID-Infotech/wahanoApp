@@ -1,9 +1,9 @@
-import { serviceGrid, cardVariants } from "../../../../../packages/theme/cards";
-import { tileWidth } from "../../../../../packages/theme/driver";
+import { cardVariants } from "../../../../../packages/theme/cards";
 // apps/mobile/src/screens/home/HomeScreen.tsx
 import { useRouter } from "expo-router";
 import {
   RefreshControl,
+  Pressable,
   ScrollView,
   StyleSheet,
   View,
@@ -11,6 +11,7 @@ import {
 } from "react-native";
 
 import AppText from "../../components/common/AppText";
+import AppIcon from "../../components/common/AppIcon";
 import EmptyState from "../../components/common/EmptyState";
 import ErrorState from "../../components/common/ErrorState";
 import Skeleton from "../../components/common/Skeleton";
@@ -19,7 +20,9 @@ import ScreenLayout from "../../components/layout/ScreenLayout";
 import HeroSlider, {
   type HeroSlide,
 } from "../../components/services/HeroSlider";
-import ServiceCard from "../../components/services/ServiceCard";
+import ServiceCatalogueCards, {
+  catalogueLayout,
+} from "../../components/services/ServiceCatalogueCards";
 import {
   HERO_ASPECT_RATIO,
   HOME_EMPTY_MESSAGE,
@@ -81,18 +84,7 @@ export default function HomeScreen() {
   };
 
   const available = screenWidth - spacing.lg * 2;
-  const cardWidth = tileWidth(
-    available,
-    SERVICE_GRID_COLUMNS,
-    SERVICE_GRID_GAP,
-  );
-  const compactWidth = tileWidth(
-    available,
-    available >= serviceGrid.compactBreakpoint
-      ? serviceGrid.wideCompactColumns
-      : serviceGrid.compactColumns,
-    SERVICE_GRID_GAP,
-  );
+  const cardWidth = catalogueLayout(available, "slider").width;
 
   const renderHero = () => {
     if (tutorials.status === "loading") {
@@ -120,7 +112,7 @@ export default function HomeScreen() {
           accessible
           accessibilityLabel="Loading services"
           accessibilityLiveRegion="polite"
-          style={styles.grid}
+          style={styles.skeletonRow}
         >
           {Array.from({ length: SERVICE_GRID_COLUMNS }, (_, index) => (
             <Skeleton
@@ -156,19 +148,12 @@ export default function HomeScreen() {
     }
 
     return (
-      <View style={styles.grid}>
-        {servicesState.services.map((service, index) => (
-          <ServiceCard
-            key={service.id}
-            service={service}
-            gradientIndex={index}
-            compact={index >= SERVICE_GRID_COLUMNS}
-            width={index >= SERVICE_GRID_COLUMNS ? compactWidth : cardWidth}
-            // A service without a slug has no page to open.
-            onPress={service.slug ? handleServicePress : undefined}
-          />
-        ))}
-      </View>
+      <ServiceCatalogueCards
+        services={servicesState.services}
+        width={available}
+        mode="slider"
+        onServicePress={handleServicePress}
+      />
     );
   };
 
@@ -189,15 +174,28 @@ export default function HomeScreen() {
         <ScreenGradient
           trailing={
             <View style={styles.section}>
-              {/* "View all" is hidden until the Services screen exists. */}
-              <AppText
-                size="lg"
-                weight="bold"
-                color={colors.copy[900]}
-                accessibilityRole="header"
-              >
-                {HOME_SERVICES_TITLE}
-              </AppText>
+              <View style={styles.sectionHeading}>
+                <AppText
+                  size="lg"
+                  weight="bold"
+                  color={colors.copy[900]}
+                  accessibilityRole="header"
+                  style={styles.sectionTitle}
+                >
+                  {HOME_SERVICES_TITLE}
+                </AppText>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="View all services"
+                  onPress={() => router.navigate("/services")}
+                  style={styles.viewAll}
+                >
+                  <AppText size="sm" weight="bold" color={colors.action}>
+                    View All
+                  </AppText>
+                  <AppIcon name="chevron-forward" size={16} color={colors.action} />
+                </Pressable>
+              </View>
               {renderServices()}
             </View>
           }
@@ -241,10 +239,18 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingHorizontal: spacing.lg,
   },
-  grid: {
+  sectionHeading: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  sectionTitle: { flex: 1 },
+  viewAll: {
     flexDirection: "row",
-    flexWrap: "wrap",
+    alignItems: "center",
+    gap: spacing.xs,
+    minHeight: 44,
+  },
+  skeletonRow: {
+    flexDirection: "row",
     gap: SERVICE_GRID_GAP,
+    overflow: "hidden",
   },
   heroSkeletonWrapper: {
     paddingHorizontal: spacing.lg,
