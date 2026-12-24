@@ -12,28 +12,6 @@ import AppText from "../../components/common/AppText";
 import { colors } from "../../theme/colors";
 import { radius, spacing } from "../../theme/spacing";
 
-function InfoReels() {
-  return (
-    <View style={[styles.card, styles.row]}>
-      <AppIcon name="play-circle" size={28} color={colors.brand[600]} />
-      <View style={styles.flex}>
-        <AppText size="sm" weight="bold" color={colors.copy[900]}>
-          Driver Info Reels
-        </AppText>
-        <AppText size="xs" color={colors.copy[400]}>
-          Driving, Safety, Sales & Earning Tips
-        </AppText>
-      </View>
-      <View style={styles.thumbs}>
-        <View style={styles.thumb} />
-        <View style={styles.thumb} />
-        <View style={styles.thumb} />
-      </View>
-      <AppIcon name="chevron-forward" size={20} color={colors.brand[600]} />
-    </View>
-  );
-}
-
 function FaqRow() {
   const router = useRouter();
 
@@ -68,7 +46,6 @@ export default function HomeFixtureSections() {
       <AppText size="xs" weight="semibold" color={colors.copy[400]}>
         LAYOUT PREVIEW. Fixture, development build only, not live data.
       </AppText>
-      <InfoReels />
       <FaqRow />
     </View>
   );
@@ -91,15 +68,5 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     borderRadius: radius.lg,
     backgroundColor: colors.brand[100],
-  },
-  thumbs: {
-    flexDirection: "row",
-    gap: spacing.xs,
-  },
-  thumb: {
-    width: 28,
-    height: 36,
-    borderRadius: radius.sm,
-    backgroundColor: colors.paper,
   },
 });
