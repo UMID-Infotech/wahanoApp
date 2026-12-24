@@ -9,7 +9,7 @@ export const colors = {
     900: theme.navy,
     950: theme.navy,
   },
-  accent: { yellow: theme.yellow, green: "#2BA84A", red: "#E5322D" },
+  accent: { violet: "#8336D6", yellow: theme.yellow, green: "#2BA84A", red: "#E5322D" },
   lavender: "#EEF0FB",
   action: theme.navy,
   heading: theme.navy,
