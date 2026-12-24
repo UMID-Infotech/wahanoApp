@@ -1,5 +1,6 @@
 // apps/mobile/src/components/services/HeroSlider.tsx
-import AppIcon from "../common/AppIcon";
+import Constants from "expo-constants";
+import { assetUrl } from "../../../../../packages/theme/driver";
 import { useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
@@ -37,12 +38,14 @@ export interface HeroSlide {
 
 interface HeroSliderProps {
   slides: HeroSlide[];
+  paused?: boolean;
   // Called when the play button of a slide is tapped.
   onVideoPress?: (slide: HeroSlide) => void;
 }
 
-export default function HeroSlider({ slides, onVideoPress }: HeroSliderProps) {
+export default function HeroSlider({ slides, paused, onVideoPress }: HeroSliderProps) {
   const { width: screenWidth } = useWindowDimensions();
+  const playUri = assetUrl(Constants.expoConfig?.extra?.imageKitEndpoint || "", "icons/common/play-button.png");
   const listRef = useRef<FlatList<HeroSlide>>(null);
   const isDragging = useRef<boolean>(false);
   const [activeIndex, setActiveIndex] = useState<number>(0);
@@ -68,14 +71,14 @@ export default function HeroSlider({ slides, onVideoPress }: HeroSliderProps) {
 
   // Auto-advance every few seconds (not while the user is dragging).
   useEffect(() => {
-    if (slides.length < 2 || reduceMotion) return;
+    if (paused || slides.length < 2 || reduceMotion) return;
     const timer = setInterval(() => {
       if (isDragging.current) return;
       const nextIndex = (activeIndex + 1) % slides.length;
       listRef.current?.scrollToIndex({ index: nextIndex, animated: true });
     }, HERO_AUTOPLAY_INTERVAL_MS);
     return () => clearInterval(timer);
-  }, [activeIndex, slides.length, reduceMotion]);
+  }, [activeIndex, slides.length, reduceMotion, paused]);
 
   const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const index = Math.round(event.nativeEvent.contentOffset.x / screenWidth);
@@ -123,9 +126,9 @@ export default function HeroSlider({ slides, onVideoPress }: HeroSliderProps) {
                 pressed && styles.pressed,
               ]}
             >
-              <View style={styles.playButton}>
-                <AppIcon name="play" size={22} color={colors.paper} />
-              </View>
+              <ImageKitImage uri={playUri} style={styles.playButton}
+                fallback={<View style={styles.playButton}><AppText size="lg" color={colors.brand[600]}>▶</AppText></View>}
+              />
             </Pressable>
           ) : null}
         </View>
@@ -204,9 +207,9 @@ const styles = StyleSheet.create({
     height: 48,
     alignItems: "center",
     justifyContent: "center",
-    paddingLeft: 3,
+
     borderRadius: radius.pill,
-    backgroundColor: colors.accent.red,
+    backgroundColor: colors.paper,
   },
   pressed: {
     opacity: 0.8,
