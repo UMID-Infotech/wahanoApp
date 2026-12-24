@@ -13,32 +13,6 @@ import AppText from "../../components/common/AppText";
 import { colors } from "../../theme/colors";
 import { radius, spacing } from "../../theme/spacing";
 
-function PartnerBanner() {
-  return (
-    <View style={styles.partner}>
-      <View style={styles.partnerIcon}>
-        <AppIcon name="people" size={26} color={colors.accent.yellow} />
-      </View>
-      <View style={styles.partnerText}>
-        <AppText size="md" weight="bold" color={colors.paper}>
-          Become a
-        </AppText>
-        <View style={styles.yellowChip}>
-          <AppText size="md" weight="bold" color={colors.ink}>
-            Wahano Partner
-          </AppText>
-        </View>
-      </View>
-      <View style={styles.applyButton}>
-        <AppText size="sm" weight="bold" color={colors.brand[600]}>
-          Apply
-        </AppText>
-        <AppIcon name="arrow-forward" size={16} color={colors.brand[600]} />
-      </View>
-    </View>
-  );
-}
-
 function ReputationCard() {
   return (
     <View style={styles.card}>
@@ -125,7 +99,6 @@ export default function HomeFixtureSections() {
       <AppText size="xs" weight="semibold" color={colors.copy[400]}>
         LAYOUT PREVIEW. Fixture, development build only, not live data.
       </AppText>
-      <PartnerBanner />
       <BrandBanner
         heading="Driver Connect Tour"
         tagline="Meet Drivers. Build Trust. Grow Together."
@@ -155,42 +128,6 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     borderRadius: radius.lg,
     backgroundColor: colors.brand[100],
-  },
-  partner: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.brand[950],
-  },
-  partnerIcon: {
-    width: 48,
-    height: 48,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: radius.md,
-    backgroundColor: colors.brand[900],
-  },
-  partnerText: {
-    flex: 1,
-    gap: spacing.xs,
-  },
-  yellowChip: {
-    alignSelf: "flex-start",
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: radius.sm,
-    backgroundColor: colors.accent.yellow,
-  },
-  applyButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-    paddingHorizontal: spacing.lg,
-    minHeight: 40,
-    borderRadius: radius.pill,
-    backgroundColor: colors.paper,
   },
   reputationText: {
     gap: spacing.sm,
