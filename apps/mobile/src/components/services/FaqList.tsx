@@ -1,16 +1,31 @@
 // apps/mobile/src/components/services/FaqList.tsx
 import AppIcon from "../common/AppIcon";
 import { useState } from "react";
-import { LayoutAnimation, Pressable, StyleSheet, View } from "react-native";
+import {
+  FlatList,
+  type FlatListProps,
+  LayoutAnimation,
+  Pressable,
+  StyleSheet,
+  View,
+} from "react-native";
 
 import { colors } from "../../theme/colors";
-import { useFaqs } from "../../hooks/useFaqs";
+
 import { radius, spacing } from "../../theme/spacing";
 import type { MobileFaq } from "../../api/supportApi";
 import AppText from "../common/AppText";
 
 interface FaqListProps {
   faqs: MobileFaq[];
+  listProps?: Pick<
+    FlatListProps<MobileFaq>,
+    | "ListHeaderComponent"
+    | "ListEmptyComponent"
+    | "contentContainerStyle"
+    | "refreshing"
+    | "onRefresh"
+  >;
   title?: string;
   serviceCode?: string;
   limit?: number;
@@ -18,17 +33,9 @@ interface FaqListProps {
   showHeading?: boolean;
 }
 
-export function ServiceFaqSection({ slug }: { slug: string }) {
-  const { faqs } = useFaqs(slug);
-  return faqs.length ? (
-    <View style={styles.section}>
-      <FaqList faqs={faqs} />
-    </View>
-  ) : null;
-}
-
 export default function FaqList({
   faqs,
+  listProps,
   title,
   serviceCode,
   limit,
@@ -44,81 +51,79 @@ export default function FaqList({
     0,
     limit === undefined ? filtered.length : Math.max(0, limit),
   );
-  if (!items.length) return null;
+  if (!listProps && !items.length) return null;
 
   const toggle = (id: string) => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     setOpenId((current) => (current === id ? null : id));
   };
 
-  return (
-    <View style={styles.list}>
-      {items.map((faq, index) => {
-        const id = JSON.stringify([faq.serviceCode, faq.id]);
-        const isOpen = openId === id;
-        const heading =
-          showHeading &&
-          (index === 0 ||
-            (!title && faq.serviceCode !== items[index - 1]?.serviceCode));
-        return (
-          <View key={id}>
-            {heading && (
-              <AppText
-                accessibilityRole="header"
-                weight="bold"
-                size="lg"
-                style={styles.heading}
-              >
-                {title ??
-                  (faq.serviceName ? "FAQs – " + faq.serviceName : "FAQs")}
-              </AppText>
-            )}
-            <View style={[styles.item, { backgroundColor: background }]}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={faq.question}
-                accessibilityState={{ expanded: isOpen }}
-                onPress={() => toggle(id)}
-                style={styles.question}
-              >
-                <AppIcon
-                  name="help-circle"
-                  size={20}
-                  color={colors.brand[800]}
-                />
-                <AppText
-                  weight="bold"
-                  color={colors.ink}
-                  style={styles.questionText}
-                >
-                  {faq.question}
-                </AppText>
-                <AppIcon
-                  name={isOpen ? "chevron-up" : "chevron-down"}
-                  size={20}
-                  color={colors.brand[800]}
-                />
-              </Pressable>
+  const renderRow = (faq: MobileFaq, index: number) => {
+    const id = JSON.stringify([faq.serviceCode, faq.id]);
+    const isOpen = openId === id;
+    const heading =
+      showHeading &&
+      (index === 0 ||
+        (!title && faq.serviceCode !== items[index - 1]?.serviceCode));
+    return (
+      <View key={id}>
+        {heading && (
+          <AppText
+            accessibilityRole="header"
+            weight="bold"
+            size="lg"
+            style={styles.heading}
+          >
+            {title ?? (faq.serviceName ? "FAQs – " + faq.serviceName : "FAQs")}
+          </AppText>
+        )}
+        <View style={[styles.item, { backgroundColor: background }]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={faq.question}
+            accessibilityState={{ expanded: isOpen }}
+            onPress={() => toggle(id)}
+            style={styles.question}
+          >
+            <AppIcon name="help-circle" size={20} color={colors.brand[800]} />
+            <AppText
+              weight="bold"
+              color={colors.ink}
+              style={styles.questionText}
+            >
+              {faq.question}
+            </AppText>
+            <AppIcon
+              name={isOpen ? "chevron-up" : "chevron-down"}
+              size={20}
+              color={colors.brand[800]}
+            />
+          </Pressable>
 
-              {isOpen ? (
-                <AppText
-                  size="sm"
-                  color={colors.copy[700]}
-                  style={styles.answer}
-                >
-                  {faq.answer}
-                </AppText>
-              ) : null}
-            </View>
-          </View>
-        );
-      })}
-    </View>
-  );
+          {isOpen ? (
+            <AppText size="sm" color={colors.copy[700]} style={styles.answer}>
+              {faq.answer}
+            </AppText>
+          ) : null}
+        </View>
+      </View>
+    );
+  };
+  if (listProps)
+    return (
+      <FlatList
+        {...listProps}
+        data={items}
+        extraData={openId}
+        keyboardShouldPersistTaps="handled"
+        keyExtractor={(item) => JSON.stringify([item.serviceCode, item.id])}
+        renderItem={({ item, index }) => renderRow(item, index)}
+      />
+    );
+  return <View style={styles.list}>{items.map(renderRow)}</View>;
 }
 
 const styles = StyleSheet.create({
-  section: { paddingHorizontal: spacing.lg, paddingTop: spacing.md },
   list: {
     gap: spacing.sm,
   },

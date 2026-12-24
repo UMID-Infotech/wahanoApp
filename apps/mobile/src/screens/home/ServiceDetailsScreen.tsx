@@ -7,7 +7,7 @@ import ErrorState from "../../components/common/ErrorState";
 import Skeleton from "../../components/common/Skeleton";
 import ScreenGradient from "../../components/layout/ScreenGradient";
 import ScreenLayout from "../../components/layout/ScreenLayout";
-import { ServiceFaqSection } from "../../components/services/FaqList";
+import { ServiceFaqPreview } from "../../components/services/FaqPreview";
 import PlanFeatures from "../../components/services/PlanFeatures";
 import ServiceSummaryCard from "../../components/services/ServiceSummaryCard";
 import {
@@ -112,7 +112,7 @@ export default function ServiceDetailsScreen({
             {HOME_FIXTURE_LABEL}
           </AppText>
         ) : null}
-        {slug.trim() ? <ServiceFaqSection key={slug} slug={slug} /> : null}
+        {slug.trim() ? <ServiceFaqPreview key={slug} slug={slug} /> : null}
       </ScrollView>
     </ScreenLayout>
   );

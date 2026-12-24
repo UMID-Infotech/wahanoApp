@@ -44,7 +44,7 @@ import { serviceBanners } from "../../constants/serviceBanners";
 import EducationPreview from "../../components/education/EducationPreview";
 import { fetchEducationVideos } from "../../api/education";
 import PartnerBanner from "./PartnerBanner";
-import FaqList from "../../components/services/FaqList";
+import FaqPreview from "../../components/services/FaqPreview";
 import { useFaqs } from "../../hooks/useFaqs";
 
 const SERVICE_CARD_HEIGHT = cardVariants.service.minHeight;
@@ -222,11 +222,7 @@ export default function HomeScreen() {
           <TutorialPlayer videoUrl={playing.videoUrl} onClose={() => setPlaying(null)} />
         )}
 
-        {faqState.faqs.length > 0 && (
-          <View style={styles.tour}>
-            <FaqList faqs={faqState.faqs} />
-          </View>
-        )}
+        {faqState.faqs.length > 0 && <FaqPreview />}
         <View style={styles.tour}>
           <BrandBanner
             heading="Driver Connect Tour"
