@@ -35,12 +35,15 @@ export function driverOtpService(
     ...createOtp(async (code, _tag, phone) => {
       const suffix = template ? "/" + encodeURIComponent(template) : "";
       const url = `https://2factor.in/API/V1/${key}/SMS/91${phone}/${code}${suffix}`;
-      const response = await request(url, {
+      const options: NonNullable<Parameters<typeof request>[1]> & {
+        cache: "no-store";
+      } = {
         method: "GET",
         redirect: "error",
         cache: "no-store",
         signal: AbortSignal.timeout(6500),
-      });
+      };
+      const response = await request(url, options);
       if (!response.ok) throw new Error("SMS rejected");
       const data = (await response.json()) as {
         Status?: unknown;
