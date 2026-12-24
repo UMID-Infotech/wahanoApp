@@ -280,6 +280,8 @@ export function SafarSurakshaPlanForm({
   const isEdit = mode === "edit";
 
   const [step, move] = useState(1);
+  const [reviewSection, setReviewSection] = useState(1);
+  const visibleSection = step === 5 ? reviewSection : step;
   const [services, list] = useState<Service[]>([]);
   const [product, setProduct] = useState(
     String(initialPlan?.providerPlanId ?? ""),
@@ -333,6 +335,7 @@ export function SafarSurakshaPlanForm({
   ];
   function go(next: number) {
     setError("");
+    if (next === 5) setReviewSection(1);
     move(next);
     window.scrollTo({ top: 0 });
   }
@@ -806,7 +809,8 @@ export function SafarSurakshaPlanForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {error && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" className="fixed inset-x-4 top-4 z-[100] mx-auto max-h-[40vh] w-auto max-w-lg overflow-auto bg-background pr-16 shadow-lg">
+          <button type="button" className="absolute right-3 top-3 text-sm font-medium" onClick={() => setError("")}>Close</button>
           <CircleAlert />
           <AlertDescription>{error}</AlertDescription>
         </Alert>
@@ -829,8 +833,22 @@ export function SafarSurakshaPlanForm({
         ))}
       </ol>
       {step === 5 && (
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Preview section">
+          {steps.slice(0, 4).map((label, index) => (
+            <Button key={label} type="button" size="sm"
+              variant={reviewSection === index + 1 ? "default" : "outline"}
+              aria-pressed={reviewSection === index + 1}
+              onClick={() => setReviewSection(index + 1)}>
+              {label}
+            </Button>
+          ))}
+          <Button type="button" size="sm" variant="outline" disabled={isSaving}
+            onClick={() => go(reviewSection)}>Edit section</Button>
+        </div>
+      )}
+      {step === 5 && (
         <p role="status">
-          Review all entries. Use Previous to edit before submitting.
+          Select a section to review or edit before submitting.
           {((!heroFile && (removeHero || !existingHeroUrl)) ||
             (
               [
@@ -857,9 +875,9 @@ export function SafarSurakshaPlanForm({
       )}
       <fieldset
         className="grid gap-4"
-        hidden={step !== 1 && step !== 5}
+        hidden={visibleSection !== 1}
         disabled={step !== 1 || isSaving}
-        style={{ display: step !== 1 && step !== 5 ? "none" : undefined }}
+        style={{ display: visibleSection !== 1 ? "none" : undefined }}
       >
         <label className="grid gap-2 text-sm font-medium">
           Service *
@@ -1115,7 +1133,7 @@ export function SafarSurakshaPlanForm({
         </Card>
       </fieldset>
       <fieldset
-        hidden={step !== 2 && step !== 5}
+        hidden={visibleSection !== 2}
         disabled={step !== 2 || isSaving}
       >
         <Card>
@@ -1180,7 +1198,7 @@ export function SafarSurakshaPlanForm({
         </Card>
       </fieldset>
       <fieldset
-        hidden={step !== 3 && step !== 5}
+        hidden={visibleSection !== 3}
         disabled={step !== 3 || isSaving}
       >
         <p className="mb-4 break-all text-sm">
@@ -1272,7 +1290,7 @@ export function SafarSurakshaPlanForm({
       </fieldset>
       <fieldset
         className="space-y-5"
-        hidden={step !== 4 && step !== 5}
+        hidden={visibleSection !== 4}
         disabled={step !== 4 || isSaving}
       >
         <Card>
