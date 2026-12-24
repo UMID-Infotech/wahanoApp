@@ -1,5 +1,6 @@
 // apps/mobile/src/components/services/PlanFeatures.tsx
-import { getCardStyle } from "../../../../../packages/theme/driver";
+import { cardIcons } from "../../../../../packages/theme/cards";
+import WahanoCard from "../common/WahanoCard";
 import AppIcon from "../common/AppIcon";
 import { ScrollView, StyleSheet, View } from "react-native";
 
@@ -8,8 +9,6 @@ import { spacing } from "../../theme/spacing";
 import type { ServiceFeature } from "../../types/ServiceDetails";
 import AppText from "../common/AppText";
 import ImageKitImage from "../common/ImageKitImage";
-
-const CARD_WIDTH = 104;
 
 interface PlanFeaturesProps {
   title: string;
@@ -24,9 +23,13 @@ function FeatureCard({
   index: number;
 }) {
   return (
-    <View accessible style={[styles.card, getCardStyle(index)]}>
+    <WahanoCard accessible variant="feature" gradientIndex={index}>
       {feature.iconName ? (
-        <AppIcon name={feature.iconName} size={28} color={colors.brand[600]} />
+        <AppIcon
+          name={feature.iconName}
+          size={cardIcons.feature.image}
+          color={colors.brand[600]}
+        />
       ) : (
         <ImageKitImage
           uri={feature.iconUri}
@@ -35,7 +38,7 @@ function FeatureCard({
           fallback={
             <AppIcon
               name="ellipse-outline"
-              size={28}
+              size={cardIcons.feature.image}
               color={colors.brand[600]}
             />
           }
@@ -54,7 +57,7 @@ function FeatureCard({
           {feature.description}
         </AppText>
       ) : null}
-    </View>
+    </WahanoCard>
   );
 }
 
@@ -110,16 +113,9 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingHorizontal: spacing.lg,
   },
-  card: {
-    width: CARD_WIDTH,
-    alignItems: "center",
-    gap: spacing.xs,
-    padding: spacing.sm,
-    paddingVertical: spacing.md,
-  },
   iconImage: {
-    width: 28,
-    height: 28,
+    width: cardIcons.feature.image,
+    height: cardIcons.feature.image,
   },
   centered: {
     textAlign: "center",
