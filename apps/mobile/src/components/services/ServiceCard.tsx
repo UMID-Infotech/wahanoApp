@@ -1,4 +1,5 @@
 // apps/mobile/src/components/services/ServiceCard.tsx
+import { cardFrame, getCardGradient } from "../../../../../packages/theme/driver";
 import AppIcon from "../common/AppIcon";
 import { Pressable, StyleSheet, View } from "react-native";
 
@@ -13,6 +14,7 @@ interface ServiceCardProps {
   service: Service;
   width: number;
   compact?: boolean;
+  gradientIndex?: number;
   // Leave empty until the service details screen exists.
   // Without it the card is not tappable (no dead buttons).
   onPress?: (service: Service) => void;
@@ -22,13 +24,21 @@ export default function ServiceCard({
   service,
   width,
   compact = false,
+  gradientIndex,
   onPress,
 }: ServiceCardProps) {
   const [failed, mark] = useState("");
   const cardStyle = [
     styles.card,
     compact && styles.compact,
-    { width, backgroundColor: service.tint ?? colors.brand[100] },
+    { width },
+    gradientIndex === undefined
+      ? { backgroundColor: service.tint ?? colors.brand[100] }
+      : {
+          ...cardFrame,
+          backgroundColor: cardFrame.borderColor,
+          backgroundImage: getCardGradient(gradientIndex),
+        },
   ];
 
   const content = (
