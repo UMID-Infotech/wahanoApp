@@ -43,6 +43,8 @@ import type { Service } from "../../types/Service";
 import BrandBanner from "../../components/common/BrandBanner";
 import ServiceBannerSlider from "../../components/services/ServiceBannerSlider";
 import { serviceBanners } from "../../constants/serviceBanners";
+import EducationPreview from "../../components/education/EducationPreview";
+import { fetchEducationVideos } from "../../api/education";
 import PartnerBanner from "./PartnerBanner";
 import HomeFixtureSections from "./HomeFixtureSections";
 
@@ -53,6 +55,7 @@ export default function HomeScreen() {
   const { width: screenWidth } = useWindowDimensions();
   const contentBottomPadding = useContentBottomPadding();
   const servicesState = useServices();
+  const education = useRemoteData(fetchEducationVideos);
   const tutorials = useRemoteData(fetchTutorials);
   const [playing, setPlaying] = useState<HeroSlide | null>(null);
 
@@ -67,6 +70,7 @@ export default function HomeScreen() {
   const refreshAll = () => {
     void servicesState.refresh();
     void tutorials.refresh();
+    void education.refresh();
   };
 
   const retryServices = () => {
@@ -173,7 +177,7 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
-            refreshing={servicesState.isRefreshing || tutorials.isRefreshing}
+            refreshing={servicesState.isRefreshing || tutorials.isRefreshing || education.isRefreshing}
             onRefresh={refreshAll}
             tintColor={colors.brand[600]}
             colors={[colors.brand[600]]}
@@ -212,6 +216,7 @@ export default function HomeScreen() {
         </ScreenGradient>
         <PartnerBanner />
         <ServiceBannerSlider slides={serviceBanners} width={available} />
+        <EducationPreview videos={education.data} width={available} />
         {playing && (
           <TutorialPlayer videoUrl={playing.videoUrl} onClose={() => setPlaying(null)} />
         )}
