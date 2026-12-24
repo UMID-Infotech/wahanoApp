@@ -1,5 +1,5 @@
 // apps/mobile/src/components/services/ServiceCard.tsx
-import { cardFrame, getCardGradient } from "../../../../../packages/theme/driver";
+import { getCardStyle } from "../../../../../packages/theme/driver";
 import AppIcon from "../common/AppIcon";
 import { Pressable, StyleSheet, View } from "react-native";
 
@@ -34,11 +34,7 @@ export default function ServiceCard({
     { width },
     gradientIndex === undefined
       ? { backgroundColor: service.tint ?? colors.brand[100] }
-      : {
-          ...cardFrame,
-          backgroundColor: cardFrame.borderColor,
-          backgroundImage: getCardGradient(gradientIndex),
-        },
+      : getCardStyle(gradientIndex),
   ];
 
   const content = (
