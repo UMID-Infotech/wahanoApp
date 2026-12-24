@@ -2,7 +2,7 @@
 import { cardIcons } from "../../../../../packages/theme/cards";
 import WahanoCard from "../common/WahanoCard";
 import AppIcon from "../common/AppIcon";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { colors } from "../../theme/colors";
 import { spacing } from "../../theme/spacing";
@@ -23,7 +23,12 @@ function FeatureCard({
   index: number;
 }) {
   return (
-    <WahanoCard accessible variant="feature" gradientIndex={index}>
+    <WahanoCard
+      accessible
+      variant="feature"
+      gradientIndex={index}
+      width="33.333%"
+    >
       {feature.iconName ? (
         <AppIcon
           name={feature.iconName}
@@ -37,7 +42,7 @@ function FeatureCard({
           resizeMode="contain"
           fallback={
             <AppIcon
-              name="ellipse-outline"
+              name="checkmark-circle"
               size={cardIcons.feature.image}
               color={colors.brand[600]}
             />
@@ -61,8 +66,6 @@ function FeatureCard({
   );
 }
 
-// "Plan Features" title with a line on each side, then a row of cards
-// that scrolls sideways.
 export default function PlanFeatures({ title, features }: PlanFeaturesProps) {
   return (
     <View style={styles.section}>
@@ -79,15 +82,11 @@ export default function PlanFeatures({ title, features }: PlanFeaturesProps) {
         <View style={styles.line} />
       </View>
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.list}
-      >
+      <View style={styles.list}>
         {features.map((feature, index) => (
           <FeatureCard key={feature.id} feature={feature} index={index} />
         ))}
-      </ScrollView>
+      </View>
     </View>
   );
 }
@@ -110,7 +109,9 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   list: {
-    gap: spacing.sm,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    rowGap: spacing.sm,
     paddingHorizontal: spacing.lg,
   },
   iconImage: {
@@ -118,6 +119,7 @@ const styles = StyleSheet.create({
     height: cardIcons.feature.image,
   },
   centered: {
+    maxWidth: "100%",
     textAlign: "center",
   },
 });

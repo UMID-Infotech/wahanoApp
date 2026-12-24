@@ -1,7 +1,14 @@
-// apps/mobile/src/screens/home/ServiceDetailsScreen.tsx
-import { ScrollView, StyleSheet, View } from "react-native";
-
+import { useState } from "react";
+import {
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
 import AppText from "../../components/common/AppText";
+import AppIcon from "../../components/common/AppIcon";
+import ImageKitImage from "../../components/common/ImageKitImage";
 import EmptyState from "../../components/common/EmptyState";
 import ErrorState from "../../components/common/ErrorState";
 import Skeleton from "../../components/common/Skeleton";
@@ -10,10 +17,9 @@ import ScreenLayout from "../../components/layout/ScreenLayout";
 import { ServiceFaqPreview } from "../../components/services/FaqPreview";
 import PlanFeatures from "../../components/services/PlanFeatures";
 import ServiceSummaryCard from "../../components/services/ServiceSummaryCard";
-import {
-  HOME_FIXTURE_LABEL,
-  USE_HOME_FIXTURES,
-} from "../../constants/homeConstants";
+import TutorialPlayer from "../../components/services/TutorialPlayer";
+import { youtubeId } from "../../api/tutorials";
+import { DEFAULT_CONTENT_LOCALE } from "../../constants/homeConstants";
 import {
   SERVICE_ERROR_MESSAGE,
   SERVICE_LOADING_LABEL,
@@ -24,122 +30,216 @@ import { useContentBottomPadding } from "../../hooks/useContentBottomPadding";
 import { useServiceDetails } from "../../hooks/useServiceDetails";
 import { colors } from "../../theme/colors";
 import { radius, spacing } from "../../theme/spacing";
+import { pickLocalized, type LocalizedText } from "../../utils/localizedText";
+import { planCards, type ServicePage } from "../../utils/planDetails";
 
-interface ServiceDetailsScreenProps {
-  slug: string;
+const text = (value?: LocalizedText) =>
+  pickLocalized(value, DEFAULT_CONTENT_LOCALE);
+
+function Details({ service }: { service: ServicePage }) {
+  const [selected, select] = useState("");
+  const [open, setOpen] = useState(false);
+  const [expanded, expand] = useState(false);
+  const [playing, play] = useState(false);
+  const plan =
+    service.plans.find((p) => p.slug === selected) ?? service.plans[0];
+  const { banner, features, benefits } = planCards(plan, text);
+  const summary = text(plan?.summary);
+  const description = text(plan?.longDescription);
+  const paragraphs = [
+    ...new Set([service.description?.trim(), summary].filter(Boolean)),
+  ];
+  const video = plan?.media?.mobileVideo;
+  const thumbnail = plan?.media?.mobileThumbnail;
+  return (
+    <>
+      <ScreenGradient>
+        {service.plans.length > 1 && (
+          <View style={styles.menu}>
+            <Pressable
+              style={styles.option}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: open }}
+              onPress={() => setOpen(!open)}
+            >
+              <AppText weight="semibold" style={{ flex: 1 }}>
+                Plan · {text(plan?.name)}
+              </AppText>
+              <AppIcon
+                name={open ? "chevron-up" : "chevron-down"}
+                color={colors.heading}
+                size={18}
+              />
+            </Pressable>
+            {open &&
+              service.plans.map((item) => (
+                <Pressable
+                  key={item.slug}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: item.slug === plan?.slug }}
+                  style={styles.option}
+                  onPress={() => {
+                    select(item.slug);
+                    setOpen(false);
+                    expand(false);
+                    play(false);
+                  }}
+                >
+                  <AppText
+                    weight={item.slug === plan?.slug ? "bold" : "regular"}
+                  >
+                    {text(item.name)}
+                  </AppText>
+                </Pressable>
+              ))}
+          </View>
+        )}
+        <ServiceSummaryCard
+          service={service}
+          plan={plan}
+          title={text(plan?.name) || service.name}
+          tagline={text(plan?.tagline)}
+          banner={banner}
+        />
+      </ScreenGradient>
+      {paragraphs.length > 0 && (
+        <View style={styles.copy}>
+          {paragraphs.map((p) => (
+            <AppText key={p} color={colors.copy[700]}>
+              {p}
+            </AppText>
+          ))}
+        </View>
+      )}
+      {features.length > 0 && (
+        <PlanFeatures title="Plan Features" features={features} />
+      )}
+      {benefits.length > 0 && (
+        <PlanFeatures title="Benefits" features={benefits} />
+      )}
+      {!!description && !paragraphs.includes(description) && (
+        <View style={styles.block}>
+          <AppText size="lg" weight="bold">
+            About the plan
+          </AppText>
+          <AppText color={colors.copy[700]}>
+            {description.length > 240 && !expanded
+              ? description.slice(0, 240) + "…"
+              : description}
+          </AppText>
+          {description.length > 240 && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded }}
+              hitSlop={8}
+              onPress={() => expand(!expanded)}
+            >
+              <AppText color={colors.brand[800]} weight="bold">
+                {expanded ? "Read less" : "Read more"}
+              </AppText>
+            </Pressable>
+          )}
+        </View>
+      )}
+      {!!video && !!thumbnail && !!youtubeId(video) && (
+        <View style={styles.block}>
+          <AppText size="lg" weight="bold">
+            Video tutorial
+          </AppText>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Play tutorial"
+            style={styles.video}
+            onPress={() => play(true)}
+          >
+            <ImageKitImage
+              uri={thumbnail}
+              style={StyleSheet.absoluteFill}
+              fallback={null}
+            />
+            <AppIcon name="play-circle" size={48} color={colors.paper} />
+          </Pressable>
+          {playing && (
+            <TutorialPlayer videoUrl={video} onClose={() => play(false)} />
+          )}
+        </View>
+      )}
+      <ServiceFaqPreview slug={service.slug} />
+    </>
+  );
 }
 
-export default function ServiceDetailsScreen({
-  slug,
-}: ServiceDetailsScreenProps) {
-  const contentBottomPadding = useContentBottomPadding();
-  const { status, details, retry } = useServiceDetails(slug);
-
-  const renderBody = () => {
-    if (status === "loading") {
-      return (
-        <View
-          accessible
-          accessibilityLabel={SERVICE_LOADING_LABEL}
-          accessibilityLiveRegion="polite"
-          style={styles.skeletons}
-        >
-          <Skeleton style={styles.summarySkeleton} />
-          <Skeleton style={styles.featuresSkeleton} />
-        </View>
-      );
-    }
-
-    if (status === "error") {
-      return <ErrorState message={SERVICE_ERROR_MESSAGE} onRetry={retry} />;
-    }
-
-    // No page for this service: say so instead of showing an empty screen.
-    if (!details) {
-      return (
-        <View>
+export default function ServiceDetailsScreen({ slug }: { slug: string }) {
+  return <Page key={slug} slug={slug} />;
+}
+function Page({ slug }: { slug: string }) {
+  const paddingBottom = useContentBottomPadding();
+  const state = useServiceDetails(slug);
+  const service = state.data[0];
+  return (
+    <ScreenLayout activeTab="home">
+      <ScrollView
+        contentContainerStyle={{ paddingBottom }}
+        refreshControl={
+          <RefreshControl
+            refreshing={state.isRefreshing}
+            onRefresh={state.refresh}
+          />
+        }
+      >
+        {state.isStale && (
+          <AppText style={styles.copy}>
+            Could not refresh. Pull down to retry.
+          </AppText>
+        )}
+        {state.status === "loading" ? (
+          <View
+            accessible
+            accessibilityLabel={SERVICE_LOADING_LABEL}
+            style={styles.block}
+          >
+            <Skeleton style={styles.skeleton} />
+          </View>
+        ) : state.status === "error" ? (
+          <ErrorState message={SERVICE_ERROR_MESSAGE} onRetry={state.retry} />
+        ) : service ? (
+          <Details service={service} />
+        ) : (
           <EmptyState
             title={SERVICE_UNAVAILABLE_TITLE}
             message={SERVICE_UNAVAILABLE_MESSAGE}
           />
-          {/* Development builds only: shows which page was looked for. */}
-          {__DEV__ ? (
-            <AppText size="xs" color={colors.copy[400]} style={styles.devHint}>
-              DEV: no service page found for slug "{slug}"
-            </AppText>
-          ) : null}
-        </View>
-      );
-    }
-
-    return (
-      <>
-        <ScreenGradient>
-          <ServiceSummaryCard details={details} />
-        </ScreenGradient>
-
-        {/* Optional sections are hidden when they have no data. */}
-        {details.features.length > 0 ? (
-          <PlanFeatures
-            title={details.featuresTitle}
-            features={details.features}
-          />
-        ) : null}
-
-      </>
-    );
-  };
-
-  return (
-    <ScreenLayout activeTab="home">
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: contentBottomPadding }}
-      >
-        {status === "success" && details ? (
-          renderBody()
-        ) : (
-          <View style={styles.state}>{renderBody()}</View>
         )}
-
-        {USE_HOME_FIXTURES ? (
-          <AppText
-            size="xs"
-            weight="semibold"
-            color={colors.copy[400]}
-            style={styles.fixtureLabel}
-          >
-            {HOME_FIXTURE_LABEL}
-          </AppText>
-        ) : null}
-        {slug.trim() ? <ServiceFaqPreview key={slug} slug={slug} /> : null}
       </ScrollView>
     </ScreenLayout>
   );
 }
-
 const styles = StyleSheet.create({
-  state: {
-    paddingTop: spacing.xl,
+  menu: {
+    marginHorizontal: spacing.lg,
+    marginBottom: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.paper,
   },
-  skeletons: {
-    gap: spacing.xl,
-    paddingHorizontal: spacing.lg,
+  option: {
+    padding: spacing.md,
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
   },
-  summarySkeleton: {
-    height: 260,
-    borderRadius: radius.xl,
+  copy: { paddingHorizontal: spacing.lg, gap: spacing.sm },
+  block: {
+    marginTop: spacing.xl,
+    marginHorizontal: spacing.lg,
+    gap: spacing.sm,
   },
-  featuresSkeleton: {
-    height: 130,
+  video: {
+    aspectRatio: 16 / 9,
     borderRadius: radius.lg,
+    overflow: "hidden",
+    backgroundColor: colors.heading,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  devHint: {
-    textAlign: "center",
-    paddingHorizontal: spacing.lg,
-  },
-  fixtureLabel: {
-    textAlign: "center",
-    paddingTop: spacing.xl,
-  },
+  skeleton: { height: 280, borderRadius: radius.lg },
 });

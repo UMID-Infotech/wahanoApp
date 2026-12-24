@@ -6,11 +6,15 @@ export function publicOffers<
     code: string;
     isActive: boolean;
     webVisible: boolean;
+    mobileVisible?: boolean;
     comingSoon: boolean;
   },
   plans: T[],
+  channel: "web" | "mobile" = "web",
 ) {
-  if (!service.isActive || !service.webVisible || service.comingSoon) return [];
+  const visible =
+    channel === "mobile" ? service.mobileVisible !== false : service.webVisible;
+  if (!service.isActive || !visible || service.comingSoon) return [];
   return plans.filter(
     (plan) =>
       plan.status === "active" &&

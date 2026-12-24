@@ -1,175 +1,137 @@
-// apps/mobile/src/components/services/ServiceSummaryCard.tsx
-import AppIcon from "../common/AppIcon";
-import Button from "../common/Button";
-import { Alert, Image, StyleSheet, View } from "react-native";
-
+import { Alert, StyleSheet, View } from "react-native";
 import { colors } from "../../theme/colors";
-import { radius, spacing } from "../../theme/spacing";
+import { spacing, radius } from "../../theme/spacing";
 import { shadows } from "../../theme/shadows";
-import type { ServiceDetails } from "../../types/ServiceDetails";
+import type { ServiceFeature } from "../../types/ServiceDetails";
+import type { Plan, ServicePage } from "../../utils/planDetails";
 import AppText from "../common/AppText";
+import AppIcon from "../common/AppIcon";
 import ImageKitImage from "../common/ImageKitImage";
+import Button from "../common/Button";
 
-const BANNER_ASPECT_RATIO = 2.22; // width / height (matches the design)
-
-interface ServiceSummaryCardProps {
-  details: ServiceDetails;
+interface Props {
+  service: ServicePage;
+  plan?: Plan;
+  title: string;
+  tagline: string;
+  banner: ServiceFeature[];
 }
-
-// Top card of the service page: banner, check-list and price.
 export default function ServiceSummaryCard({
-  details,
-}: ServiceSummaryCardProps) {
-  const { price, highlights } = details;
-
+  service,
+  plan,
+  title,
+  tagline,
+  banner,
+}: Props) {
+  const uri =
+    plan?.media?.mobileBanner ||
+    plan?.media?.mobileCard ||
+    plan?.image?.hero ||
+    plan?.image?.card ||
+    service.image;
+  const price = plan?.price;
+  const validity = plan?.validityDays
+    ? plan.validityDays + " days"
+    : price?.period;
+  const paused = service.comingSoon
+    ? "Coming soon"
+    : !service.purchaseEnabled
+      ? "Sales paused"
+      : "";
   return (
-    <View style={[styles.card, shadows.card]}>
-      <View style={styles.banner}>
-        {details.bannerSource ? (
-          <Image
-            source={details.bannerSource}
-            style={styles.bannerImage}
-            resizeMode="cover"
-            accessibilityLabel={details.name}
-          />
-        ) : (
-          <ImageKitImage
-            uri={details.bannerUri}
-            style={styles.bannerImage}
-            accessibilityLabel={details.name}
-            fallback={
-              <View style={styles.bannerFallback}>
-                <AppText size="xl" weight="bold" color={colors.paper}>
-                  {details.name}
-                </AppText>
-              </View>
-            }
-          />
+    <View style={styles.card}>
+      {!!uri && (
+        <ImageKitImage
+          uri={uri}
+          accessibilityLabel={title}
+          style={styles.banner}
+          resizeMode="contain"
+          fallback={null}
+        />
+      )}
+      <View style={styles.body}>
+        {title !== service.name && (
+          <AppText size="sm" color={colors.copy[700]}>
+            {service.name}
+          </AppText>
         )}
-      </View>
-
-      {highlights.length > 0 || price ? (
-        <View style={styles.footerRow}>
-          <View style={styles.highlights}>
-            {highlights.map((text) => (
-              <View key={text} style={styles.highlightRow}>
+        <AppText
+          size="xl"
+          weight="bold"
+          color={colors.heading}
+          accessibilityRole="header"
+        >
+          {title}
+        </AppText>
+        {!!tagline && <AppText color={colors.copy[700]}>{tagline}</AppText>}
+        {banner.map((item) => (
+          <View key={item.id} style={styles.row}>
+            <ImageKitImage
+              uri={item.iconUri}
+              style={styles.icon}
+              resizeMode="contain"
+              fallback={
                 <AppIcon
-                  name="checkmark-circle"
-                  size={18}
+                  name={item.iconName || "checkmark-circle"}
+                  size={20}
                   color={colors.accent.green}
                 />
-                <AppText
-                  size="sm"
-                  weight="semibold"
-                  color={colors.copy[900]}
-                  style={styles.highlightText}
-                >
-                  {text}
-                </AppText>
-              </View>
-            ))}
+              }
+            />
+            <AppText weight="semibold" size="sm" style={styles.flex}>
+              {item.title}
+            </AppText>
           </View>
-
-          {price ? (
-            <>
-              <View style={styles.divider} />
-              <View
-                accessible
-                accessibilityLabel={`${price.prefix} ${price.amountText} ${price.periodText}`}
-                style={styles.priceBox}
-              >
-                <AppText size="sm" weight="bold" color={colors.copy[900]}>
-                  {price.prefix}
-                </AppText>
-                <View style={styles.priceLine}>
-                  <AppText size="xl" weight="bold" color={colors.ink}>
-                    {price.amountText}
-                  </AppText>
-                  <AppText size="sm" weight="bold" color={colors.copy[900]}>
-                    {price.periodText}
-                  </AppText>
-                </View>
-                <View style={styles.priceUnderline} />
-              </View>
-            </>
-          ) : null}
-        </View>
-      ) : null}
-      <Button
-        fullWidth
-        label="Purchase Now"
-        onPress={() => Alert.alert("Purchase coming soon")}
-      />
+        ))}
+        {price && !price.isPlaceholder && Number.isFinite(price.totalAmount) ? (
+          <View style={styles.price}>
+            <View style={styles.flex}>
+              <AppText weight="bold" size="xl" color={colors.heading}>
+                ₹
+                {price.totalAmount.toLocaleString("en-IN", {
+                  maximumFractionDigits: 2,
+                })}
+              </AppText>
+              {price.gstPercent > 0 && (
+                <AppText size="xs">Includes {price.gstPercent}% GST</AppText>
+              )}
+            </View>
+            {!!validity && <AppText weight="semibold">{validity}</AppText>}
+          </View>
+        ) : validity ? (
+          <AppText>Validity · {validity}</AppText>
+        ) : null}
+        {plan || paused ? (
+          <Button
+            fullWidth
+            disabled={!!paused}
+            label={paused || "Purchase Now"}
+            onPress={() => Alert.alert("Purchase coming soon")}
+          />
+        ) : null}
+      </View>
     </View>
   );
 }
-
 const styles = StyleSheet.create({
   card: {
+    ...shadows.card,
     marginHorizontal: spacing.lg,
     padding: spacing.sm,
     borderRadius: radius.xl,
     backgroundColor: colors.paper,
   },
-  banner: {
-    width: "100%",
-    aspectRatio: BANNER_ASPECT_RATIO,
-    overflow: "hidden",
-    borderRadius: radius.lg,
-    backgroundColor: colors.brand[100],
-  },
-  bannerImage: {
-    width: "100%",
-    height: "100%",
-  },
-  bannerFallback: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: spacing.lg,
-    backgroundColor: colors.brand[600],
-  },
-  footerRow: {
+  banner: { width: "100%", aspectRatio: 16 / 9, borderRadius: radius.lg },
+  body: { gap: spacing.sm, padding: spacing.sm },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  icon: { width: 20, height: 20 },
+  flex: { flex: 1 },
+  price: {
+    marginTop: spacing.sm,
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.md,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.lg,
-  },
-  highlights: {
-    flex: 1,
-    gap: spacing.sm,
-  },
-  highlightRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-  },
-  highlightText: {
-    flex: 1,
-    fontStyle: "italic",
-  },
-  divider: {
-    alignSelf: "stretch",
-    width: 1,
-    backgroundColor: colors.brand[100],
-  },
-  priceBox: {
-    alignItems: "center",
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    padding: spacing.md,
+    backgroundColor: colors.brand[50],
     borderRadius: radius.md,
-    backgroundColor: colors.lavender,
-  },
-  priceLine: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-  },
-  priceUnderline: {
-    width: "90%",
-    height: 4,
-    marginTop: 2,
-    borderRadius: radius.pill,
-    backgroundColor: colors.accent.yellow,
   },
 });

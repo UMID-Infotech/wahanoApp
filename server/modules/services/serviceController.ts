@@ -28,6 +28,30 @@ function adminService(s: InstanceType<typeof Service>) {
 export const listServices =
   (admin = false): RequestHandler =>
   async (req, res) => {
+    if (!admin && req.query["channel"] === "mobile" && req.query["include"] === "plans") {
+      const slug = req.query["slug"];
+      if (typeof slug !== "string" || !slug.trim()) {
+        res.status(400).json({ success: false, message: "Service slug required." });
+        return;
+      }
+      const service = await Service.findOne({ ...visible(true), slug });
+      if (!service) {
+        res.json({ success: true, services: [] });
+        return;
+      }
+      const { default: Plan } = await import("../safar-suraksha/SafarSurakshaPlan.js");
+      const candidates = await Plan.find({
+        status: "active",
+        serviceCode: service.code === "SAFAR_SURAKSHA" ? { $in: [service.code, null] } : service.code,
+      }).select("serviceId serviceCode status slug featured media.mobileVideo media.mobileThumbnail media.mobileBanner media.mobileCard image.hero image.card name tagline summary longDescription highlights benefits price validityDays")
+        .sort({ featured: -1, createdAt: 1, _id: 1 });
+      res.json({ success: true, services: [{
+        slug: service.slug, name: service.name, description: service.description,
+        image: service.image, comingSoon: service.comingSoon, purchaseEnabled: service.purchaseEnabled,
+        plans: publicOffers(service, candidates, "mobile").map(plan => plan.toJSON()),
+      }] });
+      return;
+    }
     const services = await Service.find(
       admin ? {} : visible(req.query["channel"] === "mobile"),
     )
