@@ -2,8 +2,6 @@ import { tileWidth } from "../../../../../packages/theme/driver";
 // apps/mobile/src/screens/home/HomeScreen.tsx
 import { useRouter } from "expo-router";
 import {
-  Alert,
-  Linking,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -30,11 +28,12 @@ import {
   SERVICE_GRID_COLUMNS,
   SERVICE_GRID_GAP,
   USE_HOME_FIXTURES,
-  VIDEO_OPEN_ERROR_MESSAGE,
-  VIDEO_OPEN_ERROR_TITLE,
 } from "../../constants/homeConstants";
 import { useContentBottomPadding } from "../../hooks/useContentBottomPadding";
-import { useFeaturedPlans } from "../../hooks/useFeaturedPlans";
+import { useRemoteData } from "../../hooks/useRemoteData";
+import { fetchTutorials } from "../../api/tutorials";
+import TutorialPlayer from "../../components/services/TutorialPlayer";
+import { useState } from "react";
 import { useServices } from "../../hooks/useServices";
 import { colors } from "../../theme/colors";
 import { radius, spacing } from "../../theme/spacing";
@@ -48,7 +47,8 @@ export default function HomeScreen() {
   const { width: screenWidth } = useWindowDimensions();
   const contentBottomPadding = useContentBottomPadding();
   const servicesState = useServices();
-  const plansState = useFeaturedPlans();
+  const tutorials = useRemoteData(fetchTutorials);
+  const [playing, setPlaying] = useState<HeroSlide | null>(null);
 
   // Opens the page of the tapped service: /service/<slug>
   const handleServicePress = (service: Service) => {
@@ -58,21 +58,15 @@ export default function HomeScreen() {
     });
   };
 
-  const handleVideoPress = (slide: HeroSlide) => {
-    Linking.openURL(slide.videoUrl).catch(() => {
-      Alert.alert(VIDEO_OPEN_ERROR_TITLE, VIDEO_OPEN_ERROR_MESSAGE);
-    });
-  };
-
   const refreshAll = () => {
     void servicesState.refresh();
-    void plansState.refresh();
+    void tutorials.refresh();
   };
 
   const retryServices = () => {
     void servicesState.retry();
     // Also retry the hero if it failed too.
-    if (plansState.status === "error") void plansState.retry();
+    if (tutorials.status === "error") void tutorials.retry();
   };
 
   const available = screenWidth - spacing.lg * 2;
@@ -87,39 +81,12 @@ export default function HomeScreen() {
     SERVICE_GRID_GAP,
   );
 
-  // Hero slides = plans ticked as "Featured plan" in Admin.
-  const heroSlides: HeroSlide[] = plansState.plans.map((plan) => ({
-    id: plan.id,
-    title: plan.name,
-    imageUri: plan.bannerUri,
-    localImage: plan.bannerSource,
-    videoUrl: plan.videoUrl,
-  }));
-
-  // Development builds only: explains why the hero is not visible.
-  const renderHeroHint = () => {
-    if (!__DEV__) return null;
-    let hint: string | null = null;
-    if (plansState.status === "error") {
-      hint = `plans request failed (${plansState.errorDetail ?? "unknown"})`;
-    } else if (plansState.status === "success" && heroSlides.length === 0) {
-      hint =
-        "no active plan is ticked 'Featured plan' (Admin > Plans & Services), or the Safar service is hidden on the website.";
-    }
-    if (!hint) return null;
-    return (
-      <AppText size="xs" color={colors.copy[400]} style={styles.devHint}>
-        DEV: Hero hidden - {hint}
-      </AppText>
-    );
-  };
-
   const renderHero = () => {
-    if (plansState.status === "loading") {
+    if (tutorials.status === "loading") {
       return (
         <View
           accessible
-          accessibilityLabel="Loading featured plans"
+          accessibilityLabel="Loading tutorials"
           style={styles.heroSkeletonWrapper}
         >
           <Skeleton style={styles.heroSkeleton} />
@@ -128,9 +95,9 @@ export default function HomeScreen() {
     }
 
     // Optional section: hidden when empty or when it could not load.
-    if (heroSlides.length === 0) return renderHeroHint();
+    if (!tutorials.data.length) return null;
 
-    return <HeroSlider slides={heroSlides} onVideoPress={handleVideoPress} />;
+    return <HeroSlider slides={tutorials.data} paused={!!playing} onVideoPress={setPlaying} />;
   };
 
   const renderServices = () => {
@@ -197,7 +164,7 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
-            refreshing={servicesState.isRefreshing || plansState.isRefreshing}
+            refreshing={servicesState.isRefreshing || tutorials.isRefreshing}
             onRefresh={refreshAll}
             tintColor={colors.brand[600]}
             colors={[colors.brand[600]]}
@@ -208,18 +175,7 @@ export default function HomeScreen() {
           { paddingBottom: contentBottomPadding },
         ]}
       >
-        {USE_HOME_FIXTURES ? (
-          <AppText
-            size="xs"
-            weight="semibold"
-            color={colors.copy[400]}
-            style={styles.staleNotice}
-          >
-            {HOME_FIXTURE_LABEL}
-          </AppText>
-        ) : null}
-
-        {servicesState.isStale || plansState.isStale ? (
+        {servicesState.isStale || tutorials.isStale ? (
           <AppText
             size="xs"
             color={colors.copy[700]}
@@ -231,6 +187,9 @@ export default function HomeScreen() {
         ) : null}
 
         {renderHero()}
+        {playing && (
+          <TutorialPlayer videoUrl={playing.videoUrl} onClose={() => setPlaying(null)} />
+        )}
 
         <View style={styles.section}>
           {/* "View all" is hidden until the Services screen exists. */}
@@ -246,7 +205,12 @@ export default function HomeScreen() {
         </View>
 
         {/* Fixture sections: development builds only. Not in release builds. */}
-        {__DEV__ ? <HomeFixtureSections /> : null}
+        {__DEV__ ? (
+          <>
+            {USE_HOME_FIXTURES && <AppText size="xs">{HOME_FIXTURE_LABEL}</AppText>}
+            <HomeFixtureSections />
+          </>
+        ) : null}
       </ScrollView>
     </ScreenLayout>
   );
