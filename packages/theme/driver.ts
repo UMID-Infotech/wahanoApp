@@ -43,3 +43,21 @@ export function iconPath(name: string) {
 export function tileWidth(width: number, columns: number, gap: number) {
   return Math.floor((width - gap * (columns - 1)) / columns);
 }
+
+// Fixed Figma colours for both light and dark mode. Order defines the cycle.
+export const cardGradients = [
+  "linear-gradient(to bottom, #F8FCFF 0%, #DDEFFD 100%)",
+  "linear-gradient(to bottom, #FAF7FF 0%, #E6DCFA 100%)",
+  "linear-gradient(to bottom, #FFF7FC 0%, #F0DDF8 100%)",
+] as const;
+
+export const cardFrame = {
+  borderRadius: 20,
+  borderWidth: 2,
+  borderColor: driverTheme.white,
+} as const;
+
+// Pass the zero-based position in the visible list, including across rows.
+export function getCardGradient(index: number) {
+  return cardGradients[index % cardGradients.length] ?? cardGradients[0];
+}
