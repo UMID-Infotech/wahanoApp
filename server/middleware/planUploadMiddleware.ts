@@ -34,6 +34,10 @@ export const uploadPlanImages: RequestHandler = async (req, res, next) => {
     next();
     return;
   }
+  if (env.demo) {
+    res.status(503).json({ message: "ImageKit uploads are disabled in demo mode." });
+    return;
+  }
   if (!env.IMAGEKIT_PRIVATE_KEY || !env.IMAGEKIT_PUBLIC_KEY) {
     res
       .status(503)
