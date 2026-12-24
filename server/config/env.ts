@@ -92,7 +92,8 @@ export const env = {
     : requireEnv("JWT_SECRET"),
   JWT_EXPIRES_IN: process.env["JWT_EXPIRES_IN"] ?? "1d",
   // ImageKit (image storage). Optional at startup; needed only when uploading images.
-  IMAGEKIT_PRIVATE_KEY: integration("IMAGEKIT_PRIVATE_KEY"),
+  IMAGEKIT_PRIVATE_KEY: integration("IMAGEKIT_PRIVATE_KEY").trim(),
+  IMAGEKIT_PUBLIC_KEY: integration("IMAGEKIT_PUBLIC_KEY").trim(),
   // Razorpay (payments). Optional at startup; payment is unavailable until both are set.
   RAZORPAY_KEY_ID: integration("RAZORPAY_KEY_ID"),
   RAZORPAY_KEY_SECRET: integration("RAZORPAY_KEY_SECRET"),
