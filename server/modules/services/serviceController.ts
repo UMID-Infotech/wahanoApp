@@ -36,6 +36,32 @@ export const listServices =
         displayOrder: 1,
         name: 1,
       });
+    if (!admin && req.query["channel"] === "mobile" && req.query["include"] === "tutorials") {
+      const { default: Plan } = await import("../safar-suraksha/SafarSurakshaPlan.js");
+      const plans = await Plan.find({
+        status: "active",
+        "media.mobileVideo": { $type: "string", $ne: "" },
+        "media.mobileThumbnail": { $type: "string", $ne: "" },
+      }).select("serviceId serviceCode media.mobileVideo media.mobileThumbnail").lean();
+
+      // Service.find above already applies mobile visibility and admin display order.
+      const tutorials = services.flatMap((service) => {
+        const plan = plans.find((p) =>
+          (p.serviceCode ?? "SAFAR_SURAKSHA") === service.code &&
+          (p.serviceId == null || String(p.serviceId) === String(service._id)) &&
+          p.media?.mobileVideo?.trim() && p.media.mobileThumbnail?.trim()
+        );
+        if (!plan?.media) return [];
+        return [{
+          id: String(service._id),
+          title: service.name,
+          imageUri: plan.media.mobileThumbnail?.trim(),
+          videoUrl: plan.media.mobileVideo?.trim(),
+        }];
+      });
+      res.json({ success: true, tutorials });
+      return;
+    }
     if (
       !admin &&
       req.query["include"] === "plans" &&
