@@ -1,6 +1,7 @@
 // apps/mobile/src/components/services/ServiceSummaryCard.tsx
 import AppIcon from "../common/AppIcon";
-import { Image, StyleSheet, View } from "react-native";
+import Button from "../common/Button";
+import { Alert, Image, StyleSheet, View } from "react-native";
 
 import { colors } from "../../theme/colors";
 import { radius, spacing } from "../../theme/spacing";
@@ -94,6 +95,11 @@ export default function ServiceSummaryCard({
           ) : null}
         </View>
       ) : null}
+      <Button
+        fullWidth
+        label="Purchase Now"
+        onPress={() => Alert.alert("Purchase coming soon")}
+      />
     </View>
   );
 }
