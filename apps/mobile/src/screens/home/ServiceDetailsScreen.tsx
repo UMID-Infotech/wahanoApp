@@ -46,9 +46,14 @@ function Details({ service }: { service: ServicePage }) {
   const { banner, features, benefits } = planCards(plan, text);
   const summary = text(plan?.summary);
   const description = text(plan?.longDescription);
-  const paragraphs = [
-    ...new Set([service.description?.trim(), summary].filter(Boolean)),
-  ];
+  const title = text(plan?.name) || service.name;
+  const tagline = text(plan?.tagline);
+  const copy = [
+    ...new Set(
+      [summary, service.description?.trim(), description].filter(Boolean),
+    ),
+  ].join("\n\n");
+  const canExpand = copy.length > 180 || copy.includes("\n\n");
   const video = plan?.media?.mobileVideo;
   const thumbnail = plan?.media?.mobileThumbnail;
   return (
@@ -97,49 +102,51 @@ function Details({ service }: { service: ServicePage }) {
         <ServiceSummaryCard
           service={service}
           plan={plan}
-          title={text(plan?.name) || service.name}
-          tagline={text(plan?.tagline)}
+          title={title}
           banner={banner}
         />
       </ScreenGradient>
-      {paragraphs.length > 0 && (
-        <View style={styles.copy}>
-          {paragraphs.map((p) => (
-            <AppText key={p} color={colors.copy[700]}>
-              {p}
+      <View style={styles.copy}>
+        {service.name !== title && (
+          <AppText size="sm" color={colors.copy[700]}>
+            {service.name}
+          </AppText>
+        )}
+        <AppText
+          weight="bold"
+          size="xl"
+          accessibilityRole="header"
+          color={colors.heading}
+        >
+          {title}
+        </AppText>
+        {!!tagline && <AppText weight="semibold">{tagline}</AppText>}
+        {!!copy && (
+          <AppText
+            color={colors.copy[700]}
+            numberOfLines={canExpand && !expanded ? 4 : undefined}
+          >
+            {canExpand && !expanded ? copy.split("\n\n")[0] : copy}
+          </AppText>
+        )}
+        {canExpand && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded }}
+            hitSlop={8}
+            onPress={() => expand(!expanded)}
+          >
+            <AppText color={colors.brand[800]} weight="bold">
+              {expanded ? "Read Less" : "Read More"}
             </AppText>
-          ))}
-        </View>
-      )}
+          </Pressable>
+        )}
+      </View>
       {features.length > 0 && (
         <PlanFeatures title="Plan Features" features={features} />
       )}
       {benefits.length > 0 && (
         <PlanFeatures title="Benefits" features={benefits} />
-      )}
-      {!!description && !paragraphs.includes(description) && (
-        <View style={styles.block}>
-          <AppText size="lg" weight="bold">
-            About the plan
-          </AppText>
-          <AppText color={colors.copy[700]}>
-            {description.length > 240 && !expanded
-              ? description.slice(0, 240) + "…"
-              : description}
-          </AppText>
-          {description.length > 240 && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ expanded }}
-              hitSlop={8}
-              onPress={() => expand(!expanded)}
-            >
-              <AppText color={colors.brand[800]} weight="bold">
-                {expanded ? "Read less" : "Read more"}
-              </AppText>
-            </Pressable>
-          )}
-        </View>
       )}
       {!!video && !!thumbnail && !!youtubeId(video) && (
         <View style={styles.block}>
