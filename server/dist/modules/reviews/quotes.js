@@ -1,3 +1,4 @@
+import { integration } from "../finance/paymentController.js";
 import { createHash } from "node:crypto";
 import express from "express";
 import { isObjectIdOrHexString as valid } from "mongoose";
@@ -68,6 +69,7 @@ export async function quote(driver, plan, code) {
         purchaseEnabled: true,
     });
     const row = service &&
+        integration(service) === "subscription" &&
         (await Plan.findOne({ _id: plan, service: service._id, active: true }));
     const user = await User.findOne({
         _id: driver,

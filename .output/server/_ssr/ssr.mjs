@@ -61,6 +61,49 @@ function consumeLastCapturedError() {
 	lastCapturedError = void 0;
 	return error;
 }
+var driverTheme = {
+	navy: "#0B1D65",
+	yellow: "#FFD51A",
+	white: "#FFFFFF",
+	family: "Inter",
+	banner: {
+		radius: 24,
+		vertical: 24,
+		horizontal: 18,
+		dividerGap: 16
+	},
+	sizes: {
+		xs: 11,
+		sm: 13,
+		md: 15,
+		lg: 18,
+		xl: 22,
+		xxl: 26,
+		heading: 27,
+		title: 30
+	},
+	weights: {
+		regular: "400",
+		medium: "500",
+		semibold: "600",
+		bold: "700"
+	},
+	spacing: {
+		xs: 4,
+		sm: 8,
+		md: 12,
+		lg: 16,
+		xl: 24,
+		xxl: 32
+	},
+	radius: {
+		sm: 8,
+		md: 12,
+		lg: 16,
+		xl: 32,
+		pill: 999
+	}
+};
 var brand = {
 	50: "#F5F8FF",
 	100: "#EBF1FF",
@@ -68,15 +111,15 @@ var brand = {
 	300: "#B3C7FF",
 	400: "#8DA9FF",
 	500: "#6388FA",
-	600: "#2455E6",
-	700: "#1348F3",
+	600: driverTheme.navy,
+	700: driverTheme.navy,
 	800: "#103ACB",
-	900: "#102E91",
-	950: "#081B52"
+	900: driverTheme.navy,
+	950: driverTheme.navy
 };
 var colors = {
 	brand,
-	paper: "#FFFFFF",
+	paper: driverTheme.white,
 	canvas: "#F4F7FC",
 	ink: "#0B183B",
 	overlay: "#030B24",
@@ -157,7 +200,8 @@ var tokens = {
 	"muted-foreground": colors.copy[500],
 	border: colors.copy[200],
 	brand: brand[600],
-	"brand-hover": brand[800],
+	"brand-hover": "color-mix(in srgb, var(--brand) 85%, black)",
+	"brand-highlight": driverTheme.yellow,
 	"brand-foreground": colors.paper,
 	accent: brand[100],
 	"accent-foreground": brand[900],
@@ -177,7 +221,7 @@ var tokens = {
 	ring: brand[600],
 	sidebar: brand[950],
 	"sidebar-label": brand[200],
-	"sidebar-hover": brand[900],
+	"sidebar-hover": "color-mix(in srgb, var(--sidebar) 85%, white)",
 	"table-header": brand[100],
 	footer: brand[950],
 	section: brand[50]
@@ -214,7 +258,7 @@ function renderErrorPage() {
 }
 var serverEntryPromise;
 async function getServerEntry() {
-	if (!serverEntryPromise) serverEntryPromise = import("./server-Dd2a1VF7.mjs").then((m) => m.default ?? m);
+	if (!serverEntryPromise) serverEntryPromise = import("./server-BDS-Kvi-.mjs").then((m) => m.default ?? m);
 	return serverEntryPromise;
 }
 async function normalizeCatastrophicSsrResponse(response) {

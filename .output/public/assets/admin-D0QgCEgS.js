@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-BkSabwWG.js";import{t}from"./AdminLayout-BsUZ8WJD.js";import{f as n}from"./index-HTYXyBa0.js";import{r}from"./avatar-CQOu6j8X.js";var i=e();function a(){return(0,i.jsx)(r,{allowedRoles:[n.ADMIN],children:(0,i.jsx)(t,{})})}export{a as component};

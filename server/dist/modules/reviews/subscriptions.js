@@ -1,3 +1,4 @@
+import { dispatch, openOrder, matchesPayment, } from "../finance/paymentController.js";
 import { alertAdmin, review, purchase } from "../notifications/business.js";
 import express from "express";
 import { createHash } from "node:crypto";
@@ -71,6 +72,15 @@ async function assignCommission(p, at) {
 }
 // Keep the driver lock until the wallet, commission and validity are all durable.
 async function finish(sub, p, paymentId) {
+    if (String(p.subscription) !== String(sub._id) ||
+        String(p.service) !== String(sub.checkout?.service) ||
+        String(sub.driver) !== String(p.driver))
+        throw conflict();
+    return dispatch(p, {
+        subscription: () => activateSubscription(sub, p, paymentId),
+    });
+}
+async function activateSubscription(sub, p, paymentId) {
     const id = sub._id, driver = sub.driver, s = sub.checkout;
     const claimed = await Subscription.findOneAndUpdate({ _id: id, status: "pending", settlingAt: null }, { $set: { settlingAt: new Date() } }, { returnDocument: "after" });
     const at = claimed?.settlingAt ?? sub.settlingAt;
@@ -271,10 +281,10 @@ subscriptions.post("/order", async (req, res) => {
         if (s.referral)
             await reserve(s.referral.id, phone, String(id));
         const order = summary.total
-            ? await createRazorpayOrder({
+            ? await openOrder({ subscription: id }, {
                 amountInPaise: summary.total,
                 receipt: "rev_" + id,
-            })
+            }, createRazorpayOrder)
             : null;
         if (summary.total &&
             (!order ||
@@ -330,6 +340,8 @@ subscriptions.post("/dismiss", async (req, res) => {
         orderId,
         status: "pending",
         subscription: { $ne: null },
+        request: null,
+        application: null,
     });
     if (p?.subscription &&
         String(p.subscription) === String(p._id) &&
@@ -371,6 +383,8 @@ subscriptions.post("/verify", async (req, res) => {
             driver,
             orderId,
             subscription: { $ne: null },
+            request: null,
+            application: null,
             gateway: "razorpay",
         });
         if (!p ||
@@ -396,13 +410,10 @@ subscriptions.post("/verify", async (req, res) => {
                 { verifyingUntil: { $lt: new Date() } },
             ],
         }, { $set: { verifyingUntil: new Date(Date.now() + 120000) } }, { returnDocument: "after" }).select("+checkout");
-        if (!lease)
+        if (!lease || String(lease.checkout?.service) !== String(p.service))
             throw conflict();
         let payment = await fetchRazorpayPayment(paymentId);
-        const matches = () => payment.id === paymentId &&
-            payment.order_id === orderId &&
-            payment.amount === p.amountPaise &&
-            payment.currency === "INR";
+        const matches = () => matchesPayment(payment, paymentId, orderId, p.amountPaise);
         if (!matches())
             throw new QuoteError("Payment details do not match this order.");
         if (payment.status === "failed" && !lease.settlingAt) {

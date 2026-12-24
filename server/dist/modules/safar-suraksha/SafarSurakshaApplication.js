@@ -138,6 +138,12 @@ const safarSurakshaApplicationSchema = new mongoose.Schema({
         },
     },
     plan: {
+        providerPlanId: {
+            type: Number,
+            min: 1,
+            validate: Number.isSafeInteger,
+            immutable: true,
+        },
         planId: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "SafarSurakshaPlan",

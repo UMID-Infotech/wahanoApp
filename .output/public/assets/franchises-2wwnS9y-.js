@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-runtime-BkSabwWG.js";import{t}from"./PartnerDirectory-B3utGfRV.js";var n=e(),r=()=>(0,n.jsx)(t,{role:`off_role_agent`});export{r as component};

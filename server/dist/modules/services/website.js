@@ -1,7 +1,6 @@
 import { Plan as ReviewPlan, Subscription } from "../reviews/models.js";
 import express from "express";
 import { isObjectIdOrHexString as validId } from "mongoose";
-import { uploadPlanImages } from "../../middleware/planUploadMiddleware.js";
 import { Activity, Banner, Content } from "../operations/models.js";
 import Service, { visible } from "./Service.js";
 export const publicWebsite = express.Router(), websiteAdmin = express.Router();
@@ -88,27 +87,19 @@ websiteAdmin.get("/service-content", async (_req, res) => {
 });
 websiteAdmin.put("/service-content/:id", async (req, res) => {
     const { id } = req.params;
-    const { locale, section, instructions, terms, promotion, features, benefits, } = req.body ?? {};
-    const list = (v) => Array.isArray(v) && v.length <= 50 && v.every((i) => safeText(i, 300));
+    const { locale, section, terms } = req.body ?? {};
     if (!validId(id) ||
         !locales.includes(locale) ||
         !(await Service.exists({ _id: id })) ||
-        !(section === "terms"
-            ? safeText(terms, 30000)
-            : section === "instructions" &&
-                safeText(instructions, 10000) &&
-                safeText(promotion, 2000) &&
-                list(features) &&
-                list(benefits))) {
+        section !== "terms" ||
+        !safeText(terms, 30000)) {
         res
             .status(400)
             .json({ message: "Check service, language and content lengths." });
         return;
     }
     const filter = { service: id, locale };
-    const fields = section === "terms"
-        ? { terms }
-        : { instructions, promotion, features, benefits };
+    const fields = { terms };
     const previous = await Content.findOne(filter).select(textFields).lean();
     const row = await Content.findOneAndUpdate(filter, { $set: fields }, { upsert: true, returnDocument: "after", runValidators: true })
         .select(textFields)
@@ -120,119 +111,6 @@ websiteAdmin.put("/service-content/:id", async (req, res) => {
         after: { updatedAt: row.updatedAt },
     };
     res.json({ content: row });
-});
-websiteAdmin.get("/banners", async (_req, res) => {
-    res.json({
-        banners: await Banner.find()
-            .select(bannerFields)
-            .sort({ order: 1, _id: 1 })
-            .lean(),
-    });
-});
-websiteAdmin.get("/banners/:id/:size", async (req, res) => {
-    const { id, size } = req.params;
-    const b = validId(id)
-        ? await Banner.findById(id).select(size === "mobile" ? "+mobileData" : "+desktopData")
-        : null;
-    const data = size === "mobile" ? b?.mobileData : b?.desktopData;
-    const mime = size === "mobile" ? b?.mobileType : b?.desktopType;
-    if (!data || !mime) {
-        res.sendStatus(404);
-        return;
-    }
-    res
-        .set("X-Content-Type-Options", "nosniff")
-        .set("Cache-Control", "private, no-store")
-        .type(mime)
-        .send(data);
-});
-function imageType(bytes) {
-    if (bytes.subarray(0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex")))
-        return "image/png";
-    if (bytes.subarray(0, 3).equals(Buffer.from("ffd8ff", "hex")))
-        return "image/jpeg";
-    if (bytes.toString("ascii", 0, 4) === "RIFF" &&
-        bytes.toString("ascii", 8, 12) === "WEBP")
-        return "image/webp";
-    return "";
-}
-const saveBanner = async (req, res) => {
-    const id = req.params["id"];
-    const b = id
-        ? validId(id)
-            ? await Banner.findById(id)
-            : null
-        : new Banner();
-    if (!b) {
-        res.status(404).json({ message: "Banner not found." });
-        return;
-    }
-    const { service, title, link = "", cta, placement, active, order, startsAt, endsAt, } = req.body ?? {};
-    const start = startsAt ? new Date(startsAt) : null, end = endsAt ? new Date(endsAt) : null;
-    if (!validId(service) ||
-        !(await Service.exists({ _id: service })) ||
-        !safeText(title, 140) ||
-        !title.trim() ||
-        !safeText(cta, 40) ||
-        !cta.trim() ||
-        !safeText(link, 1500) ||
-        !safeLink(link) ||
-        !["home", "service"].includes(placement) ||
-        !["true", "false"].includes(active) ||
-        !/^\d{1,6}$/.test(order) ||
-        (start && !Number.isFinite(+start)) ||
-        (end && !Number.isFinite(+end)) ||
-        (start && end && start >= end)) {
-        res.status(400).json({
-            message: "Check service, title, CTA, URL, order and schedule. End must follow start.",
-        });
-        return;
-    }
-    const files = req.files;
-    for (const [key, size] of [
-        ["cardImage", "desktop"],
-        ["heroImage", "mobile"],
-    ]) {
-        const file = files?.[key]?.[0];
-        if (!file)
-            continue;
-        if (imageType(file.buffer) !== file.mimetype) {
-            res.status(400).json({ message: "Choose a valid PNG, JPG or WebP." });
-            return;
-        }
-        b.set(size + "Data", file.buffer);
-        b.set(size + "Type", file.mimetype);
-        b.set(size === "desktop" ? "image" : "mobileImage", "/api/website/media/" + b._id + "/" + size);
-    }
-    if (!b.image) {
-        res.status(400).json({ message: "Upload a desktop image." });
-        return;
-    }
-    b.set({
-        service,
-        title: title.trim(),
-        cta: cta.trim(),
-        link,
-        placement,
-        active: active === "true",
-        order: Number(order),
-        startsAt: start,
-        endsAt: end,
-    });
-    await b.save();
-    res
-        .status(id ? 200 : 201)
-        .json({ banner: await Banner.findById(b._id).select(bannerFields).lean() });
-};
-websiteAdmin.post("/banners", uploadPlanImages, saveBanner);
-websiteAdmin.put("/banners/:id", uploadPlanImages, saveBanner);
-websiteAdmin.delete("/banners/:id", async (req, res) => {
-    const { id } = req.params;
-    if (!validId(id) || !(await Banner.deleteOne({ _id: id })).deletedCount) {
-        res.status(404).json({ message: "Banner not found." });
-        return;
-    }
-    res.json({ success: true });
 });
 // Review pricing has its own durations. A Safar purchase is never a recurring tier.
 websiteAdmin.get("/review-prices", async (_req, res) => {

@@ -1,3 +1,4 @@
+// server/config/db.ts
 import mongoose from "mongoose";
 import { env } from "./env.js";
 const connectDB = async () => {
@@ -10,8 +11,9 @@ const connectDB = async () => {
         });
         console.log("MongoDB connected");
     }
-    catch {
+    catch (err) {
         console.error("MongoDB connection failed. Check Atlas network access and database configuration.");
+        console.error("Reason:", err instanceof Error ? err.message : err);
         process.exit(1);
     }
 };

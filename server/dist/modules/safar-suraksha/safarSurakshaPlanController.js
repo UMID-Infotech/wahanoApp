@@ -1,8 +1,12 @@
+import { mappedProduct, productId, } from "../../integrations/lawyered/planMapping.js";
+import { env } from "../../config/env.js";
+import { integration } from "../finance/paymentController.js";
+import Service from "../services/Service.js";
+import { mediaKeys, safarOnly, youtubeLink } from "./planContent.js";
 import { safarAvailability } from "../services/Service.js";
 import mongoose from "mongoose";
-import SafarSurakshaPlan, { PLAN_ICONS, PLAN_LIMITS, PLAN_SLUG_PATTERN, PLAN_STATUSES, RESERVED_PLAN_SLUGS, calculateTotalWithGst, } from "./SafarSurakshaPlan.js";
-import { ImageKitConfigError, deleteImage, isImageKitConfigured, uploadImage, } from "../../integrations/imagekit/imagekitService.js";
-const IMAGEKIT_FOLDER = "/vahano/safar-suraksha/plans";
+import SafarSurakshaPlan, { isPlanIcon, validIcon, PLAN_LIMITS, PLAN_SLUG_PATTERN, PLAN_STATUSES, RESERVED_PLAN_SLUGS, calculateTotalWithGst, } from "./SafarSurakshaPlan.js";
+import { ImageKitConfigError, deleteImage, isImageKitConfigured, } from "../../integrations/imagekit/imagekitService.js";
 class ValidationError extends Error {
 }
 const slugify = (text, maxLength = 60) => text
@@ -63,34 +67,104 @@ const readLocalized = (value, label, max) => {
     }
     return result;
 };
-// Pulls the uploaded files out of req.files (multer "fields" mode)
+// Only ImageKit metadata verified by middleware, never URLs supplied by callers.
 const readUploadedFiles = (req) => {
-    const files = req.files;
-    const record = asRecord(files);
-    const first = (key) => {
-        const list = record[key];
-        return Array.isArray(list)
-            ? list[0]
-            : undefined;
+    const first = (key) => req
+        .verifiedPlanImages?.[key];
+    return {
+        cardImage: first("cardImage"),
+        heroImage: first("heroImage"),
+        first,
     };
-    return { cardImage: first("cardImage"), heroImage: first("heroImage") };
 };
+function adminPlan(plan) {
+    const dto = plan.toJSON();
+    if ((plan.serviceCode ?? "SAFAR_SURAKSHA") !== "SAFAR_SURAKSHA")
+        return dto;
+    return {
+        ...dto,
+        providerPlanId: mappedProduct(plan.slug, plan.providerPlanId, env.LAWYERED_PLAN_MAP) ??
+            undefined,
+    };
+}
+async function contentFields(body, old) {
+    const id = body["serviceId"];
+    if (id !== undefined &&
+        (typeof id !== "string" || !mongoose.isObjectIdOrHexString(id)))
+        throw new ValidationError("Invalid service.");
+    const service = await Service.findOne(id ? { _id: id } : { code: "SAFAR_SURAKSHA" });
+    if (!service ||
+        (old &&
+            (old.serviceId
+                ? String(old.serviceId) !== String(service._id)
+                : service.code !== (old.serviceCode ?? "SAFAR_SURAKSHA"))))
+        throw new ValidationError("Select the original service.");
+    const raw = asRecord(body["longDescription"]);
+    const content = {};
+    for (const locale of ["hi", "en", "hinglish"]) {
+        if (raw[locale] !== undefined) {
+            if (typeof raw[locale] !== "string" || raw[locale].length > 10000)
+                throw new ValidationError("Invalid long description.");
+            content["longDescription." + locale] = raw[locale].trim();
+        }
+    }
+    const rawId = body["providerPlanId"];
+    if (service.code === "SAFAR_SURAKSHA") {
+        if (integration(service) !== "lawyered")
+            throw new ValidationError("Check the Safar service configuration.");
+        const id = rawId === undefined && old
+            ? mappedProduct(old.slug, old.providerPlanId, env.LAWYERED_PLAN_MAP)
+            : productId(rawId);
+        if (!id)
+            throw new ValidationError("Enter a positive integer Lawyered Plan ID.");
+        content["providerPlanId"] = id;
+    }
+    else if (rawId !== undefined)
+        throw new ValidationError("Lawyered Plan ID is only valid for Safar Suraksha.");
+    return { service, content };
+}
+async function extraMedia(req, upload, old, replaced = []) {
+    const first = readUploadedFiles(req).first;
+    const body = asRecord(JSON.parse(readString(req.body.data)));
+    const changes = {};
+    for (const key of ["webVideo", "mobileVideo"]) {
+        if (body[key] === undefined)
+            continue;
+        const link = youtubeLink(body[key]);
+        if (link === null)
+            throw new ValidationError("Enter a valid HTTPS YouTube video link.");
+        changes["media." + key] = link;
+    }
+    for (const key of mediaKeys) {
+        const file = first(key);
+        if (!file)
+            continue;
+        const saved = await upload(file, key);
+        changes["media." + key] = saved.url;
+        changes["mediaIds." + key] = saved.fileId;
+        const previous = old?.mediaIds?.[key];
+        if (previous)
+            replaced.push(previous);
+    }
+    return changes;
+}
 const readHighlights = (value) => {
     if (!Array.isArray(value)) {
         throw new ValidationError("Please add at least one highlight.");
     }
-    if (value.length < PLAN_LIMITS.HIGHLIGHTS_MIN ||
-        value.length > PLAN_LIMITS.HIGHLIGHTS_MAX) {
-        throw new ValidationError(`A plan needs ${PLAN_LIMITS.HIGHLIGHTS_MIN} to ${PLAN_LIMITS.HIGHLIGHTS_MAX} highlights.`);
-    }
+    if (value.length < PLAN_LIMITS.HIGHLIGHTS_MIN)
+        throw new ValidationError("Add at least one highlight.");
+    if (value.filter((item) => asRecord(item)["showOnBanner"] === true).length > 4)
+        throw new ValidationError("Choose up to four banner highlights.");
     return value.map((item, index) => {
         const record = asRecord(item);
         const icon = readString(record["icon"]);
-        if (!PLAN_ICONS.includes(icon)) {
+        if (!isPlanIcon(icon)) {
             throw new ValidationError(`Highlight ${index + 1}: please choose a valid icon.`);
         }
         return {
-            icon: icon,
+            showOnBanner: record["showOnBanner"] === true,
+            icon,
             text: readLocalized(record["text"], `Highlight ${index + 1}`, PLAN_LIMITS.HIGHLIGHT_TEXT_MAX),
         };
     });
@@ -100,9 +174,6 @@ const readBenefits = (value) => {
         return [];
     if (!Array.isArray(value)) {
         throw new ValidationError("Invalid benefits.");
-    }
-    if (value.length > PLAN_LIMITS.BENEFITS_MAX) {
-        throw new ValidationError(`A plan can have at most ${PLAN_LIMITS.BENEFITS_MAX} benefits.`);
     }
     const usedIds = new Set();
     return value.map((item, index) => {
@@ -117,7 +188,13 @@ const readBenefits = (value) => {
             counter += 1;
         }
         usedIds.add(id);
-        return { id, title };
+        const icon = record["icon"];
+        if (icon === undefined || icon === "" || icon === null)
+            return { id, title };
+        if (typeof icon !== "string" || !validIcon(icon.trim())) {
+            throw new ValidationError(`Benefit ${index + 1}: please use a valid HTTPS icon URL.`);
+        }
+        return { id, title, icon: icon.trim() };
     });
 };
 // ---------------------------------------------------------------------------
@@ -131,7 +208,10 @@ export const getPublicSafarSurakshaPlans = async (_req, res) => {
             res.json({ success: true, plans: [] });
             return;
         }
-        const plans = await SafarSurakshaPlan.find({ status: "active" })
+        const plans = await SafarSurakshaPlan.find({
+            ...safarOnly,
+            status: "active",
+        })
             .select("-price.period")
             .sort({
             featured: -1,
@@ -156,7 +236,11 @@ export const getSafarSurakshaPlanBySlug = async (req, res) => {
         const slug = readString(req.params["slug"]).toLowerCase();
         const availability = await safarAvailability();
         const plan = availability && slug
-            ? await SafarSurakshaPlan.findOne({ slug, status: "active" }).select("-price.period")
+            ? await SafarSurakshaPlan.findOne({
+                ...safarOnly,
+                slug,
+                status: "active",
+            }).select("-price.period")
             : null;
         if (!plan) {
             res.status(404).json({
@@ -185,11 +269,11 @@ export const getSafarSurakshaPlanBySlug = async (req, res) => {
 export const getAdminSafarSurakshaPlans = async (_req, res) => {
     try {
         const plans = await SafarSurakshaPlan.find()
-            .select("+purchaseCostPaise")
+            .select("+purchaseCostPaise +providerPlanId")
             .sort({ createdAt: -1 });
         res.status(200).json({
             success: true,
-            plans,
+            plans: plans.map(adminPlan),
         });
     }
     catch (error) {
@@ -201,7 +285,7 @@ export const getAdminSafarSurakshaPlans = async (_req, res) => {
     }
 };
 // POST /api/admin/safar-suraksha/plans
-// multipart/form-data: "data" = JSON string, "cardImage" = image (required), "heroImage" = image (optional)
+// JSON plan fields and verified ImageKit references.
 export const createSafarSurakshaPlan = async (req, res) => {
     const uploadedFileIds = [];
     try {
@@ -213,6 +297,7 @@ export const createSafarSurakshaPlan = async (req, res) => {
         catch {
             throw new ValidationError("Invalid form data.");
         }
+        const extra = await contentFields(body);
         const providerName = readString(asRecord(body["provider"])["name"]);
         if (!providerName || providerName.length > PLAN_LIMITS.PROVIDER_MAX) {
             throw new ValidationError(`Provider name is required (max ${PLAN_LIMITS.PROVIDER_MAX} characters).`);
@@ -281,25 +366,25 @@ export const createSafarSurakshaPlan = async (req, res) => {
             return;
         }
         const slug = providedSlug || (await generateUniqueSlug(name.en));
-        // ---- 3. Upload the images to ImageKit ----
-        const uploadOne = async (file, label) => {
-            const uploaded = await uploadImage({
-                buffer: file.buffer,
-                fileName: `${slug}-${label}-${file.originalname}`.replace(/[^a-zA-Z0-9._-]/g, "-"),
-                mimeType: file.mimetype,
-                folder: IMAGEKIT_FOLDER,
-            });
-            uploadedFileIds.push(uploaded.fileId);
-            return uploaded;
+        const trackImage = async (file) => {
+            uploadedFileIds.push(file.fileId);
+            return file;
         };
-        const card = await uploadOne(cardImage, "card");
-        const hero = heroImage ? await uploadOne(heroImage, "hero") : null;
+        const card = await trackImage(cardImage);
+        const hero = heroImage ? await trackImage(heroImage) : null;
         // ---- 4. Save to MongoDB ----
         const plan = await SafarSurakshaPlan.create({
+            serviceId: extra.service._id,
+            serviceCode: extra.service.code,
+            ...extra.content,
+            ...(await extraMedia(req, trackImage)),
             slug,
             ...(cost !== undefined ? { purchaseCostPaise: cost } : {}),
             validityDays: days ?? 365,
             status: status,
+            ...(typeof body["showOnHomepageSlider"] === "boolean"
+                ? { showOnHomepageSlider: body["showOnHomepageSlider"] }
+                : {}),
             featured,
             provider: { name: providerName },
             name,
@@ -329,7 +414,7 @@ export const createSafarSurakshaPlan = async (req, res) => {
         res.status(201).json({
             success: true,
             message: "Plan created successfully.",
-            plan,
+            plan: adminPlan(plan),
         });
     }
     catch (error) {
@@ -385,7 +470,7 @@ export const getAdminSafarSurakshaPlanById = async (req, res) => {
             });
             return;
         }
-        const plan = await SafarSurakshaPlan.findById(id).select("+purchaseCostPaise");
+        const plan = await SafarSurakshaPlan.findById(id).select("+purchaseCostPaise +providerPlanId");
         if (!plan) {
             res.status(404).json({
                 success: false,
@@ -395,7 +480,7 @@ export const getAdminSafarSurakshaPlanById = async (req, res) => {
         }
         res.status(200).json({
             success: true,
-            plan,
+            plan: adminPlan(plan),
         });
     }
     catch (error) {
@@ -407,7 +492,7 @@ export const getAdminSafarSurakshaPlanById = async (req, res) => {
     }
 };
 // PUT /api/admin/safar-suraksha/plans/:id   (:id is the MongoDB _id)
-// multipart/form-data: "data" = JSON string (same fields as create, plus optional "removeHero"),
+// JSON plan fields and verified ImageKit references.
 // "cardImage" = image (optional — only to replace), "heroImage" = image (optional — only to replace)
 export const updateSafarSurakshaPlan = async (req, res) => {
     const uploadedFileIds = []; // new images — removed again if saving fails
@@ -417,7 +502,7 @@ export const updateSafarSurakshaPlan = async (req, res) => {
         if (!id || !mongoose.isValidObjectId(id)) {
             throw new ValidationError("Invalid plan id.");
         }
-        const plan = await SafarSurakshaPlan.findById(id).select("+purchaseCostPaise");
+        const plan = await SafarSurakshaPlan.findById(id).select("+purchaseCostPaise +providerPlanId");
         if (!plan) {
             res.status(404).json({
                 success: false,
@@ -433,6 +518,10 @@ export const updateSafarSurakshaPlan = async (req, res) => {
         catch {
             throw new ValidationError("Invalid form data.");
         }
+        const extra = await contentFields(body, plan);
+        if (body["updatedAt"] &&
+            body["updatedAt"] !== plan.updatedAt?.toISOString())
+            throw new ValidationError("Plan changed. Reload before saving.");
         const providerName = readString(asRecord(body["provider"])["name"]);
         if (!providerName || providerName.length > PLAN_LIMITS.PROVIDER_MAX) {
             throw new ValidationError(`Provider name is required (max ${PLAN_LIMITS.PROVIDER_MAX} characters).`);
@@ -497,25 +586,28 @@ export const updateSafarSurakshaPlan = async (req, res) => {
         if ((cardImage || heroImage) && !isImageKitConfigured()) {
             throw new ImageKitConfigError();
         }
-        // ---- 2. Upload the replacement images (only the ones that were sent) ----
-        const uploadOne = async (file, label) => {
-            const uploaded = await uploadImage({
-                buffer: file.buffer,
-                fileName: `${slug}-${label}-${file.originalname}`.replace(/[^a-zA-Z0-9._-]/g, "-"),
-                mimeType: file.mimetype,
-                folder: IMAGEKIT_FOLDER,
-            });
-            uploadedFileIds.push(uploaded.fileId);
-            return uploaded;
+        const trackImage = async (file) => {
+            uploadedFileIds.push(file.fileId);
+            return file;
         };
-        const card = cardImage ? await uploadOne(cardImage, "card") : null;
-        const hero = heroImage ? await uploadOne(heroImage, "hero") : null;
+        const card = cardImage ? await trackImage(cardImage) : null;
+        const hero = heroImage ? await trackImage(heroImage) : null;
         // ---- 3. Apply the changes ----
+        // contentFields verifies ownership before a legacy plan is linked.
+        if (!plan.serviceId) {
+            plan.set("serviceId", extra.service._id, { overwriteImmutable: true });
+            plan.set("serviceCode", extra.service.code, { overwriteImmutable: true });
+        }
         plan.set({
+            ...extra.content,
+            ...(await extraMedia(req, trackImage, plan, replacedFileIds)),
             slug,
             ...(cost !== undefined ? { purchaseCostPaise: cost } : {}),
             ...(days !== undefined ? { validityDays: days } : {}),
             status: status,
+            ...(typeof body["showOnHomepageSlider"] === "boolean"
+                ? { showOnHomepageSlider: body["showOnHomepageSlider"] }
+                : {}),
             featured,
             provider: { name: providerName },
             name,
@@ -565,7 +657,7 @@ export const updateSafarSurakshaPlan = async (req, res) => {
         res.status(200).json({
             success: true,
             message: "Plan updated successfully.",
-            plan,
+            plan: adminPlan(plan),
         });
     }
     catch (error) {
@@ -628,11 +720,20 @@ export const updateSafarSurakshaPlanStatus = async (req, res) => {
             });
             return;
         }
-        const plan = await SafarSurakshaPlan.findById(id).select("+purchaseCostPaise");
+        const plan = await SafarSurakshaPlan.findById(id).select("+purchaseCostPaise +providerPlanId");
         if (!plan) {
             res.status(404).json({
                 success: false,
                 message: "Plan not found.",
+            });
+            return;
+        }
+        if (status === "active" &&
+            (plan.serviceCode ?? "SAFAR_SURAKSHA") === "SAFAR_SURAKSHA" &&
+            !mappedProduct(plan.slug, plan.providerPlanId, env.LAWYERED_PLAN_MAP)) {
+            res.status(400).json({
+                success: false,
+                message: "Edit this plan and set its Lawyered Plan ID before activation.",
             });
             return;
         }
@@ -641,7 +742,7 @@ export const updateSafarSurakshaPlanStatus = async (req, res) => {
         res.status(200).json({
             success: true,
             message: "Plan status updated.",
-            plan,
+            plan: adminPlan(plan),
         });
     }
     catch (error) {
@@ -673,7 +774,11 @@ export const deleteSafarSurakshaPlan = async (req, res) => {
         }
         // Remove the images from ImageKit too (only images uploaded from the admin panel have file ids).
         // A failure here should not undo the delete, so it is only logged.
-        const fileIds = [deleted.image.cardFileId, deleted.image.heroFileId].filter((fileId) => Boolean(fileId));
+        const fileIds = [
+            deleted.image.cardFileId,
+            deleted.image.heroFileId,
+            ...mediaKeys.map((k) => deleted.mediaIds?.[k]),
+        ].filter((fileId) => Boolean(fileId));
         for (const fileId of fileIds) {
             await deleteImage(fileId).catch((cleanupError) => {
                 console.error("Could not delete image from ImageKit:", cleanupError);

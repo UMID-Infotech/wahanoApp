@@ -2,8 +2,9 @@ import { protect } from "../../middleware/authMiddleware.js";
 //
 // Public routes (no login needed) for the "Buy Plan" flow at /safar-suraksha/:slug/apply.
 import express from "express";
-import { createSafarSurakshaApplication, createPaymentOrder, previewWallet, cancelWallet, reportAttempt, validateCoupon, verifyPaymentAndCreateApplication, } from "./safarSurakshaApplicationController.js";
+import { activationStatus, createSafarSurakshaApplication, createPaymentOrder, previewWallet, cancelWallet, reportAttempt, validateCoupon, verifyPaymentAndCreateApplication, } from "./safarSurakshaApplicationController.js";
 const router = express.Router();
+router.post("/activation-status", activationStatus);
 router.post("/validate-coupon", validateCoupon);
 const optionalWallet = (req, res, next) => {
     if (req.body?.useWallet === true || req.body?.checkout)

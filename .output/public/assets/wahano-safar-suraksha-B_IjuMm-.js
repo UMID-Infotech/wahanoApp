@@ -1,1 +1,0 @@
-import{t as e}from"./landingOptions-CMnu3BZH.js";var t=e;export{t as component};

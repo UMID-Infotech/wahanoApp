@@ -64,6 +64,10 @@ export const reviewAccess = (req, res, next) => {
         /^\/registrations\/[a-f0-9]{24}$/.test(path) &&
         can("approveRegistrations"))
         return next();
+    if (path === "/service-icons" &&
+        (read || req.method === "POST") &&
+        (can("createServices") || can("editServices")))
+        return next();
     if (read && path === "/services" && can("services"))
         return next();
     if (req.method === "POST" && path === "/services" && can("createServices"))

@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-BkSabwWG.js";import{t}from"./SafarSurakshaLandingPage-BXYCMiIe.js";import{t as n}from"./SafarSurakshaLanguageProvider-CPPzE0UG.js";var r=e(),i=()=>(0,r.jsx)(n,{children:(0,r.jsx)(t,{homepage:!0})});export{i as component};

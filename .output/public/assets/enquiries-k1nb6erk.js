@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-BkSabwWG.js";import{f as t}from"./index-HTYXyBa0.js";import{t as n}from"./AgentLayout-HXzfCume.js";import{t as r}from"./EnquiriesContent-jdjg7i41.js";var i=e();function a(){return(0,i.jsx)(n,{role:t.ON_ROLE_AGENT,children:(0,i.jsx)(r,{})})}export{a as component};
