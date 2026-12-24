@@ -13,6 +13,7 @@ import AppText from "../../components/common/AppText";
 import EmptyState from "../../components/common/EmptyState";
 import ErrorState from "../../components/common/ErrorState";
 import Skeleton from "../../components/common/Skeleton";
+import ScreenGradient from "../../components/layout/ScreenGradient";
 import ScreenLayout from "../../components/layout/ScreenLayout";
 import HeroSlider, {
   type HeroSlide,
@@ -170,23 +171,22 @@ export default function HomeScreen() {
             colors={[colors.brand[600]]}
           />
         }
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: contentBottomPadding },
-        ]}
+        contentContainerStyle={{ paddingBottom: contentBottomPadding }}
       >
-        {servicesState.isStale || tutorials.isStale ? (
-          <AppText
-            size="xs"
-            color={colors.copy[700]}
-            accessibilityLiveRegion="polite"
-            style={styles.staleNotice}
-          >
-            {HOME_STALE_NOTICE}
-          </AppText>
-        ) : null}
+        <ScreenGradient>
+          {servicesState.isStale || tutorials.isStale ? (
+            <AppText
+              size="xs"
+              color={colors.copy[700]}
+              accessibilityLiveRegion="polite"
+              style={styles.staleNotice}
+            >
+              {HOME_STALE_NOTICE}
+            </AppText>
+          ) : null}
 
-        {renderHero()}
+          {renderHero()}
+        </ScreenGradient>
         {playing && (
           <TutorialPlayer videoUrl={playing.videoUrl} onClose={() => setPlaying(null)} />
         )}
@@ -217,13 +217,9 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: {
-    paddingTop: spacing.lg,
-  },
   section: {
     gap: spacing.md,
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xl,
   },
   grid: {
     flexDirection: "row",
@@ -243,6 +239,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
   },
   staleNotice: {
+    backgroundColor: colors.paper,
     textAlign: "center",
     paddingBottom: spacing.sm,
   },

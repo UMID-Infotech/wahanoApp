@@ -21,3 +21,13 @@ export const colors = {
   copy: shared.copy,
   shadow: shared.overlay,
 } as const;
+
+export const screenGradient = [
+  "linear-gradient(to bottom",
+  `${colors.action} 0%`,
+  `${colors.action} 35%`,
+  "#263D8C 55%",
+  "#A9B5DD 75%",
+  "#EDF0FA 90%",
+  `${colors.paper} 100%)`,
+].join(", ");
