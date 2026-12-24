@@ -46,3 +46,9 @@ export function tileWidth(width: number, columns: number, gap: number) {
 
 // Preserve existing imports while keeping card settings in one module.
 export { cardFrame, cardGradients, getCardGradient, getCardStyle } from "./cards";
+
+// Relative to the shared ImageKit wahano folder. Resolve with assetUrl.
+export const sharedArtwork = {
+  lavenderIce: "backgrounds/lavender-ice.png",
+  driverReputation: "illustrations/driver-reputation.png",
+} as const;
