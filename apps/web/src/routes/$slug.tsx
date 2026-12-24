@@ -325,7 +325,7 @@ function PlanDetail({ plan }: { plan: SafarSurakshaPlan }) {
                 key={benefit.id}
                 className="flex items-start gap-3 rounded-2xl border border-copy-200 p-4"
               >
-                <CustomPlanIcon url={benefit.icon}>
+                <CustomPlanIcon url={benefit.icon ?? ""}>
                   <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" />
                 </CustomPlanIcon>
                 <span className="text-sm font-bold leading-6 text-copy-800">

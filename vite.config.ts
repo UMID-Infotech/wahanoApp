@@ -63,7 +63,7 @@ export default async function config(env: import("vite").ConfigEnv) {
     env.mode,
     process.cwd(),
     "IMAGEKIT_URL_ENDPOINT",
-  ).IMAGEKIT_URL_ENDPOINT;
+  )["IMAGEKIT_URL_ENDPOINT"];
   result.define = {
     ...result.define,
     "import.meta.env.IMAGEKIT_URL_ENDPOINT": JSON.stringify(

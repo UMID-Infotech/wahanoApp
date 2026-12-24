@@ -402,7 +402,10 @@ export function SafarSurakshaPlanForm({
     (LocalizedInput & { icon?: string })[]
   >(() =>
     initialPlan
-      ? initialPlan.benefits.map((item) => ({ ...item.title, icon: item.icon }))
+      ? initialPlan.benefits.map((item) => ({
+          ...item.title,
+          ...(item.icon !== undefined ? { icon: item.icon } : {}),
+        }))
       : [],
   );
 
