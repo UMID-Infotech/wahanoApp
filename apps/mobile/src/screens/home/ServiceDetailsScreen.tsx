@@ -5,6 +5,7 @@ import AppText from "../../components/common/AppText";
 import EmptyState from "../../components/common/EmptyState";
 import ErrorState from "../../components/common/ErrorState";
 import Skeleton from "../../components/common/Skeleton";
+import ScreenGradient from "../../components/layout/ScreenGradient";
 import ScreenLayout from "../../components/layout/ScreenLayout";
 import FaqList from "../../components/services/FaqList";
 import PlanFeatures from "../../components/services/PlanFeatures";
@@ -27,10 +28,6 @@ import { radius, spacing } from "../../theme/spacing";
 interface ServiceDetailsScreenProps {
   slug: string;
 }
-
-// The blue band behind the top of the summary card.
-const BAND_HEIGHT = 64;
-const CARD_OVERLAP = 40;
 
 export default function ServiceDetailsScreen({
   slug,
@@ -77,7 +74,9 @@ export default function ServiceDetailsScreen({
 
     return (
       <>
-        <ServiceSummaryCard details={details} />
+        <ScreenGradient>
+          <ServiceSummaryCard details={details} />
+        </ScreenGradient>
 
         {/* Optional sections are hidden when they have no data. */}
         {details.features.length > 0 ? (
@@ -111,8 +110,11 @@ export default function ServiceDetailsScreen({
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: contentBottomPadding }}
       >
-        <View style={styles.band} />
-        <View style={styles.body}>{renderBody()}</View>
+        {status === "success" && details ? (
+          renderBody()
+        ) : (
+          <View style={styles.state}>{renderBody()}</View>
+        )}
 
         {USE_HOME_FIXTURES ? (
           <AppText
@@ -130,12 +132,8 @@ export default function ServiceDetailsScreen({
 }
 
 const styles = StyleSheet.create({
-  band: {
-    height: BAND_HEIGHT,
-    backgroundColor: colors.brand[600],
-  },
-  body: {
-    marginTop: -CARD_OVERLAP,
+  state: {
+    paddingTop: spacing.xl,
   },
   skeletons: {
     gap: spacing.xl,
