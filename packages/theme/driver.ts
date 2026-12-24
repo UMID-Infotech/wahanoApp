@@ -61,3 +61,11 @@ export const cardFrame = {
 export function getCardGradient(index: number) {
   return cardGradients[index % cardGradients.length] ?? cardGradients[0];
 }
+
+export function getCardStyle(index: number) {
+  return {
+    ...cardFrame,
+    backgroundColor: cardFrame.borderColor,
+    backgroundImage: getCardGradient(index),
+  };
+}
