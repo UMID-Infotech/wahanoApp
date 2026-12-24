@@ -1,3 +1,4 @@
+import { serviceGrid, cardVariants } from "../../../../../packages/theme/cards";
 import { tileWidth } from "../../../../../packages/theme/driver";
 // apps/mobile/src/screens/home/HomeScreen.tsx
 import { useRouter } from "expo-router";
@@ -41,7 +42,7 @@ import { radius, spacing } from "../../theme/spacing";
 import type { Service } from "../../types/Service";
 import HomeFixtureSections from "./HomeFixtureSections";
 
-const SERVICE_CARD_HEIGHT = 112;
+const SERVICE_CARD_HEIGHT = cardVariants.service.minHeight;
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -78,7 +79,9 @@ export default function HomeScreen() {
   );
   const compactWidth = tileWidth(
     available,
-    available >= 350 ? 5 : 4,
+    available >= serviceGrid.compactBreakpoint
+      ? serviceGrid.wideCompactColumns
+      : serviceGrid.compactColumns,
     SERVICE_GRID_GAP,
   );
 
