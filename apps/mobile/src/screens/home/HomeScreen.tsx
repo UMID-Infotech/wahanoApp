@@ -40,6 +40,7 @@ import { useServices } from "../../hooks/useServices";
 import { colors } from "../../theme/colors";
 import { radius, spacing } from "../../theme/spacing";
 import type { Service } from "../../types/Service";
+import PartnerBanner from "./PartnerBanner";
 import HomeFixtureSections from "./HomeFixtureSections";
 
 const SERVICE_CARD_HEIGHT = cardVariants.service.minHeight;
@@ -206,6 +207,7 @@ export default function HomeScreen() {
 
           {renderHero()}
         </ScreenGradient>
+        <PartnerBanner />
         {playing && (
           <TutorialPlayer videoUrl={playing.videoUrl} onClose={() => setPlaying(null)} />
         )}
