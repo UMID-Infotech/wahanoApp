@@ -9,7 +9,7 @@ export const HOME_FIXTURE_LABEL = "STATIC SAMPLE CONTENT - not live data";
 
 // Hero slider
 export const HERO_AUTOPLAY_INTERVAL_MS = 5000;
-export const HERO_ASPECT_RATIO = 1.75; // width / height (matches the design)
+export const HERO_ASPECT_RATIO = 16 / 9;
 
 // Services grid ("Everything for your drive")
 export const SERVICE_GRID_COLUMNS = 3;
