@@ -1,0 +1,205 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import ts from "typescript";
+
+// Render the actual TSX with small, isolated native and router doubles. No API,
+// database, device session or production data is accessed by these tests.
+const jsx = (type, props, key) => ({ type, props, key });
+const native = {
+  ScrollView: "ScrollView",
+  View: "View",
+  Pressable: "Pressable",
+  RefreshControl: "RefreshControl",
+  StyleSheet: { create: (styles) => styles },
+  useWindowDimensions: () => ({ width: 390 }),
+};
+const shared = {
+  "react/jsx-runtime": { jsx, jsxs: jsx, Fragment: "Fragment" },
+  "react-native": native,
+  react: { useState: (initial) => [initial, () => {}] },
+};
+const theme = load("../../packages/theme/cards.ts");
+const driver = load("../../packages/theme/driver.ts", { "./cards": theme });
+const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 };
+const colors = { brand: { 600: "navy" }, copy: { 400: "grey", 700: "grey", 900: "navy" } };
+const homeConstants = {
+  SERVICE_GRID_COLUMNS: 3, SERVICE_GRID_GAP: 10,
+  HOME_SERVICES_TITLE: "Everything for your drive",
+  HOME_EMPTY_TITLE: "No services", HOME_EMPTY_MESSAGE: "Refresh",
+  HOME_STALE_NOTICE: "Stale",
+};
+
+function load(path, mocks = {}) {
+  const code = ts.transpileModule(readFileSync(new URL(path, import.meta.url), "utf8"), {
+    compilerOptions: {
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.CommonJS,
+      jsx: ts.JsxEmit.ReactJSX,
+      esModuleInterop: true,
+    },
+  }).outputText;
+  const exports = {};
+  new Function("exports", "require", code)(exports, (key) => {
+    if (Object.hasOwn(mocks, key)) return mocks[key];
+    if (Object.hasOwn(shared, key)) return shared[key];
+    if (key.endsWith("/theme/cards")) return theme;
+    if (key.endsWith("/theme/driver")) return driver;
+    if (key.endsWith("/theme/colors")) return { colors };
+    if (key.endsWith("/theme/spacing")) return { spacing, radius: { lg: 16 } };
+    if (key.endsWith("/constants/homeConstants")) return homeConstants;
+    if (key.endsWith("/hooks/useContentBottomPadding")) return { useContentBottomPadding: () => 96 };
+    // Unrelated Home components are leaves, not simulated integrations.
+    if (/components\//.test(key) || /^\.\/PartnerBanner$/.test(key)) return key.split("/").at(-1);
+    throw Error(`Unexpected test dependency ${key}`);
+  });
+  return exports;
+}
+
+function* nodes(node) {
+  if (Array.isArray(node)) { for (const child of node) yield* nodes(child); return; }
+  if (node && typeof node === "object" && node.props) {
+    yield node;
+    yield* nodes(node.props.children);
+  }
+}
+const find = (root, predicate) => [...nodes(root)].find(predicate);
+const list = (root, type) => [...nodes(root)].filter((node) => node.type === type);
+
+const { default: Catalogue, catalogueLayout } = load("./src/components/services/ServiceCatalogueCards.tsx", {
+  "./ServiceCard": "ServiceCard",
+});
+const services = Array.from({ length: 7 }, (_, i) => ({
+  id: `s${i}`, name: i === 5 ? "Vehicle Document Management" : `Service ${i}`,
+  slug: i === 6 ? "" : `slug-${i}`,
+}));
+
+test("slider uses equal full-size cards, keeps every item in API order and navigates by slug", () => {
+  const opened = [];
+  const tree = Catalogue({ services, width: 328, mode: "slider", onServicePress: (s) => opened.push(s.slug) });
+  assert.equal(tree.type, "ScrollView");
+  assert.equal(tree.props.horizontal, true);
+  const cards = list(tree, "ServiceCard");
+  assert.deepEqual(cards.map((c) => c.props.service.id), services.map((s) => s.id));
+  assert.deepEqual(cards.map((c) => c.props.gradientIndex), [0, 1, 2, 3, 4, 5, 6]);
+  assert.equal(new Set(cards.map((c) => c.props.width)).size, 1);
+  assert.ok(cards.every((c) => !c.props.compact));
+  cards[5].props.onPress(cards[5].props.service);
+  assert.deepEqual(opened, ["slug-5"]);
+  assert.equal(cards[6].props.onPress, undefined);
+});
+
+test("responsive grid fits the viewport and has no service count limit", () => {
+  for (const width of [248, 288, 328, 358, 398, 736]) {
+    const grid = catalogueLayout(width, "grid");
+    assert.equal(grid.columns, width < 280 ? 2 : 3);
+    assert.ok(grid.width * grid.columns + 10 * (grid.columns - 1) <= width);
+    const slider = catalogueLayout(width, "slider");
+    assert.ok(slider.width >= 104 && slider.width <= 156);
+  }
+  const items = Array.from({ length: 25 }, (_, i) => ({ id: String(i), slug: String(i) }));
+  const tree = Catalogue({ services: items, width: 358, mode: "grid", onServicePress() {} });
+  assert.equal(tree.type, "View");
+  assert.equal(list(tree, "ServiceCard").length, 25);
+  assert.equal(list(tree, "ServiceCard").at(-1).props.gradientIndex, 24);
+  assert.equal(list(Catalogue({ services: [], width: 358, mode: "grid", onServicePress() {} }), "ServiceCard").length, 0);
+});
+
+test("regular cards allow complete service names instead of the compact three-line cap", () => {
+  const { default: Card } = load("./src/components/services/ServiceCard.tsx", {
+    "../common/WahanoCard": "WahanoCard",
+    "../common/AppIcon": "AppIcon",
+    "../common/AppText": "AppText",
+    "expo-image": { Image: "Image" },
+  });
+  const service = { ...services[5], icon: "" };
+  const card = Card({ service, width: 108, gradientIndex: 5 });
+  const name = list(card, "AppText")[0];
+  assert.equal(card.props.variant, "service");
+  assert.equal(card.props.gradientIndex, 5);
+  assert.equal(name.props.children, "Vehicle Document Management");
+  assert.equal(name.props.numberOfLines, undefined);
+});
+
+const calls = [];
+const router = { navigate: (path) => calls.push(path), push: (path) => calls.push(path) };
+const refresh = () => {};
+let state = { status: "success", services, refresh, retry: refresh, isRefreshing: false };
+const navMocks = {
+  "expo-router": { useRouter: () => router },
+  "../../hooks/useServices": { useServices: () => state },
+  "../../components/services/ServiceCatalogueCards": { __esModule: true, default: "Catalogue", catalogueLayout },
+};
+
+test("Services screen shows server list, correct footer state, details route and all data states", () => {
+  const { default: Screen } = load("./src/screens/home/ServicesScreen.tsx", navMocks);
+  const tree = Screen();
+  assert.equal(tree.props.activeTab, "services");
+  const grid = list(tree, "Catalogue")[0];
+  assert.equal(grid.props.mode, "grid");
+  assert.equal(grid.props.services, services);
+  grid.props.onServicePress(services[0]);
+  assert.deepEqual(calls.pop(), { pathname: "/service/[slug]", params: { slug: "slug-0", from: "services" } });
+  grid.props.onServicePress(services[6]);
+  assert.equal(calls.length, 0);
+  assert.equal(list(tree, "ScrollView")[0].props.refreshControl.props.onRefresh, refresh);
+  state = { ...state, status: "loading" };
+  assert.equal(list(Screen(), "Skeleton").length, 6);
+  state = { ...state, status: "error", errorMessage: "offline" };
+  assert.equal(list(Screen(), "ErrorState")[0].props.onRetry, refresh);
+  state = { ...state, status: "success", services: [] };
+  assert.ok(list(Screen(), "EmptyState").length);
+  state = { ...state, services, isStale: true };
+  assert.ok(find(Screen(), (node) => node.props.children === "Stale"));
+  state = { ...state, isStale: false };
+});
+
+test("Home View All and the bottom Services tab open the same catalogue route", () => {
+  const { default: Home } = load("./src/screens/home/HomeScreen.tsx", {
+    ...navMocks,
+    "../../hooks/useFaqs": { useFaqs: () => ({ faqs: [], refresh }) },
+    "../../hooks/useRemoteData": { useRemoteData: () => ({ data: [], status: "success", refresh }) },
+    "../../api/tutorials": { fetchTutorials: refresh },
+    "../../api/education": { fetchEducationVideos: refresh },
+    "../../constants/serviceBanners": { serviceBanners: [] },
+  });
+  // The header and catalogue are passed as ScreenGradient's trailing slot.
+  const section = list(Home(), "ScreenGradient")[0].props.trailing;
+  const cta = find(section, (node) => node.props.accessibilityLabel === "View all services");
+  assert.ok(cta);
+  cta.props.onPress();
+  assert.equal(calls.pop(), "/services");
+  const slider = list(section, "Catalogue")[0];
+  assert.equal(slider.props.mode, "slider");
+  slider.props.onServicePress(services[1]);
+  assert.deepEqual(calls.pop(), { pathname: "/service/[slug]", params: { slug: "slug-1" } });
+
+  const { default: ScreenLayout } = load("./src/components/layout/ScreenLayout.tsx", {
+    "expo-router": { useRouter: () => router },
+    "../../api/apiClient": {},
+    "../../hooks/useSession": { useSession: () => ({ status: "ready", user: null }) },
+    "../common/Header": "Header",
+    "./Footer": "Footer",
+  });
+  const footer = list(ScreenLayout({ activeTab: "home", children: null }), "Footer")[0];
+  footer.props.onTabPress("services");
+  assert.equal(calls.pop(), "/services");
+  footer.props.onTabPress("home");
+  assert.equal(calls.pop(), "/");
+  footer.props.onTabPress("rides");
+  footer.props.onTabPress("purchases");
+  assert.equal(calls.length, 0);
+});
+
+test("detail route retains the originating tab and falls back to Home", () => {
+  let params = { slug: "abc", from: "services" };
+  const { default: Route } = load("./src/app/service/[slug].tsx", {
+    "expo-router": { useLocalSearchParams: () => params },
+    "../../screens/home/ServiceDetailsScreen": "DetailsScreen",
+  });
+  assert.equal(Route().props.activeTab, "services");
+  params = { slug: "abc" };
+  assert.equal(Route().props.activeTab, "home");
+  assert.equal(Route().props.slug, "abc");
+  assert.match(readFileSync(new URL("./src/app/services.tsx", import.meta.url), "utf8"), /screens\/home\/ServicesScreen/);
+});

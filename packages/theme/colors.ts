@@ -1,3 +1,5 @@
+import { driverTheme } from "./driver";
+
 // Shared design tokens. Keep this file independent of React, CSS and browser APIs.
 export const brand = {
   50: "#F5F8FF",
@@ -6,16 +8,16 @@ export const brand = {
   300: "#B3C7FF",
   400: "#8DA9FF",
   500: "#6388FA",
-  600: "#2455E6",
-  700: "#1348F3",
+  600: driverTheme.navy,
+  700: driverTheme.navy,
   800: "#103ACB",
-  900: "#102E91",
-  950: "#081B52",
+  900: driverTheme.navy,
+  950: driverTheme.navy,
 } as const;
 
 export const colors = {
   brand,
-  paper: "#FFFFFF",
+  paper: driverTheme.white,
   canvas: "#F4F7FC",
   ink: "#0B183B",
   overlay: "#030B24",
@@ -99,7 +101,8 @@ export const tokens = {
   "muted-foreground": colors.copy[500],
   border: colors.copy[200],
   brand: brand[600],
-  "brand-hover": brand[800],
+  "brand-hover": "color-mix(in srgb, var(--brand) 85%, black)",
+  "brand-highlight": driverTheme.yellow,
   "brand-foreground": colors.paper,
   accent: brand[100],
   "accent-foreground": brand[900],
@@ -119,7 +122,7 @@ export const tokens = {
   ring: brand[600],
   sidebar: brand[950],
   "sidebar-label": brand[200],
-  "sidebar-hover": brand[900],
+  "sidebar-hover": "color-mix(in srgb, var(--sidebar) 85%, white)",
   "table-header": brand[100],
   footer: brand[950],
   section: brand[50],

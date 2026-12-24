@@ -16,6 +16,33 @@ const asRecord = (value: unknown): Record<string, unknown> =>
 const readString = (value: unknown): string =>
   typeof value === "string" ? value.trim() : "";
 
+// Public partner interest only. Account creation remains on /register.
+export const createPartnerEnquiry: RequestHandler = async (req, res) => {
+  const body = asRecord(req.body);
+  try {
+    // Only allow contact fields. The schema validates and defaults to pending.
+    await AgentRequestEnquiry.create({
+      name: readString(body["name"]),
+      email: readString(body["email"]),
+      phone: readString(body["phone"]),
+      message: readString(body["message"]),
+    });
+    res.status(201).json({ success: true, message: "Partner enquiry received." });
+  } catch (error) {
+    if (error instanceof mongoose.Error.ValidationError) {
+      res.status(400).json({
+        success: false,
+        message: "Check your name, email, mobile number and message.",
+      });
+      return;
+    }
+    res.status(500).json({
+      success: false,
+      message: "Unable to save your enquiry. Please try again.",
+    });
+  }
+};
+
 // GET /api/admin/agent-requests   (admin — newest first)
 export const getAgentRequests: RequestHandler = async (_req, res) => {
   try {

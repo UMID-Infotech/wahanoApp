@@ -1,3 +1,4 @@
+import { coverage } from "../../integrations/lawyered/planMapping.js";
 import SafarSurakshaApplication from "../safar-suraksha/SafarSurakshaApplication.js";
 // Day boundaries are counted in Indian time, so "today" matches what the driver sees
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
@@ -25,13 +26,17 @@ const addMonths = (start, months) => {
 };
 export const describe = (application, now) => {
     const months = PERIOD_MONTHS[application.plan.pricePeriod] ?? 12;
-    const startDate = fromIstDayNumber(istDayNumber(application.createdAt));
-    const expiryDate = application.plan.validityDays
-        ? fromIstDayNumber(istDayNumber(application.createdAt) + application.plan.validityDays)
-        : addMonths(application.createdAt, months);
+    const state = coverage(application, now);
+    const start = application.activatedAt ?? application.createdAt;
+    const startDate = fromIstDayNumber(istDayNumber(start));
+    const expiryDate = application.expiresAt ??
+        (application.plan.validityDays
+            ? fromIstDayNumber(istDayNumber(start) + application.plan.validityDays)
+            : addMonths(start, months));
     // Days left not counting today: registered today on a 1-year plan -> 365
     const daysLeft = Math.max(0, istDayNumber(expiryDate) - istDayNumber(now));
-    const isActive = istDayNumber(expiryDate) > istDayNumber(now);
+    const activationStatus = state === "active" && expiryDate <= now ? "expired" : state;
+    const isActive = activationStatus === "active";
     return {
         applicationNumber: application.applicationNumber,
         planSlug: application.plan.slug,
@@ -42,6 +47,7 @@ export const describe = (application, now) => {
         expiryDate,
         daysLeft,
         isActive,
+        activationStatus,
         // Running, but 30 days (or fewer) are left
         isExpiringSoon: isActive && daysLeft <= RENEWAL_WINDOW_DAYS,
     };
@@ -50,13 +56,16 @@ export const describe = (application, now) => {
 // again and the newer purchase lasts longer, so the old row is not flagged red any more.
 const withRenewal = (plans) => plans.map((plan) => {
     const isRenewed = plans.some((other) => other !== plan &&
+        (other.isActive || other.activationStatus === "scheduled") &&
         other.planSlug === plan.planSlug &&
         other.expiryDate.getTime() > plan.expiryDate.getTime());
     return {
         ...plan,
         isRenewed,
         // Red row + Renew button: about to expire, or already expired, and not renewed yet
-        needsRenewal: !isRenewed && plan.daysLeft <= RENEWAL_WINDOW_DAYS,
+        needsRenewal: (plan.isActive || plan.activationStatus === "expired") &&
+            !isRenewed &&
+            plan.daysLeft <= RENEWAL_WINDOW_DAYS,
     };
 });
 // GET /api/driver/safar-suraksha
@@ -90,7 +99,9 @@ export const getMySafarSuraksha = async (req, res) => {
             .sort((a, b) => b.expiryDate.getTime() - a.expiryDate.getTime())[0] ??
             null;
         // No running plan: tell the driver about the most recent one that has ended
-        const lastExpired = active ? null : (plans[0] ?? null);
+        const lastExpired = active
+            ? null
+            : (plans.find((p) => p.activationStatus === "expired") ?? null);
         res.status(200).json({
             success: true,
             plans, // every purchased plan, newest first

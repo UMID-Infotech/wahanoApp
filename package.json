@@ -13,7 +13,7 @@
     "migrate:safar-suraksha": "node --import tsx server/migrations/safarSuraksha.ts",
     "migrate:faqs": "node --import tsx server/migrations/faqs.ts",
     "server": "node --import tsx server/server.ts --local",
-    "dev:server": "node --watch --import tsx server/server.ts --local",
+    "dev:server": "tsx watch server/server.ts",
     "dev:all": "node scripts/check-dev-ports.mjs && concurrently --kill-others -n web,api -c yellow,cyan \"npm:dev\" \"npm:dev:server\"",
     "build:deploy": "npm run build:server && npm run build",
     "typecheck:server": "tsc -p server/tsconfig.json --noEmit",

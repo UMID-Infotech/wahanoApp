@@ -1,3 +1,4 @@
+import { IconPicker } from "./IconPicker";
 import { ImageHint } from "@/shared/components/ImageGuidance";
 import { useScope } from "@/features/admin/scope";
 import { serviceIdentifiers } from "../serviceIdentifiers";
@@ -309,6 +310,7 @@ function ServiceEditor({
     if (k === "code" || k === "slug") mark({ ...manual, [k]: true });
     set({ ...item, [k]: k === "code" ? value.toUpperCase() : value });
   }
+  const [iconBusy, setIconBusy] = useState(false);
   const [busy, lock] = useState(false);
   const [error, fail] = useState("");
   return (
@@ -316,6 +318,7 @@ function ServiceEditor({
       className="space-y-5 rounded-xl border bg-card p-5 shadow-sm"
       onSubmit={async (e) => {
         e.preventDefault();
+        if (busy || iconBusy) return;
         if (!item.serviceType) {
           fail("Choose a service type.");
           return;
@@ -457,43 +460,50 @@ function ServiceEditor({
         </fieldset>
         {(
           ["name", "code", "slug", "description", "icon", "image"] as const
-        ).map((k) => (
-          <label className="grid gap-1 text-sm capitalize" key={k}>
-            {k}
-            <Input
-              required={["name", "code", "slug"].includes(k)}
-              disabled={(k === "code" || k === "slug") && !!item.builtIn}
-              value={item[k]}
-              pattern={
-                k === "code"
-                  ? "[A-Z][A-Z0-9_]{1,59}"
-                  : k === "slug"
-                    ? "[a-z0-9]+(-[a-z0-9]+)*"
-                    : undefined
-              }
-              title={
-                k === "code"
-                  ? "Start with a letter. Use 2–60 uppercase letters, digits or underscores."
-                  : k === "slug"
-                    ? "Use lowercase letters, digits and single hyphens."
-                    : undefined
-              }
-              placeholder={
-                k === "code"
-                  ? "SERVICE_CODE"
-                  : k === "slug"
-                    ? "service-slug"
-                    : ""
-              }
-              onChange={(e) => editField(k, e.target.value)}
+        ).map((k) =>
+          k === "icon" ? (
+            <IconPicker
+              key={k}
+              endpoint="/api/admin/service-icons"
+              value={item.icon ?? ""}
+              busy={iconBusy}
+              setBusy={setIconBusy}
+              onChange={(icon) => set((prev) => ({ ...prev, icon }))}
             />
-            {k === "image" ? (
-              <ImageHint kind="webCard" />
-            ) : k === "icon" ? (
-              <ImageHint kind="icon" />
-            ) : null}
-          </label>
-        ))}
+          ) : (
+            <label className="grid gap-1 text-sm capitalize" key={k}>
+              {k}
+              <Input
+                required={["name", "code", "slug"].includes(k)}
+                disabled={(k === "code" || k === "slug") && !!item.builtIn}
+                value={item[k]}
+                pattern={
+                  k === "code"
+                    ? "[A-Z][A-Z0-9_]{1,59}"
+                    : k === "slug"
+                      ? "[a-z0-9]+(-[a-z0-9]+)*"
+                      : undefined
+                }
+                title={
+                  k === "code"
+                    ? "Start with a letter. Use 2–60 uppercase letters, digits or underscores."
+                    : k === "slug"
+                      ? "Use lowercase letters, digits and single hyphens."
+                      : undefined
+                }
+                placeholder={
+                  k === "code"
+                    ? "SERVICE_CODE"
+                    : k === "slug"
+                      ? "service-slug"
+                      : ""
+                }
+                onChange={(e) => editField(k, e.target.value)}
+              />
+              {k === "image" ? <ImageHint kind="webCard" /> : null}
+            </label>
+          ),
+        )}
         {pricing.editor}
         {pricing.historyPath && (
           <History key={pricing.historyPath} path={pricing.historyPath} />
@@ -557,7 +567,7 @@ function ServiceEditor({
         >
           Cancel
         </Button>
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" disabled={busy || iconBusy}>
           {busy ? "Saving…" : item._id ? "Save changes" : "Create service"}
         </Button>
       </div>

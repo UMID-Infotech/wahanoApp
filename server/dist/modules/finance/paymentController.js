@@ -1,0 +1,76 @@
+// The caller supplies records loaded by existing authenticated handlers, never req.body.
+// A payment request settles the bill, even when the bill references a Safar service.
+export const registry = {
+    SAFAR_SURAKSHA: {
+        kind: "third_party",
+        workflow: "lawyered",
+        label: "Lawyered · Safar Suraksha",
+    },
+    REVIEW_RATING: {
+        kind: "wahano",
+        workflow: "subscription",
+        label: "Review & Rating subscription",
+    },
+};
+// Only deployed adapters may be offered to the service editor.
+export const integrationOptions = [
+    ...Object.entries(registry).map(([code, entry]) => ({ ...entry, code })),
+    {
+        kind: "wahano",
+        workflow: "manual_badge",
+        label: "Verified Driver · Manual review",
+        code: null,
+    },
+];
+export function integration(s) {
+    if (Object.prototype.hasOwnProperty.call(registry, s.code)) {
+        const entry = registry[s.code];
+        return !s.serviceType || s.serviceType === entry.kind
+            ? entry.workflow
+            : null;
+    }
+    return s.badgeRequests && s.serviceType === "wahano" ? "manual_badge" : null;
+}
+export function validBinding(service, choice) {
+    const resolved = integration(service);
+    if (service.badgeRequests && resolved !== "manual_badge")
+        return false;
+    return choice === undefined || choice === resolved;
+}
+export function paymentRoute(s) {
+    if ([s.application, s.subscription, s.request].filter(Boolean).length !== 1)
+        throw new Error("Ambiguous payment source");
+    if (s.request)
+        return "request";
+    return s.application ? "lawyered" : "subscription";
+}
+export async function openOrder(source, input, create) {
+    const workflow = paymentRoute(source);
+    if (!Number.isSafeInteger(input.amountInPaise) || input.amountInPaise <= 0)
+        throw new Error("Invalid order amount");
+    const order = await create({ ...input, notes: { ...input.notes, workflow } });
+    if (!order.id ||
+        order.currency !== "INR" ||
+        order.amount !== input.amountInPaise)
+        throw new Error("Gateway order mismatch");
+    return order;
+}
+// Keep verification, leases and idempotent ledger writes in each existing adapter.
+export function dispatch(source, handlers) {
+    const run = handlers[paymentRoute(source)];
+    if (!run)
+        throw new Error("Payment does not belong to this workflow");
+    return run();
+}
+// Called before capture and again on the final gateway record, after signature checks.
+export function matchesPayment(payment, paymentId, orderId, expectedPaise) {
+    return (!!paymentId &&
+        !!orderId &&
+        Number.isSafeInteger(expectedPaise) &&
+        expectedPaise > 0 &&
+        payment.id === paymentId &&
+        payment.order_id === orderId &&
+        payment.currency === "INR" &&
+        payment.amount === expectedPaise);
+}
+//# sourceMappingURL=paymentController.js.map

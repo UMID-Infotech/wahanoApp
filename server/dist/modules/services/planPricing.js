@@ -1,3 +1,4 @@
+import { safarOnly } from "../safar-suraksha/planContent.js";
 import { isObjectIdOrHexString } from "mongoose";
 import Safar, { calculateTotalWithGst, } from "../safar-suraksha/SafarSurakshaPlan.js";
 import { Activity } from "../operations/models.js";
@@ -20,7 +21,7 @@ export const updateSafarPrice = async (req, res) => {
         return;
     }
     const amount = pricePaise / 100;
-    const plan = await Safar.findOneAndUpdate({ _id: req.params.id, updatedAt: new Date(updatedAt) }, {
+    const plan = await Safar.findOneAndUpdate({ ...safarOnly, _id: req.params.id, updatedAt: new Date(updatedAt) }, {
         $set: {
             "price.amount": amount,
             "price.gstPercent": gstPercent,

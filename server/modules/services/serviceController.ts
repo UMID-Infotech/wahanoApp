@@ -5,6 +5,7 @@ import {
 } from "../finance/paymentController.js";
 import { Rules } from "../operations/models.js";
 import type { RequestHandler } from "express";
+import { validIcon } from "./serviceIcons.js";
 import { publicOffers } from "./publicOffers.js";
 import Service, { defaults, visible, serviceKind } from "./Service.js";
 import mongoose from "mongoose";
@@ -27,6 +28,30 @@ function adminService(s: InstanceType<typeof Service>) {
 export const listServices =
   (admin = false): RequestHandler =>
   async (req, res) => {
+    if (!admin && req.query["channel"] === "mobile" && req.query["include"] === "plans") {
+      const slug = req.query["slug"];
+      if (typeof slug !== "string" || !slug.trim()) {
+        res.status(400).json({ success: false, message: "Service slug required." });
+        return;
+      }
+      const service = await Service.findOne({ ...visible(true), slug });
+      if (!service) {
+        res.json({ success: true, services: [] });
+        return;
+      }
+      const { default: Plan } = await import("../safar-suraksha/SafarSurakshaPlan.js");
+      const candidates = await Plan.find({
+        status: "active",
+        serviceCode: service.code === "SAFAR_SURAKSHA" ? { $in: [service.code, null] } : service.code,
+      }).select("serviceId serviceCode status slug featured media.mobileVideo media.mobileThumbnail media.mobileBanner media.mobileCard image.hero image.card name tagline summary longDescription highlights benefits price validityDays")
+        .sort({ featured: -1, createdAt: 1, _id: 1 });
+      res.json({ success: true, services: [{
+        slug: service.slug, name: service.name, description: service.description,
+        image: service.image, comingSoon: service.comingSoon, purchaseEnabled: service.purchaseEnabled,
+        plans: publicOffers(service, candidates, "mobile").map(plan => plan.toJSON()),
+      }] });
+      return;
+    }
     const services = await Service.find(
       admin ? {} : visible(req.query["channel"] === "mobile"),
     )
@@ -35,6 +60,32 @@ export const listServices =
         displayOrder: 1,
         name: 1,
       });
+    if (!admin && req.query["channel"] === "mobile" && req.query["include"] === "tutorials") {
+      const { default: Plan } = await import("../safar-suraksha/SafarSurakshaPlan.js");
+      const plans = await Plan.find({
+        status: "active",
+        "media.mobileVideo": { $type: "string", $ne: "" },
+        "media.mobileThumbnail": { $type: "string", $ne: "" },
+      }).select("serviceId serviceCode media.mobileVideo media.mobileThumbnail").lean();
+
+      // Service.find above already applies mobile visibility and admin display order.
+      const tutorials = services.flatMap((service) => {
+        const plan = plans.find((p) =>
+          (p.serviceCode ?? "SAFAR_SURAKSHA") === service.code &&
+          (p.serviceId == null || String(p.serviceId) === String(service._id)) &&
+          p.media?.mobileVideo?.trim() && p.media.mobileThumbnail?.trim()
+        );
+        if (!plan?.media) return [];
+        return [{
+          id: String(service._id),
+          title: service.name,
+          imageUri: plan.media.mobileThumbnail?.trim(),
+          videoUrl: plan.media.mobileVideo?.trim(),
+        }];
+      });
+      res.json({ success: true, tutorials });
+      return;
+    }
     if (
       !admin &&
       req.query["include"] === "plans" &&
@@ -109,6 +160,10 @@ export const saveService: RequestHandler = async (req, res) => {
       : null;
     if (id && !current) {
       res.status(404).json({ message: "Service not found." });
+      return;
+    }
+    if (icon && icon !== current?.icon && !validIcon(icon)) {
+      res.status(400).json({message:"Enter a public HTTPS icon URL of up to 500 characters."});
       return;
     }
     const nextCode = (code ?? current?.code)?.trim();
@@ -236,7 +291,7 @@ export const saveService: RequestHandler = async (req, res) => {
       isActive,
       description,
       image,
-      icon,
+      icon: req.body.icon === undefined ? current?.icon ?? "" : icon,
     };
     const service = id
       ? await Service.findByIdAndUpdate(

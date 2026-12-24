@@ -1,0 +1,80 @@
+# WAHANO mobile tracker
+Scaffold ready. Runtime and all device checks pending. Pair each screen ID in Developer-Handover.md with a PR and API source. Use Verified only after device evidence.
+ 
+| Phase | Scope | Acceptance | Status | Evidence / owner |
+|---|---|---|---|---|
+| M1 | Setup | Match Node, npm, Expo, lockfile and clean launch on two machines. | Open | Mobile developer |
+| M2 | Design | Demonstrate accessible shared controls and all data states. | Open | Mobile developer |
+| M3 | Navigation | Verify tabs, deep links, Back and protected screens. | Open | Mobile developer |
+| M4 | Session | Verify cookie persistence, logout and blocked access. Keep OTP pending. | Open | Mobile developer |
+| M5 | Home | Refresh a changed test service from Admin on the phone. | Open | Mobile developer |
+| M6 | Catalogue | Verify plan slug, mobile visibility and disabled unsupported CTAs. | Open | Mobile developer |
+| M7 | Profile | Preserve drafts. Block real media until the direct contract is ready. | Open | Mobile developer |
+| M8 | My Services | Separate expired, active and pending states for test drivers. | Open | Mobile developer |
+| M9 | Rides | Test denied permission, active ride recovery and private feedback. | Open | Mobile developer |
+| M10 | Wallet | Reconcile entries and show pending, paid and cancelled requests. | Open | Mobile developer |
+| M11 | Support | Identify fixture screens. Confirm real writes before claiming delivery. | Open | Mobile developer |
+| M12 | Checkout | Demonstrate approved sandbox cases only, including interrupted payment. | Open | Mobile developer |
+| M13 | Regression | Repeat on both platforms, three languages and two drivers. | Open | Mobile developer |
+| M14 | Handover | Deliver build instructions, test evidence and unresolved API list. | Open | Mobile developer |
+
+## Device record
+For each machine record OS, Node, npm, Expo SDK, React Native, React, Expo Router, TypeScript, lockfile commit, phone OS, Expo Go or dev client version and launch outcome. Both records pending.
+## Backend dependencies
+Agraj to confirm test origin, synthetic users, session compatibility, private uploads, OTP, tickets, notifications, invoice and activation contracts. No production access needed.
+
+### MOBILE-03.2 | 23 December 2026
+
+The header city row is removed. First authenticated foreground setup offers a one-time location check when permission is undetermined. No background tracking, address lookup, ride mutation, storage or coordinate logging. A fresh capture is required per future ride action.
+
+Node 24.24.0 isolated checks passed with TypeScript (tsc --noEmit), node --test location.test.mjs theme.test.mjs (8 tests), Expo config introspection and Android/iOS Expo bundle exports. No physical device verification yet.
+
+Device QA pending. While mobile OTP is unavailable, long-press the home logo in Expo development mode, confirm the GPS test and check time and accuracy. Check denial, retry, disabled services and system settings. No driver login is required for this diagnostic. Verify authenticated first-use and both platforms before release.
+
+### MOBILE-03.3 | 23 December 2026
+
+Foreground address lookup uses Expo reverse geocoding on a fresh position. The platform geocoder may need network access. The eight-second timeout retains the fix with an explicit unavailable address. No persistence or ride submission. The header city selector remains removed.
+
+Passed TypeScript, node --test address.test.mjs location.test.mjs theme.test.mjs (13 tests using synthetic data), and Android/iOS Expo exports. Device QA pending. Long-press the logo in development, confirm Test GPS and address, and verify address, timestamp and accuracy locally. Avoid sharing precise addresses. Test offline and retry.
+
+### MOBILE-04.1 | 23 December 2026
+
+Updated the shared sign-in and registration screen against Figma 3:2231 using the approved palette, shared ImageKit logo and bundled car illustration. Indian number formatting and input validation only. SMS, verification and account creation are pending. Terms and support destinations still need confirmation.
+
+Passed TypeScript, node --test *.test.mjs (16 tests), mocked input and notice checks, and Expo Android/iOS exports. Device review pending for keyboard layout, gradient, small screens and logo fallback.
+
+## MOBILE-04.2 and 04.3 — Local demo OTP and driver registration
+
+Run npm run demo:server with a ready local wahano_demo database. Point Expo at the PC LAN origin via EXPO_PUBLIC_API_BASE_URL. Use a synthetic Indian mobile number. Match the six-character reference to the demo terminal code. No SMS or voice delivery. Normal and production servers reject these challenges.
+
+POST /api/auth/driver-otp/request accepts phone. POST /api/auth/driver-otp/verify accepts phone, challenge and code. Recheck the driver session via /api/auth/me. A new demo driver gets a temporary name and non-deliverable email until profile completion. Existing accounts retain their details.
+
+Automated checks passed for mobile tests, mobile and auth route TypeScript, Android and iOS Expo exports and isolated OTP tests with mocked database methods. Device QA pending for cookies, Home, GPS prompt and repeat login. Real SMS remains pending.
+
+## MOBILE-04.4 — Driver demo sign-in
+
+Match the six-character terminal reference, then enter the four-digit code. It expires after five minutes. Resend is available after 30 seconds, up to five requests per number in ten minutes. Five wrong attempts within ten minutes stop further attempts across resends. Limits are in memory for the local demo process.
+
+The API checks the blacklist and account eligibility at request and verification. Eligible new drivers land on Home after verification. Driver OTP sessions last 30 days. Tap the avatar and confirm Log out. Password-based sessions are unchanged.
+
+Passed 16 mobile and 5 isolated backend tests, mobile and auth TypeScript checks and Android/iOS Expo exports. Physical phone checks pending for session persistence, logout and admin blocking. No live delivery or checkout changes.
+
+## MOBILE-04.5 — 2Factor SMS delivery
+
+The non-demo backend reads TWOFACTOR_OTP_ENABLED=true, TWOFACTOR_API_KEY and optional TWOFACTOR_OTP_TEMPLATE from the server environment. Keep keys out of Expo and Git. Demo mode remains terminal-only. Confirm SMS-only account settings before a chargeable test. Use an isolated LOCAL_MONGODB_URI with npm run dev:server. Successful verification can create a driver there.
+
+WAHANO verifies the four-digit code. Only the manual SMS endpoint is called. No automatic retries, voice API or terminal fallback. Provider acceptance does not guarantee handset delivery. Challenges and limits are per process and reset on restart. Check shared storage before adding server instances.
+
+Passed 10 isolated auth and SMS tests, 16 mobile tests, auth and mobile type checks and Android/iOS Expo exports. Account permissions, template eligibility and physical delivery remain unverified.
+
+## MOBILE-07.8 — Swipeable Home catalogue and All Services
+
+Home now renders every mobile-visible service in API display order as a single manually swipeable row of equal-width regular cards. The three-colour gradient cycle and admin icons are preserved; regular service names can wrap instead of being limited to three lines. View All and the Services footer tab both open `/services`. The shared catalogue renders all active mobile services as a responsive three-column grid (two on very narrow screens), with loading, empty, retry, stale and pull-to-refresh states. Details still open by service slug and retain the originating Home or Services tab. Rides and My Purchase remain unlinked. No new dependencies, backend endpoints, database or purchase changes.
+
+Isolated checks on Node 24.24.0 using the locked mobile dependencies: six catalogue tests passed (`node --test service-catalogue.test.mjs`), all 24 mobile tests passed with the existing TypeScript-compatible tsx loader (plain Node has a pre-existing extensionless shared-theme import resolution error), two plan-detail regression tests passed, mobile TypeScript passed (`npx tsc --noEmit`), and Android/iOS Expo JS bundle exports passed. The catalogue tests use navigation and native component doubles; no live API or database was accessed. Physical Android/iOS QA remains open: swipe across all seven local test services, check long labels/large fonts, View All, footer navigation, detail back navigation, refresh and empty/error states. No APK/release or production migration performed.
+
+## APK-01 — Android first testing preview
+
+Approved remote test target: https://wahano.com for both API and web; Android application ID `com.wahano.app.preview`, name Wahano Preview, version 1.0.0 / versionCode 1. The only EAS profile is internal Android APK distribution. Its public environment contains the two approved HTTPS origins and the existing public ImageKit endpoint. The config rejects unknown cloud build targets, unexpected package/media settings, or missing/incorrect preview origins. The local Expo development environment remains configurable. No signing keys, project owner ID, tokens, server credentials, or production profile are committed.
+
+Six preview configuration tests and twenty existing mobile tests passed on Node 24.24.0; TypeScript and public Expo config checks passed. Android JS bundle export passed; the bundle contains https://wahano.com and no localhost:5000, localhost:5173 or wahano.in origin. These are isolated checks, not a signed native APK or physical-device test. EAS account/project ownership and signing are still pending. Build only after merged backend/web regression checks, verified Hostinger test deployment and disabled live integrations. No database migration, upload, live OTP, payment, or provider activation was performed.

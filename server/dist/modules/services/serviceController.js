@@ -1,19 +1,99 @@
+import { integration, integrationOptions, validBinding, } from "../finance/paymentController.js";
 import { Rules } from "../operations/models.js";
-import Service, { defaults, visible } from "./Service.js";
+import { validIcon } from "./serviceIcons.js";
+import { publicOffers } from "./publicOffers.js";
+import Service, { defaults, visible, serviceKind } from "./Service.js";
 import mongoose from "mongoose";
 const isBuiltIn = (code) => defaults.some((item) => item.code === code);
+function adminService(s) {
+    const serviceType = serviceKind(s.code, s.serviceType) ??
+        (s.badgeRequests ? "wahano" : undefined);
+    return {
+        ...s.toObject(),
+        serviceType,
+        builtIn: isBuiltIn(s.code),
+        integration: integration({
+            code: s.code,
+            serviceType,
+            badgeRequests: s.badgeRequests,
+        }),
+    };
+}
 export const listServices = (admin = false) => async (req, res) => {
+    if (!admin && req.query["channel"] === "mobile" && req.query["include"] === "plans") {
+        const slug = req.query["slug"];
+        if (typeof slug !== "string" || !slug.trim()) {
+            res.status(400).json({ success: false, message: "Service slug required." });
+            return;
+        }
+        const service = await Service.findOne({ ...visible(true), slug });
+        if (!service) {
+            res.json({ success: true, services: [] });
+            return;
+        }
+        const { default: Plan } = await import("../safar-suraksha/SafarSurakshaPlan.js");
+        const candidates = await Plan.find({
+            status: "active",
+            serviceCode: service.code === "SAFAR_SURAKSHA" ? { $in: [service.code, null] } : service.code,
+        }).select("serviceId serviceCode status slug featured media.mobileVideo media.mobileThumbnail media.mobileBanner media.mobileCard image.hero image.card name tagline summary longDescription highlights benefits price validityDays")
+            .sort({ featured: -1, createdAt: 1, _id: 1 });
+        res.json({ success: true, services: [{
+                    slug: service.slug, name: service.name, description: service.description,
+                    image: service.image, comingSoon: service.comingSoon, purchaseEnabled: service.purchaseEnabled,
+                    plans: publicOffers(service, candidates, "mobile").map(plan => plan.toJSON()),
+                }] });
+        return;
+    }
     const services = await Service.find(admin ? {} : visible(req.query["channel"] === "mobile"))
-        .select(admin ? "+costPaise" : "-costPaise")
+        .select(admin ? "+costPaise +externalServiceId" : "-costPaise")
         .sort({
         displayOrder: 1,
         name: 1,
     });
+    if (!admin && req.query["channel"] === "mobile" && req.query["include"] === "tutorials") {
+        const { default: Plan } = await import("../safar-suraksha/SafarSurakshaPlan.js");
+        const plans = await Plan.find({
+            status: "active",
+            "media.mobileVideo": { $type: "string", $ne: "" },
+            "media.mobileThumbnail": { $type: "string", $ne: "" },
+        }).select("serviceId serviceCode media.mobileVideo media.mobileThumbnail").lean();
+        // Service.find above already applies mobile visibility and admin display order.
+        const tutorials = services.flatMap((service) => {
+            const plan = plans.find((p) => (p.serviceCode ?? "SAFAR_SURAKSHA") === service.code &&
+                (p.serviceId == null || String(p.serviceId) === String(service._id)) &&
+                p.media?.mobileVideo?.trim() && p.media.mobileThumbnail?.trim());
+            if (!plan?.media)
+                return [];
+            return [{
+                    id: String(service._id),
+                    title: service.name,
+                    imageUri: plan.media.mobileThumbnail?.trim(),
+                    videoUrl: plan.media.mobileVideo?.trim(),
+                }];
+        });
+        res.json({ success: true, tutorials });
+        return;
+    }
+    if (!admin &&
+        req.query["include"] === "plans" &&
+        req.query["channel"] !== "mobile") {
+        const { default: Plan } = await import("../safar-suraksha/SafarSurakshaPlan.js");
+        const plans = await Plan.find({ status: "active" })
+            .select("serviceId serviceCode status slug featured showOnHomepageSlider image media name tagline summary longDescription highlights benefits price validityDays ctas provider audience")
+            .sort({ featured: -1, createdAt: 1 });
+        res.json({
+            success: true,
+            services: services.map((service) => ({
+                ...service.toObject(),
+                plans: publicOffers(service, plans).map((plan) => plan.toJSON()),
+            })),
+        });
+        return;
+    }
     res.json({
         success: true,
-        services: admin
-            ? services.map((s) => ({ ...s.toObject(), builtIn: isBuiltIn(s.code) }))
-            : services,
+        ...(admin ? { integrationOptions } : {}),
+        services: admin ? services.map(adminService) : services,
     });
 };
 export const saveService = async (req, res) => {
@@ -46,12 +126,22 @@ export const saveService = async (req, res) => {
             }
             flags[key] = req.body[key];
         }
-        const current = id ? await Service.findById(id) : null;
+        const current = id
+            ? await Service.findById(id).select("+externalServiceId")
+            : null;
         if (id && !current) {
             res.status(404).json({ message: "Service not found." });
             return;
         }
-        const nextCode = code ?? current?.code;
+        if (icon && icon !== current?.icon && !validIcon(icon)) {
+            res.status(400).json({ message: "Enter a public HTTPS icon URL of up to 500 characters." });
+            return;
+        }
+        const nextCode = (code ?? current?.code)?.trim();
+        if (!nextCode || !/^[A-Z][A-Z0-9_]{1,59}$/.test(nextCode)) {
+            res.status(400).json({ message: "Enter a valid service code." });
+            return;
+        }
         const builtin = current && isBuiltIn(current.code);
         if ((builtin && (current.slug !== slug || current.code !== nextCode)) ||
             (!builtin && isBuiltIn(nextCode))) {
@@ -101,7 +191,43 @@ export const saveService = async (req, res) => {
                 pricing[key] = value;
             }
         }
+        const serviceType = req.body.serviceType ??
+            (current && serviceKind(current.code, current.serviceType));
+        const externalServiceId = serviceType === "third_party"
+            ? (req.body.externalServiceId ?? current?.externalServiceId ?? "")
+            : "";
+        if (!["third_party", "wahano"].includes(serviceType) ||
+            (builtin && serviceType !== serviceKind(current.code)) ||
+            typeof externalServiceId !== "string" ||
+            externalServiceId.trim().length > 100) {
+            res.status(400).json({
+                message: "Choose a valid service type and check the third-party service ID.",
+            });
+            return;
+        }
+        const badgeRequests = flags.badgeRequests ?? current?.badgeRequests ?? false;
+        if (!validBinding({ code: nextCode, serviceType, badgeRequests }, req.body.integration)) {
+            res
+                .status(400)
+                .json({ message: "Choose a supported integration for this service." });
+            return;
+        }
+        if (!builtin &&
+            serviceType === "third_party" &&
+            (req.body.purchaseEnabled ?? current?.purchaseEnabled ?? false) &&
+            !integration({ code: nextCode, serviceType })) {
+            res.status(400).json({
+                message: "New purchases require an enabled third-party integration.",
+            });
+            return;
+        }
+        if (!current &&
+            serviceType === "third_party" &&
+            flags.purchaseEnabled === undefined)
+            flags.purchaseEnabled = false;
         const fields = {
+            serviceType,
+            externalServiceId: externalServiceId.trim(),
             ...pricing,
             code: nextCode,
             ...flags,
@@ -111,10 +237,10 @@ export const saveService = async (req, res) => {
             isActive,
             description,
             image,
-            icon,
+            icon: req.body.icon === undefined ? current?.icon ?? "" : icon,
         };
         const service = id
-            ? await Service.findByIdAndUpdate(id, { $set: fields }, { returnDocument: "after", runValidators: true }).select("+costPaise")
+            ? await Service.findByIdAndUpdate(id, { $set: fields }, { returnDocument: "after", runValidators: true }).select("+costPaise +externalServiceId")
             : await Service.create(fields);
         if (!service) {
             res.status(404).json({ success: false, message: "Service not found." });
@@ -122,7 +248,7 @@ export const saveService = async (req, res) => {
         }
         res.status(id ? 200 : 201).json({
             success: true,
-            service: { ...service.toObject(), builtIn: isBuiltIn(service.code) },
+            service: adminService(service),
         });
     }
     catch (e) {

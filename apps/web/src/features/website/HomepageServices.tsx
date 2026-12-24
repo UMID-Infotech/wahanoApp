@@ -1,3 +1,4 @@
+import { CustomPlanIcon } from "@/features/website/safar-suraksha/components/PlanIcon";
 import { ArrowRight, Check, ShieldCheck, Star, Layers3 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -7,6 +8,22 @@ import type { SafarSurakshaPlan as Plan } from "@/shared/api/safarSurakshaPlanSe
 import { useSafarSurakshaText } from "./safar-suraksha/i18n/useSafarSurakshaText";
 
 type Entry = Service & { plans: Plan[] };
+function ServiceGlyph({ url, review }: { url: string; review: boolean }) {
+  const [failed, mark] = useState("");
+  const Fallback = review ? Star : Layers3;
+  return /^https?:\/\//i.test(url) && failed !== url ? (
+    <img
+      alt=""
+      loading="lazy"
+      referrerPolicy="no-referrer"
+      className="size-12 rounded-lg bg-paper object-contain p-1"
+      src={url}
+      onError={() => mark(url)}
+    />
+  ) : (
+    <Fallback size={34} />
+  );
+}
 export function useCatalogue() {
   return useQuery({
     queryKey: ["website-service-plans"],
@@ -77,10 +94,10 @@ function Slider({ services }: { services: Entry[] }) {
         if (e.target.matches(":focus-visible")) pause(true);
       }}
     >
-      <div className="overflow-hidden rounded-[26px] bg-[#071944] text-white shadow-[0_14px_35px_-20px_rgba(8,35,108,0.6)]">
+      <div className="overflow-hidden rounded-driver-banner bg-brand text-paper shadow-nav-active">
         <div
           key={p._id}
-          className="relative isolate overflow-hidden bg-[linear-gradient(115deg,#061637,#0c358b)] lg:flex lg:min-h-[clamp(440px,28vw,575px)] lg:items-center"
+          className="relative isolate overflow-hidden bg-hero-base lg:flex lg:min-h-[clamp(440px,28vw,575px)] lg:items-center"
         >
           <picture className="relative block lg:absolute lg:inset-y-0 lg:right-0 lg:w-[72%]">
             {p.media?.mobileBanner && (
@@ -96,25 +113,25 @@ function Slider({ services }: { services: Entry[] }) {
             />
             <div
               aria-hidden="true"
-              className="absolute inset-0 bg-[linear-gradient(to_top,#081f52,transparent_22%)] lg:hidden"
+              className="absolute inset-0 bg-hero-mobile lg:hidden"
             />
           </picture>
           <div
             aria-hidden="true"
-            className="absolute inset-0 hidden bg-[linear-gradient(90deg,#061637_0%,#081f52_30%,rgba(8,31,82,0.97)_39%,rgba(8,31,82,0.82)_51%,transparent_69%)] lg:block"
+            className="absolute inset-0 hidden bg-hero-desktop lg:block"
           />
-          <div className="relative bg-[#081f52] px-6 pb-8 pt-4 sm:px-10 lg:w-[54%] lg:bg-transparent lg:py-11 lg:pl-[5%]">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-[#80f5d6]">
+          <div className="relative bg-brand px-6 pb-8 pt-4 sm:px-10 lg:w-[54%] lg:bg-transparent lg:py-11 lg:pl-[5%]">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-brand-highlight">
               <ShieldCheck size={18} aria-hidden="true" />
               {s.name}
             </div>
             <h2 className="mt-4 text-4xl font-black tracking-tight text-white lg:text-[clamp(2.75rem,3.6vw,5rem)] lg:leading-[1.1]">
               {t(p.name)}
             </h2>
-            <p className="mt-2 text-lg font-semibold text-[#b4d8ff] sm:text-xl">
+            <p className="mt-2 text-lg font-semibold text-brand-200 sm:text-xl">
               {t(p.tagline)}
             </p>
-            <p className="mt-4 line-clamp-3 max-w-[64ch] text-sm leading-relaxed text-[#e0eaff] xl:text-base">
+            <p className="mt-4 line-clamp-3 max-w-[64ch] text-sm leading-relaxed text-brand-100 xl:text-base">
               {t(p.summary)}
             </p>
             <ul className="my-6 grid max-w-xl gap-x-4 gap-y-3 text-sm font-semibold sm:grid-cols-2 empty:hidden">
@@ -123,15 +140,18 @@ function Slider({ services }: { services: Entry[] }) {
                 .slice(0, 4)
                 .map((h, k) => (
                   <li key={k} className="flex items-center gap-2">
-                    <span className="grid size-5 shrink-0 place-items-center rounded-full bg-[#80f5d6] text-[#062353]">
-                      <Check aria-hidden="true" size={13} strokeWidth={3} />
-                    </span>
+                    <CustomPlanIcon url={h.icon}>
+                      {" "}
+                      <span className="grid size-5 shrink-0 place-items-center rounded-full bg-brand-highlight text-brand">
+                        <Check aria-hidden="true" size={13} strokeWidth={3} />
+                      </span>
+                    </CustomPlanIcon>
                     {t(h.text)}
                   </li>
                 ))}
             </ul>
             <a
-              className="group mt-2 inline-flex items-center gap-4 rounded-full bg-[#80f5d6] px-6 py-3.5 font-bold text-[#061637] transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-4"
+              className="group mt-2 inline-flex items-center gap-4 rounded-full bg-brand-highlight px-6 py-3.5 font-bold text-brand transition-colors hover:bg-paper focus-visible:outline-paper focus-visible:outline-2 focus-visible:outline-offset-4"
               href={
                 s.code === "SAFAR_SURAKSHA"
                   ? "/" + p.slug
@@ -202,7 +222,7 @@ export function HomepageServices() {
     <>
       <Slider services={services} />
       <section id="services" className="w-full px-4 py-8 lg:px-8">
-        <h2 className="mb-6 flex items-center gap-3 text-3xl font-black tracking-tight before:h-8 before:w-1.5 before:rounded-full before:bg-[#00a57b]">
+        <h2 className="mb-6 flex items-center gap-3 text-3xl font-black tracking-tight before:h-8 before:w-1.5 before:rounded-full before:bg-brand-highlight">
           {t({
             en: "Our Services",
             hi: "हमारी सेवाएं",
@@ -211,7 +231,6 @@ export function HomepageServices() {
         </h2>
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
           {services.map((s) => {
-            const Icon = s.code === "REVIEW_RATING" ? Star : Layers3;
             const image = s.plans[0]?.image.card || s.image;
             return (
               <article
@@ -228,10 +247,13 @@ export function HomepageServices() {
                 ) : (
                   <div
                     aria-hidden="true"
-                    className="relative grid aspect-[2/1] w-full place-items-center overflow-hidden bg-[radial-gradient(ellipse_at_80%_0%,#306fe5,#102e75_55%,#061637)]"
+                    className="relative grid aspect-[2/1] w-full place-items-center overflow-hidden bg-service-cover"
                   >
-                    <div className="grid size-16 place-items-center rounded-2xl border border-white/30 bg-white/10 text-[#80f5d6] shadow-[0_0_0_24px_#ffffff0a,0_0_0_48px_#ffffff08,0_0_0_72px_#ffffff06]">
-                      <Icon size={34} />
+                    <div className="grid size-16 place-items-center rounded-2xl border border-white/30 bg-white/10 text-brand-highlight shadow-[0_0_0_24px_#ffffff0a,0_0_0_48px_#ffffff08,0_0_0_72px_#ffffff06]">
+                      <ServiceGlyph
+                        url={s.icon}
+                        review={s.code === "REVIEW_RATING"}
+                      />
                     </div>
                   </div>
                 )}
@@ -339,12 +361,17 @@ export function ServiceOffers({ service: s }: { service: Entry }) {
           </p>
           <ul>
             {p.highlights.map((h, i) => (
-              <li key={i}>✓ {t(h.text)}</li>
+              <li key={i}>
+                <CustomPlanIcon url={h.icon}>✓</CustomPlanIcon> {t(h.text)}
+              </li>
             ))}
           </ul>
           <ul className="list-inside list-disc">
             {p.benefits.map((b, i) => (
-              <li key={i}>{t(b.title)}</li>
+              <li key={i} className={b.icon ? "list-none" : undefined}>
+                {b.icon && <CustomPlanIcon url={b.icon}>•</CustomPlanIcon>}{" "}
+                {t(b.title)}
+              </li>
             ))}
           </ul>
           {s.code === "SAFAR_SURAKSHA" && (

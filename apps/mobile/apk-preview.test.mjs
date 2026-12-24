@@ -1,0 +1,79 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const resolveConfig = require("./app.config.js");
+const app = JSON.parse(readFileSync(new URL("./app.json", import.meta.url))).expo;
+const eas = JSON.parse(readFileSync(new URL("./eas.json", import.meta.url)));
+const profile = eas.build.preview;
+const keys = [...Object.keys(profile.env), "EAS_BUILD_PROFILE", "EAS_BUILD"];
+
+function withEnv(values, fn) {
+  const backup = Object.fromEntries(keys.map(k => [k, process.env[k]]));
+  try {
+    for (const key of keys) delete process.env[key];
+    Object.assign(process.env, values);
+    return fn();
+  } finally {
+    for (const key of keys) {
+      if (backup[key] === undefined) delete process.env[key];
+      else process.env[key] = backup[key];
+    }
+  }
+}
+
+test("only an internal Android APK profile is configured", () => {
+  assert.deepEqual(Object.keys(eas.build), ["preview"]);
+  assert.equal(profile.distribution, "internal");
+  assert.equal(profile.android.buildType, "apk");
+  assert.equal(profile.environment, "preview");
+  assert.equal(app.android.package, "com.wahano.app.preview");
+  assert.match(app.name, /preview/i);
+  assert.equal(app.android.versionCode, 1);
+  assert.equal(profile.env.EXPO_PUBLIC_API_BASE_URL, "https://wahano.com");
+  assert.equal(profile.env.EXPO_PUBLIC_WEB_BASE_URL, "https://wahano.com");
+  assert.deepEqual(Object.keys(profile.env).sort(), [
+    "EXPO_PUBLIC_API_BASE_URL", "EXPO_PUBLIC_WEB_BASE_URL",
+    "IMAGEKIT_URL_ENDPOINT", "WAHANO_BUILD_TARGET"
+  ].sort());
+});
+
+test("preview uses approved public media and preserves linked EAS project", () => {
+  withEnv(profile.env, () => {
+    const config = { ...app, extra: { eas: { projectId: "synthetic-test" } } };
+    const result = resolveConfig({ config });
+    assert.equal(result.extra.imageKitEndpoint, "https://ik.imagekit.io/wahano/");
+    assert.equal(result.extra.eas.projectId, "synthetic-test");
+  });
+});
+
+test("rejects incorrect or missing preview origins", () => {
+  for (const key of ["EXPO_PUBLIC_API_BASE_URL", "EXPO_PUBLIC_WEB_BASE_URL"]) {
+    for (const value of ["", "http://localhost:5000", "https://wahano.in", "https://wahano.com/api", "https://example.com"]) {
+      withEnv({ ...profile.env, [key]: value }, () =>
+        assert.throws(() => resolveConfig({ config: app }), /Preview requires/));
+    }
+  }
+});
+
+test("rejects wrong preview Android package or media", () => {
+  withEnv(profile.env, () =>
+    assert.throws(() => resolveConfig({ config: { ...app, android: { package: "com.wahano.app" } } }), /Android package/));
+  withEnv({ ...profile.env, IMAGEKIT_URL_ENDPOINT: "https://example.com/" }, () =>
+    assert.throws(() => resolveConfig({ config: app }), /media endpoint/));
+});
+
+test("unconfigured cloud release fails closed", () => {
+  withEnv({ EAS_BUILD: "true" }, () =>
+    assert.throws(() => resolveConfig({ config: app }), /Only the approved/));
+  withEnv({ ...profile.env, EAS_BUILD_PROFILE: "production" }, () =>
+    assert.throws(() => resolveConfig({ config: app }), /Only the approved/));
+});
+
+test("local development retains configurable public media", () => {
+  withEnv({ IMAGEKIT_URL_ENDPOINT: "https://example.com/" }, () => {
+    assert.equal(resolveConfig({ config: app }).extra.imageKitEndpoint, "https://example.com/");
+  });
+});

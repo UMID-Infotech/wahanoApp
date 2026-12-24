@@ -9,7 +9,7 @@ import { collections } from "../../config/safarSurakshaCollections.js";
 //   slug, status, featured, provider.name,
 //   name / tagline / audience / summary   -> { hinglish, hi, en }
 //   image { card, hero }, price { amount, gstPercent, totalAmount, currency, period, isPlaceholder },
-//   highlights [{ icon, text }], benefits [{ id, title }],
+//   highlights [{ icon, text }], benefits [{ id, title, icon? }],
 //   ctas { explore.label, purchase.label }
 //
 // `image.cardFileId` / `image.heroFileId` are ImageKit file ids, kept so the images can be
@@ -22,6 +22,7 @@ import { collections } from "../../config/safarSurakshaCollections.js";
 //
 // NOTE: the section-level texts (eyebrow, title, description, notes) are not stored per plan.
 
+import { validIcon } from "../services/iconUrl.js";
 import mongoose, { type HydratedDocument, type Model } from "mongoose";
 
 export const PLAN_STATUSES = ["active", "inactive"] as const;
@@ -34,7 +35,14 @@ export const PLAN_ICONS = [
   "disability",
   "family",
 ] as const;
-export type PlanIcon = (typeof PLAN_ICONS)[number];
+export type PlanIcon = (typeof PLAN_ICONS)[number] | `https://${string}`;
+export function isPlanIcon(value: string): value is PlanIcon {
+  return (
+    (PLAN_ICONS as readonly string[]).includes(value) ||
+    (value.startsWith("https://") && validIcon(value))
+  );
+}
+export { validIcon };
 
 export const PRICE_PERIODS = ["month", "quarter", "year"] as const;
 export type PricePeriod = (typeof PRICE_PERIODS)[number];
@@ -68,6 +76,7 @@ export interface IPlanHighlight {
 }
 
 export interface IPlanBenefit {
+  icon?: string;
   id: string;
   title: ILocalizedText;
 }
@@ -189,7 +198,7 @@ const highlightSchema = new mongoose.Schema<IPlanHighlight>(
     showOnBanner: { type: Boolean, default: false },
     icon: {
       type: String,
-      enum: { values: PLAN_ICONS, message: "Invalid highlight icon." },
+      validate: { validator: isPlanIcon, message: "Invalid highlight icon." },
       default: "shield",
     },
     text: {
@@ -202,6 +211,10 @@ const highlightSchema = new mongoose.Schema<IPlanHighlight>(
 
 const benefitSchema = new mongoose.Schema<IPlanBenefit>(
   {
+    icon: {
+      type: String,
+      validate: { validator: validIcon, message: "Invalid benefit icon." },
+    },
     id: {
       type: String,
       required: [true, "Benefit id is required."],

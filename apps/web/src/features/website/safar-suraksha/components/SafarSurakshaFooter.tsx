@@ -94,7 +94,7 @@ export function SafarSurakshaFooter() {
               </div>
 
               <div>
-                <div className="text-lg font-black tracking-[-0.025em] text-brand-300">
+                <div className="text-lg font-black tracking-[-0.025em] text-brand-highlight">
                   WAHANO
                 </div>
 
@@ -117,7 +117,7 @@ export function SafarSurakshaFooter() {
 
               <a
                 href={`mailto:${footerData.company.email}`}
-                className="flex items-center gap-2 transition-colors duration-300 hover:text-brand-300"
+                className="flex items-center gap-2 transition-colors duration-300 hover:text-brand-highlight"
               >
                 <Mail className="h-4 w-4 shrink-0 text-brand-400" />
                 {footerData.company.email}
@@ -125,13 +125,13 @@ export function SafarSurakshaFooter() {
 
               <a
                 href={`tel:${footerData.company.phone.replace(/[^+\d]/g, "")}`}
-                className="flex items-center gap-2 transition-colors duration-300 hover:text-brand-300"
+                className="flex items-center gap-2 transition-colors duration-300 hover:text-brand-highlight"
               >
                 <Phone className="h-4 w-4 shrink-0 text-brand-400" />
                 {footerData.company.phone}
               </a>
 
-              <p className="text-xs font-semibold tracking-wide text-brand-300">
+              <p className="text-xs font-semibold tracking-wide text-brand-highlight">
                 {footerData.company.cin}
               </p>
             </div>
@@ -165,7 +165,7 @@ export function SafarSurakshaFooter() {
                     key={link.href}
                     type="button"
                     onClick={() => scrollToSection(link.href)}
-                    className="group flex items-center gap-1.5 text-left text-sm text-brand-200 transition-colors duration-300 hover:text-brand-300"
+                    className="group flex items-center gap-1.5 text-left text-sm text-brand-200 transition-colors duration-300 hover:text-brand-highlight"
                   >
                     {getText(link.label)}
 
@@ -191,7 +191,7 @@ export function SafarSurakshaFooter() {
             `}
           >
             <div className="rounded-[22px] border border-paper/10 bg-paper/[0.05] p-5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600/15 text-brand-300">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600/15 text-brand-highlight">
                 <PhoneCall className="h-5 w-5" />
               </div>
 
@@ -206,7 +206,7 @@ export function SafarSurakshaFooter() {
               <button
                 type="button"
                 onClick={() => scrollToSection(footerData.callback.href)}
-                className="mt-5 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 text-xs font-black text-paper transition-all duration-300 hover:-translate-y-0.5 hover:bg-brand-500"
+                className="mt-5 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-brand-highlight px-4 text-xs font-black text-brand transition-all duration-300 hover:-translate-y-0.5 hover:bg-paper"
               >
                 <PhoneCall className="h-3.5 w-3.5" />
 
@@ -241,7 +241,7 @@ export function SafarSurakshaFooter() {
           <div className="flex items-start gap-3">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-400" />
 
-            <p className="text-[10px] leading-5 text-brand-300 sm:text-xs sm:leading-6">
+            <p className="text-[10px] leading-5 text-brand-highlight sm:text-xs sm:leading-6">
               {getText(footerData.disclaimer)}
             </p>
           </div>
@@ -280,7 +280,7 @@ export function SafarSurakshaFooter() {
                 href={footerData.developerCredit.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-black text-brand-300 transition-colors duration-300 hover:text-paper"
+                className="font-black text-brand-highlight transition-colors duration-300 hover:text-paper"
               >
                 {footerData.developerCredit.name}
               </a>

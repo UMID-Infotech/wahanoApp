@@ -1,4 +1,7 @@
-import { isRestricted } from "../operations/accessPolicy.js";
+import { randomUUID } from "node:crypto";
+import { driverOtpService } from "./otpDelivery.js";
+import { eligibleDriver } from "./demoOtp.js";
+import { canUseOtp, isRestricted } from "../operations/accessPolicy.js";
 import type { CookieOptions, RequestHandler } from "express";
 import jwt, { type SignOptions } from "jsonwebtoken";
 import type { Types } from "mongoose";
@@ -19,11 +22,15 @@ const cookieOptions = (): CookieOptions => ({
   sameSite: "lax",
 });
 
-const createToken = (userId: Types.ObjectId, version = 0): string => {
+const createToken = (
+  userId: Types.ObjectId,
+  version = 0,
+  expiresIn: SignOptions["expiresIn"] = env.JWT_EXPIRES_IN as SignOptions["expiresIn"],
+): string => {
   const payload: AuthTokenPayload = { userId: userId.toString(), version };
 
   return jwt.sign(payload, env.JWT_SECRET, {
-    expiresIn: env.JWT_EXPIRES_IN as SignOptions["expiresIn"],
+    expiresIn,
   });
 };
 
@@ -248,4 +255,121 @@ export const logout: RequestHandler = (_req, res) => {
     success: true,
     message: "Logout successful.",
   });
+};
+
+const driverOtp = driverOtpService(env);
+
+const driverSeconds = 30 * 24 * 60 * 60;
+const unavailable =
+  "Driver login unavailable. Please contact the administrator.";
+
+async function driverAccess(phone: string) {
+  if (!(await canUseOtp(phone))) {
+    return {
+      message:
+        "Your mobile number has been blacklisted. Kindly contact the administrator.",
+    };
+  }
+  // Include historical country/trunk prefixes and formatted numbers.
+  const pattern = new RegExp(
+    "^(?:(?:\\+?91|0)[ ()-]*)?" + phone.split("").join("[ ()-]*") + "$",
+  );
+  const matches = await User.find({ phone: pattern })
+    .select("+blockedAt +sessionVersion")
+    .limit(2);
+  if (matches.length > 1 || (matches[0] && !eligibleDriver(matches[0]))) {
+    return { message: unavailable };
+  }
+  return { user: matches[0] };
+}
+
+export const requestDriverOtp: RequestHandler = async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (!driverOtp) {
+    res.status(503).json({
+      message: "OTP login is unavailable. Check the server SMS configuration.",
+    });
+    return;
+  }
+  const phone = req.body?.phone;
+  if (typeof phone !== "string" || !MOBILE_PATTERN.test(phone)) {
+    res.status(400).json({ message: "Cannot issue a code for this number." });
+    return;
+  }
+  const access = await driverAccess(phone);
+  if ("message" in access) {
+    res.status(403).json(access);
+    return;
+  }
+  const result = await driverOtp
+    .issue(phone, req.ip ?? "unknown")
+    .catch(() => undefined);
+  if (result === undefined) {
+    res
+      .status(502)
+      .json({
+        message:
+          "Could not confirm SMS delivery. Wait 30 seconds before retrying.",
+      });
+    return;
+  }
+  if (!result) {
+    res.status(result === null ? 400 : 429).json({
+      message:
+        result === null
+          ? "Invalid mobile number."
+          : "Please wait before requesting another code. After repeated requests, wait 10 minutes.",
+    });
+    return;
+  }
+  res.json({ success: true, channel: driverOtp.channel, ...result });
+};
+
+export const verifyDriverOtp: RequestHandler = async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const { phone, challenge, code } = req.body ?? {};
+  if (!driverOtp || !driverOtp.consume(phone, challenge, code)) {
+    res.status(401).json({
+      message: "Invalid or expired code. Check the code or request another.",
+    });
+    return;
+  }
+  try {
+    const access = await driverAccess(phone);
+    if ("message" in access) {
+      res.status(403).json(access);
+      return;
+    }
+    let user = access.user;
+    if (!user) {
+      // Required fields until profile completion. Non-deliverable placeholder address.
+      user = await User.create({
+        phone,
+        role: ROLES.DRIVER,
+        status: USER_STATUS.ACTIVE,
+        name: "Driver",
+        email: randomUUID() + "@driver.invalid",
+        password: randomUUID(),
+      });
+    }
+    if (!eligibleDriver(user)) {
+      res.status(403).json({ message: unavailable });
+      return;
+    }
+    user.lastLogin = new Date();
+    await user.save();
+    res.cookie(
+      AUTH_COOKIE_NAME,
+      createToken(user._id, user.sessionVersion, driverSeconds),
+      {
+        ...cookieOptions(),
+        maxAge: driverSeconds * 1000,
+      },
+    );
+    res.json({ success: true });
+  } catch {
+    res
+      .status(500)
+      .json({ message: "Unable to sign in. Please request a new code." });
+  }
 };

@@ -1,7 +1,30 @@
-//
-// Icon used for a plan highlight. The `type` value is saved with each highlight
-// in the database (shield | medical | disability | family).
+import { useState, type ReactNode } from "react";
 import { HeartPulse, ShieldCheck, UsersRound, WalletCards } from "lucide-react";
+
+export function CustomPlanIcon({
+  url,
+  children,
+  className = "inline-block size-5 shrink-0 align-middle",
+}: {
+  url?: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  const [failed, mark] = useState("");
+  if (!url || !/^https:\/\//i.test(url) || url === failed)
+    return <>{children}</>;
+  return (
+    <img
+      key={url}
+      alt=""
+      loading="lazy"
+      referrerPolicy="no-referrer"
+      src={url}
+      className={className + " object-contain"}
+      onError={() => mark(url)}
+    />
+  );
+}
 
 export function PlanIcon({
   type,
@@ -21,6 +44,10 @@ export function PlanIcon({
       return <WalletCards className={className} />;
 
     default:
-      return <ShieldCheck className={className} />;
+      return (
+        <CustomPlanIcon url={type} className={className}>
+          <ShieldCheck className={className} />
+        </CustomPlanIcon>
+      );
   }
 }

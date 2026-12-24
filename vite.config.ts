@@ -1,3 +1,4 @@
+import { loadEnv } from "vite";
 // @lovable.dev/vite-tanstack-config supplies the app plugins:
 // TanStack devtools, TanStack Start, React, Tailwind CSS,
 // Nitro, VITE_* environment injection, React/TanStack deduplication,
@@ -58,6 +59,17 @@ const createConfig = defineConfig({
 // The preset still injects the older resolver. Keep only Vite's native resolver.
 export default async function config(env: import("vite").ConfigEnv) {
   const result = await createConfig(env);
+  const endpoint = loadEnv(
+    env.mode,
+    process.cwd(),
+    "IMAGEKIT_URL_ENDPOINT",
+  )["IMAGEKIT_URL_ENDPOINT"];
+  result.define = {
+    ...result.define,
+    "import.meta.env.IMAGEKIT_URL_ENDPOINT": JSON.stringify(
+      endpoint?.trim() || "",
+    ),
+  };
   result.plugins =
     result.plugins?.filter(
       (plugin) =>

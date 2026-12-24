@@ -1,0 +1,20 @@
+{
+  "cli": {
+    "appVersionSource": "local"
+  },
+  "build": {
+    "preview": {
+      "distribution": "internal",
+      "environment": "preview",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "WAHANO_BUILD_TARGET": "preview",
+        "EXPO_PUBLIC_API_BASE_URL": "https://wahano.com",
+        "EXPO_PUBLIC_WEB_BASE_URL": "https://wahano.com",
+        "IMAGEKIT_URL_ENDPOINT": "https://ik.imagekit.io/wahano/"
+      }
+    }
+  }
+}

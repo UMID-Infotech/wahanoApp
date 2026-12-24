@@ -1,0 +1,66 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { publicOffers } from "../server/modules/services/publicOffers.ts";
+import { planCards } from "../apps/mobile/src/utils/planDetails.ts";
+import { getCardGradient } from "../packages/theme/cards.ts";
+
+test("mobile plans respect service identity, status and independent channel visibility", () => {
+  const service = {
+    _id: "s",
+    code: "SAFAR_SURAKSHA",
+    isActive: true,
+    webVisible: false,
+    mobileVisible: true,
+    comingSoon: false,
+  };
+  const plan = { serviceId: "s", serviceCode: service.code, status: "active" };
+  const legacy = { status: "active" };
+  const plans = [
+    plan,
+    legacy,
+    { ...plan, status: "inactive" },
+    { ...plan, serviceCode: "OTHER" },
+    { ...plan, serviceId: "wrong" },
+  ];
+  assert.deepEqual(publicOffers(service, plans, "mobile"), [plan, legacy]);
+  assert.deepEqual(publicOffers(service, plans), []);
+  for (const flags of [
+    { mobileVisible: false },
+    { isActive: false },
+    { comingSoon: true },
+  ])
+    assert.deepEqual(
+      publicOffers({ ...service, ...flags }, plans, "mobile"),
+      [],
+    );
+  assert.deepEqual(
+    publicOffers({ ...service, code: "OTHER" }, [legacy], "mobile"),
+    [],
+  );
+});
+test("banner flags partition highlights without duplication, preserving order and icons", () => {
+  const icon = "https://example.org/icon.png";
+  const highlights = Array.from({ length: 6 }, (_, i) => ({
+    text: { en: String(i) },
+    showOnBanner: i === 1 || i === 4,
+    icon,
+  }));
+  const result = planCards(
+    { highlights, benefits: [{ id: "b", title: { en: "Cover" }, icon }] },
+    (t) => t.en,
+  );
+  assert.deepEqual(
+    result.banner.map((i) => i.title),
+    ["1", "4"],
+  );
+  assert.deepEqual(
+    result.features.map((i) => i.title),
+    ["0", "2", "3", "5"],
+  );
+  assert.equal(result.benefits[0].iconUri, icon);
+  assert.deepEqual(
+    planCards(undefined, () => ""),
+    { banner: [], features: [], benefits: [] },
+  );
+  assert.equal(getCardGradient(3), getCardGradient(0));
+});

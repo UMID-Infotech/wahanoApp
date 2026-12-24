@@ -1,3 +1,4 @@
+import { dispatch, openOrder, matchesPayment, } from "../finance/paymentController.js";
 import { alertAdmin } from "../notifications/business.js";
 import express from "express";
 import { createHash } from "node:crypto";
@@ -226,10 +227,10 @@ export function checkoutRoutes(gateway) {
                 return;
             }
             try {
-                const order = await gateway.createRazorpayOrder({
+                const order = await openOrder({ request: bill._id }, {
                     amountInPaise: bill.amountPaise,
                     receipt: "req_" + id,
-                });
+                }, gateway.createRazorpayOrder);
                 if (!order.id ||
                     order.amount !== bill.amountPaise ||
                     order.currency !== "INR")
@@ -309,6 +310,8 @@ export function checkoutRoutes(gateway) {
         const p = b &&
             (await Payment.findOne({
                 request: id,
+                subscription: null,
+                application: null,
                 driver,
                 orderId,
                 service: b.service,
@@ -332,10 +335,7 @@ export function checkoutRoutes(gateway) {
                 result = await gateway.fetchRazorpayPayment(paymentId);
                 // Never call capture until the gateway confirms ownership, currency and amount.
                 if (result.status === "authorized" &&
-                    result.id === paymentId &&
-                    result.order_id === orderId &&
-                    result.currency === "INR" &&
-                    result.amount === b.amountPaise) {
+                    matchesPayment(result, paymentId, orderId, b.amountPaise)) {
                     const until = new Date(Date.now() + 120000);
                     const lease = await Bill.findOneAndUpdate({
                         _id: b._id,
@@ -356,10 +356,7 @@ export function checkoutRoutes(gateway) {
                         const current = await gateway.fetchRazorpayPayment(paymentId);
                         result =
                             current.status === "authorized" &&
-                                current.id === paymentId &&
-                                current.order_id === orderId &&
-                                current.amount === b.amountPaise &&
-                                current.currency === "INR"
+                                matchesPayment(current, paymentId, orderId, b.amountPaise)
                                 ? await gateway.captureRazorpayPayment(paymentId, b.amountPaise)
                                 : current;
                     }
@@ -374,10 +371,7 @@ export function checkoutRoutes(gateway) {
                     .json({ message: "Verification unavailable. Retry later." });
                 return;
             }
-            if (result.id !== paymentId ||
-                result.order_id !== orderId ||
-                result.currency !== "INR" ||
-                result.amount !== b.amountPaise ||
+            if (!matchesPayment(result, paymentId, orderId, b.amountPaise) ||
                 !["captured", "failed"].includes(result.status)) {
                 res.status(409).json({ message: "Payment not confirmed." });
                 return;
@@ -399,25 +393,27 @@ export function checkoutRoutes(gateway) {
                 return;
             }
         }
-        const changed = await Bill.findOneAndUpdate({
-            _id: id,
-            driver,
-            status: { $in: ["pending", "failed"] },
-            ...(status === "failed"
-                ? { "history.paymentId": { $ne: paymentId } }
-                : {}),
-        }, {
-            $set: { status },
-            $push: {
-                history: {
-                    paymentId,
-                    orderId,
-                    ...event(status, driver, status === "paid"
-                        ? "Verified capture"
-                        : "Gateway confirmed failure"),
+        const changed = await dispatch(p, {
+            request: () => Bill.findOneAndUpdate({
+                _id: id,
+                driver,
+                status: { $in: ["pending", "failed"] },
+                ...(status === "failed"
+                    ? { "history.paymentId": { $ne: paymentId } }
+                    : {}),
+            }, {
+                $set: { status },
+                $push: {
+                    history: {
+                        paymentId,
+                        orderId,
+                        ...event(status, driver, status === "paid"
+                            ? "Verified capture"
+                            : "Gateway confirmed failure"),
+                    },
                 },
-            },
-        }, { returnDocument: "after" });
+            }, { returnDocument: "after" }),
+        });
         const latest = changed ?? (await Bill.findById(id).orFail());
         if (changed)
             await alertAdmin("request." + status, String(id) + ":" + paymentId, status === "paid"

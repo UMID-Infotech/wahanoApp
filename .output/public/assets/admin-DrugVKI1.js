@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-runtime-BkSabwWG.js";import{t}from"./AdminLayout-BtxsNyGE.js";import{f as n}from"./index-RAPtesWE.js";import{r}from"./avatar-wmpDjcaa.js";var i=e();function a(){return(0,i.jsx)(r,{allowedRoles:[n.ADMIN],children:(0,i.jsx)(t,{})})}export{a as component};

@@ -1,3 +1,4 @@
+import { mappedProduct } from "./planMapping.js";
 //
 // Lawyered platform integration (REST API, no extra npm package needed).
 // After a driver has paid, the driver is registered there as a "subscriber":
@@ -22,14 +23,7 @@ const NOT_CONFIGURED_REASON = "Lawyered is not configured (LAWYERED_BASE_URL / L
 export const isLawyeredConfigured = () => Boolean(env.LAWYERED_BASE_URL &&
     env.LAWYERED_CLIENT_ID &&
     env.LAWYERED_CLIENT_SECRET);
-// Last-resort Lawyered planId, used when a Wahano plan slug is neither in LAWYERED_PLAN_MAP nor
-// covered by LAWYERED_DEFAULT_PLAN_ID. With this fallback every paid driver is always sent.
-export const SAFAR_SURAKSHA_MANUAL_PLAN_ID = 157;
-// Wahano plan slug -> Lawyered planId (LAWYERED_PLAN_MAP),
-// else LAWYERED_DEFAULT_PLAN_ID, else SAFAR_SURAKSHA_MANUAL_PLAN_ID.
-export const resolveLawyeredPlanId = (planSlug) => env.LAWYERED_PLAN_MAP[planSlug] ??
-    env.LAWYERED_DEFAULT_PLAN_ID ??
-    SAFAR_SURAKSHA_MANUAL_PLAN_ID;
+export const resolveLawyeredPlanId = (slug, saved) => mappedProduct(slug, saved, env.LAWYERED_PLAN_MAP);
 export const getLawyeredConfigStatus = () => {
     const missing = [];
     if (!env.LAWYERED_BASE_URL)
@@ -43,8 +37,8 @@ export const getLawyeredConfigStatus = () => {
         missing,
         baseUrl: env.LAWYERED_BASE_URL,
         planMap: env.LAWYERED_PLAN_MAP,
-        defaultPlanId: env.LAWYERED_DEFAULT_PLAN_ID,
-        fallbackPlanId: SAFAR_SURAKSHA_MANUAL_PLAN_ID,
+        defaultPlanId: null,
+        fallbackPlanId: null,
     };
 };
 // "Rahul Kumar Sharma" -> { firstName: "Rahul", lastName: "Kumar Sharma" }
@@ -176,7 +170,9 @@ const registerSubscriber = async (payload, isRetry = false) => {
         expiresAt: timestamp(body.data?.expiresAt),
         userId: String(userId),
         planId: Number.isFinite(planId) ? planId : null,
-        hasSubscription: body.data?.hasSubscription ?? null,
+        hasSubscription: typeof body.data?.hasSubscription === "boolean"
+            ? body.data.hasSubscription
+            : null,
         chargedAmount: body.data?.chargedAmount ?? null,
     };
 };
@@ -209,7 +205,11 @@ export const syncApplicationToLawyered = async (applicationId, failedOnly = fals
     if (!claimed)
         return "ignored"; // already synced, or another request is handling it
     const finish = async (set) => {
-        await SafarSurakshaApplication.updateOne({ _id: claimed._id }, { $set: set });
+        await SafarSurakshaApplication.updateOne({
+            _id: claimed._id,
+            "lawyered.status": "in_progress",
+            "lawyered.lastAttemptAt": claimed.lawyered.lastAttemptAt,
+        }, { $set: set });
     };
     if (!isLawyeredConfigured()) {
         await finish({
@@ -219,7 +219,14 @@ export const syncApplicationToLawyered = async (applicationId, failedOnly = fals
         console.warn(`Lawyered sync skipped (${claimed.applicationNumber}): not configured.`);
         return "skipped";
     }
-    const planId = resolveLawyeredPlanId(claimed.plan.slug);
+    const planId = resolveLawyeredPlanId(claimed.plan.slug, claimed.plan.providerPlanId);
+    if (!planId) {
+        await finish({
+            "lawyered.status": "failed",
+            "lawyered.error": "Missing historical product mapping. Reconcile with the original order.",
+        });
+        return "failed";
+    }
     try {
         const result = await registerSubscriber(buildSubscriberPayload(claimed.driver, planId));
         // A registration alone does not confirm coverage. Ignore mismatched plans.
@@ -228,7 +235,7 @@ export const syncApplicationToLawyered = async (applicationId, failedOnly = fals
             !result.expiresAt ||
             result.expiresAt > result.activatedAt;
         await finish({
-            ...(matches && typeof result.hasSubscription === "boolean"
+            ...(matches && validDates && typeof result.hasSubscription === "boolean"
                 ? { "lawyered.hasSubscription": result.hasSubscription }
                 : {}),
             ...(matches && validDates && result.activatedAt
@@ -239,9 +246,13 @@ export const syncApplicationToLawyered = async (applicationId, failedOnly = fals
                 : {}),
             "lawyered.status": "synced",
             "lawyered.userId": result.userId,
-            "lawyered.planId": result.planId ?? planId,
+            "lawyered.planId": result.planId,
             "lawyered.syncedAt": new Date(),
-            "lawyered.error": "",
+            "lawyered.error": !matches
+                ? "Provider plan unconfirmed. Reconcile before any resubmission."
+                : !validDates
+                    ? "Invalid coverage dates."
+                    : "",
         });
         if (matches &&
             validDates &&
@@ -249,7 +260,7 @@ export const syncApplicationToLawyered = async (applicationId, failedOnly = fals
             (result.hasSubscription === true || result.activatedAt) &&
             (!result.activatedAt || result.activatedAt <= new Date()) &&
             (!result.expiresAt || result.expiresAt > new Date()))
-            await alertAdmin("coverage.activated", claimed.applicationNumber, "Coverage activated", "Purchases · " + claimed.applicationNumber, safar);
+            await alertAdmin("coverage.activated", claimed.applicationNumber, "Coverage activated", "Purchases · " + claimed.applicationNumber, safar).catch(() => console.error("Activation notification failed", claimed.applicationNumber));
         console.log(`Lawyered sync done (${claimed.applicationNumber}): userId ${result.userId}, planId ${result.planId ?? planId}, hasSubscription ${result.hasSubscription}, chargedAmount ${result.chargedAmount}.`);
         return "synced";
     }

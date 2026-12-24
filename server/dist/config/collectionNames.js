@@ -1,18 +1,20 @@
-// These aliases let deployments with existing records upgrade without changing the data.
+// Never create an empty replacement beside a collection with existing purchases.
 export const collectionNames = {
-    plans: ["insuranceplans", "safar_suraksha_plans"],
+    plans: ["insuranceplans", "safar_suraksha_plans", "services_and_plans"],
     applications: ["insuranceapplications", "safar_suraksha_applications"],
 };
 export function resolveCollections(existing) {
-    function resolve([legacy, current]) {
-        if (existing.has(legacy) && existing.has(current)) {
-            throw new Error(`Both ${legacy} and ${current} exist. Reconcile these collections before continuing.`);
-        }
-        return existing.has(legacy) ? legacy : current;
+    function pick(names) {
+        const found = names.filter((name) => existing.has(name));
+        if (found.length > 1)
+            throw Error("Conflicting collections: " +
+                found.join(", ") +
+                ". Reconcile before continuing.");
+        return found[0] ?? names[names.length - 1];
     }
     return {
-        plans: resolve(collectionNames.plans),
-        applications: resolve(collectionNames.applications),
+        plans: pick(collectionNames.plans),
+        applications: pick(collectionNames.applications),
     };
 }
 //# sourceMappingURL=collectionNames.js.map

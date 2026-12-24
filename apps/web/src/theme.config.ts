@@ -1,3 +1,4 @@
+import { driverTheme } from "../../../packages/theme/driver";
 import plugin from "tailwindcss/plugin";
 import { colors, tokens, bannerStops } from "../../../packages/theme/colors";
 
@@ -6,8 +7,20 @@ import { colors, tokens, bannerStops } from "../../../packages/theme/colors";
 export default {
   theme: {
     extend: {
-      colors,
+      colors: {
+        ...colors,
+        driver: { navy: driverTheme.navy, yellow: driverTheme.yellow },
+      },
+      fontFamily: { driver: [driverTheme.family, "sans-serif"] },
+      borderRadius: { "driver-banner": driverTheme.banner.radius + "px" },
       backgroundImage: {
+        "hero-base":
+          "linear-gradient(115deg, var(--brand), color-mix(in srgb, var(--brand) 78%, white))",
+        "hero-mobile": "linear-gradient(to top, var(--brand), transparent 22%)",
+        "hero-desktop":
+          "linear-gradient(90deg, var(--brand) 30%, color-mix(in srgb, var(--brand) 97%, transparent) 39%, color-mix(in srgb, var(--brand) 82%, transparent) 51%, transparent 69%)",
+        "service-cover":
+          "radial-gradient(ellipse at 80% 0%, color-mix(in srgb, var(--brand) 60%, white), var(--brand) 65%)",
         banner: `linear-gradient(to bottom, ${bannerStops.map(([stop, color]) => `${color} ${stop}%`).join(", ")})`,
         callback: `linear-gradient(135deg, ${tokens.brand}, ${colors.brand[700]} 45%, ${colors.brand[900]})`,
       },
@@ -21,7 +34,9 @@ export default {
     plugin(({ addBase }) =>
       addBase({
         ":root": Object.fromEntries(
-          Object.entries(tokens).map(([key, value]) => ["--" + key, value]),
+          Object.entries({ ...tokens, "brand-font": driverTheme.family }).map(
+            ([key, value]) => ["--" + key, value],
+          ),
         ),
       }),
     ),

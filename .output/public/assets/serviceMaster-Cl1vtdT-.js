@@ -1,0 +1,1 @@
+import{x as e}from"./index-HTYXyBa0.js";async function t(){return e(`/api/admin/services`)}async function n(t=!1){return(await e(t?`/api/admin/services`:`/api/services`)).services}async function r(t){let{_id:n,builtIn:r,...i}=t;return(await e(`/api/admin/services`+(n?`/`+n:``),{method:n?`PUT`:`POST`,body:i})).service}export{n,r,t};

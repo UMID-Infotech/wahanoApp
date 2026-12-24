@@ -63,6 +63,57 @@ const scoped = (base) => base.endsWith("/safar-suraksha/faqs");
 export const listFaqs = (admin = false) => async (req, res) => {
     const legacy = scoped(req.baseUrl);
     const code = legacy ? "SAFAR_SURAKSHA" : req.query["service"];
+    // Mobile discovery is opt-in. An explicit service code always takes precedence.
+    const slug = req.query["serviceSlug"];
+    if (!admin &&
+        code === undefined &&
+        req.query["channel"] === "mobile" &&
+        (slug !== undefined || req.query["scope"] === "all")) {
+        if (slug !== undefined && (typeof slug !== "string" || !slug.trim())) {
+            res
+                .status(400)
+                .json({ success: false, message: "Invalid service slug." });
+            return;
+        }
+        const services = await Service.find({
+            ...visible(true),
+            ...(slug === undefined ? {} : { slug }),
+        })
+            .select("_id name code")
+            .sort({ displayOrder: 1, name: 1, _id: 1 });
+        const ids = services.map((service) => service._id);
+        const rows = await Faq.find({
+            isActive: true,
+            serviceId: { $in: slug === undefined ? [null, ...ids] : ids },
+        }).sort({ order: 1, createdAt: 1, _id: 1 });
+        const groups = new Map();
+        for (const row of rows) {
+            const key = row.serviceId?.toString() ?? "";
+            const group = groups.get(key);
+            if (group)
+                group.push(row);
+            else
+                groups.set(key, [row]);
+        }
+        const sections = services.map((s) => ({
+            key: String(s._id),
+            serviceName: s.name,
+            serviceCode: s.code,
+        }));
+        if (slug === undefined)
+            sections.unshift({ key: "", serviceName: "General", serviceCode: "" });
+        res.json({
+            success: true,
+            faqs: sections.flatMap(({ key, serviceName, serviceCode }) => (groups.get(key) ?? []).map(({ id, question, answer }) => ({
+                id,
+                question,
+                answer,
+                serviceName,
+                serviceCode,
+            }))),
+        });
+        return;
+    }
     let serviceId = null;
     if (code !== undefined) {
         if (typeof code !== "string" || !code) {

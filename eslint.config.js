@@ -14,6 +14,7 @@ export default tseslint.config(
       ".output",
       ".vinxi",
       "apps/web/src/routeTree.gen.ts",
+      "apps/mobile",
     ],
   },
   {

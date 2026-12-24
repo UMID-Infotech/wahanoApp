@@ -11,7 +11,8 @@ import type { RequestHandler } from "express";
 import mongoose from "mongoose";
 
 import SafarSurakshaPlan, {
-  PLAN_ICONS,
+  isPlanIcon,
+  validIcon,
   PLAN_LIMITS,
   PLAN_SLUG_PATTERN,
   PLAN_STATUSES,
@@ -20,7 +21,6 @@ import SafarSurakshaPlan, {
   type ILocalizedText,
   type IPlanBenefit,
   type IPlanHighlight,
-  type PlanIcon,
   type PlanStatus,
 } from "./SafarSurakshaPlan.js";
 import {
@@ -241,7 +241,7 @@ const readHighlights = (value: unknown): IPlanHighlight[] => {
     const record = asRecord(item);
     const icon = readString(record["icon"]);
 
-    if (!(PLAN_ICONS as readonly string[]).includes(icon)) {
+    if (!isPlanIcon(icon)) {
       throw new ValidationError(
         `Highlight ${index + 1}: please choose a valid icon.`,
       );
@@ -249,7 +249,7 @@ const readHighlights = (value: unknown): IPlanHighlight[] => {
 
     return {
       showOnBanner: record["showOnBanner"] === true,
-      icon: icon as PlanIcon,
+      icon,
       text: readLocalized(
         record["text"],
         `Highlight ${index + 1}`,
@@ -288,7 +288,15 @@ const readBenefits = (value: unknown): IPlanBenefit[] => {
 
     usedIds.add(id);
 
-    return { id, title };
+    const icon = record["icon"];
+    if (icon === undefined || icon === "" || icon === null)
+      return { id, title };
+    if (typeof icon !== "string" || !validIcon(icon.trim())) {
+      throw new ValidationError(
+        `Benefit ${index + 1}: please use a valid HTTPS icon URL.`,
+      );
+    }
+    return { id, title, icon: icon.trim() };
   });
 };
 

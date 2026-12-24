@@ -9,7 +9,8 @@ export interface LocalizedInput {
 
 export type PlanStatus = "active" | "inactive";
 
-export type PlanIconName = "shield" | "medical" | "disability" | "family";
+export type PlanIconName =
+  "shield" | "medical" | "disability" | "family" | `https://${string}`;
 
 export type PricePeriod = "month" | "quarter" | "year";
 
@@ -20,16 +21,14 @@ export interface PlanHighlight {
 }
 
 export interface PlanBenefit {
+  icon?: string;
   id: string;
   title: LocalizedInput;
 }
 
 // Same keys as a plan in apps/web/src/features/website/safar-suraksha/data/plans.json, plus what MongoDB adds.
 export type MediaKey =
-  | "webThumbnail"
-  | "mobileThumbnail"
-  | "mobileCard"
-  | "mobileBanner";
+  "webThumbnail" | "mobileThumbnail" | "mobileCard" | "mobileBanner";
 export type MediaFiles = Partial<Record<MediaKey, File>>;
 export interface SafarSurakshaPlan {
   serviceId?: string;
@@ -99,7 +98,7 @@ export interface CreateSafarSurakshaPlanInput {
     isPlaceholder: boolean;
   };
   highlights: PlanHighlight[];
-  benefits: Array<{ title: LocalizedInput }>;
+  benefits: Array<{ title: LocalizedInput; icon?: string }>;
   ctas: {
     explore: { label: LocalizedInput };
     purchase: { label: LocalizedInput };
