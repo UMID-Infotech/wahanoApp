@@ -1,9 +1,10 @@
 // apps/mobile/src/components/services/PlanFeatures.tsx
+import { getCardStyle } from "../../../../../packages/theme/driver";
 import AppIcon from "../common/AppIcon";
 import { ScrollView, StyleSheet, View } from "react-native";
 
 import { colors } from "../../theme/colors";
-import { radius, spacing } from "../../theme/spacing";
+import { spacing } from "../../theme/spacing";
 import type { ServiceFeature } from "../../types/ServiceDetails";
 import AppText from "../common/AppText";
 import ImageKitImage from "../common/ImageKitImage";
@@ -15,9 +16,15 @@ interface PlanFeaturesProps {
   features: ServiceFeature[];
 }
 
-function FeatureCard({ feature }: { feature: ServiceFeature }) {
+function FeatureCard({
+  feature,
+  index,
+}: {
+  feature: ServiceFeature;
+  index: number;
+}) {
   return (
-    <View accessible style={styles.card}>
+    <View accessible style={[styles.card, getCardStyle(index)]}>
       {feature.iconName ? (
         <AppIcon name={feature.iconName} size={28} color={colors.brand[600]} />
       ) : (
@@ -74,8 +81,8 @@ export default function PlanFeatures({ title, features }: PlanFeaturesProps) {
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.list}
       >
-        {features.map((feature) => (
-          <FeatureCard key={feature.id} feature={feature} />
+        {features.map((feature, index) => (
+          <FeatureCard key={feature.id} feature={feature} index={index} />
         ))}
       </ScrollView>
     </View>
@@ -109,8 +116,6 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     padding: spacing.sm,
     paddingVertical: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.lavender,
   },
   iconImage: {
     width: 28,
