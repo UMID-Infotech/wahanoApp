@@ -149,6 +149,7 @@ export default function HomeScreen() {
           <ServiceCard
             key={service.id}
             service={service}
+            gradientIndex={index}
             compact={index >= SERVICE_GRID_COLUMNS}
             width={index >= SERVICE_GRID_COLUMNS ? compactWidth : cardWidth}
             // A service without a slug has no page to open.
