@@ -24,12 +24,10 @@ import {
   HERO_ASPECT_RATIO,
   HOME_EMPTY_MESSAGE,
   HOME_EMPTY_TITLE,
-  HOME_FIXTURE_LABEL,
   HOME_SERVICES_TITLE,
   HOME_STALE_NOTICE,
   SERVICE_GRID_COLUMNS,
   SERVICE_GRID_GAP,
-  USE_HOME_FIXTURES,
 } from "../../constants/homeConstants";
 import { useContentBottomPadding } from "../../hooks/useContentBottomPadding";
 import { useRemoteData } from "../../hooks/useRemoteData";
@@ -46,7 +44,8 @@ import { serviceBanners } from "../../constants/serviceBanners";
 import EducationPreview from "../../components/education/EducationPreview";
 import { fetchEducationVideos } from "../../api/education";
 import PartnerBanner from "./PartnerBanner";
-import HomeFixtureSections from "./HomeFixtureSections";
+import FaqList from "../../components/services/FaqList";
+import { useFaqs } from "../../hooks/useFaqs";
 
 const SERVICE_CARD_HEIGHT = cardVariants.service.minHeight;
 
@@ -55,6 +54,7 @@ export default function HomeScreen() {
   const { width: screenWidth } = useWindowDimensions();
   const contentBottomPadding = useContentBottomPadding();
   const servicesState = useServices();
+  const faqState = useFaqs();
   const education = useRemoteData(fetchEducationVideos);
   const tutorials = useRemoteData(fetchTutorials);
   const [playing, setPlaying] = useState<HeroSlide | null>(null);
@@ -71,6 +71,7 @@ export default function HomeScreen() {
     void servicesState.refresh();
     void tutorials.refresh();
     void education.refresh();
+    void faqState.refresh();
   };
 
   const retryServices = () => {
@@ -177,7 +178,7 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
-            refreshing={servicesState.isRefreshing || tutorials.isRefreshing || education.isRefreshing}
+            refreshing={servicesState.isRefreshing || tutorials.isRefreshing || education.isRefreshing || faqState.isRefreshing}
             onRefresh={refreshAll}
             tintColor={colors.brand[600]}
             colors={[colors.brand[600]]}
@@ -221,13 +222,11 @@ export default function HomeScreen() {
           <TutorialPlayer videoUrl={playing.videoUrl} onClose={() => setPlaying(null)} />
         )}
 
-        {/* Fixture sections: development builds only. Not in release builds. */}
-        {__DEV__ ? (
-          <>
-            {USE_HOME_FIXTURES && <AppText size="xs">{HOME_FIXTURE_LABEL}</AppText>}
-            <HomeFixtureSections />
-          </>
-        ) : null}
+        {faqState.faqs.length > 0 && (
+          <View style={styles.tour}>
+            <FaqList faqs={faqState.faqs} />
+          </View>
+        )}
         <View style={styles.tour}>
           <BrandBanner
             heading="Driver Connect Tour"

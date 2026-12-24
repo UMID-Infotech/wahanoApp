@@ -7,7 +7,7 @@ import ErrorState from "../../components/common/ErrorState";
 import Skeleton from "../../components/common/Skeleton";
 import ScreenGradient from "../../components/layout/ScreenGradient";
 import ScreenLayout from "../../components/layout/ScreenLayout";
-import FaqList from "../../components/services/FaqList";
+import { ServiceFaqSection } from "../../components/services/FaqList";
 import PlanFeatures from "../../components/services/PlanFeatures";
 import ServiceSummaryCard from "../../components/services/ServiceSummaryCard";
 import {
@@ -86,20 +86,6 @@ export default function ServiceDetailsScreen({
           />
         ) : null}
 
-        {details.faqs.length > 0 ? (
-          <View style={styles.faqSection}>
-            <AppText
-              size="xl"
-              weight="bold"
-              color={colors.ink}
-              accessibilityRole="header"
-              style={styles.faqTitle}
-            >
-              {details.faqsTitle}
-            </AppText>
-            <FaqList faqs={details.faqs} />
-          </View>
-        ) : null}
       </>
     );
   };
@@ -126,6 +112,7 @@ export default function ServiceDetailsScreen({
             {HOME_FIXTURE_LABEL}
           </AppText>
         ) : null}
+        {slug.trim() ? <ServiceFaqSection key={slug} slug={slug} /> : null}
       </ScrollView>
     </ScreenLayout>
   );
@@ -146,14 +133,6 @@ const styles = StyleSheet.create({
   featuresSkeleton: {
     height: 130,
     borderRadius: radius.lg,
-  },
-  faqSection: {
-    gap: spacing.lg,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xl,
-  },
-  faqTitle: {
-    fontStyle: "italic",
   },
   devHint: {
     textAlign: "center",

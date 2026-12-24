@@ -13,10 +13,6 @@ import {
   FAQ_LOADING_LABEL,
   FAQ_PAGE_TITLE,
 } from "../../constants/faqConstants";
-import {
-  HOME_FIXTURE_LABEL,
-  USE_HOME_FIXTURES,
-} from "../../constants/homeConstants";
 import { useContentBottomPadding } from "../../hooks/useContentBottomPadding";
 import { useFaqs } from "../../hooks/useFaqs";
 import { colors } from "../../theme/colors";
@@ -55,7 +51,7 @@ export default function FaqScreen() {
       );
     }
 
-    return <FaqList faqs={faqs} variant="card" />;
+    return <FaqList faqs={faqs} />;
   };
 
   return (
@@ -87,16 +83,6 @@ export default function FaqScreen() {
 
         {renderBody()}
 
-        {USE_HOME_FIXTURES ? (
-          <AppText
-            size="xs"
-            weight="semibold"
-            color={colors.copy[400]}
-            style={styles.fixtureLabel}
-          >
-            {HOME_FIXTURE_LABEL}
-          </AppText>
-        ) : null}
       </ScrollView>
     </ScreenLayout>
   );
@@ -117,8 +103,5 @@ const styles = StyleSheet.create({
   skeletonRow: {
     height: 52,
     borderRadius: radius.lg,
-  },
-  fixtureLabel: {
-    textAlign: "center",
   },
 });

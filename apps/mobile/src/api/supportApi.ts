@@ -9,7 +9,8 @@ interface ApiFaq {
   id?: string;
   question?: LocalizedText;
   answer?: LocalizedText;
-  order?: number;
+  serviceName?: string;
+  serviceCode?: string;
 }
 
 interface FaqsResponse {
@@ -23,8 +24,27 @@ interface FaqsResponse {
 export async function fetchServiceFaqs(
   serviceCode: string,
 ): Promise<ServiceFaq[]> {
+  return loadFaqs(`service=${encodeURIComponent(serviceCode)}`);
+}
+
+export interface MobileFaq extends ServiceFaq {
+  serviceName?: string;
+  serviceCode?: string;
+}
+
+export async function fetchMobileFaqs(slug?: string) {
+  const rows = await loadFaqs(
+    slug === undefined
+      ? "scope=all"
+      : `serviceSlug=${encodeURIComponent(slug)}`,
+  );
+  // Older servers may return General FAQs for an unknown query parameter.
+  return slug === undefined ? rows : rows.filter((row) => !!row.serviceCode);
+}
+
+async function loadFaqs(query: string): Promise<MobileFaq[]> {
   const data = await apiRequest<FaqsResponse>(
-    `/api/faqs?service=${encodeURIComponent(serviceCode)}&channel=mobile`,
+    `/api/faqs?${query}&channel=mobile&localized=true`,
   );
 
   if (!data || !Array.isArray(data.faqs)) {
@@ -34,6 +54,8 @@ export async function fetchServiceFaqs(
   return data.faqs
     .map((faq, index) => ({
       id: faq.id ?? `faq-${index}`,
+      serviceName: faq.serviceName,
+      serviceCode: faq.serviceCode,
       question: pickLocalized(faq.question, DEFAULT_CONTENT_LOCALE),
       answer: pickLocalized(faq.answer, DEFAULT_CONTENT_LOCALE),
     }))
