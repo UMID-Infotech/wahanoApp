@@ -1,4 +1,4 @@
-// apps/mobile/src/constants/homeConstants.ts
+import { serviceGrid } from "../../../../packages/theme/cards";
 
 // true  = Home shows the static sample content from src/testing/fixtures.
 // false = Home loads the hero and services from the backend.
@@ -12,8 +12,8 @@ export const HERO_AUTOPLAY_INTERVAL_MS = 5000;
 export const HERO_ASPECT_RATIO = 16 / 9;
 
 // Services grid ("Everything for your drive")
-export const SERVICE_GRID_COLUMNS = 3;
-export const SERVICE_GRID_GAP = 10;
+export const SERVICE_GRID_COLUMNS = serviceGrid.columns;
+export const SERVICE_GRID_GAP = serviceGrid.gap;
 
 // Language used for Admin content until the language selector exists.
 export const DEFAULT_CONTENT_LOCALE = "en";
