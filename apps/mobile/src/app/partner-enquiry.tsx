@@ -1,6 +1,7 @@
 import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -8,7 +9,8 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import ScreenLayout from "../components/layout/ScreenLayout";
+import { useContentBottomPadding } from "../hooks/useContentBottomPadding";
 import {
   enquiryError,
   initialEnquiry,
@@ -32,6 +34,7 @@ const fields = [
 export default function PartnerEnquiryScreen() {
   const router = useRouter();
   const { user } = useSession();
+  const paddingBottom = useContentBottomPadding();
   const [edits, setEdits] = useState<Partial<PartnerEnquiry>>({});
   const form = { ...initialEnquiry(user), ...edits };
   const [error, setError] = useState("");
@@ -48,6 +51,7 @@ export default function PartnerEnquiryScreen() {
       setError(problem);
       return;
     }
+    Keyboard.dismiss();
     locked.current = true;
     setSending(true);
     setError("");
@@ -65,14 +69,16 @@ export default function PartnerEnquiryScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <KeyboardAvoidingView
-        style={styles.screen}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-      >
+    <KeyboardAvoidingView
+      style={styles.screen}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+    >
+      <ScreenLayout activeTab="home">
         <ScrollView
+          style={styles.screen}
+          keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[styles.content, { paddingBottom }]}
         >
           <AppText
             size="xl"
@@ -160,8 +166,8 @@ export default function PartnerEnquiryScreen() {
             </>
           )}
         </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+      </ScreenLayout>
+    </KeyboardAvoidingView>
   );
 }
 
