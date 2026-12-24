@@ -40,6 +40,9 @@ import { useServices } from "../../hooks/useServices";
 import { colors } from "../../theme/colors";
 import { radius, spacing } from "../../theme/spacing";
 import type { Service } from "../../types/Service";
+import BrandBanner from "../../components/common/BrandBanner";
+import ServiceBannerSlider from "../../components/services/ServiceBannerSlider";
+import { serviceBanners } from "../../constants/serviceBanners";
 import PartnerBanner from "./PartnerBanner";
 import HomeFixtureSections from "./HomeFixtureSections";
 
@@ -208,6 +211,7 @@ export default function HomeScreen() {
           {renderHero()}
         </ScreenGradient>
         <PartnerBanner />
+        <ServiceBannerSlider slides={serviceBanners} width={available} />
         {playing && (
           <TutorialPlayer videoUrl={playing.videoUrl} onClose={() => setPlaying(null)} />
         )}
@@ -219,12 +223,20 @@ export default function HomeScreen() {
             <HomeFixtureSections />
           </>
         ) : null}
+        <View style={styles.tour}>
+          <BrandBanner
+            heading="Driver Connect Tour"
+            tagline="Meet Drivers. Build Trust. Grow Together."
+            description="Taking Wahano directly to India's Cab Owners & Travel Agent Communities."
+          />
+        </View>
       </ScrollView>
     </ScreenLayout>
   );
 }
 
 const styles = StyleSheet.create({
+  tour: { paddingHorizontal: spacing.lg, marginTop: spacing.lg },
   section: {
     gap: spacing.md,
     paddingHorizontal: spacing.lg,
