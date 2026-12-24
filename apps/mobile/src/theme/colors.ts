@@ -22,12 +22,18 @@ export const colors = {
   shadow: shared.overlay,
 } as const;
 
+const transition = "#A9B5DD";
 export const screenGradient = [
   "linear-gradient(to bottom",
   `${colors.action} 0%`,
   `${colors.action} 35%`,
   "#263D8C 55%",
-  "#A9B5DD 75%",
-  "#EDF0FA 90%",
+  `${transition} 100%)`,
+].join(", ");
+
+export const screenGradientTail = [
+  "linear-gradient(to bottom",
+  `${transition} 0%`,
+  "#EDF0FA 65%",
   `${colors.paper} 100%)`,
 ].join(", ");

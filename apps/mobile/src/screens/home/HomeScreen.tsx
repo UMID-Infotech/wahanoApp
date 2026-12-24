@@ -173,7 +173,22 @@ export default function HomeScreen() {
         }
         contentContainerStyle={{ paddingBottom: contentBottomPadding }}
       >
-        <ScreenGradient>
+        <ScreenGradient
+          trailing={
+            <View style={styles.section}>
+              {/* "View all" is hidden until the Services screen exists. */}
+              <AppText
+                size="lg"
+                weight="bold"
+                color={colors.copy[900]}
+                accessibilityRole="header"
+              >
+                {HOME_SERVICES_TITLE}
+              </AppText>
+              {renderServices()}
+            </View>
+          }
+        >
           {servicesState.isStale || tutorials.isStale ? (
             <AppText
               size="xs"
@@ -190,19 +205,6 @@ export default function HomeScreen() {
         {playing && (
           <TutorialPlayer videoUrl={playing.videoUrl} onClose={() => setPlaying(null)} />
         )}
-
-        <View style={styles.section}>
-          {/* "View all" is hidden until the Services screen exists. */}
-          <AppText
-            size="lg"
-            weight="bold"
-            color={colors.copy[900]}
-            accessibilityRole="header"
-          >
-            {HOME_SERVICES_TITLE}
-          </AppText>
-          {renderServices()}
-        </View>
 
         {/* Fixture sections: development builds only. Not in release builds. */}
         {__DEV__ ? (

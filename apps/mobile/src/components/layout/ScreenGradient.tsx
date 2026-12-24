@@ -1,17 +1,31 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import { screenGradient } from "../../theme/colors";
+import { screenGradient, screenGradientTail } from "../../theme/colors";
 import { spacing } from "../../theme/spacing";
 
-// Wrap the leading content below Header. Without a hero only the padding fades.
-export default function ScreenGradient({ children }: { children: ReactNode }) {
-  return <View style={styles.gradient}>{children}</View>;
+// Anchor the light transition to the section boundary even if the hero is empty.
+export default function ScreenGradient({
+  children,
+  trailing,
+}: {
+  children: ReactNode;
+  trailing?: ReactNode;
+}) {
+  return (
+    <View>
+      <View style={styles.leading}>{children}</View>
+      <View style={styles.trailing}>{trailing}</View>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
-  gradient: {
+  leading: {
     backgroundImage: screenGradient,
     paddingTop: spacing.lg,
-    paddingBottom: spacing.xl,
+  },
+  trailing: {
+    backgroundImage: screenGradientTail,
+    paddingTop: spacing.xl,
   },
 });
