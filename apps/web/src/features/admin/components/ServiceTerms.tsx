@@ -11,9 +11,12 @@ const fields = [
   ["gstPercent", "GST (%)", 1],
   ["validityDays", "Validity (days)", 1],
 ] as const;
-export type Terms = Pick<Service, (typeof fields)[number][0]>;
+export type Terms = Pick<Service, (typeof fields)[number][0]> & {
+  isPlaceholder?: boolean;
+};
 type Plan = Terms & {
   providerPlanId?: number;
+  needsPricingConfirmation?: boolean;
   id: string;
   name: string;
   active: boolean;
@@ -38,7 +41,12 @@ export function describe(t: Terms) {
     (t.gstPercent ?? "—") +
     "% · " +
     (t.validityDays ?? "—") +
-    " days"
+    " days" +
+    (t.isPlaceholder === undefined
+      ? ""
+      : t.isPlaceholder
+        ? " · Indicative price"
+        : " · Final price")
   );
 }
 async function load(code: string): Promise<Plan[]> {
@@ -61,6 +69,9 @@ async function load(code: string): Promise<Plan[]> {
           p.validityDays ??
           { month: 30, quarter: 90, year: 365 }[p.price.period ?? "year"],
         gstPercent: p.price.gstPercent ?? 0,
+        isPlaceholder: p.price.isPlaceholder === true,
+        needsPricingConfirmation:
+          p.price.isPlaceholder === true || p.validityDays == null,
       }));
   if (code !== "REVIEW_RATING") return [];
   const { plans } = await apiRequest<{ plans: Rate[] }>(review);
@@ -93,23 +104,31 @@ export function useServiceTerms(initial: Service) {
     : initial.code === "SAFAR_SURAKSHA"
       ? "plans"
       : "review-prices";
+  const needsConfirmation =
+    module === "plans" && plan?.needsPricingConfirmation === true;
+  const shouldSavePricing = changed || needsConfirmation;
   const target = initial.builtIn ? plan?.id : initial._id;
   function confirmPrice() {
     return (
-      !changed ||
+      !shouldSavePricing ||
       window.confirm(
         "Save pricing for " +
           (plan?.name || initial.name || "this service") +
           "?\n" +
           (initial._id ? "Previous · " + describe(base ?? {}) + "\n" : "") +
           "New · " +
-          describe(terms) +
+          describe(
+            module === "plans" ? { ...terms, isPlaceholder: false } : terms,
+          ) +
+          (needsConfirmation
+            ? "\nConfirm the final selling price and save the displayed validity."
+            : "") +
           "\nExisting purchases keep their original terms.",
       )
     );
   }
   async function savePlan() {
-    if (!changed || !plan) return;
+    if (!shouldSavePricing || !plan) return;
     const { pricePaise, costPaise, gstPercent, validityDays } = terms;
     const body = {
       pricePaise,
@@ -120,7 +139,7 @@ export function useServiceTerms(initial: Service) {
     if (module === "plans")
       await apiRequest(safar + plan.id + "/pricing", {
         method: "PATCH",
-        body: { ...body, validityDays },
+        body: { ...body, validityDays, confirmFinalPrice: true },
       });
     else
       await apiRequest(review + "/" + plan.id, {
@@ -178,6 +197,12 @@ export function useServiceTerms(initial: Service) {
           )}
         </div>
       )}
+      {needsConfirmation && (
+        <p className="rounded-lg bg-muted p-3 text-sm sm:col-span-2">
+          This plan needs final pricing or validity confirmation. Review the
+          values below and save changes to publish them.
+        </p>
+      )}
       {fields.map(([key, title, factor]) => (
         <label key={key} className="grid gap-1 text-sm">
           {title}
@@ -195,7 +220,7 @@ export function useServiceTerms(initial: Service) {
                   : 10000000
             }
             required={
-              changed ||
+              shouldSavePricing ||
               (!initial.builtIn && fields.some(([k]) => terms[k] != null))
             }
             defaultValue={terms[key] == null ? "" : terms[key] / factor}
