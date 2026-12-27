@@ -119,3 +119,17 @@ test("Android autolinking resolves source builds for every previously failing pr
     );
   }
 });
+
+test("Expo SDK native animation dependencies are explicitly pinned and installed at the recommended versions", () => {
+  const packageJson = JSON.parse(readFileSync(new URL("./package.json", import.meta.url)));
+  const lock = JSON.parse(readFileSync(new URL("./package-lock.json", import.meta.url)));
+  const recommended = require("expo/bundledNativeModules.json");
+  for (const name of ["react-native-reanimated", "react-native-worklets"]) {
+    const version = recommended[name];
+    assert.match(version, /^\d+\.\d+\.\d+$/);
+    assert.equal(packageJson.dependencies[name], version);
+    assert.equal(lock.packages[""].dependencies[name], version);
+    assert.equal(lock.packages[`node_modules/${name}`].version, version);
+    assert.equal(require(`${name}/package.json`).version, version);
+  }
+});
