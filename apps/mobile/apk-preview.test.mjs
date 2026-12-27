@@ -30,6 +30,8 @@ test("only an internal Android APK profile is configured", () => {
   assert.equal(profile.android.buildType, "apk");
   assert.equal(profile.environment, "preview");
   assert.equal(app.android.package, "com.wahano.app.preview");
+  assert.equal(app.owner, "umid-infotech");
+  assert.equal(app.extra.eas.projectId, "1adc6b70-f5c7-4595-bd13-af554b9cc749");
   assert.match(app.name, /preview/i);
   assert.equal(app.android.versionCode, 1);
   assert.equal(profile.env.EXPO_PUBLIC_API_BASE_URL, "https://wahano.com");
