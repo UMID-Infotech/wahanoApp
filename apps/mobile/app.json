@@ -26,16 +26,25 @@
     },
     "plugins": [
       "expo-router",
-      ["expo-location", {
-        "locationWhenInUsePermission": "Wahano uses your current location to identify ride pickup and drop-off points.",
-        "locationAlwaysPermission": false,
-        "locationAlwaysAndWhenInUsePermission": false,
-        "locationFullAccuracyPermission": false,
-        "motionUsagePermission": false,
-        "isIosBackgroundLocationEnabled": false,
-        "isAndroidBackgroundLocationEnabled": false,
-        "isAndroidForegroundServiceEnabled": false
-      }]
-    ]
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Wahano uses your current location to identify ride pickup and drop-off points.",
+          "locationAlwaysPermission": false,
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationFullAccuracyPermission": false,
+          "motionUsagePermission": false,
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": false
+        }
+      ]
+    ],
+    "owner": "umid-infotech",
+    "extra": {
+      "eas": {
+        "projectId": "1adc6b70-f5c7-4595-bd13-af554b9cc749"
+      }
+    }
   }
 }
