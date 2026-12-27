@@ -8,10 +8,18 @@ import { Activity } from "../operations/models.js";
 
 // Only update commercial terms. Images, translations, publication and provider links stay intact.
 export const updateSafarPrice: RequestHandler = async (req, res) => {
-  const { pricePaise, costPaise, gstPercent, validityDays, updatedAt } =
-    req.body ?? {};
+  const {
+    pricePaise,
+    costPaise,
+    gstPercent,
+    validityDays,
+    updatedAt,
+    confirmFinalPrice,
+  } = req.body ?? {};
   if (
     !isObjectIdOrHexString(req.params.id) ||
+    (confirmFinalPrice !== undefined &&
+      typeof confirmFinalPrice !== "boolean") ||
     ![pricePaise, costPaise].every(
       (n) => Number.isSafeInteger(n) && n >= 0 && n <= 1000000000,
     ) ||
@@ -37,6 +45,7 @@ export const updateSafarPrice: RequestHandler = async (req, res) => {
         "price.amount": amount,
         "price.gstPercent": gstPercent,
         "price.totalAmount": calculateTotalWithGst(amount, gstPercent),
+        ...(confirmFinalPrice === true ? { "price.isPlaceholder": false } : {}),
         purchaseCostPaise: costPaise,
         validityDays,
       },
@@ -53,7 +62,7 @@ export const updateSafarPrice: RequestHandler = async (req, res) => {
   res.json({ plan });
 };
 type Snapshot = {
-  price?: { amount?: number; gstPercent?: number };
+  price?: { amount?: number; gstPercent?: number; isPlaceholder?: boolean };
   purchaseCostPaise?: number;
   costPaise?: number;
   pricePaise?: number;
@@ -70,6 +79,7 @@ function terms(s?: Snapshot | null) {
     costPaise: s?.purchaseCostPaise ?? s?.costPaise,
     gstPercent: s?.price?.gstPercent ?? s?.gstPercent,
     validityDays: s?.validityDays ?? s?.days,
+    isPlaceholder: s?.price?.isPlaceholder,
   };
 }
 export const priceHistory: RequestHandler = async (req, res) => {

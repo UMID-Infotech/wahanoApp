@@ -209,6 +209,7 @@ const fields = [
   "gstPercent",
   "days",
   "price.gstPercent",
+  "price.isPlaceholder",
   "title",
   "question",
   "answer",
