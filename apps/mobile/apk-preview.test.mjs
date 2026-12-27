@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
@@ -78,4 +81,41 @@ test("local development retains configurable public media", () => {
   withEnv({ IMAGEKIT_URL_ENDPOINT: "https://example.com/" }, () => {
     assert.equal(resolveConfig({ config: app }).extra.imageKitEndpoint, "https://example.com/");
   });
+});
+
+test("Android autolinking resolves source builds for every previously failing prebuilt module", () => {
+  const packageJson = JSON.parse(
+    readFileSync(new URL("./package.json", import.meta.url)),
+  );
+  assert.deepEqual(packageJson.expo.autolinking.android.buildFromSource, [".*"]);
+  assert.equal(packageJson.expo.autolinking.ios, undefined);
+
+  const result = JSON.parse(execFileSync(process.execPath, [
+    require.resolve("expo-modules-autolinking/bin/expo-modules-autolinking.js"),
+    "resolve", "--platform", "android", "--json",
+  ], {
+    cwd: fileURLToPath(new URL(".", import.meta.url)),
+    encoding: "utf8",
+  }));
+
+  assert.deepEqual(result.configuration.buildFromSource, [".*"]);
+  const projects = result.modules.flatMap(module => module.projects ?? []);
+  for (const name of [
+    "expo-asset", "expo-file-system", "expo-font", "expo-image",
+    "expo-keep-awake", "expo-linking", "expo-location", "expo-router",
+    "expo-status-bar",
+  ]) {
+    const project = projects.find(project => project.name === name);
+    assert.ok(project, `Missing Android native project: ${name}`);
+    assert.ok(project.publication, `Expected prebuilt module: ${name}`);
+    assert.ok(
+      result.configuration.buildFromSource.some(pattern => new RegExp(pattern).test(name)),
+      `Missing source-build match: ${name}`,
+    );
+    assert.ok(
+      existsSync(join(project.sourceDir, "build.gradle")) ||
+        existsSync(join(project.sourceDir, "build.gradle.kts")),
+      `Native Gradle source missing: ${name}`,
+    );
+  }
 });
