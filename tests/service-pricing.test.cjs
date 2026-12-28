@@ -67,9 +67,10 @@ async function editor(
     },
     react: {
       useState: (initial) => [
-        ++stateCalls % 2 === 0 ? draft : initial,
+        ++stateCalls % 6 === 2 ? draft : initial,
         () => {},
       ],
+      useRef: (initial) => ({ current: initial }),
     },
     "react/jsx-runtime": {
       jsx: () => null,
@@ -104,6 +105,7 @@ async function editor(
       getAdminSafarSurakshaPlans: async () => (record ? [record] : []),
     },
     "@/shared/components/ui/input": { Input: () => null },
+    "@/shared/components/ui/button": { Button: () => null },
     "../purchases": { money: (n) => String(n) },
   });
   const service = { _id: id, builtIn: true, code, name: "Service" };
@@ -356,4 +358,232 @@ test("audit history retains an indicative-to-final change even if price did not 
     readFileSync("server/modules/operations/accessRoutes.ts", "utf8"),
     /"price\.isPlaceholder",/,
   );
+});
+
+// Render real hook JSX as a lightweight tree, with persistent React state and
+// a controllable in-memory API. The separate integration suite uses real Mongo.
+function reviewEditor({
+  rows = [],
+  canCreate = true,
+  failRefresh = false,
+  uncertainCreate = false,
+} = {}) {
+  let data,
+    cursor = 0,
+    options;
+  const states = [],
+    refs = [],
+    calls = [];
+  let refCursor = 0;
+  let next = 1;
+  const copy = (value) => JSON.parse(JSON.stringify(value));
+  const jsx = (type, props) => ({ type, props });
+  const api = load("apps/web/src/features/admin/components/ServiceTerms.tsx", {
+    "@tanstack/react-query": {
+      useQuery: (o) => {
+        options = o;
+        return {
+          data,
+          refetch: async () => {
+            if (failRefresh) return { isError: true };
+            data = await options.queryFn();
+            return { data, isError: false };
+          },
+        };
+      },
+    },
+    react: {
+      useState: (initial) => {
+        const i = cursor++;
+        if (!(i in states)) states[i] = initial;
+        return [
+          states[i],
+          (v) => {
+            states[i] = v;
+          },
+        ];
+      },
+      useRef: (initial) => {
+        const i = refCursor++;
+        return (refs[i] ??= { current: initial });
+      },
+    },
+    "react/jsx-runtime": { jsx, jsxs: jsx, Fragment: "Fragment" },
+    "@/shared/api/api": {
+      apiRequest: async (url, init) => {
+        if (!init) return { plans: copy(rows) };
+        calls.push({ url, ...init });
+        const index = rows.findIndex((p) => url.endsWith("/" + p._id));
+        const saved = {
+          ...(index >= 0 ? rows[index] : {}),
+          ...init.body,
+          _id: index >= 0 ? rows[index]._id : String(next++).padStart(24, "0"),
+          updatedAt: new Date(
+            Date.parse(updatedAt) + next * 1000,
+          ).toISOString(),
+        };
+        if (index >= 0) rows[index] = saved;
+        else rows.push(saved);
+        if (uncertainCreate && init.method === "POST")
+          throw new Error("Connection lost");
+        return { plan: copy(saved) };
+      },
+    },
+    "@/shared/api/safarSurakshaPlanService": {
+      getAdminSafarSurakshaPlans: async () => [],
+    },
+    "@/shared/components/ui/input": { Input: "Input" },
+    "@/shared/components/ui/button": { Button: "Button" },
+    "../purchases": { money: (n) => String(n) },
+  });
+  const service = {
+    _id: id,
+    builtIn: true,
+    code: "REVIEW_RATING",
+    name: "Review",
+  };
+  const render = () => {
+    cursor = refCursor = 0;
+    return api.useServiceTerms(service, canCreate);
+  };
+  function nodes(node, predicate) {
+    if (Array.isArray(node)) return node.flatMap((n) => nodes(n, predicate));
+    if (!node || typeof node !== "object") return [];
+    return [
+      ...(predicate(node) ? [node] : []),
+      ...nodes(node.props?.children, predicate),
+    ];
+  }
+  const find = (predicate) => nodes(render().editor, predicate)[0];
+  const input = (label) => {
+    const target = find(
+      (n) => n.type === "label" && n.props.children?.[0] === label,
+    );
+    return nodes(target, (n) => n.type === "Input")[0];
+  };
+  const button = (name) =>
+    find(
+      (n) => ["Button", "button"].includes(n.type) && n.props.children === name,
+    );
+  const fill = (name, price, cost, gst, days) => {
+    for (const [label, value] of [
+      ["Plan name", name],
+      ["Selling price (₹)", price],
+      ["Service purchase cost (₹)", cost],
+      ["GST (%)", gst],
+      ["Validity (days)", days],
+    ]) {
+      input(label).props.onChange({ target: { value: String(value) } });
+    }
+  };
+  return {
+    calls,
+    rows,
+    render,
+    find,
+    input,
+    button,
+    fill,
+    async ready() {
+      render();
+      data = await options.queryFn();
+    },
+    async click(name) {
+      button(name).props.onClick();
+      await new Promise(setImmediate);
+    },
+    chooseNew() {
+      find((n) => n.type === "select").props.onChange({
+        target: { value: "__new_review_plan__" },
+      });
+    },
+    allowRefresh() {
+      failRefresh = false;
+    },
+  };
+}
+
+test("inline Review editor creates first and additional plans, reloads and edits selected plan", async () => {
+  const old = global.window;
+  global.window = { confirm: () => true };
+  try {
+    const e = reviewEditor();
+    await e.ready();
+    for (const label of [
+      "Plan name",
+      "Selling price (₹)",
+      "Service purchase cost (₹)",
+      "GST (%)",
+      "Validity (days)",
+    ])
+      assert.equal(e.input(label).props.value, "");
+    assert.equal(
+      e.find((n) => n.type === "input" && n.props.type === "checkbox").props
+        .checked,
+      false,
+    );
+    await e.click("Create plan");
+    assert.equal(
+      e.calls.length,
+      0,
+      "blank commercial fields must not create a plan",
+    );
+    e.fill("Monthly", 99, 0, 0, 30);
+    assert.throws(() => e.render().validatePricing(), /Use Create plan/);
+    await e.click("Create plan");
+    assert.equal(e.calls[0].method, "POST");
+    assert.equal(e.calls[0].url, "/api/admin/review-prices");
+    assert.equal(e.calls[0].body.active, false);
+    assert.equal(e.calls[0].body.gstPercent, 0);
+    assert.equal(e.calls[0].body.costPaise, 0);
+    assert.equal(e.input("Plan name").props.value, "Monthly");
+    e.chooseNew();
+    assert.equal(e.input("Validity (days)").props.value, "");
+    e.fill("Quarterly", 249, 50, 18, 90);
+    await e.click("Create plan");
+    assert.equal(e.rows.length, 2);
+    assert.equal(e.input("Plan name").props.value, "Quarterly");
+    e.input("Selling price (₹)").props.onChange({ target: { value: "259" } });
+    await e.click("Save plan pricing");
+    assert.equal(e.calls[2].method, "PUT");
+    assert.equal(e.calls[2].url, "/api/admin/review-prices/" + e.rows[1]._id);
+    assert.equal(e.rows[0].pricePaise, 9900);
+    assert.equal(e.rows[1].pricePaise, 25900);
+    assert.equal(e.input("Selling price (₹)").props.value, 259);
+  } finally {
+    global.window = old;
+  }
+});
+
+test("inline create is hidden without existing pricing permission", async () => {
+  const e = reviewEditor({ canCreate: false });
+  await e.ready();
+  assert.equal(e.button("Create plan"), undefined);
+  assert.equal(e.input("Plan name"), undefined);
+  assert.equal(e.calls.length, 0);
+});
+
+test("inline Review save blocks duplicate create after ambiguous response or failed refresh", async () => {
+  const old = global.window;
+  global.window = { confirm: () => true };
+  try {
+    for (const options of [{ failRefresh: true }, { uncertainCreate: true }]) {
+      const e = reviewEditor(options);
+      await e.ready();
+      e.fill("Monthly", 99, 20, 18, 30);
+      const click = e.button("Create plan").props.onClick;
+      click();
+      click(); // two clicks before the next React render
+      await new Promise(setImmediate);
+      assert.equal(e.calls.length, 1);
+      assert.equal(e.rows.length, 1);
+      assert.equal(e.button("Create plan"), undefined);
+      e.allowRefresh();
+      await e.click("Reload plans");
+      assert.equal(e.input("Plan name").props.value, "Monthly");
+      assert.equal(e.calls.length, 1);
+    }
+  } finally {
+    global.window = old;
+  }
 });

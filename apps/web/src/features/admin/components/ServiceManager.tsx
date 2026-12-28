@@ -1,5 +1,6 @@
 import { IconPicker } from "./IconPicker";
 import { ImageHint } from "@/shared/components/ImageGuidance";
+import { useAuth } from "@/shared/context/AuthContext";
 import { useScope } from "@/features/admin/scope";
 import { serviceIdentifiers } from "../serviceIdentifiers";
 import { Plus, Pencil } from "lucide-react";
@@ -283,7 +284,11 @@ function ServiceEditor({
   saved: (item: Service, pricingSaved: boolean) => void;
 }) {
   const [item, set] = useState(initial);
-  const pricing = useServiceTerms(initial);
+  const { user } = useAuth();
+  const pricing = useServiceTerms(
+    initial,
+    user?.role === "admin" || !!user?.reviewPermissions?.includes("pricing"),
+  );
   const compatible = options.filter(
     (o) =>
       o.kind === item.serviceType &&
@@ -321,7 +326,7 @@ function ServiceEditor({
       className="space-y-5 rounded-xl border bg-card p-5 shadow-sm"
       onSubmit={async (e) => {
         e.preventDefault();
-        if (busy || iconBusy) return;
+        if (busy || iconBusy || pricing.saving) return;
         if (!item.serviceType) {
           fail("Choose a service type.");
           return;
@@ -353,7 +358,7 @@ function ServiceEditor({
             remember(result);
             set(result);
           }
-          const pricingSaved = await pricing.savePlan();
+          const pricingSaved = !!(await pricing.savePlan());
           if (!metadataSaved && !pricingSaved) {
             fail(
               "No changes saved. Enter or confirm pricing, or edit service details.",
@@ -578,12 +583,12 @@ function ServiceEditor({
         <Button
           type="button"
           variant="outline"
-          disabled={busy}
+          disabled={busy || pricing.saving}
           onClick={cancel}
         >
           Cancel
         </Button>
-        <Button type="submit" disabled={busy || iconBusy}>
+        <Button type="submit" disabled={busy || iconBusy || pricing.saving}>
           {busy ? "Saving…" : item._id ? "Save changes" : "Create service"}
         </Button>
       </div>
