@@ -38,12 +38,12 @@ export default function ServicesScreen() {
     if (!service.slug) return;
     router.push({
       pathname: "/service/[slug]",
-      params: { slug: service.slug, from: "services" },
+      params: { slug: service.slug },
     });
   };
 
   return (
-    <ScreenLayout activeTab="services">
+    <ScreenLayout activeTab="menu">
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[styles.content, { paddingBottom }]}

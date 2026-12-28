@@ -12,8 +12,8 @@ import Footer from "./Footer";
 
 interface ScreenLayoutProps {
   // Which footer tab is highlighted on this screen.
-  activeTab: FooterTabKey;
-  children: ReactNode;
+  activeTab: FooterTabKey | null;
+  children: ReactNode | ((confirmLogout: () => void) => ReactNode);
 }
 
 // Header + content + footer, shared by every main screen.
@@ -56,9 +56,11 @@ export default function ScreenLayout({
   };
 
   const handleTabPress = (tab: FooterTabKey) => {
-    // Rides and My Purchase remain unlinked until their screens are built.
     if (tab === "home") router.navigate("/");
-    if (tab === "services") router.navigate("/services");
+    if (tab === "menu") router.navigate("/menu");
+    if (tab === "rides" || tab === "purchases") {
+      Alert.alert(tab === "rides" ? "Rides" : "My Purchase", "Coming Soon");
+    }
   };
 
   return (
@@ -70,8 +72,10 @@ export default function ScreenLayout({
         onLoginPress={handleLoginPress}
         onAvatarPress={confirmLogout}
       />
-      <View style={styles.body}>{children}</View>
-      <Footer activeTab={activeTab} onTabPress={handleTabPress} />
+      <View style={styles.body}>
+        {typeof children === "function" ? children(confirmLogout) : children}
+      </View>
+      {activeTab && <Footer activeTab={activeTab} onTabPress={handleTabPress} />}
     </View>
   );
 }

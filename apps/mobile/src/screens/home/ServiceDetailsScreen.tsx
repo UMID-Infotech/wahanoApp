@@ -26,7 +26,8 @@ import {
   SERVICE_UNAVAILABLE_MESSAGE,
   SERVICE_UNAVAILABLE_TITLE,
 } from "../../constants/serviceDetailsConstants";
-import { useContentBottomPadding } from "../../hooks/useContentBottomPadding";
+import { useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useServiceDetails } from "../../hooks/useServiceDetails";
 import { colors } from "../../theme/colors";
 import { radius, spacing } from "../../theme/spacing";
@@ -176,23 +177,25 @@ function Details({ service }: { service: ServicePage }) {
   );
 }
 
-type ServiceTab = "home" | "services";
-
-export default function ServiceDetailsScreen({
-  slug,
-  activeTab = "home",
-}: {
-  slug: string;
-  activeTab?: ServiceTab;
-}) {
-  return <Page key={slug} slug={slug} activeTab={activeTab} />;
+export default function ServiceDetailsScreen({ slug }: { slug: string }) {
+  return <Page key={slug} slug={slug} />;
 }
-function Page({ slug, activeTab }: { slug: string; activeTab: ServiceTab }) {
-  const paddingBottom = useContentBottomPadding();
+function Page({ slug }: { slug: string }) {
+  const router = useRouter();
+  const paddingBottom = useSafeAreaInsets().bottom + spacing.lg;
   const state = useServiceDetails(slug);
   const service = state.data[0];
   return (
-    <ScreenLayout activeTab={activeTab}>
+    <ScreenLayout activeTab={null}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Back"
+        onPress={() => router.canGoBack() ? router.back() : router.replace("/services")}
+        style={styles.back}
+      >
+        <AppIcon name="chevron-back" size={22} color={colors.heading} />
+        <AppText weight="semibold" color={colors.heading}>Back</AppText>
+      </Pressable>
       <ScrollView
         contentContainerStyle={{ paddingBottom }}
         refreshControl={
@@ -230,6 +233,10 @@ function Page({ slug, activeTab }: { slug: string; activeTab: ServiceTab }) {
   );
 }
 const styles = StyleSheet.create({
+  back: {
+    flexDirection: "row", alignItems: "center", alignSelf: "flex-start",
+    minHeight: 48, paddingHorizontal: spacing.lg, gap: spacing.sm,
+  },
   menu: {
     marginHorizontal: spacing.lg,
     marginBottom: spacing.md,
