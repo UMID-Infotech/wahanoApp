@@ -410,7 +410,62 @@ test("website content, visibility, pricing, purchase controls and history", asyn
   assert.equal(sale.plan.purchaseCostPaise, 9000);
   assert.equal(sale.plan.validityDays, 84);
   const prices = "/admin/review-prices";
-  for (const days of [30, 180])
+  await t.test(
+    "first inline subscription requires explicit commercial terms",
+    async () => {
+      assert.deepEqual(
+        (await request(prices, "GET", undefined, adminCookie)).plans,
+        [],
+      );
+      const draft = {
+        name: "Review 30",
+        days: 30,
+        pricePaise: 10000,
+        costPaise: 5000,
+        gstPercent: 18,
+        active: false,
+      };
+      for (const key of [
+        "days",
+        "pricePaise",
+        "costPaise",
+        "gstPercent",
+        "active",
+      ]) {
+        const invalid = { ...draft };
+        delete invalid[key];
+        await request(prices, "POST", invalid, adminCookie, 400);
+      }
+      assert.deepEqual(
+        (await request(prices, "GET", undefined, adminCookie)).plans,
+        [],
+      );
+      const { plan } = await request(prices, "POST", draft, adminCookie, 201);
+      const [persisted] = (await request(prices, "GET", undefined, adminCookie))
+        .plans;
+      assert.equal(persisted._id, plan._id);
+      assert.equal(persisted.active, false);
+      assert.equal(persisted.days, 30);
+      assert.equal(persisted.pricePaise, 10000);
+      assert.equal(persisted.costPaise, 5000);
+      assert.equal(persisted.gstPercent, 18);
+      assert.equal(
+        (await Service.findOne({ code: "REVIEW_RATING" })).isActive,
+        false,
+      );
+      await request(
+        prices + "/" + plan._id,
+        "PUT",
+        {
+          ...draft,
+          active: true,
+          updatedAt: persisted.updatedAt,
+        },
+        adminCookie,
+      );
+    },
+  );
+  for (const days of [180])
     await request(
       prices,
       "POST",
