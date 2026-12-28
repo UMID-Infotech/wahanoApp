@@ -50,6 +50,7 @@ async function editor(
   confirmed = true,
   draft = null,
   code = "SAFAR_SURAKSHA",
+  invalidResponse = false,
 ) {
   let options,
     data,
@@ -57,6 +58,7 @@ async function editor(
   const requests = [],
     prompts = [];
   const api = load("apps/web/src/features/admin/components/ServiceTerms.tsx", {
+    "@tanstack/react-router": { Link: () => null },
     "@tanstack/react-query": {
       useQuery: (o) => {
         options = o;
@@ -76,12 +78,30 @@ async function editor(
     },
     "@/shared/api/api": {
       apiRequest: async (url, init) => {
-        if (!init) return { plans: [record] };
+        if (!init) return { plans: record ? [record] : [] };
         requests.push({ url, ...init });
+        if (invalidResponse) return { plan: { _id: id } };
+        const body = init.body;
+        return {
+          plan:
+            code === "SAFAR_SURAKSHA"
+              ? {
+                  _id: id,
+                  updatedAt,
+                  price: {
+                    amount: body.pricePaise / 100,
+                    gstPercent: body.gstPercent,
+                    isPlaceholder: false,
+                  },
+                  purchaseCostPaise: body.costPaise,
+                  validityDays: body.validityDays,
+                }
+              : { _id: id, updatedAt, ...body },
+        };
       },
     },
     "@/shared/api/safarSurakshaPlanService": {
-      getAdminSafarSurakshaPlans: async () => [record],
+      getAdminSafarSurakshaPlans: async () => (record ? [record] : []),
     },
     "@/shared/components/ui/input": { Input: () => null },
     "../purchases": { money: (n) => String(n) },
@@ -98,6 +118,7 @@ async function editor(
     },
   };
   try {
+    form.validatePricing();
     if (form.confirmPrice()) await form.savePlan();
   } finally {
     global.window = oldWindow;
@@ -105,8 +126,11 @@ async function editor(
   return { requests, prompts };
 }
 
-test("legacy indicative price and absent validity require explicit confirmation, even with unchanged numeric inputs", async () => {
-  const { requests, prompts } = await editor(legacy);
+test("missing validity is never silently replaced by a yearly default", async () => {
+  assert.deepEqual(await editor(legacy), { requests: [], prompts: [] });
+});
+test("legacy indicative price and explicitly entered validity require confirmation", async () => {
+  const { requests, prompts } = await editor(legacy, true, terms);
   assert.equal(prompts.length, 1);
   assert.match(prompts[0], /Indicative price/);
   assert.match(prompts[0], /Final price/);
@@ -119,16 +143,20 @@ test("legacy indicative price and absent validity require explicit confirmation,
 });
 
 test("cancel does not write pricing", async () => {
-  const { requests, prompts } = await editor(legacy, false);
+  const { requests, prompts } = await editor(legacy, false, terms);
   assert.equal(prompts.length, 1);
   assert.equal(requests.length, 0);
 });
 
 test("only missing validity is persisted, even when price is already final", async () => {
-  const { requests } = await editor({
-    ...legacy,
-    price: { ...legacy.price, isPlaceholder: false },
-  });
+  const { requests } = await editor(
+    {
+      ...legacy,
+      price: { ...legacy.price, isPlaceholder: false },
+    },
+    true,
+    terms,
+  );
   assert.equal(requests[0].body.validityDays, 365);
 });
 
@@ -173,6 +201,26 @@ test("Review Rating pricing retains existing PUT behavior without Safar confirma
   assert.equal(Object.hasOwn(requests[0].body, "confirmFinalPrice"), false);
 });
 
+test("empty Review plan list permits metadata editing without a phantom pricing write", async () => {
+  assert.deepEqual(await editor(null, true, null, "REVIEW_RATING"), {
+    requests: [],
+    prompts: [],
+  });
+});
+test("missing input and incomplete mutation responses fail closed", async () => {
+  await assert.rejects(
+    editor(legacy, true, {
+      ...terms,
+      validityDays: undefined,
+      pricePaise: 200000,
+    }),
+    /Enter selling price/,
+  );
+  await assert.rejects(
+    editor(legacy, true, terms, "SAFAR_SURAKSHA", true),
+    /could not be verified/,
+  );
+});
 function backend({ conflict = false, entries = [] } = {}) {
   const writes = [];
   const chain = {

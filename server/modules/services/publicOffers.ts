@@ -23,3 +23,59 @@ export function publicOffers<
         String(plan.serviceId) === String(service._id)),
   );
 }
+
+// Review subscriptions have a distinct commercial record. Public catalogue content
+// must never supply their price or disclose provider purchase cost.
+export function publicReviewRates(
+  service: {
+    _id: unknown;
+    code: string;
+    isActive: boolean;
+    webVisible: boolean;
+    mobileVisible?: boolean;
+    comingSoon: boolean;
+  },
+  rates: {
+    _id: unknown;
+    service: unknown;
+    name: string;
+    days: number;
+    pricePaise: number;
+    gstPercent: number;
+    active?: boolean | null;
+  }[],
+  channel: "web" | "mobile",
+) {
+  if (
+    service.code !== "REVIEW_RATING" ||
+    !service.isActive ||
+    service.comingSoon ||
+    (channel === "mobile"
+      ? service.mobileVisible === false
+      : !service.webVisible)
+  )
+    return [];
+  return rates
+    .filter(
+      (rate) =>
+        rate.active === true &&
+        String(rate.service) === String(service._id) &&
+        Number.isSafeInteger(rate.days) &&
+        rate.days > 0 &&
+        Number.isSafeInteger(rate.pricePaise) &&
+        rate.pricePaise >= 0 &&
+        Number.isFinite(rate.gstPercent) &&
+        rate.gstPercent >= 0 &&
+        rate.gstPercent <= 100,
+    )
+    .map((rate) => ({
+      id: String(rate._id),
+      name: rate.name,
+      validityDays: rate.days,
+      totalAmount:
+        (rate.pricePaise +
+          Math.round((rate.pricePaise * rate.gstPercent) / 100)) /
+        100,
+      gstPercent: rate.gstPercent,
+    }));
+}

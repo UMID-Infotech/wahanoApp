@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { apiRequest } from "@/shared/api/api";
 import { getAdminSafarSurakshaPlans } from "@/shared/api/safarSurakshaPlanService";
 import type { Service } from "@/shared/api/serviceMaster";
@@ -65,13 +66,16 @@ async function load(code: string): Promise<Plan[]> {
         ...(p.purchaseCostPaise != null
           ? { costPaise: p.purchaseCostPaise }
           : {}),
-        validityDays:
-          p.validityDays ??
-          { month: 30, quarter: 90, year: 365 }[p.price.period ?? "year"],
-        gstPercent: p.price.gstPercent ?? 0,
+        ...(p.validityDays != null ? { validityDays: p.validityDays } : {}),
+        ...(p.price.gstPercent != null
+          ? { gstPercent: p.price.gstPercent }
+          : {}),
         isPlaceholder: p.price.isPlaceholder === true,
         needsPricingConfirmation:
-          p.price.isPlaceholder === true || p.validityDays == null,
+          p.price.isPlaceholder === true ||
+          p.validityDays == null ||
+          p.price.gstPercent == null ||
+          p.purchaseCostPaise == null,
       }));
   if (code !== "REVIEW_RATING") return [];
   const { plans } = await apiRequest<{ plans: Rate[] }>(review);
@@ -90,6 +94,7 @@ export function useServiceTerms(initial: Service) {
     retry: false,
     gcTime: 0,
     refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
   const [id, select] = useState("");
   const plans = query.data ?? [];
@@ -106,7 +111,31 @@ export function useServiceTerms(initial: Service) {
       : "review-prices";
   const needsConfirmation =
     module === "plans" && plan?.needsPricingConfirmation === true;
-  const shouldSavePricing = changed || needsConfirmation;
+  const complete = fields.every(([key]) => terms[key] != null);
+  const shouldSavePricing = changed || (needsConfirmation && complete);
+  function validatePricing() {
+    if (!shouldSavePricing) return;
+    if (!complete)
+      throw new Error(
+        "Enter selling price, purchase cost, GST and validity before saving pricing.",
+      );
+    for (const [key] of fields) {
+      const value = terms[key]!;
+      const max =
+        key === "gstPercent"
+          ? 100
+          : key === "validityDays"
+            ? 36500
+            : 1000000000;
+      if (
+        !Number.isFinite(value) ||
+        value < (key === "validityDays" ? 1 : 0) ||
+        value > max ||
+        (key !== "gstPercent" && !Number.isSafeInteger(value))
+      )
+        throw new Error("Check the pricing amounts, GST and validity.");
+    }
+  }
   const target = initial.builtIn ? plan?.id : initial._id;
   function confirmPrice() {
     return (
@@ -128,7 +157,9 @@ export function useServiceTerms(initial: Service) {
     );
   }
   async function savePlan() {
-    if (!shouldSavePricing || !plan) return;
+    if (!shouldSavePricing || !initial.builtIn) return false;
+    if (!plan) throw new Error("Select a plan before saving pricing.");
+    validatePricing();
     const { pricePaise, costPaise, gstPercent, validityDays } = terms;
     const body = {
       pricePaise,
@@ -136,21 +167,59 @@ export function useServiceTerms(initial: Service) {
       gstPercent,
       updatedAt: plan.updatedAt,
     };
-    if (module === "plans")
-      await apiRequest(safar + plan.id + "/pricing", {
+    if (module === "plans") {
+      const response = await apiRequest<{
+        plan: {
+          _id: string;
+          updatedAt: string;
+          price: { amount: number; gstPercent: number; isPlaceholder: boolean };
+          purchaseCostPaise: number;
+          validityDays: number;
+        };
+      }>(safar + plan.id + "/pricing", {
         method: "PATCH",
         body: { ...body, validityDays, confirmFinalPrice: true },
       });
-    else
-      await apiRequest(review + "/" + plan.id, {
-        method: "PUT",
-        body: {
-          ...body,
-          days: validityDays,
-          name: plan.name,
-          active: plan.active,
+      const saved = response?.plan;
+      if (
+        saved?._id !== plan.id ||
+        !saved.updatedAt ||
+        Math.round(saved.price?.amount * 100) !== pricePaise ||
+        saved.price?.gstPercent !== gstPercent ||
+        saved.price?.isPlaceholder !== false ||
+        saved.purchaseCostPaise !== costPaise ||
+        saved.validityDays !== validityDays
+      )
+        throw new Error(
+          "Pricing response could not be verified. Reopen the service before retrying.",
+        );
+    } else {
+      const response = await apiRequest<{ plan: Rate }>(
+        review + "/" + plan.id,
+        {
+          method: "PUT",
+          body: {
+            ...body,
+            days: validityDays,
+            name: plan.name,
+            active: plan.active,
+          },
         },
-      });
+      );
+      const saved = response?.plan;
+      if (
+        saved?._id !== plan.id ||
+        !saved.updatedAt ||
+        saved.pricePaise !== pricePaise ||
+        saved.costPaise !== costPaise ||
+        saved.gstPercent !== gstPercent ||
+        saved.days !== validityDays
+      )
+        throw new Error(
+          "Pricing response could not be verified. Reopen the service before retrying.",
+        );
+    }
+    return true;
   }
   const editor = (
     <>
@@ -163,10 +232,22 @@ export function useServiceTerms(initial: Service) {
               Plans unavailable · Retry
             </button>
           ) : !plan ? (
-            <p>
-              No plans yet. Add a plan in{" "}
-              {module === "plans" ? "Plans & Services" : "Plans & pricing"}.
-            </p>
+            <div className="rounded-lg border p-3 text-sm">
+              <p>
+                No plans yet. Create a plan before configuring its pricing.
+                Service details can still be saved.
+              </p>
+              <Link
+                className="mt-2 inline-block font-semibold underline"
+                to={
+                  module === "plans"
+                    ? "/admin/wahano-safar-suraksha-plans/new"
+                    : "/admin/review-plans"
+                }
+              >
+                {module === "plans" ? "Add plan" : "Add plan / duration"}
+              </Link>
+            </div>
           ) : (
             <label className="grid gap-1 text-sm">
               Select plan
@@ -187,7 +268,10 @@ export function useServiceTerms(initial: Service) {
               >
                 {plans.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.name} · {p.validityDays} days
+                    {p.name} ·{" "}
+                    {p.validityDays == null
+                      ? "Validity not configured"
+                      : p.validityDays + " days"}
                     {p.providerPlanId ? " · Lawyered #" + p.providerPlanId : ""}
                     {p.active ? "" : " · Inactive"}
                   </option>
@@ -195,49 +279,59 @@ export function useServiceTerms(initial: Service) {
               </select>
             </label>
           )}
+          {initial.code === "REVIEW_RATING" && plan && (
+            <Link
+              to="/admin/review-plans"
+              className="mt-2 inline-block text-sm font-semibold underline"
+            >
+              Manage durations, features and benefits
+            </Link>
+          )}
         </div>
       )}
       {needsConfirmation && (
         <p className="rounded-lg bg-muted p-3 text-sm sm:col-span-2">
-          This plan needs final pricing or validity confirmation. Review the
-          values below and save changes to publish them.
+          This plan needs final pricing or validity confirmation. Missing values
+          are not configured; enter them explicitly before confirming the price.
         </p>
       )}
-      {fields.map(([key, title, factor]) => (
-        <label key={key} className="grid gap-1 text-sm">
-          {title}
-          <Input
-            key={target ?? "empty"}
-            type="number"
-            disabled={!base}
-            step={key === "validityDays" ? 1 : 0.01}
-            min={key === "validityDays" ? 1 : 0}
-            max={
-              key === "gstPercent"
-                ? 100
-                : key === "validityDays"
-                  ? 36500
-                  : 10000000
-            }
-            required={
-              shouldSavePricing ||
-              (!initial.builtIn && fields.some(([k]) => terms[k] != null))
-            }
-            defaultValue={terms[key] == null ? "" : terms[key] / factor}
-            onChange={(e) =>
-              set({
-                ...terms,
-                [key]:
-                  e.target.value === ""
-                    ? undefined
-                    : factor === 100
-                      ? Math.round(Number(e.target.value) * 100)
-                      : Number(e.target.value),
-              })
-            }
-          />
-        </label>
-      ))}
+      {base &&
+        fields.map(([key, title, factor]) => (
+          <label key={key} className="grid gap-1 text-sm">
+            {title}
+            <Input
+              key={target ?? "empty"}
+              type="number"
+              disabled={!base}
+              step={key === "validityDays" ? 1 : 0.01}
+              min={key === "validityDays" ? 1 : 0}
+              max={
+                key === "gstPercent"
+                  ? 100
+                  : key === "validityDays"
+                    ? 36500
+                    : 10000000
+              }
+              required={
+                shouldSavePricing ||
+                (!initial.builtIn && fields.some(([k]) => terms[k] != null))
+              }
+              value={terms[key] == null ? "" : terms[key] / factor}
+              placeholder="Not configured"
+              onChange={(e) =>
+                set({
+                  ...terms,
+                  [key]:
+                    e.target.value === ""
+                      ? undefined
+                      : factor === 100
+                        ? Math.round(Number(e.target.value) * 100)
+                        : Number(e.target.value),
+                })
+              }
+            />
+          </label>
+        ))}
       {terms.pricePaise != null && (
         <p className="rounded-lg bg-muted p-3 text-sm sm:col-span-2">
           Payable{" "}
@@ -260,6 +354,8 @@ export function useServiceTerms(initial: Service) {
   return {
     editor,
     confirmPrice,
+    validatePricing,
+    shouldSavePricing,
     savePlan,
     values,
     historyPath: target ? module + "/" + target : "",

@@ -135,7 +135,7 @@ export function ServiceManager({
             load(true);
             scope.refresh();
           }}
-          saved={(service) => {
+          saved={(service, pricingSaved) => {
             scope.refresh();
             update((old) =>
               [...old.filter((s) => s._id !== service._id), service].sort(
@@ -145,7 +145,10 @@ export function ServiceManager({
               ),
             );
             edit(null);
-            notice(service.name + " saved.");
+            notice(
+              service.name +
+                (pricingSaved ? " pricing saved." : " service details saved."),
+            );
           }}
         />
       ) : (
@@ -277,7 +280,7 @@ function ServiceEditor({
   options: IntegrationOption[];
   initial: Service;
   cancel: () => void;
-  saved: (item: Service) => void;
+  saved: (item: Service, pricingSaved: boolean) => void;
 }) {
   const [item, set] = useState(initial);
   const pricing = useServiceTerms(initial);
@@ -327,6 +330,12 @@ function ServiceEditor({
           fail("Turn off new purchases until an integration is available.");
           return;
         }
+        try {
+          pricing.validatePricing();
+        } catch (err) {
+          fail(err instanceof Error ? err.message : "Check pricing fields.");
+          return;
+        }
         if (!pricing.confirmPrice()) return;
         let metadataSaved = false;
         lock(true);
@@ -344,8 +353,15 @@ function ServiceEditor({
             remember(result);
             set(result);
           }
-          await pricing.savePlan();
-          saved(result);
+          const pricingSaved = await pricing.savePlan();
+          if (!metadataSaved && !pricingSaved) {
+            fail(
+              "No changes saved. Enter or confirm pricing, or edit service details.",
+            );
+            lock(false);
+            return;
+          }
+          saved(result, pricingSaved);
         } catch (err) {
           fail(
             (metadataSaved

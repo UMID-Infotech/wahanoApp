@@ -51,10 +51,10 @@ export function ReviewPrices({ back }: { back?: () => void }) {
       row ?? {
         name: "",
         _id: "",
-        days: 30,
+        days: 0,
         pricePaise: 0,
         costPaise: 0,
-        gstPercent: 0,
+        gstPercent: NaN,
         active: false,
       },
     );
@@ -112,6 +112,26 @@ export function ReviewPrices({ back }: { back?: () => void }) {
           className="space-y-5 rounded-xl border bg-card p-5"
           onSubmit={async (e) => {
             e.preventDefault();
+            if (
+              !price.trim() ||
+              !cost.trim() ||
+              !Number.isSafeInteger(rate.days) ||
+              rate.days < 1 ||
+              !Number.isFinite(rate.gstPercent) ||
+              rate.gstPercent < 0 ||
+              rate.gstPercent > 100 ||
+              !Number.isSafeInteger(paise) ||
+              !Number.isSafeInteger(vendor) ||
+              paise < 0 ||
+              vendor < 0 ||
+              paise > 1000000000 ||
+              vendor > 1000000000
+            ) {
+              fail(
+                "Enter valid selling price, purchase cost, GST and validity.",
+              );
+              return;
+            }
             const previous = data?.plans.find((p) => p._id === rate._id);
             if (
               (!previous ||
@@ -137,21 +157,45 @@ export function ReviewPrices({ back }: { back?: () => void }) {
             lock(true);
             fail("");
             try {
-              await apiRequest(base + (rate._id ? "/" + rate._id : ""), {
-                method: rate._id ? "PUT" : "POST",
-                body: {
-                  updatedAt: rate.updatedAt,
-                  name: rate.name,
-                  features: rate.features?.filter((x) => x.trim()),
-                  benefits: rate.benefits?.filter((x) => x.trim()),
-                  days: rate.days,
-                  pricePaise: paise,
-                  costPaise: vendor,
-                  gstPercent: rate.gstPercent,
-                  active: rate.active,
+              const response = await apiRequest<{ plan: Rate }>(
+                base + (rate._id ? "/" + rate._id : ""),
+                {
+                  method: rate._id ? "PUT" : "POST",
+                  body: {
+                    updatedAt: rate.updatedAt,
+                    name: rate.name,
+                    features: rate.features?.filter((x) => x.trim()),
+                    benefits: rate.benefits?.filter((x) => x.trim()),
+                    days: rate.days,
+                    pricePaise: paise,
+                    costPaise: vendor,
+                    gstPercent: rate.gstPercent,
+                    active: rate.active,
+                  },
                 },
-              });
-              await refetch();
+              );
+              const saved = response?.plan;
+              if (
+                !saved?._id ||
+                !saved.updatedAt ||
+                (rate._id && saved._id !== rate._id) ||
+                saved.days !== rate.days ||
+                saved.pricePaise !== paise ||
+                saved.costPaise !== vendor ||
+                saved.gstPercent !== rate.gstPercent ||
+                saved.active !== rate.active ||
+                saved.name !== rate.name.trim()
+              )
+                throw new Error(
+                  "Pricing response could not be verified. Reload the list before retrying.",
+                );
+              // Keep the newly persisted ID/version if the subsequent reload fails.
+              edit(saved);
+              const refreshed = await refetch();
+              if (refreshed.isError)
+                throw new Error(
+                  "Plan saved, but reloading failed. Refresh the list before retrying.",
+                );
               edit(null);
             } catch (e) {
               fail(e instanceof Error ? e.message : "Save failed.");
@@ -216,9 +260,13 @@ export function ReviewPrices({ back }: { back?: () => void }) {
                 max={100}
                 required
                 step=".01"
-                value={rate.gstPercent}
+                value={Number.isFinite(rate.gstPercent) ? rate.gstPercent : ""}
                 onChange={(e) =>
-                  edit({ ...rate, gstPercent: Number(e.target.value) })
+                  edit({
+                    ...rate,
+                    gstPercent:
+                      e.target.value === "" ? NaN : Number(e.target.value),
+                  })
                 }
               />
             </label>
@@ -248,8 +296,12 @@ export function ReviewPrices({ back }: { back?: () => void }) {
             ))}
           </fieldset>
           <div className="rounded-lg bg-muted p-3 text-sm">
-            Payable {money(paise + Math.round((paise * rate.gstPercent) / 100))}{" "}
-            · Margin before commission {money(paise - vendor)}
+            {price.trim() && cost.trim() && Number.isFinite(rate.gstPercent)
+              ? "Payable " +
+                money(paise + Math.round((paise * rate.gstPercent) / 100)) +
+                " · Margin before commission " +
+                money(paise - vendor)
+              : "Enter pricing to calculate payable amount and margin."}
           </div>
           {error && <p role="alert">{error}</p>}
           <div className="flex gap-3">

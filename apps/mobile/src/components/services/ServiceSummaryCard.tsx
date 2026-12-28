@@ -51,10 +51,18 @@ export default function ServiceSummaryCard({
     plan?.image?.hero ||
     plan?.image?.card ||
     service.image;
+  const review = service.code === "REVIEW_RATING";
+  const rates = service.reviewPlans ?? [];
   const price = plan?.price;
-  const validity = plan?.validityDays
-    ? plan.validityDays + " days"
-    : price?.period;
+  const validDays =
+    Number.isSafeInteger(plan?.validityDays) && (plan?.validityDays ?? 0) > 0;
+  const validity = validDays ? plan?.validityDays + " days" : "";
+  const finalPrice =
+    !!price &&
+    !price.isPlaceholder &&
+    validDays &&
+    Number.isFinite(price.totalAmount) &&
+    price.totalAmount >= 0;
   const paused = service.comingSoon
     ? "Coming soon"
     : !service.purchaseEnabled
@@ -97,12 +105,9 @@ export default function ServiceSummaryCard({
                 ))}
               </View>
             )}
-            {plan && (
+            {plan && !review && (
               <View style={[styles.price, !!banner.length && styles.side]}>
-                {price &&
-                !price.isPlaceholder &&
-                Number.isFinite(price.totalAmount) &&
-                price.totalAmount >= 0 ? (
+                {price && finalPrice ? (
                   <>
                     <AppText
                       weight="bold"
@@ -137,11 +142,32 @@ export default function ServiceSummaryCard({
             )}
           </View>
         )}
-        {plan || paused ? (
+        {review && (
+          <View style={styles.price}>
+            <AppText weight="bold">Subscription plans</AppText>
+            {rates.length ? (
+              rates.map((rate) => (
+                <AppText key={rate.id} size="sm">
+                  {rate.name} · {rate.validityDays} days · ₹
+                  {rate.totalAmount.toLocaleString("en-IN")}{" "}
+                  {rate.gstPercent > 0 ? "(incl. GST)" : ""}
+                </AppText>
+              ))
+            ) : (
+              <AppText size="sm">Price unavailable</AppText>
+            )}
+          </View>
+        )}
+        {plan || paused || review ? (
           <Button
             style={styles.cta}
-            disabled={!!paused}
-            label={paused || "Purchase Now"}
+            disabled={!!paused || (review ? !rates.length : !finalPrice)}
+            label={
+              paused ||
+              ((review ? rates.length > 0 : finalPrice)
+                ? "Purchase Now"
+                : "Price unavailable")
+            }
             onPress={() => Alert.alert("Purchase coming soon")}
           />
         ) : null}

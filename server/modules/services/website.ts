@@ -203,8 +203,8 @@ const savePrice: RequestHandler = async (req, res) => {
   }
   if (
     id &&
-    req.body.updatedAt !== undefined &&
-    row.get("updatedAt")?.toISOString() !== req.body.updatedAt
+    (typeof req.body.updatedAt !== "string" ||
+      row.get("updatedAt")?.toISOString() !== req.body.updatedAt)
   ) {
     res
       .status(409)
@@ -236,7 +236,20 @@ const savePrice: RequestHandler = async (req, res) => {
     gstPercent,
     active,
   });
-  await row.save();
+  if (id) row.$where = { updatedAt: new Date(req.body.updatedAt) };
+  try {
+    await row.save();
+  } catch (error) {
+    if (error instanceof Error && error.name === "DocumentNotFoundError") {
+      res
+        .status(409)
+        .json({
+          message: "Plan changed. Reopen it to review the latest price.",
+        });
+      return;
+    }
+    throw error;
+  }
   res.locals.change = {
     before,
     after: { ...terms(), active: row.active },

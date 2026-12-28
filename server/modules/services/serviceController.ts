@@ -6,7 +6,7 @@ import {
 import { Rules } from "../operations/models.js";
 import type { RequestHandler } from "express";
 import { validIcon } from "./serviceIcons.js";
-import { publicOffers } from "./publicOffers.js";
+import { publicOffers, publicReviewRates } from "./publicOffers.js";
 import Service, { defaults, visible, serviceKind } from "./Service.js";
 import mongoose from "mongoose";
 const isBuiltIn = (code: string) => defaults.some((item) => item.code === code);
@@ -28,10 +28,16 @@ function adminService(s: InstanceType<typeof Service>) {
 export const listServices =
   (admin = false): RequestHandler =>
   async (req, res) => {
-    if (!admin && req.query["channel"] === "mobile" && req.query["include"] === "plans") {
+    if (
+      !admin &&
+      req.query["channel"] === "mobile" &&
+      req.query["include"] === "plans"
+    ) {
       const slug = req.query["slug"];
       if (typeof slug !== "string" || !slug.trim()) {
-        res.status(400).json({ success: false, message: "Service slug required." });
+        res
+          .status(400)
+          .json({ success: false, message: "Service slug required." });
         return;
       }
       const service = await Service.findOne({ ...visible(true), slug });
@@ -39,17 +45,53 @@ export const listServices =
         res.json({ success: true, services: [] });
         return;
       }
-      const { default: Plan } = await import("../safar-suraksha/SafarSurakshaPlan.js");
+      const { default: Plan } =
+        await import("../safar-suraksha/SafarSurakshaPlan.js");
+      const reviewRates =
+        service.code === "REVIEW_RATING"
+          ? await (
+              await import("../reviews/models.js")
+            ).Plan.find({ service: service._id, active: true })
+              .select("service name days pricePaise gstPercent active")
+              .sort({ days: 1 })
+              .lean()
+          : [];
       const candidates = await Plan.find({
         status: "active",
-        serviceCode: service.code === "SAFAR_SURAKSHA" ? { $in: [service.code, null] } : service.code,
-      }).select("serviceId serviceCode status slug featured media.mobileVideo media.mobileThumbnail media.mobileBanner media.mobileCard image.hero image.card name tagline summary longDescription highlights benefits price validityDays")
+        serviceCode:
+          service.code === "SAFAR_SURAKSHA"
+            ? { $in: [service.code, null] }
+            : service.code,
+      })
+        .select(
+          "serviceId serviceCode status slug featured media.mobileVideo media.mobileThumbnail media.mobileBanner media.mobileCard image.hero image.card name tagline summary longDescription highlights benefits price validityDays",
+        )
         .sort({ featured: -1, createdAt: 1, _id: 1 });
-      res.json({ success: true, services: [{
-        slug: service.slug, name: service.name, description: service.description,
-        image: service.image, comingSoon: service.comingSoon, purchaseEnabled: service.purchaseEnabled,
-        plans: publicOffers(service, candidates, "mobile").map(plan => plan.toJSON()),
-      }] });
+      res.json({
+        success: true,
+        services: [
+          {
+            code: service.code,
+            slug: service.slug,
+            name: service.name,
+            description: service.description,
+            image: service.image,
+            comingSoon: service.comingSoon,
+            purchaseEnabled: service.purchaseEnabled,
+            reviewPlans: publicReviewRates(service, reviewRates, "mobile"),
+            plans: publicOffers(service, candidates, "mobile").map((plan) => {
+              const content = plan.toJSON();
+              // Older apps must not display a stale generic content price as a subscription offer.
+              return service.code === "REVIEW_RATING"
+                ? {
+                    ...content,
+                    price: { ...content.price, isPlaceholder: true },
+                  }
+                : content;
+            }),
+          },
+        ],
+      });
       return;
     }
     const services = await Service.find(
@@ -60,28 +102,40 @@ export const listServices =
         displayOrder: 1,
         name: 1,
       });
-    if (!admin && req.query["channel"] === "mobile" && req.query["include"] === "tutorials") {
-      const { default: Plan } = await import("../safar-suraksha/SafarSurakshaPlan.js");
+    if (
+      !admin &&
+      req.query["channel"] === "mobile" &&
+      req.query["include"] === "tutorials"
+    ) {
+      const { default: Plan } =
+        await import("../safar-suraksha/SafarSurakshaPlan.js");
       const plans = await Plan.find({
         status: "active",
         "media.mobileVideo": { $type: "string", $ne: "" },
         "media.mobileThumbnail": { $type: "string", $ne: "" },
-      }).select("serviceId serviceCode media.mobileVideo media.mobileThumbnail").lean();
+      })
+        .select("serviceId serviceCode media.mobileVideo media.mobileThumbnail")
+        .lean();
 
       // Service.find above already applies mobile visibility and admin display order.
       const tutorials = services.flatMap((service) => {
-        const plan = plans.find((p) =>
-          (p.serviceCode ?? "SAFAR_SURAKSHA") === service.code &&
-          (p.serviceId == null || String(p.serviceId) === String(service._id)) &&
-          p.media?.mobileVideo?.trim() && p.media.mobileThumbnail?.trim()
+        const plan = plans.find(
+          (p) =>
+            (p.serviceCode ?? "SAFAR_SURAKSHA") === service.code &&
+            (p.serviceId == null ||
+              String(p.serviceId) === String(service._id)) &&
+            p.media?.mobileVideo?.trim() &&
+            p.media.mobileThumbnail?.trim(),
         );
         if (!plan?.media) return [];
-        return [{
-          id: String(service._id),
-          title: service.name,
-          imageUri: plan.media.mobileThumbnail?.trim(),
-          videoUrl: plan.media.mobileVideo?.trim(),
-        }];
+        return [
+          {
+            id: String(service._id),
+            title: service.name,
+            imageUri: plan.media.mobileThumbnail?.trim(),
+            videoUrl: plan.media.mobileVideo?.trim(),
+          },
+        ];
       });
       res.json({ success: true, tutorials });
       return;
@@ -98,11 +152,28 @@ export const listServices =
           "serviceId serviceCode status slug featured showOnHomepageSlider image media name tagline summary longDescription highlights benefits price validityDays ctas provider audience",
         )
         .sort({ featured: -1, createdAt: 1 });
+      const reviewService = services.find(
+        (service) => service.code === "REVIEW_RATING",
+      );
+      const reviewRates = reviewService
+        ? await (
+            await import("../reviews/models.js")
+          ).Plan.find({ service: reviewService._id, active: true })
+            .select("service name days pricePaise gstPercent active")
+            .sort({ days: 1 })
+            .lean()
+        : [];
       res.json({
         success: true,
         services: services.map((service) => ({
           ...service.toObject(),
-          plans: publicOffers(service, plans).map((plan) => plan.toJSON()),
+          reviewPlans: publicReviewRates(service, reviewRates, "web"),
+          plans: publicOffers(service, plans).map((plan) => {
+            const content = plan.toJSON();
+            return service.code === "REVIEW_RATING"
+              ? { ...content, price: { ...content.price, isPlaceholder: true } }
+              : content;
+          }),
         })),
       });
       return;
@@ -162,8 +233,22 @@ export const saveService: RequestHandler = async (req, res) => {
       res.status(404).json({ message: "Service not found." });
       return;
     }
+    const version = req.body.updatedAt;
+    if (
+      current &&
+      version !== undefined &&
+      (typeof version !== "string" ||
+        current.updatedAt?.toISOString() !== version)
+    ) {
+      res
+        .status(409)
+        .json({ message: "Service changed. Reload before saving." });
+      return;
+    }
     if (icon && icon !== current?.icon && !validIcon(icon)) {
-      res.status(400).json({message:"Enter a public HTTPS icon URL of up to 500 characters."});
+      res.status(400).json({
+        message: "Enter a public HTTPS icon URL of up to 500 characters.",
+      });
       return;
     }
     const nextCode = (code ?? current?.code)?.trim();
@@ -291,17 +376,30 @@ export const saveService: RequestHandler = async (req, res) => {
       isActive,
       description,
       image,
-      icon: req.body.icon === undefined ? current?.icon ?? "" : icon,
+      icon: req.body.icon === undefined ? (current?.icon ?? "") : icon,
     };
     const service = id
-      ? await Service.findByIdAndUpdate(
-          id,
-          { $set: fields },
-          { returnDocument: "after", runValidators: true },
+      ? await (
+          version === undefined
+            ? Service.findByIdAndUpdate(
+                id,
+                { $set: fields },
+                { returnDocument: "after", runValidators: true },
+              )
+            : Service.findOneAndUpdate(
+                { _id: id, updatedAt: new Date(version) },
+                { $set: fields },
+                { returnDocument: "after", runValidators: true },
+              )
         ).select("+costPaise +externalServiceId")
       : await Service.create(fields);
     if (!service) {
-      res.status(404).json({ success: false, message: "Service not found." });
+      res
+        .status(version === undefined ? 404 : 409)
+        .json({
+          success: false,
+          message: "Service changed or unavailable. Reload before saving.",
+        });
       return;
     }
     res.status(id ? 200 : 201).json({
