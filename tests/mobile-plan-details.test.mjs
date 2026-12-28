@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { publicOffers } from "../server/modules/services/publicOffers.ts";
+import {
+  publicOffers,
+  publicReviewRates,
+} from "../server/modules/services/publicOffers.ts";
 import { planCards } from "../apps/mobile/src/utils/planDetails.ts";
 import { getCardGradient } from "../packages/theme/cards.ts";
 
@@ -63,4 +66,51 @@ test("banner flags partition highlights without duplication, preserving order an
     { banner: [], features: [], benefits: [] },
   );
   assert.equal(getCardGradient(3), getCardGradient(0));
+});
+
+test("review subscription prices use canonical active tiers, without cost or inactive service leakage", () => {
+  const service = {
+    _id: "s",
+    code: "REVIEW_RATING",
+    isActive: true,
+    webVisible: true,
+    mobileVisible: true,
+    comingSoon: false,
+  };
+  const rate = {
+    _id: "r",
+    service: "s",
+    name: "Monthly",
+    days: 30,
+    pricePaise: 199900,
+    gstPercent: 18,
+    costPaise: 70000,
+    active: true,
+  };
+  const rates = [
+    rate,
+    { ...rate, _id: "off", active: false },
+    { ...rate, _id: "other", service: "wrong" },
+  ];
+  assert.deepEqual(publicReviewRates(service, rates, "mobile"), [
+    {
+      id: "r",
+      name: "Monthly",
+      validityDays: 30,
+      totalAmount: 2358.82,
+      gstPercent: 18,
+    },
+  ]);
+  assert.deepEqual(
+    publicReviewRates({ ...service, isActive: false }, rates, "web"),
+    [],
+  );
+  assert.deepEqual(
+    publicReviewRates({ ...service, mobileVisible: false }, rates, "mobile"),
+    [],
+  );
+  assert.deepEqual(
+    publicReviewRates({ ...service, comingSoon: true }, rates, "web"),
+    [],
+  );
 });

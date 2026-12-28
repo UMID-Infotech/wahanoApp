@@ -34,7 +34,7 @@ import enquiryRoutes from "./modules/enquiries/enquiryRoutes.js";
 import faqRoutes from "./modules/faqs/faqRoutes.js";
 import safarSurakshaApplicationRoutes from "./modules/safar-suraksha/safarSurakshaApplicationRoutes.js";
 import { listServices } from "./modules/services/serviceController.js";
-import { ensureServices } from "./modules/services/Service.js";
+import { initializeServiceCatalog } from "./modules/services/Service.js";
 import safarSurakshaPlanRoutes from "./modules/safar-suraksha/safarSurakshaPlanRoutes.js";
 import { startLawyeredRetryWorker } from "./integrations/lawyered/lawyeredService.js";
 
@@ -411,7 +411,7 @@ const startServer = async (): Promise<void> => {
       .findOne({ _id: "phase42", status: "ready" });
     if (!ready)
       throw new Error("Run npm run seed:demo before starting dev:demo.");
-  } else await ensureServices();
+  } else await initializeServiceCatalog();
   await baseline();
 
   app.listen(env.PORT, () => {

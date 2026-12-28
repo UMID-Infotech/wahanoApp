@@ -8,6 +8,9 @@ import cookieParser from "cookie-parser";
 test("website content, visibility, pricing, purchase controls and history", async (t) => {
   process.argv.push("--demo");
   process.env.JWT_SECRET = randomUUID();
+  process.env.WAHANO_EMAIL_ENABLED = "false";
+  process.env.WAHANO_ALLOW_LOCAL_PASSWORD_RESET_EMAIL = "false";
+  process.env.TWOFACTOR_OTP_ENABLED = "false";
   const db = "website_test_" + randomUUID().replaceAll("-", "");
   await mongoose.connect("mongodb://127.0.0.1:27017/" + db, {
     serverSelectionTimeoutMS: 3000,
@@ -28,11 +31,14 @@ test("website content, visibility, pricing, purchase controls and history", asyn
     await import("../server/modules/safar-suraksha/safarSurakshaApplicationRoutes.ts");
   const { default: plans } =
     await import("../server/modules/safar-suraksha/safarSurakshaPlanRoutes.ts");
+  const { listServices } =
+    await import("../server/modules/services/serviceController.ts");
   const server = express()
     .use(express.json(), cookieParser())
     .use("/auth", auth)
     .use("/admin", admin)
     .use("/website", publicWebsite)
+    .get("/services", listServices())
     .use("/plans", plans)
     .use("/orders", orders)
     .listen(0, "127.0.0.1");
@@ -80,13 +86,69 @@ test("website content, visibility, pricing, purchase controls and history", asyn
   const login = async () =>
     (await request("/auth/login-mobile", "POST", { phone, password })).cookie;
   const old = await login();
-  const { default: Service, ensureServices } =
-    await import("../server/modules/services/Service.ts");
+  const {
+    default: Service,
+    ensureServices,
+    initializeServiceCatalog,
+  } = await import("../server/modules/services/Service.ts");
   const { default: Plan } =
     await import("../server/modules/safar-suraksha/SafarSurakshaPlan.ts");
   const { default: Application } =
     await import("../server/modules/safar-suraksha/SafarSurakshaApplication.ts");
   const { Banner } = await import("../server/modules/operations/models.ts");
+  await t.test(
+    "empty or deleted service catalog stays empty until explicit owner creation",
+    async () => {
+      await initializeServiceCatalog();
+      const catalog = "/admin/services";
+      const initial = await request(catalog, "GET", undefined, adminCookie);
+      assert.deepEqual(initial.services, []);
+      assert.equal(initial.builtInTemplates.length, 2);
+      const [safar, review] = initial.builtInTemplates;
+      const input = (template) => ({
+        ...template,
+        templateCode: template.code,
+        isActive: false,
+        purchaseEnabled: false,
+      });
+      const { service: first } = await request(
+        catalog,
+        "POST",
+        input(safar),
+        adminCookie,
+        201,
+      );
+      const { service: second } = await request(
+        catalog,
+        "POST",
+        input(review),
+        adminCookie,
+        201,
+      );
+      assert.equal(first.integration, "lawyered");
+      assert.equal(second.integration, "subscription");
+      assert.equal(second.isActive, false);
+      assert.equal(second.purchaseEnabled, false);
+      await request(catalog, "POST", input(review), adminCookie, 409);
+      // Explicit deletion in this disposable fixture only, simulating the reported issue.
+      await Service.deleteOne({ _id: second._id });
+      await initializeServiceCatalog();
+      const after = await request(catalog, "GET", undefined, adminCookie);
+      assert.deepEqual(
+        after.services.map((s) => s._id),
+        [first._id],
+      );
+      assert.deepEqual(
+        after.builtInTemplates.map((s) => s.code),
+        ["REVIEW_RATING"],
+      );
+      assert.equal((await Service.findById(first._id)).isActive, false);
+      assert.equal(await Service.findOne({ code: "REVIEW_RATING" }), null);
+      assert.deepEqual((await request("/services")).services, []);
+      // Clean only the temporary master created by this test before existing fixture setup.
+      await Service.deleteOne({ _id: first._id });
+    },
+  );
   await ensureServices();
   const service = await Service.findOne({ code: "SAFAR_SURAKSHA" });
   const edit = "/admin/services/" + service.id;
@@ -107,6 +169,7 @@ test("website content, visibility, pricing, purchase controls and history", asyn
       instructions: "Read this",
     },
     adminCookie,
+    400,
   );
   assert.equal((await request("/website")).content[0].terms, terms.terms);
   const b = {
@@ -123,41 +186,18 @@ test("website content, visibility, pricing, purchase controls and history", asyn
     { ...b, startsAt: new Date(Date.now() + 86400000) },
   ]);
   assert.equal((await request("/website")).banners.length, 1);
-  const banner = await Banner.findOne({ active: true });
-  const payload = {
-    service: service.id,
-    title: "Sale",
-    order: "1",
-    active: "true",
-    placement: "home",
-    cta: "View details",
-  };
-  const dest = "/admin/banners/" + banner.id;
+  // Legacy banners are read-only; home slider editing now belongs to plan content.
+  // Verify public filtering instead of calling the retired banner editor endpoint.
   for (const link of [
     "javascript:alert(1)",
     "//external.test",
     "/\\external.test",
     "http://external.test",
   ])
-    await request(dest, "PUT", { ...payload, link }, adminCookie, 400);
-  await request(
-    dest,
-    "PUT",
-    {
-      ...payload,
-      link: "/services/test",
-      startsAt: "2026-04-01",
-      endsAt: "2026-01-01",
-    },
-    adminCookie,
-    400,
-  );
-  await request(
-    dest,
-    "PUT",
-    { ...payload, link: "/services/test" },
-    adminCookie,
-  );
+    await Banner.create({ ...b, link });
+  assert.equal((await request("/website")).banners.length, 1);
+  await Banner.create({ ...b, link: "/services/test" });
+  assert.equal((await request("/website")).banners.length, 2);
   await request(edit, "PUT", { ...data, slug: "new-url" }, adminCookie, 409);
   const custom = (
     await request(
@@ -165,6 +205,7 @@ test("website content, visibility, pricing, purchase controls and history", asyn
       "POST",
       {
         code: "CUSTOM",
+        serviceType: "wahano",
         name: "Custom",
         slug: "custom",
         displayOrder: 3,
@@ -197,67 +238,65 @@ test("website content, visibility, pricing, purchase controls and history", asyn
     adminCookie,
     409,
   );
-  await request(
-    "/admin/services/" + custom._id,
-    "PUT",
-    { ...custom, isActive: false },
-    adminCookie,
-  );
+  async function updateService(id, changes, expected = 200) {
+    const current = await Service.findById(id).select(
+      "+costPaise +externalServiceId",
+    );
+    return request(
+      "/admin/services/" + id,
+      "PUT",
+      { ...current.toObject(), ...changes },
+      adminCookie,
+      expected,
+    );
+  }
+  await updateService(custom._id, { isActive: false });
   await t.test(
     "custom identifiers can be edited without changing linked records",
     async () => {
-      const change = "/admin/services/" + custom._id;
-      await request(edit, "PUT", { ...data, code: "OTHER" }, adminCookie, 409);
-      await request(
-        change,
-        "PUT",
-        { ...custom, code: "REVIEW_RATING" },
-        adminCookie,
-        409,
-      );
-      await request(
-        change,
-        "PUT",
-        { ...custom, slug: data.slug },
-        adminCookie,
-        409,
-      );
-      const next = {
-        ...custom,
-        code: "CUSTOM_EDIT",
-        slug: "custom-edit",
-        isActive: false,
-      };
-      const updated = (await request(change, "PUT", next, adminCookie)).service;
+      await updateService(service.id, { code: "OTHER" }, 409);
+      await updateService(custom._id, { code: "REVIEW_RATING" }, 409);
+      await updateService(custom._id, { slug: data.slug }, 409);
+      const next = { code: "CUSTOM_EDIT", slug: "custom-edit" };
+      const updated = (await updateService(custom._id, next)).service;
       assert.equal(updated.code, next.code);
       assert.equal(updated.slug, next.slug);
       assert.equal(updated._id, custom._id);
-      await request(change, "PUT", { ...custom, isActive: false }, adminCookie);
+      await updateService(custom._id, { code: custom.code, slug: custom.slug });
     },
   );
   await t.test(
     "Service pricing history, badge exclusivity and protected plan fields",
     async () => {
-      const path = "/admin/services/" + custom._id;
+      const original = await Service.findById(custom._id).select("+costPaise");
+      const changed = await updateService(custom._id, {
+        costPaise: 0,
+        badgeRequests: true,
+      });
+      assert.equal(changed.service.costPaise, 0);
       await request(
-        path,
+        "/admin/services/" + custom._id,
         "PUT",
-        { ...custom, costPaise: 0, badgeRequests: true },
-        adminCookie,
-      );
-      await request(
-        edit,
-        "PUT",
-        { ...data, badgeRequests: true },
+        { ...original.toObject(), costPaise: 123 },
         adminCookie,
         409,
       );
+      await updateService(service.id, { badgeRequests: true }, 400);
+      await updateService(service.id, { pricePaise: 100 }, 400);
       await request(
-        edit,
-        "PUT",
-        { ...data, pricePaise: 100 },
+        "/admin/services",
+        "POST",
+        {
+          code: "OTHER_BADGE",
+          slug: "other-badge",
+          name: "Other badge",
+          serviceType: "wahano",
+          displayOrder: 4,
+          isActive: false,
+          badgeRequests: true,
+        },
         adminCookie,
-        400,
+        409,
       );
       const log = "/admin/price-history/services/" + custom._id;
       await request(log, "GET", undefined, old, 403);
@@ -266,25 +305,14 @@ test("website content, visibility, pricing, purchase controls and history", asyn
       assert.equal(entry.before.costPaise, 30000);
       assert.equal(entry.after.costPaise, 0);
       assert.equal(entry.identity, actor.email);
-      await request(
-        path,
-        "PUT",
-        { ...custom, badgeRequests: false, isActive: false },
-        adminCookie,
-      );
-      await request(edit, "PUT", { ...data, badgeRequests: true }, adminCookie);
-      await request(
-        edit,
-        "PUT",
-        { ...data, badgeRequests: false },
-        adminCookie,
-      );
+      await updateService(custom._id, { badgeRequests: false });
     },
   );
   const local = (en) => ({ en, hi: en, hinglish: en });
   const p = await Plan.create({
     slug: "demo-cover",
     provider: { name: "Demo" },
+    providerPlanId: 157, // Synthetic local fixture, no provider call in demo mode.
     name: local("Demo cover"),
     summary: local("Driver assistance"),
     tagline: local("Road support"),
@@ -333,7 +361,13 @@ test("website content, visibility, pricing, purchase controls and history", asyn
     { purchaseEnabled: false },
     { isActive: false },
   ]) {
-    await request(edit, "PUT", { ...data, ...flag }, adminCookie);
+    await updateService(service.id, {
+      webVisible: true,
+      comingSoon: false,
+      purchaseEnabled: true,
+      isActive: true,
+      ...flag,
+    });
     for (const route of ["/orders", "/orders/payment-order"])
       assert.match(
         (await request(route, "POST", order, "", 400)).message,
@@ -348,19 +382,40 @@ test("website content, visibility, pricing, purchase controls and history", asyn
       );
     }
   }
-  await request(edit, "PUT", data, adminCookie);
+  await updateService(service.id, {
+    webVisible: true,
+    comingSoon: false,
+    purchaseEnabled: true,
+    isActive: true,
+  });
   const result = await request("/orders", "POST", order, "", 201);
   assert.ok(!JSON.stringify(result).includes("purchaseCostPaise"));
   await t.test(
     "Safar pricing changes use the existing plan, validate version and recalculate GST",
     async () => {
       const path = "/admin/safar-suraksha/plans/" + p.id;
+      // Reproduce the legacy production shape after creating the historical sale.
+      await Plan.updateOne(
+        { _id: p.id },
+        {
+          $unset: { validityDays: 1 },
+          $set: { "price.isPlaceholder": true },
+        },
+      );
+      const legacy = await Plan.findById(p.id);
+      assert.equal(legacy.validityDays, undefined);
+      assert.equal(legacy.price.isPlaceholder, true);
+      const catalogue =
+        "/services?channel=mobile&include=plans&slug=wahano-safar-suraksha";
+      const before = (await request(catalogue)).services[0].plans[0];
+      assert.equal(before.price.isPlaceholder, true);
+      assert.equal(before.validityDays ?? null, null);
       const body = {
         pricePaise: 20000,
         costPaise: 8000,
         gstPercent: 18,
         validityDays: 5,
-        updatedAt: p.updatedAt,
+        updatedAt: legacy.updatedAt,
       };
       await request(path + "/pricing", "PATCH", body, old, 403);
       await request(
@@ -370,13 +425,27 @@ test("website content, visibility, pricing, purchase controls and history", asyn
         adminCookie,
         400,
       );
-      await request(path + "/pricing", "PATCH", body, adminCookie);
+      const confirmed = await request(
+        path + "/pricing",
+        "PATCH",
+        { ...body, confirmFinalPrice: true },
+        adminCookie,
+      );
+      assert.equal(confirmed.plan.price.totalAmount, 236);
+      assert.equal(confirmed.plan.price.isPlaceholder, false);
+      assert.equal(confirmed.plan.purchaseCostPaise, 8000);
+      assert.equal(confirmed.plan.validityDays, 5);
       await request(path + "/pricing", "PATCH", body, adminCookie, 409);
       const saved = (await request(path, "GET", undefined, adminCookie)).plan;
       assert.equal(saved.price.totalAmount, 236);
       assert.equal(saved.purchaseCostPaise, 8000);
       assert.equal(saved.validityDays, 5);
       assert.equal(saved.name.en, "Demo cover");
+      const published = (await request(catalogue)).services[0].plans[0];
+      assert.equal(published.price.isPlaceholder, false);
+      assert.equal(published.price.totalAmount, 236);
+      assert.equal(published.validityDays, 5);
+      assert.equal(published.purchaseCostPaise, undefined);
       const entry = (
         await request(
           "/admin/price-history/plans/" + p.id,
@@ -397,7 +466,62 @@ test("website content, visibility, pricing, purchase controls and history", asyn
   assert.equal(sale.plan.purchaseCostPaise, 9000);
   assert.equal(sale.plan.validityDays, 84);
   const prices = "/admin/review-prices";
-  for (const days of [30, 180])
+  await t.test(
+    "first inline subscription requires explicit commercial terms",
+    async () => {
+      assert.deepEqual(
+        (await request(prices, "GET", undefined, adminCookie)).plans,
+        [],
+      );
+      const draft = {
+        name: "Review 30",
+        days: 30,
+        pricePaise: 10000,
+        costPaise: 5000,
+        gstPercent: 18,
+        active: false,
+      };
+      for (const key of [
+        "days",
+        "pricePaise",
+        "costPaise",
+        "gstPercent",
+        "active",
+      ]) {
+        const invalid = { ...draft };
+        delete invalid[key];
+        await request(prices, "POST", invalid, adminCookie, 400);
+      }
+      assert.deepEqual(
+        (await request(prices, "GET", undefined, adminCookie)).plans,
+        [],
+      );
+      const { plan } = await request(prices, "POST", draft, adminCookie, 201);
+      const [persisted] = (await request(prices, "GET", undefined, adminCookie))
+        .plans;
+      assert.equal(persisted._id, plan._id);
+      assert.equal(persisted.active, false);
+      assert.equal(persisted.days, 30);
+      assert.equal(persisted.pricePaise, 10000);
+      assert.equal(persisted.costPaise, 5000);
+      assert.equal(persisted.gstPercent, 18);
+      assert.equal(
+        (await Service.findOne({ code: "REVIEW_RATING" })).isActive,
+        false,
+      );
+      await request(
+        prices + "/" + plan._id,
+        "PUT",
+        {
+          ...draft,
+          active: true,
+          updatedAt: persisted.updatedAt,
+        },
+        adminCookie,
+      );
+    },
+  );
+  for (const days of [180])
     await request(
       prices,
       "POST",
@@ -431,6 +555,32 @@ test("website content, visibility, pricing, purchase controls and history", asyn
       assert.equal(saved[0].pricePaise, one.pricePaise);
       assert.equal(saved[1].pricePaise, 12400);
       assert.equal(saved[1].days, 181);
+    },
+  );
+  await t.test(
+    "Review pricing configuration does not activate the service and public tiers follow visibility",
+    async () => {
+      const reviewService = await Service.findOne({ code: "REVIEW_RATING" });
+      assert.equal(reviewService.isActive, false);
+      const url =
+        "/services?channel=mobile&include=plans&slug=wahano-review-rating";
+      assert.deepEqual((await request(url)).services, []);
+      // Isolated local test database only.
+      await Service.updateOne({ _id: reviewService._id }, { isActive: true });
+      const result = (await request(url)).services[0];
+      assert.equal(result.reviewPlans.length, 2);
+      assert.equal(result.reviewPlans[1].validityDays, 181);
+      assert.equal(result.reviewPlans[1].totalAmount, 146.32);
+      assert.ok(!JSON.stringify(result.reviewPlans).includes("costPaise"));
+      await Service.updateOne(
+        { _id: reviewService._id },
+        { mobileVisible: false },
+      );
+      assert.deepEqual((await request(url)).services, []);
+      await Service.updateOne(
+        { _id: reviewService._id },
+        { isActive: false, mobileVisible: true },
+      );
     },
   );
   await request(prices, "GET", undefined, old, 403);

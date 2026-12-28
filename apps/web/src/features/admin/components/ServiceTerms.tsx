@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { Button } from "@/shared/components/ui/button";
 import { apiRequest } from "@/shared/api/api";
 import { getAdminSafarSurakshaPlans } from "@/shared/api/safarSurakshaPlanService";
 import type { Service } from "@/shared/api/serviceMaster";
@@ -22,6 +23,8 @@ type Plan = Terms & {
   active: boolean;
   updatedAt: string;
 };
+type Draft = Terms & { name?: string; active?: boolean };
+const NEW_PLAN = "__new_review_plan__";
 type Rate = Terms & {
   _id: string;
   name: string;
@@ -65,13 +68,16 @@ async function load(code: string): Promise<Plan[]> {
         ...(p.purchaseCostPaise != null
           ? { costPaise: p.purchaseCostPaise }
           : {}),
-        validityDays:
-          p.validityDays ??
-          { month: 30, quarter: 90, year: 365 }[p.price.period ?? "year"],
-        gstPercent: p.price.gstPercent ?? 0,
+        ...(p.validityDays != null ? { validityDays: p.validityDays } : {}),
+        ...(p.price.gstPercent != null
+          ? { gstPercent: p.price.gstPercent }
+          : {}),
         isPlaceholder: p.price.isPlaceholder === true,
         needsPricingConfirmation:
-          p.price.isPlaceholder === true || p.validityDays == null,
+          p.price.isPlaceholder === true ||
+          p.validityDays == null ||
+          p.price.gstPercent == null ||
+          p.purchaseCostPaise == null,
       }));
   if (code !== "REVIEW_RATING") return [];
   const { plans } = await apiRequest<{ plans: Rate[] }>(review);
@@ -82,23 +88,47 @@ async function load(code: string): Promise<Plan[]> {
     active: !!p.active,
   }));
 }
-export function useServiceTerms(initial: Service) {
+export function useServiceTerms(initial: Service, canCreateReview = true) {
   const query = useQuery({
     queryKey: ["service-terms", initial.code],
-    enabled: !!initial.builtIn,
+    enabled: !!initial.builtIn && !!initial._id,
     queryFn: () => load(initial.code),
     retry: false,
     gcTime: 0,
     refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
   const [id, select] = useState("");
+  const [draft, set] = useState<Draft | null>(null);
+  const [saving, lock] = useState(false);
+  const savingRef = useRef(false);
+  const [feedback, notice] = useState("");
+  const [failure, fail] = useState("");
+  const [refreshRequired, requireRefresh] = useState(false);
   const plans = query.data ?? [];
-  const plan =
-    plans.find((p) => p.id === id) ?? plans.find((p) => p.active) ?? plans[0];
+  const reviewService = initial.builtIn && initial.code === "REVIEW_RATING";
+  const newPlan = !!(
+    reviewService &&
+    canCreateReview &&
+    query.data &&
+    !query.error &&
+    (id === NEW_PLAN || !plans.length)
+  );
+  const plan = newPlan
+    ? undefined
+    : (plans.find((p) => p.id === id) ??
+      plans.find((p) => p.active) ??
+      plans[0]);
   const base = initial.builtIn ? plan : initial;
-  const [draft, set] = useState<Terms | null>(null);
-  const terms = draft ?? base ?? {};
-  const changed = !!base && fields.some(([k]) => terms[k] !== base[k]);
+  const terms: Draft = draft ?? base ?? {};
+  const changed = newPlan
+    ? draft !== null
+    : !!base &&
+      (fields.some(([k]) => terms[k] !== base[k]) ||
+        (!!reviewService &&
+          !!plan &&
+          ((terms.name ?? plan.name) !== plan.name ||
+            (terms.active ?? plan.active) !== plan.active)));
   const module = !initial.builtIn
     ? "services"
     : initial.code === "SAFAR_SURAKSHA"
@@ -106,16 +136,53 @@ export function useServiceTerms(initial: Service) {
       : "review-prices";
   const needsConfirmation =
     module === "plans" && plan?.needsPricingConfirmation === true;
-  const shouldSavePricing = changed || needsConfirmation;
+  const complete = fields.every(([key]) => terms[key] != null);
+  const shouldSavePricing = changed || (needsConfirmation && complete);
+  const name = terms.name ?? plan?.name ?? "";
+  const active = terms.active ?? plan?.active ?? false;
+  function validatePricing(explicitCreate = false) {
+    if (
+      (refreshRequired || (initial.builtIn && query.error)) &&
+      (shouldSavePricing || explicitCreate)
+    )
+      throw new Error("Reload plans before retrying pricing.");
+    if (!shouldSavePricing && !explicitCreate) return;
+    if (newPlan && !explicitCreate)
+      throw new Error(
+        "Use Create plan to save the new subscription, or discard the draft.",
+      );
+    if (reviewService && (!name.trim() || name.trim().length > 120))
+      throw new Error("Enter a plan name (up to 120 characters).");
+    if (!complete)
+      throw new Error(
+        "Enter selling price, purchase cost, GST and validity before saving pricing.",
+      );
+    for (const [key] of fields) {
+      const value = terms[key]!;
+      const max =
+        key === "gstPercent"
+          ? 100
+          : key === "validityDays"
+            ? 36500
+            : 1000000000;
+      if (
+        !Number.isFinite(value) ||
+        value < (key === "validityDays" ? 1 : 0) ||
+        value > max ||
+        (key !== "gstPercent" && !Number.isSafeInteger(value))
+      )
+        throw new Error("Check the pricing amounts, GST and validity.");
+    }
+  }
   const target = initial.builtIn ? plan?.id : initial._id;
-  function confirmPrice() {
+  function confirmPrice(explicitCreate = false) {
     return (
-      !shouldSavePricing ||
+      (!shouldSavePricing && !explicitCreate) ||
       window.confirm(
-        "Save pricing for " +
-          (plan?.name || initial.name || "this service") +
+        (newPlan ? "Create plan " : "Save pricing for ") +
+          (name || plan?.name || initial.name || "this service") +
           "?\n" +
-          (initial._id ? "Previous · " + describe(base ?? {}) + "\n" : "") +
+          (base && initial._id ? "Previous · " + describe(base) + "\n" : "") +
           "New · " +
           describe(
             module === "plans" ? { ...terms, isPlaceholder: false } : terms,
@@ -123,34 +190,154 @@ export function useServiceTerms(initial: Service) {
           (needsConfirmation
             ? "\nConfirm the final selling price and save the displayed validity."
             : "") +
+          (reviewService
+            ? "\nPlan status: " + (active ? "Active" : "Inactive")
+            : "") +
           "\nExisting purchases keep their original terms.",
       )
     );
   }
-  async function savePlan() {
-    if (!shouldSavePricing || !plan) return;
+  async function savePlan(explicitCreate = false) {
+    if ((!shouldSavePricing && !explicitCreate) || !initial.builtIn)
+      return false;
+    if (!plan && !newPlan)
+      throw new Error("Select a plan before saving pricing.");
+    validatePricing(explicitCreate);
     const { pricePaise, costPaise, gstPercent, validityDays } = terms;
     const body = {
       pricePaise,
       costPaise,
       gstPercent,
-      updatedAt: plan.updatedAt,
+      updatedAt: plan?.updatedAt,
     };
-    if (module === "plans")
-      await apiRequest(safar + plan.id + "/pricing", {
+    if (module === "plans") {
+      if (!plan) throw new Error("Select a Safar plan.");
+      const response = await apiRequest<{
+        plan: {
+          _id: string;
+          updatedAt: string;
+          price: { amount: number; gstPercent: number; isPlaceholder: boolean };
+          purchaseCostPaise: number;
+          validityDays: number;
+        };
+      }>(safar + plan.id + "/pricing", {
         method: "PATCH",
         body: { ...body, validityDays, confirmFinalPrice: true },
       });
-    else
-      await apiRequest(review + "/" + plan.id, {
-        method: "PUT",
-        body: {
-          ...body,
-          days: validityDays,
-          name: plan.name,
-          active: plan.active,
+      const saved = response?.plan;
+      if (
+        saved?._id !== plan.id ||
+        !saved.updatedAt ||
+        Math.round(saved.price?.amount * 100) !== pricePaise ||
+        saved.price?.gstPercent !== gstPercent ||
+        saved.price?.isPlaceholder !== false ||
+        saved.purchaseCostPaise !== costPaise ||
+        saved.validityDays !== validityDays
+      )
+        throw new Error(
+          "Pricing response could not be verified. Reopen the service before retrying.",
+        );
+    } else {
+      if (!plan && !newPlan) throw new Error("Select a Review plan.");
+      const response = await apiRequest<{ plan: Rate }>(
+        newPlan ? review : review + "/" + plan!.id,
+        {
+          method: newPlan ? "POST" : "PUT",
+          body: {
+            ...body,
+            days: validityDays,
+            name: name.trim(),
+            active,
+          },
         },
-      });
+      );
+      const saved = response?.plan;
+      if (
+        !saved?._id ||
+        (!newPlan && saved._id !== plan!.id) ||
+        !saved.updatedAt ||
+        saved.pricePaise !== pricePaise ||
+        saved.costPaise !== costPaise ||
+        saved.gstPercent !== gstPercent ||
+        saved.days !== validityDays ||
+        saved.name !== name.trim() ||
+        saved.active !== active
+      )
+        throw new Error(
+          "Pricing response could not be verified. Reload plans before retrying.",
+        );
+      select(saved._id);
+      return saved._id;
+    }
+    return plan!.id;
+  }
+  function choose(next: string) {
+    if (changed && !window.confirm("Discard unsaved plan changes?")) return;
+    set(null);
+    select(next);
+    fail("");
+    notice("");
+  }
+  async function reloadPlans() {
+    const result = await query.refetch();
+    if (result.isError) {
+      fail("Unable to reload plans. Retry before saving pricing.");
+      return;
+    }
+    requireRefresh(false);
+    set(null);
+    fail("");
+    notice("");
+    // An uncertain create could have succeeded: inspect the refreshed plan list.
+    if (id === NEW_PLAN) select("");
+  }
+  async function saveInline() {
+    if (savingRef.current || refreshRequired) return;
+    try {
+      validatePricing(newPlan);
+      if (!confirmPrice(newPlan)) return;
+    } catch (error) {
+      fail(
+        error instanceof Error ? error.message : "Check the pricing fields.",
+      );
+      return;
+    }
+    savingRef.current = true;
+    lock(true);
+    fail("");
+    notice("");
+    try {
+      const savedId = await savePlan(newPlan);
+      if (!savedId) return;
+      // Never retry a create just because the subsequent GET failed.
+      set(null);
+      requireRefresh(true);
+      const result = await query.refetch();
+      const persisted = result.data?.find((p) => p.id === savedId);
+      if (
+        result.isError ||
+        !persisted ||
+        persisted.name !== name.trim() ||
+        persisted.active !== active ||
+        fields.some(([key]) => persisted[key] !== terms[key])
+      ) {
+        fail(
+          "Plan saved. Reload plans to verify the record before making another change.",
+        );
+        return;
+      }
+      requireRefresh(false);
+      notice(newPlan ? "Subscription plan created." : "Plan pricing saved.");
+    } catch (error) {
+      requireRefresh(true);
+      fail(
+        (error instanceof Error ? error.message : "Unable to save pricing.") +
+          " Reload plans to check the current record before retrying.",
+      );
+    } finally {
+      savingRef.current = false;
+      lock(false);
+    }
   }
   const editor = (
     <>
@@ -158,100 +345,188 @@ export function useServiceTerms(initial: Service) {
         <div className="sm:col-span-2">
           {query.isPending ? (
             <p>Loading plans…</p>
-          ) : query.error ? (
-            <button type="button" onClick={() => void query.refetch()}>
-              Plans unavailable · Retry
+          ) : query.error || refreshRequired ? (
+            <button
+              type="button"
+              onClick={() => void reloadPlans()}
+              disabled={saving}
+            >
+              Reload plans
             </button>
-          ) : !plan ? (
-            <p>
-              No plans yet. Add a plan in{" "}
-              {module === "plans" ? "Plans & Services" : "Plans & pricing"}.
-            </p>
           ) : (
-            <label className="grid gap-1 text-sm">
-              Select plan
-              <select
-                className="w-full rounded-lg border bg-card p-2"
-                value={plan.id}
-                onChange={(e) => {
-                  if (
-                    changed &&
-                    !window.confirm(
-                      "Discard unsaved price changes and switch plans?",
-                    )
-                  )
-                    return;
-                  set(null);
-                  select(e.target.value);
-                }}
-              >
-                {plans.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} · {p.validityDays} days
-                    {p.providerPlanId ? " · Lawyered #" + p.providerPlanId : ""}
-                    {p.active ? "" : " · Inactive"}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <>
+              {(plans.length > 0 || newPlan) && (
+                <label className="grid gap-1 text-sm">
+                  Select plan
+                  <select
+                    className="w-full rounded-lg border bg-card p-2"
+                    value={newPlan ? NEW_PLAN : (plan?.id ?? "")}
+                    disabled={saving}
+                    onChange={(e) => choose(e.target.value)}
+                  >
+                    {plans.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} ·{" "}
+                        {p.validityDays == null
+                          ? "Validity not configured"
+                          : p.validityDays + " days"}
+                        {p.providerPlanId
+                          ? " · Lawyered #" + p.providerPlanId
+                          : ""}
+                        {p.active ? "" : " · Inactive"}
+                      </option>
+                    ))}
+                    {reviewService && canCreateReview && (
+                      <option value={NEW_PLAN}>
+                        Create new subscription plan
+                      </option>
+                    )}
+                  </select>
+                </label>
+              )}
+              {!plan && !newPlan && module === "plans" && (
+                <p className="text-sm text-muted-foreground">
+                  No provider-linked plan is available for pricing.
+                </p>
+              )}
+              {!plan && !newPlan && reviewService && (
+                <p className="text-sm text-muted-foreground">
+                  Creating subscription plans requires pricing permission.
+                </p>
+              )}
+            </>
           )}
         </div>
       )}
       {needsConfirmation && (
         <p className="rounded-lg bg-muted p-3 text-sm sm:col-span-2">
-          This plan needs final pricing or validity confirmation. Review the
-          values below and save changes to publish them.
+          This plan needs final pricing or validity confirmation. Missing values
+          are not configured; enter them explicitly before confirming the price.
         </p>
       )}
-      {fields.map(([key, title, factor]) => (
-        <label key={key} className="grid gap-1 text-sm">
-          {title}
-          <Input
-            key={target ?? "empty"}
-            type="number"
-            disabled={!base}
-            step={key === "validityDays" ? 1 : 0.01}
-            min={key === "validityDays" ? 1 : 0}
-            max={
-              key === "gstPercent"
-                ? 100
-                : key === "validityDays"
-                  ? 36500
-                  : 10000000
-            }
-            required={
-              shouldSavePricing ||
-              (!initial.builtIn && fields.some(([k]) => terms[k] != null))
-            }
-            defaultValue={terms[key] == null ? "" : terms[key] / factor}
-            onChange={(e) =>
-              set({
-                ...terms,
-                [key]:
-                  e.target.value === ""
-                    ? undefined
-                    : factor === 100
-                      ? Math.round(Number(e.target.value) * 100)
-                      : Number(e.target.value),
-              })
-            }
-          />
-        </label>
-      ))}
-      {terms.pricePaise != null && (
-        <p className="rounded-lg bg-muted p-3 text-sm sm:col-span-2">
-          Payable{" "}
-          {money(
-            (terms.pricePaise +
-              Math.round((terms.pricePaise * (terms.gstPercent ?? 0)) / 100)) /
-              100,
-          )}{" "}
-          · Margin before commission{" "}
-          {money(
-            terms.costPaise == null
-              ? undefined
-              : (terms.pricePaise - terms.costPaise) / 100,
-          )}
+      {reviewService &&
+        (plan || newPlan) &&
+        !refreshRequired &&
+        !query.error && (
+          <>
+            <label className="grid gap-1 text-sm sm:col-span-2">
+              Plan name
+              <Input
+                value={name}
+                maxLength={120}
+                disabled={saving}
+                placeholder="Enter plan name"
+                onChange={(e) => set({ ...terms, name: e.target.value })}
+              />
+            </label>
+            <label className="flex items-center gap-2 text-sm sm:col-span-2">
+              <input
+                type="checkbox"
+                checked={active}
+                disabled={saving}
+                onChange={(e) => set({ ...terms, active: e.target.checked })}
+              />
+              Active plan
+            </label>
+          </>
+        )}
+      {(base || newPlan) &&
+        !refreshRequired &&
+        !query.error &&
+        fields.map(([key, title, factor]) => (
+          <label key={key} className="grid gap-1 text-sm">
+            {title}
+            <Input
+              key={target ?? "empty"}
+              type="number"
+              disabled={saving || (!base && !newPlan)}
+              step={key === "validityDays" ? 1 : 0.01}
+              min={key === "validityDays" ? 1 : 0}
+              max={
+                key === "gstPercent"
+                  ? 100
+                  : key === "validityDays"
+                    ? 36500
+                    : 10000000
+              }
+              required={
+                (shouldSavePricing && !newPlan) ||
+                (!initial.builtIn && fields.some(([k]) => terms[k] != null))
+              }
+              value={terms[key] == null ? "" : terms[key] / factor}
+              placeholder="Not configured"
+              onChange={(e) =>
+                set({
+                  ...terms,
+                  [key]:
+                    e.target.value === ""
+                      ? undefined
+                      : factor === 100
+                        ? Math.round(Number(e.target.value) * 100)
+                        : Number(e.target.value),
+                })
+              }
+            />
+          </label>
+        ))}
+      {terms.pricePaise != null &&
+        terms.gstPercent != null &&
+        !refreshRequired && (
+          <p className="rounded-lg bg-muted p-3 text-sm sm:col-span-2">
+            Payable{" "}
+            {money(
+              (terms.pricePaise +
+                Math.round((terms.pricePaise * terms.gstPercent) / 100)) /
+                100,
+            )}{" "}
+            · Margin before commission{" "}
+            {money(
+              terms.costPaise == null
+                ? undefined
+                : (terms.pricePaise - terms.costPaise) / 100,
+            )}
+          </p>
+        )}
+      {reviewService &&
+        (plan || newPlan) &&
+        !refreshRequired &&
+        !query.error && (
+          <div className="flex flex-wrap gap-2 sm:col-span-2">
+            <Button
+              type="button"
+              disabled={saving || (!newPlan && !changed)}
+              onClick={() => void saveInline()}
+            >
+              {saving
+                ? "Saving…"
+                : newPlan
+                  ? "Create plan"
+                  : "Save plan pricing"}
+            </Button>
+            {draft && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={saving}
+                onClick={() => {
+                  set(null);
+                  fail("");
+                  notice("");
+                }}
+              >
+                Discard plan changes
+              </Button>
+            )}
+          </div>
+        )}
+      {feedback && (
+        <p role="status" className="text-sm sm:col-span-2">
+          {feedback}
+        </p>
+      )}
+      {failure && (
+        <p role="alert" className="text-sm text-danger sm:col-span-2">
+          {failure}
         </p>
       )}
     </>
@@ -259,7 +534,10 @@ export function useServiceTerms(initial: Service) {
   const values = Object.fromEntries(fields.map(([key]) => [key, terms[key]]));
   return {
     editor,
+    saving,
     confirmPrice,
+    validatePricing,
+    shouldSavePricing,
     savePlan,
     values,
     historyPath: target ? module + "/" + target : "",
