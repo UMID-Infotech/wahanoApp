@@ -10,6 +10,7 @@ import {
 import {
   fetchPurchaseHistory,
   type PaymentRecord,
+  type WalletData,
 } from "../../api/accountHistoryApi";
 import AppText from "../../components/common/AppText";
 import Button from "../../components/common/Button";
@@ -254,6 +255,55 @@ export function PaymentHistoryScreen() {
     </AccountPage>
   );
 }
+export function WalletBalanceCard({ wallet: w }: { wallet: WalletData }) {
+  const { available, locked, reserved, value, next } = w.account;
+  const total = available + locked + reserved;
+  return (
+    <View style={styles.hero}>
+      <AppText color={colors.paper}>Total wallet coins</AppText>
+      <AppText color={colors.accent.yellow} size="xl" weight="bold">
+        {total.toLocaleString("en-IN")} coins
+      </AppText>
+      <AppText color={colors.paper}>
+        Total value: {money(total * w.rules.coinPaise)}
+      </AppText>
+      <View style={styles.walletBalances}>
+        <View style={styles.walletBalance}>
+          <AppText size="xs" color={colors.paper}>
+            Available balance
+          </AppText>
+          <AppText color={colors.paper} weight="bold" size="lg">
+            {money(value)}
+          </AppText>
+          <AppText size="sm" color={colors.paper}>
+            {available} coins
+          </AppText>
+        </View>
+        <View style={styles.walletBalance}>
+          <AppText size="xs" color={colors.paper}>
+            Locked balance
+          </AppText>
+          <AppText color={colors.paper} weight="bold" size="lg">
+            {money(locked * w.rules.coinPaise)}
+          </AppText>
+          <AppText size="sm" color={colors.paper}>
+            {locked} coins
+          </AppText>
+        </View>
+      </View>
+      {reserved > 0 && (
+        <AppText size="sm" color={colors.paper}>
+          Reserved: {reserved} coins
+        </AppText>
+      )}
+      {locked > 0 && next && (
+        <AppText size="sm" color={colors.paper}>
+          Next unlock: {date(next)}
+        </AppText>
+      )}
+    </View>
+  );
+}
 export function WalletScreen() {
   const state = useWallet();
   const w = state.data;
@@ -261,19 +311,12 @@ export function WalletScreen() {
     <AccountPage title="Wallet" tab="menu" state={state}>
       {w && (
         <>
-          <View style={styles.hero}>
-            <AppText color={colors.paper}>Available balance</AppText>
-            <AppText color={colors.paper} size="xl" weight="bold">
-              {money(w.account.value)}
-            </AppText>
-            <AppText color={colors.paper}>
-              {w.account.available} available coins
-            </AppText>
-          </View>
+          <WalletBalanceCard wallet={w} />
           <Card>
             <Title>Wallet summary</Title>
             <Detail title="Earned" value={w.account.earned} />
             <Detail title="Redeemed" value={w.account.redeemed} />
+            <Detail title="Available" value={w.account.available} />
             <Detail title="Locked" value={w.account.locked} />
             <Detail title="Reserved" value={w.account.reserved} />
             <Detail title="Expired" value={w.account.expired} />
@@ -364,6 +407,14 @@ const styles = StyleSheet.create({
     gap: 10,
     backgroundColor: colors.heading,
   },
+  walletBalances: {
+    flexDirection: "row",
+    gap: 12,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255, 255, 255, 0.3)",
+    paddingTop: 14,
+  },
+  walletBalance: { flex: 1, gap: 4 },
   row: {
     flexDirection: "row",
     alignItems: "center",

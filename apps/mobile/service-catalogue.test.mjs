@@ -177,7 +177,7 @@ test("Home View All and bottom Menu navigate to the current destinations", () =>
 
   const { default: ScreenLayout } = load("./src/components/layout/ScreenLayout.tsx", {
     "expo-router": { useRouter: () => router, useFocusEffect: () => {} },
-    "../../context/WalletContext": { useWallet: () => ({ data: { account: { value: 1234 } }, refresh }) },
+    "../../context/WalletContext": { useWallet: () => ({ data: { account: { value: 0, available: 0, locked: 38 } }, refresh }) },
     "../../api/apiClient": {},
     "../../hooks/useSession": { useSession: () => ({ status: "ready", user: null }) },
     "../common/Header": "Header",
@@ -192,7 +192,8 @@ test("Home View All and bottom Menu navigate to the current destinations", () =>
   footer.props.onTabPress("purchases");
   assert.equal(calls.pop(), "/my-purchase");
   const header = list(ScreenLayout({ activeTab: "home", children: null }), "Header")[0];
-  assert.equal(header.props.balancePaise, 1234);
+  assert.equal(header.props.availableCoins, 0);
+  assert.equal(header.props.lockedCoins, 38);
   header.props.onWalletPress();
   assert.equal(calls.pop(), "/wallet");
   assert.equal(calls.length, 0);
@@ -212,4 +213,50 @@ test("detail route is separate and renders the shared menu footer without a Back
   assert.doesNotMatch(details, /accessibilityLabel="Back"/);
   assert.equal(Route().props.slug, "abc");
   assert.match(readFileSync(new URL("./src/app/services.tsx", import.meta.url), "utf8"), /screens\/home\/ServicesScreen/);
+});
+
+test("header distinguishes locked and available coins and never shows guest balance as zero", () => {
+  const { default: Header } = load("./src/components/common/Header.tsx", {
+    "../../location/foreground": { testLocation() {} },
+    "./WahanoLogo": "WahanoLogo",
+    "expo-image": { Image: "Image" },
+    "react-native-safe-area-context": { useSafeAreaInsets: () => ({ left: 0, right: 0, top: 0 }) },
+    "../../constants/authConstants": { LOGIN_BUTTON_LABEL: "Login" },
+    "../../theme/colors": { colors: { ...colors, accent: { yellow: "yellow" }, action: "navy", paper: "white" } },
+    "../../utils/nameUtils": { getInitials: () => "AM" },
+    "./AppIcon": "AppIcon",
+    "./AppText": "AppText",
+    "./Button": "Button",
+  });
+  const oldDev = globalThis.__DEV__;
+  globalThis.__DEV__ = false;
+  try {
+    const props = { userName: "Driver", onLoginPress() {}, availableCoins: 0, lockedCoins: 38 };
+    const rows = list(Header(props), "AppText").map(n => Array.isArray(n.props.children) ? n.props.children.join("") : n.props.children);
+    assert.ok(rows.includes("0 available"));
+    assert.ok(rows.includes("38 locked"));
+    const wallet = find(Header(props), n => n.props.accessibilityLabel === "Wallet: 0 available coins, 38 locked coins");
+    assert.ok(wallet);
+    assert.ok(find(Header({ ...props, userName: null }), n => n.props.accessibilityLabel === "Wallet balance unavailable"));
+    assert.ok(find(Header({ ...props, lockedCoins: undefined }), n => n.props.accessibilityLabel === "Wallet balance unavailable"));
+  } finally {
+    if (oldDev === undefined) delete globalThis.__DEV__;
+    else globalThis.__DEV__ = oldDev;
+  }
+});
+
+test("wallet card shows total and separately values available, locked and reserved coins", () => {
+  const { WalletBalanceCard } = load("./src/screens/account/AccountHistoryScreens.tsx", {
+    "expo-router": { useRouter: () => router },
+    "../../api/accountHistoryApi": {},
+    "../../context/WalletContext": {},
+    "../../hooks/useAccountData": {},
+    "../../theme/colors": { colors: { ...colors, accent: { yellow: "yellow" }, paper: "white" } },
+  });
+  const text = (node) => list(node, "AppText").map(n => Array.isArray(n.props.children) ? n.props.children.join("") : n.props.children);
+  const wallet = { account: { available: 0, locked: 38, reserved: 0, value: 0, redeemed: 5, expired: 3, next: "2027-06-28T00:00:00Z" }, rules: { coinPaise: 100 } };
+  const zero = text(WalletBalanceCard({ wallet }));
+  for (const label of ["38 coins", "Total value: ₹38", "Available balance", "₹0", "0 coins", "Locked balance", "₹38", "Next unlock: 28 Jun 2027"]) assert.ok(zero.includes(label), label);
+  const mixed = text(WalletBalanceCard({ wallet: { ...wallet, account: { ...wallet.account, available: 4, locked: 3, reserved: 2, value: 1000 }, rules: { coinPaise: 250 } } }));
+  for (const label of ["9 coins", "Total value: ₹22.5", "₹10", "₹7.5", "Reserved: 2 coins"]) assert.ok(mixed.includes(label), label);
 });

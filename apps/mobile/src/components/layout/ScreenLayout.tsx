@@ -78,7 +78,8 @@ export default function ScreenLayout({
         userName={user?.name ?? null}
         isSessionLoading={status === "loading"}
         onLoginPress={handleLoginPress}
-        balancePaise={wallet.data?.account.value}
+        availableCoins={wallet.data?.account.available}
+        lockedCoins={wallet.data?.account.locked}
         onWalletPress={() => router.navigate("/wallet")}
         onAvatarPress={confirmLogout}
       />

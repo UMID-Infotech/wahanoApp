@@ -141,3 +141,8 @@ Removed the two explanatory paragraphs from the shared public link card, retaini
 - Wallet (header and menu) uses the existing driver wallet endpoint, actual available monetary value, earned/redeemed/locked/expired/reserved coin totals, current rules, batch validity and ledger history. Shared balance refreshes on screen focus and confirmed checkout. No top-up or withdrawal functionality.
 - Native Payment History shows recorded transaction amounts, service/plan, order/payment IDs and confirmation date; missing historical values remain unavailable instead of being invented.
 - Read-only history endpoint scopes records to the signed-in driver, including unlinked legacy Safar applications matching the registered phone. No database migration, new collections, provider calls or production deployment.
+
+### MOBILE-13B.1 — Wallet balance clarity
+- The shared header displays available and locked coin counts separately; a missing response is not shown as zero.
+- Wallet card displays current unexpired coin total (available + locked + reserved), its current-rule value, available redeemable value and locked value separately, plus next unlock and reserved coins when present.
+- Display only: existing database records, coin credits, unlock periods and redemption rules are unchanged.

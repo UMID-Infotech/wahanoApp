@@ -22,7 +22,8 @@ interface HeaderProps {
   onWalletPress?: () => void;
   onNotificationsPress?: () => void;
   avatarUrl?: string;
-  balancePaise?: number;
+  availableCoins?: number;
+  lockedCoins?: number;
   unreadCount?: number;
 }
 
@@ -35,7 +36,8 @@ export default function Header({
   onWalletPress,
   onNotificationsPress,
   avatarUrl,
-  balancePaise,
+  availableCoins,
+  lockedCoins,
   unreadCount = 0,
 }: HeaderProps) {
   const insets = useSafeAreaInsets();
@@ -44,13 +46,16 @@ export default function Header({
   const side = compact ? spacing.md : 20;
   const [failedPhoto, setFailedPhoto] = useState("");
   const signedIn = userName !== null && !isSessionLoading;
-  const balance =
-    signedIn && balancePaise != null && Number.isSafeInteger(balancePaise)
-      ? "₹" +
-        (balancePaise / 100).toLocaleString("en-IN", {
-          maximumFractionDigits: 2,
-        })
-      : "₹ —";
+  const hasBalance =
+    signedIn &&
+    availableCoins != null &&
+    lockedCoins != null &&
+    Number.isSafeInteger(availableCoins) &&
+    Number.isSafeInteger(lockedCoins) &&
+    availableCoins >= 0 &&
+    lockedCoins >= 0;
+  const available = hasBalance ? availableCoins.toLocaleString("en-IN") : "—";
+  const locked = hasBalance ? lockedCoins.toLocaleString("en-IN") : "—";
   const count = signedIn ? unreadCount : 0;
   return (
     <View
@@ -81,22 +86,32 @@ export default function Header({
             onPress={onWalletPress}
             accessibilityRole={onWalletPress ? "button" : "text"}
             accessibilityLabel={
-              balance === "₹ —"
-                ? "Wallet balance unavailable"
-                : "Wallet balance " + balance
+              hasBalance
+                ? `Wallet: ${available} available coins, ${locked} locked coins`
+                : "Wallet balance unavailable"
             }
           >
             <AppIcon name="wallet" size={19} color={colors.action} />
-            <AppText
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              weight="semibold"
-              size="sm"
-              style={styles.amount}
-              color={colors.action}
-            >
-              {balance}
-            </AppText>
+            <View style={styles.amount}>
+              <AppText
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                weight="bold"
+                size="xs"
+                color={colors.action}
+              >
+                {available} available
+              </AppText>
+              <AppText
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                weight="medium"
+                size="xs"
+                color={colors.action}
+              >
+                {locked} locked
+              </AppText>
+            </View>
           </Pressable>
           <Pressable
             style={styles.target}
@@ -175,9 +190,9 @@ const styles = StyleSheet.create({
   actions: { flexDirection: "row", alignItems: "center" },
   wallet: {
     flexDirection: "row",
-    minWidth: 81,
-    maxWidth: 112,
-    minHeight: 40,
+    minWidth: 115,
+    maxWidth: 148,
+    minHeight: 44,
     alignItems: "center",
     justifyContent: "center",
     gap: spacing.xs,
@@ -185,7 +200,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     paddingHorizontal: spacing.sm,
   },
-  smallWallet: { minWidth: 66, maxWidth: 88, paddingHorizontal: spacing.xs },
+  smallWallet: { minWidth: 102, maxWidth: 122, paddingHorizontal: spacing.xs },
   amount: { flexShrink: 1 },
   target: {
     width: 44,
