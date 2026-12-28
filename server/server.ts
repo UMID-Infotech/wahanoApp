@@ -1,3 +1,4 @@
+import { publicReviewProfile } from "./modules/reviews/profile.js";
 import { passengerFeedback } from "./modules/reviews/rides.js";
 import { publicWebsite } from "./modules/services/website.js";
 import { baseline } from "./modules/rules/rules.js";
@@ -86,6 +87,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/driver", driverRoutes);
 app.use("/api/ride-feedback", passengerFeedback);
+app.use("/api/public/driver-profiles", publicReviewProfile);
 app.use("/api/faqs", faqRoutes);
 app.use("/api/safar-suraksha/faqs", faqRoutes);
 app.get("/api/services", listServices());

@@ -48,6 +48,12 @@ export interface IUser {
     vehicleType?: VehicleType;
     vehicleNumber?: string;
     isVerified?: boolean;
+    publicReviewCode?: string;
+    photoUrl?: string;
+    birthDate?: Date;
+    experienceYears?: number;
+    city?: string;
+    about?: string;
   };
   lastLogin: Date | null;
   createdAt: Date;
@@ -169,6 +175,12 @@ const userSchema = new mongoose.Schema<IUser, UserModel, IUserMethods>(
         uppercase: true,
         default: undefined,
       },
+      publicReviewCode: { type: String, select: false },
+      photoUrl: String,
+      birthDate: Date,
+      experienceYears: { type: Number, min: 0 },
+      city: { type: String, trim: true, maxlength: 100 },
+      about: { type: String, trim: true, maxlength: 1000 },
       isVerified: {
         type: Boolean,
         default: false,

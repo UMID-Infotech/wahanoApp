@@ -12,6 +12,7 @@ const native = {
   Pressable: "Pressable",
   RefreshControl: "RefreshControl",
   StyleSheet: { create: (styles) => styles },
+  Alert: { alert() {} },
   useWindowDimensions: () => ({ width: 390 }),
 };
 const shared = {
@@ -134,12 +135,12 @@ const navMocks = {
 test("Services screen shows server list, correct footer state, details route and all data states", () => {
   const { default: Screen } = load("./src/screens/home/ServicesScreen.tsx", navMocks);
   const tree = Screen();
-  assert.equal(tree.props.activeTab, "services");
+  assert.equal(tree.props.activeTab, "menu");
   const grid = list(tree, "Catalogue")[0];
   assert.equal(grid.props.mode, "grid");
   assert.equal(grid.props.services, services);
   grid.props.onServicePress(services[0]);
-  assert.deepEqual(calls.pop(), { pathname: "/service/[slug]", params: { slug: "slug-0", from: "services" } });
+  assert.deepEqual(calls.pop(), { pathname: "/service/[slug]", params: { slug: "slug-0" } });
   grid.props.onServicePress(services[6]);
   assert.equal(calls.length, 0);
   assert.equal(list(tree, "ScrollView")[0].props.refreshControl.props.onRefresh, refresh);
@@ -154,7 +155,7 @@ test("Services screen shows server list, correct footer state, details route and
   state = { ...state, isStale: false };
 });
 
-test("Home View All and the bottom Services tab open the same catalogue route", () => {
+test("Home View All and bottom Menu navigate to the current destinations", () => {
   const { default: Home } = load("./src/screens/home/HomeScreen.tsx", {
     ...navMocks,
     "../../hooks/useFaqs": { useFaqs: () => ({ faqs: [], refresh }) },
@@ -182,8 +183,8 @@ test("Home View All and the bottom Services tab open the same catalogue route", 
     "./Footer": "Footer",
   });
   const footer = list(ScreenLayout({ activeTab: "home", children: null }), "Footer")[0];
-  footer.props.onTabPress("services");
-  assert.equal(calls.pop(), "/services");
+  footer.props.onTabPress("menu");
+  assert.equal(calls.pop(), "/menu");
   footer.props.onTabPress("home");
   assert.equal(calls.pop(), "/");
   footer.props.onTabPress("rides");
@@ -191,15 +192,18 @@ test("Home View All and the bottom Services tab open the same catalogue route", 
   assert.equal(calls.length, 0);
 });
 
-test("detail route retains the originating tab and falls back to Home", () => {
+test("detail route is separate and renders the shared menu footer without a Back button", () => {
   let params = { slug: "abc", from: "services" };
   const { default: Route } = load("./src/app/service/[slug].tsx", {
     "expo-router": { useLocalSearchParams: () => params },
     "../../screens/home/ServiceDetailsScreen": "DetailsScreen",
   });
-  assert.equal(Route().props.activeTab, "services");
+  assert.equal(Route().props.slug, "abc");
   params = { slug: "abc" };
-  assert.equal(Route().props.activeTab, "home");
+  const details = readFileSync(new URL("./src/screens/home/ServiceDetailsScreen.tsx", import.meta.url), "utf8");
+  assert.match(details, /<ScreenLayout activeTab="menu">/);
+  assert.match(details, /useContentBottomPadding\(\)/);
+  assert.doesNotMatch(details, /accessibilityLabel="Back"/);
   assert.equal(Route().props.slug, "abc");
   assert.match(readFileSync(new URL("./src/app/services.tsx", import.meta.url), "utf8"), /screens\/home\/ServicesScreen/);
 });
