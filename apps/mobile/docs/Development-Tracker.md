@@ -122,3 +122,10 @@ Verification: clean npm ci (545 packages), deduplicated dependency tree, Expo Do
 
 ## MOBILE-11B — Profile UI cleanup
 Removed the two explanatory paragraphs from the shared public link card, retaining the URL, Open/Share actions and actionable error feedback. Add vehicle CTA appears only when the driver has no saved vehicles. Existing vehicle cards, edit and media actions, and server data/API contracts are unchanged.
+
+## MOBILE-12A/B/C — Service purchase and checkout (development)
+- Select the actual Safar plan slug or ReviewPlan ID. Mobile checkout verifies the entered phone only if the driver has no existing session. OTP provisions the same driver account; there is no separate signup.
+- Native session issues an expiring, one-use checkout grant. The browser exchanges it for a short-lived HTTP-only session and uses the existing Razorpay, wallet, coupon and order verification flows. No card data is handled by Expo.
+- Safar confirms registered phone and fills only a temporary OTP email with the purchase details. Provider activation remains separate. Review retains approved-verification eligibility, subscription and renewal rules.
+- Local testing: backend port 5000; web port 5173 must be reachable from the phone; EXPO_PUBLIC_API_BASE_URL and EXPO_PUBLIC_WEB_BASE_URL must point to the local machine. Production browser checkout requires HTTPS.
+- Payment confirmation is based on backend results, not browser navigation. In-place retry is provided for unconfirmed payments; do not repay an ambiguous order. My Purchase, verification screens, ride management and physical-device gateway testing remain separate.

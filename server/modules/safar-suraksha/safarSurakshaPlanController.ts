@@ -305,12 +305,11 @@ const readBenefits = (value: unknown): IPlanBenefit[] => {
 // ---------------------------------------------------------------------------
 
 // GET /api/safar-suraksha/plans   (public — only "active" plans, featured first)
-export const getPublicSafarSurakshaPlans: RequestHandler = async (
-  _req,
-  res,
-) => {
+export const getPublicSafarSurakshaPlans: RequestHandler = async (req, res) => {
   try {
-    const availability = await safarAvailability();
+    const availability = await safarAvailability(
+      req.query.channel === "mobile",
+    );
     if (!availability) {
       res.json({ success: true, plans: [] });
       return;
@@ -730,12 +729,10 @@ export const updateSafarSurakshaPlan: RequestHandler = async (req, res) => {
       typeof body["updatedAt"] !== "string" ||
       body["updatedAt"] !== plan.updatedAt?.toISOString()
     ) {
-      res
-        .status(409)
-        .json({
-          success: false,
-          message: "Plan changed. Reload before saving.",
-        });
+      res.status(409).json({
+        success: false,
+        message: "Plan changed. Reload before saving.",
+      });
       return;
     }
     const providerName = readString(asRecord(body["provider"])["name"]);
@@ -961,12 +958,10 @@ export const updateSafarSurakshaPlan: RequestHandler = async (req, res) => {
     }
 
     if (error instanceof mongoose.Error.DocumentNotFoundError) {
-      res
-        .status(409)
-        .json({
-          success: false,
-          message: "Plan changed. Reload before saving.",
-        });
+      res.status(409).json({
+        success: false,
+        message: "Plan changed. Reload before saving.",
+      });
       return;
     }
 

@@ -114,7 +114,7 @@ export function SafarSurakshaPlansSection() {
     isError,
   } = useQuery({
     queryKey: ["safar-suraksha-plans"],
-    queryFn: getSafarSurakshaPlans,
+    queryFn: () => getSafarSurakshaPlans(),
   });
 
   const activePlans = plans.filter((plan) => plan.status === "active");

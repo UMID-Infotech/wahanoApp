@@ -34,6 +34,7 @@ interface StepCheckoutProps {
   isPlacing: boolean;
   orderError: string;
   onBack: () => void;
+  mobile?: boolean;
   onPlaceOrder: (version: string, useWallet: boolean) => Promise<void>;
 }
 
@@ -53,6 +54,7 @@ export function StepCheckout({
   orderError,
   onBack,
   onPlaceOrder,
+  mobile = false,
 }: StepCheckoutProps) {
   const { getText } = useSafarSurakshaText();
 
@@ -67,6 +69,7 @@ export function StepCheckout({
     queryKey: ["wallet-quote", user?.id, plan._id, coupon?.coupon.code, driver],
     queryFn: () =>
       previewWallet({
+        ...(mobile ? { channel: "mobile" as const } : {}),
         driver: cleanDriver(driver),
         planId: plan._id,
         couponCode: coupon?.coupon.code,
@@ -97,7 +100,9 @@ export function StepCheckout({
     setIsApplying(true);
 
     try {
-      onCouponChange(await validateCoupon(trimmed, plan._id, driver.phone));
+      onCouponChange(
+        await validateCoupon(trimmed, plan._id, driver.phone, mobile),
+      );
     } catch (error) {
       // The server's message ("expired", "minimum plan price", ...) is shown as-is for coupon problems
       setCouponError(

@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { useRouter } from "expo-router";
 import { Image } from "expo-image";
-import { Alert, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { colors } from "../../theme/colors";
 import { spacing, radius } from "../../theme/spacing";
 import { shadows } from "../../theme/shadows";
@@ -45,6 +46,8 @@ export default function ServiceSummaryCard({
 
   banner,
 }: Props) {
+  const router = useRouter();
+  const [reviewId, setReviewId] = useState("");
   const uri =
     plan?.media?.mobileBanner ||
     plan?.media?.mobileCard ||
@@ -53,6 +56,8 @@ export default function ServiceSummaryCard({
     service.image;
   const review = service.code === "REVIEW_RATING";
   const rates = service.reviewPlans ?? [];
+  const selectedRate = rates.find((r) => r.id === reviewId) ?? rates[0];
+  const supported = review || service.code === "SAFAR_SURAKSHA";
   const price = plan?.price;
   const validDays =
     Number.isSafeInteger(plan?.validityDays) && (plan?.validityDays ?? 0) > 0;
@@ -147,11 +152,30 @@ export default function ServiceSummaryCard({
             <AppText weight="bold">Subscription plans</AppText>
             {rates.length ? (
               rates.map((rate) => (
-                <AppText key={rate.id} size="sm">
-                  {rate.name} · {rate.validityDays} days · ₹
-                  {rate.totalAmount.toLocaleString("en-IN")}{" "}
-                  {rate.gstPercent > 0 ? "(incl. GST)" : ""}
-                </AppText>
+                <Pressable
+                  key={rate.id}
+                  accessibilityRole="radio"
+                  accessibilityState={{
+                    selected: selectedRate?.id === rate.id,
+                  }}
+                  onPress={() => setReviewId(rate.id)}
+                  style={{
+                    padding: 8,
+                    width: "100%",
+                    borderWidth: 1,
+                    borderColor:
+                      selectedRate?.id === rate.id
+                        ? colors.heading
+                        : colors.lavender,
+                    borderRadius: 8,
+                  }}
+                >
+                  <AppText size="sm">
+                    {rate.name} · {rate.validityDays} days · ₹
+                    {rate.totalAmount.toLocaleString("en-IN")}{" "}
+                    {rate.gstPercent > 0 ? "(incl. GST)" : ""}
+                  </AppText>
+                </Pressable>
               ))
             ) : (
               <AppText size="sm">Price unavailable</AppText>
@@ -161,14 +185,24 @@ export default function ServiceSummaryCard({
         {plan || paused || review ? (
           <Button
             style={styles.cta}
-            disabled={!!paused || (review ? !rates.length : !finalPrice)}
+            disabled={
+              !supported || !!paused || (review ? !selectedRate : !finalPrice)
+            }
             label={
               paused ||
+              (!supported ? "Purchase unavailable" : "") ||
               ((review ? rates.length > 0 : finalPrice)
                 ? "Purchase Now"
                 : "Price unavailable")
             }
-            onPress={() => Alert.alert("Purchase coming soon")}
+            onPress={() => {
+              const selected = review ? selectedRate?.id : plan?.slug;
+              if (supported && !paused && selected && (review || finalPrice))
+                router.push({
+                  pathname: "/checkout",
+                  params: { slug: service.slug, plan: selected },
+                });
+            }}
           />
         ) : null}
       </View>

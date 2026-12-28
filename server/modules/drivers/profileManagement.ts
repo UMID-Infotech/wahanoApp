@@ -181,6 +181,60 @@ profileManagement.post("/", async (req, res) => {
     res.status(409).json({ message: "Email is already registered." });
   }
 });
+// Fill the temporary OTP account email from the purchase form without
+// overwriting an existing email, verification identity, or other profile data.
+profileManagement.post("/checkout-contact", async (req, res) => {
+  const email = text(req.body?.email, 254)?.toLowerCase();
+  const name = text(req.body?.name, 100);
+  if (
+    !email ||
+    !/^\S+@\S+\.\S+$/.test(email) ||
+    email.endsWith("@driver.invalid") ||
+    !name
+  ) {
+    res.status(400).json({ message: "Enter a valid name and email." });
+    return;
+  }
+  const user = await User.findById(req.user!._id).select("name email");
+  if (!user) {
+    res.sendStatus(404);
+    return;
+  }
+  if (user.email === email) {
+    res.json({ success: true });
+    return;
+  }
+  if (!user.email.endsWith("@driver.invalid")) {
+    res
+      .status(409)
+      .json({ message: "Use the registered email for this mobile number." });
+    return;
+  }
+  const set: Record<string, unknown> = { email };
+  if (
+    user.name === "Driver" &&
+    !(await Profile.exists({ driver: user._id, status: "approved" })) &&
+    !(await DriverBadge.exists({ driver: user._id, state: "verified" }))
+  )
+    set.name = name;
+  try {
+    const updated = await User.updateOne(
+      { _id: user._id, email: user.email },
+      { $set: set },
+      { runValidators: true },
+    );
+    if (!updated.matchedCount) {
+      res
+        .status(409)
+        .json({ message: "Account details changed. Please reopen checkout." });
+      return;
+    }
+    res.json({ success: true });
+  } catch (error) {
+    if ((error as { code?: number }).code !== 11000) throw error;
+    res.status(409).json({ message: "Email is already registered." });
+  }
+});
 profileManagement.post("/vehicle", async (req, res) => {
   const driver = req.user!._id,
     b = req.body ?? {},
@@ -486,12 +540,10 @@ profileManagement.post("/media/complete", async (req, res) => {
     }
   }
   if (!mime || !size || (video && !duration)) {
-    res
-      .status(502)
-      .json({
-        message:
-          "ImageKit file metadata is incomplete. Try again after the file is processed.",
-      });
+    res.status(502).json({
+      message:
+        "ImageKit file metadata is incomplete. Try again after the file is processed.",
+    });
     return;
   }
   if (

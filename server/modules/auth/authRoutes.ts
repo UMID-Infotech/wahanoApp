@@ -2,6 +2,8 @@ import recovery from "./recovery.js";
 import express from "express";
 
 import {
+  issueCheckoutGrant,
+  exchangeCheckoutGrant,
   requestDriverOtp,
   verifyDriverOtp,
   getMe,
@@ -23,6 +25,9 @@ router.post("/login-mobile", loginWithMobile);
 
 router.post("/driver-otp/request", requestDriverOtp);
 router.post("/driver-otp/verify", verifyDriverOtp);
+
+router.post("/checkout-grant", protect, issueCheckoutGrant);
+router.post("/checkout-exchange", exchangeCheckoutGrant);
 
 router.get("/me", protect, getMe);
 

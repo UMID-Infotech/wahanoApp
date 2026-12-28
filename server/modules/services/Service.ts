@@ -97,10 +97,10 @@ export function visible(mobile = false) {
     [mobile ? "mobileVisible" : "webVisible"]: { $ne: false },
   };
 }
-export async function safarAvailability() {
+export async function safarAvailability(mobile = false) {
   const record = await Service.findOne({
     code: "SAFAR_SURAKSHA",
-    ...visible(),
+    ...visible(mobile),
   });
   if (!record || integration(record) !== "lawyered") return null;
   return {
