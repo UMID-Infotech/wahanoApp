@@ -1,21 +1,35 @@
-// Never create an empty replacement beside a collection with existing purchases.
+// All Safar plan reads/writes use the canonical collection after reconciliation.
 export const collectionNames = {
   plans: ["insuranceplans", "safar_suraksha_plans", "services_and_plans"],
   applications: ["insuranceapplications", "safar_suraksha_applications"],
 } as const;
-export function resolveCollections(existing: Set<string>) {
-  function pick(names: readonly string[]) {
-    const found = names.filter((name) => existing.has(name));
-    if (found.length > 1)
-      throw Error(
-        "Conflicting collections: " +
-          found.join(", ") +
-          ". Reconcile before continuing.",
-      );
-    return found[0] ?? names[names.length - 1]!;
-  }
+export const canonicalPlanCollection = collectionNames.plans[2];
+export const legacyPlanCollections = collectionNames.plans.slice(0, 2);
+
+export function resolveCollections(
+  existing: Set<string>,
+  populatedLegacyPlans: ReadonlySet<string>,
+) {
+  const legacy = legacyPlanCollections.filter((name) =>
+    populatedLegacyPlans.has(name),
+  );
+  if (legacy.length)
+    throw Error(
+      "Legacy Safar plan data detected in " +
+        legacy.join(", ") +
+        ". Reconcile into services_and_plans before starting. No legacy pricing fallback.",
+    );
+  const applications = collectionNames.applications.filter((name) =>
+    existing.has(name),
+  );
+  if (applications.length > 1)
+    throw Error(
+      "Conflicting collections: " +
+        applications.join(", ") +
+        ". Reconcile before continuing.",
+    );
   return {
-    plans: pick(collectionNames.plans),
-    applications: pick(collectionNames.applications),
+    plans: canonicalPlanCollection,
+    applications: applications[0] ?? collectionNames.applications[1],
   };
 }

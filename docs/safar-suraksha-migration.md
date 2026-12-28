@@ -19,10 +19,10 @@ The Express adapter preserves methods, subpaths, request bodies and query string
 
 | Model                    | Previously used       | New default                 |
 | ------------------------ | --------------------- | --------------------------- |
-| SafarSurakshaPlan        | insuranceplans        | safar_suraksha_plans        |
+| SafarSurakshaPlan        | insuranceplans / safar_suraksha_plans | services_and_plans |
 | SafarSurakshaApplication | insuranceapplications | safar_suraksha_applications |
 
-The backend checks collection names before registering these models. It needs permission to list collections. An existing legacy collection is used in place, avoiding a second empty collection. If both names exist for the same model, startup and the migration stop for reconciliation. Driver documents and withdrawals retain their original ObjectId references.
+ADM-REV-12: Safar Suraksha plans always use services_and_plans. Empty legacy collections do not block startup; populated legacy plan collections require explicit reconciliation, never a legacy pricing fallback. Application collection selection and conflict protection remain unchanged. Driver documents and withdrawals retain their original ObjectId references.
 
 ### Optional local conversion
 
@@ -30,14 +30,14 @@ The migration connects only to `mongodb://127.0.0.1:27017/wahano`. It ignores ho
 
 1. Stop the local API and any writers. Back up the local database.
 2. Run `npm run migrate:safar-suraksha` to preview names and document counts.
-3. Run `npm run migrate:safar-suraksha -- --apply` to rename existing collections. Existing destinations cannot be overwritten.
+3. Run `npm run migrate:safar-suraksha -- --apply` to rename a populated legacy plan collection into the canonical collection. An existing empty destination may be replaced; a populated destination or multiple populated sources are refused. Plan bytes, ObjectIds, application records and reference counts are verified before and after. Existing missing historical links are reported, not reconstructed.
 4. Repeat the preview, then start the application with `npm run dev:all`. Check plans, FAQs, existing purchases and driver documents.
 
 Each rename is separate. After interruption, inspect the preview before rerunning. A completed rename is skipped on subsequent runs. Before rolling back to a legacy-only server, restore the matching backup or reverse the affected collection names offline. No production data migration is included.
 
 ## Shared FAQs (Phase 2.5)
 
-Stop the local API and back up the local database before applying. The FAQ migration only connects to 127.0.0.1:27017/wahano. The earlier Safar Suraksha command now handles only plans and applications.
+Stop the local API and back up the local database before applying. The FAQ migration only connects to 127.0.0.1:27017/wahano. The Safar Suraksha command handles only plan collection reconciliation; application records are read solely for verification.
 
 Export both Atlas collections using Compass Extended JSON with original ObjectIds. Keep the files outside Git. The folder argument reads wahano.faqs.json and wahano.insurancefaqs.json. Omit the folder to convert only existing local records. Existing insurancefaqs and safar_suraksha_faqs collections remain untouched. An empty export can be represented by [].
 
