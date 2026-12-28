@@ -73,8 +73,14 @@ export const defaults = [
     displayOrder: 2,
   },
 ];
-export async function ensureServices() {
+// Runtime initialization must not create missing service master records.
+export async function initializeServiceCatalog() {
   await Service.init();
+}
+
+// Explicit legacy migration and disposable test fixture only; never call on startup.
+export async function ensureServices() {
+  await initializeServiceCatalog();
   for (const item of defaults)
     await Service.updateOne(
       { code: item.code },

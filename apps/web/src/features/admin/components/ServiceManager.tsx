@@ -20,6 +20,7 @@ import { useState, useEffect } from "react";
 import {
   getAdminCatalog,
   type IntegrationOption,
+  type BuiltInServiceTemplate,
   saveService,
   type Service,
 } from "@/shared/api/serviceMaster";
@@ -48,6 +49,11 @@ export function ServiceManager({
 
   const [options, setOptions] = useState<IntegrationOption[]>([]);
   const [services, update] = useState<Service[]>([]);
+  const [templates, setTemplates] = useState<BuiltInServiceTemplate[]>([]);
+  const [choosing, choose] = useState(false);
+  const missing = templates.filter(
+    (template) => !services.some((s) => s.code === template.code),
+  );
   const [editing, edit] = useState<Service | null>(null);
   const [loading, load] = useState(true);
   const [error, fail] = useState("");
@@ -60,6 +66,7 @@ export function ServiceManager({
         if (active) {
           update(data.services);
           setOptions(data.integrationOptions ?? []);
+          setTemplates(data.builtInTemplates ?? []);
         }
       })
       .catch((err) => {
@@ -87,12 +94,13 @@ export function ServiceManager({
             Control availability, visibility and new purchases.
           </p>
         </div>
-        {create && !editing && (
+        {create && !editing && !choosing && (
           <Button
             disabled={loading}
             onClick={() => {
               clear();
-              edit(blank);
+              if (missing.length) choose(true);
+              else edit(blank);
             }}
           >
             <Plus />
@@ -125,9 +133,51 @@ export function ServiceManager({
           )}
         </div>
       )}
-      {editing ? (
+      {choosing ? (
+        <section className="space-y-4 rounded-xl border bg-card p-5 shadow-sm">
+          <h2 className="text-lg font-bold">Add Service</h2>
+          <p className="text-sm text-muted-foreground">
+            Choose a custom service or explicitly add a missing built-in
+            service.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                choose(false);
+                edit(blank);
+              }}
+            >
+              Custom service
+            </Button>
+            {missing.map((template) => (
+              <Button
+                key={template.code}
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  choose(false);
+                  edit({
+                    ...blank,
+                    ...template,
+                    builtIn: true,
+                    webVisible: false,
+                    mobileVisible: false,
+                  });
+                }}
+              >
+                {template.name}
+              </Button>
+            ))}
+          </div>
+          <Button type="button" variant="ghost" onClick={() => choose(false)}>
+            Cancel
+          </Button>
+        </section>
+      ) : editing ? (
         <ServiceEditor
-          key={editing._id}
+          key={editing._id || editing.code || "new"}
           initial={editing}
           options={options}
           cancel={() => {
@@ -284,6 +334,7 @@ function ServiceEditor({
   saved: (item: Service, pricingSaved: boolean) => void;
 }) {
   const [item, set] = useState(initial);
+  const creatingBuiltIn = !!initial.builtIn && !initial._id;
   const { user } = useAuth();
   const pricing = useServiceTerms(
     initial,
@@ -298,8 +349,8 @@ function ServiceEditor({
   const blocked = item.serviceType === "third_party" && !binding;
   const [persisted, remember] = useState(initial);
   const [manual, mark] = useState({
-    code: !!initial._id,
-    slug: !!initial._id,
+    code: !!initial._id || !!initial.builtIn,
+    slug: !!initial._id || !!initial.builtIn,
   });
   function editField(
     k: "code" | "slug" | "name" | "description" | "image" | "icon",
@@ -336,12 +387,12 @@ function ServiceEditor({
           return;
         }
         try {
-          pricing.validatePricing();
+          if (!creatingBuiltIn) pricing.validatePricing();
         } catch (err) {
           fail(err instanceof Error ? err.message : "Check pricing fields.");
           return;
         }
-        if (!pricing.confirmPrice()) return;
+        if (!creatingBuiltIn && !pricing.confirmPrice()) return;
         let metadataSaved = false;
         lock(true);
         fail("");
@@ -358,7 +409,9 @@ function ServiceEditor({
             remember(result);
             set(result);
           }
-          const pricingSaved = !!(await pricing.savePlan());
+          const pricingSaved = creatingBuiltIn
+            ? false
+            : !!(await pricing.savePlan());
           if (!metadataSaved && !pricingSaved) {
             fail(
               "No changes saved. Enter or confirm pricing, or edit service details.",
@@ -383,11 +436,13 @@ function ServiceEditor({
           {item._id ? "Edit Service" : "Add Service"}
         </h2>
         <p className="text-sm text-muted-foreground">
-          {item.builtIn
-            ? "Select a plan to manage its price and validity."
-            : item._id
-              ? "Changing the slug changes the public URL."
-              : "Enter a name to suggest a code and slug. You can edit either field."}
+          {creatingBuiltIn
+            ? "Create the missing service inactive, then configure its plans and availability. Existing linked records are not reassigned."
+            : item.builtIn
+              ? "Select a plan to manage its price and validity."
+              : item._id
+                ? "Changing the slug changes the public URL."
+                : "Enter a name to suggest a code and slug. You can edit either field."}
         </p>
       </div>
       <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
@@ -525,8 +580,8 @@ function ServiceEditor({
             </label>
           ),
         )}
-        {pricing.editor}
-        {pricing.historyPath && (
+        {!creatingBuiltIn && pricing.editor}
+        {!creatingBuiltIn && pricing.historyPath && (
           <History key={pricing.historyPath} path={pricing.historyPath} />
         )}
         <label className="grid gap-1 text-sm">
@@ -545,6 +600,7 @@ function ServiceEditor({
           <input
             type="checkbox"
             checked={item.isActive}
+            disabled={creatingBuiltIn}
             onChange={(e) => set({ ...item, isActive: e.target.checked })}
           />
           Active service
@@ -563,7 +619,8 @@ function ServiceEditor({
               type="checkbox"
               checked={item[key]}
               disabled={
-                key === "purchaseEnabled" && blocked && !item.purchaseEnabled
+                key === "purchaseEnabled" &&
+                (creatingBuiltIn || (blocked && !item.purchaseEnabled))
               }
               onChange={(e) => set({ ...item, [key]: e.target.checked })}
             />
