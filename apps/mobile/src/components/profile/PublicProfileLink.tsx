@@ -13,7 +13,6 @@ import { API_BASE_URL, WEB_BASE_URL } from "../../config/environment";
 import {
   checkPublicProfile,
   driverPublicUrl,
-  isLocalProfileUrl,
 } from "../../utils/publicProfileLink";
 
 export default function PublicProfileLink({ code }: { code?: string | null }) {
@@ -43,16 +42,6 @@ export default function PublicProfileLink({ code }: { code?: string | null }) {
           <AppText selectable size="sm" color={colors.brand[800]}>
             {link}
           </AppText>
-          <AppText size="xs">
-            Anyone with this link can see your public profile and contact your
-            registered number.
-          </AppText>
-          {isLocalProfileUrl(link) && (
-            <AppText size="xs" color={colors.copy[700]}>
-              Local testing link — works only while the website is running and
-              the recipient can reach your computer.
-            </AppText>
-          )}
           <View style={styles.row}>
             <Pressable
               style={styles.action}

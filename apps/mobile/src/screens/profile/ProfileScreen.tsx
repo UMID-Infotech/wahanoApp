@@ -659,7 +659,7 @@ function Editor() {
             />
           </WahanoCard>
         )}
-        {!vehicle && (
+        {!vehicle && data.vehicles.length === 0 && (
           <Action
             label="Add vehicle"
             disabled={busy}

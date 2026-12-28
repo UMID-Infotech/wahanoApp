@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   driverPublicUrl,
   isLocalProfileUrl,
@@ -93,4 +94,24 @@ test("direct provider transfer reports real progress and safe provider errors", 
   } finally {
     globalThis.XMLHttpRequest = before;
   }
+});
+
+test("profile UI keeps the URL and actions without explanatory copy, and offers first vehicle only", () => {
+  const link = readFileSync(
+    new URL("./src/components/profile/PublicProfileLink.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.doesNotMatch(link, /Anyone with this link|Local testing link/);
+  assert.match(link, /Share link/);
+  assert.match(link, /Open link/);
+  assert.match(link, /accessibilityRole="alert"/);
+  const profile = readFileSync(
+    new URL("./src/screens/profile/ProfileScreen.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(
+    profile,
+    /!vehicle && data\.vehicles\.length === 0 && \(\s*<Action\s+label="Add vehicle"/,
+  );
+  assert.match(profile, /label="Edit"/);
 });

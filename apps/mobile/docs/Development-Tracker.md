@@ -119,3 +119,6 @@ Verification: clean npm ci (545 packages), deduplicated dependency tree, Expo Do
 - Link opening checks the website proxy before launching the browser and distinguishes missing public profiles from local web connectivity. LAN links explicitly require the local website to be running (start Vite with --host 0.0.0.0 --port 5173) and cannot be shared over the public internet. Hosted HTTPS configuration remains unchanged.
 - Direct ImageKit upload reports authorization, actual byte-transfer progress (where available), verification, saved feedback or a slot-local error. The app uses the existing SDK-matched Expo filesystem module for missing picker file size. Provider details may omit MIME/duration; the backend requests authoritative metadata by verified file ID without weakening the owner/path/file constraints. No public upload of private verification records.
 - Mocked provider, isolated local MongoDB and JS transfer tests cover the flow. Actual device and real ImageKit credentials/transfer still require local QA.
+
+## MOBILE-11B — Profile UI cleanup
+Removed the two explanatory paragraphs from the shared public link card, retaining the URL, Open/Share actions and actionable error feedback. Add vehicle CTA appears only when the driver has no saved vehicles. Existing vehicle cards, edit and media actions, and server data/API contracts are unchanged.
