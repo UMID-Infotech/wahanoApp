@@ -1,3 +1,4 @@
+import { ensurePublicReviewCode } from "./publicLink.js";
 import {
   dispatch,
   openOrder,
@@ -161,6 +162,9 @@ async function activateSubscription(sub: Sub, p: Receipt, paymentId?: string) {
       $set: { startsAt, endsAt, status: "active", previous: previous?._id },
       $unset: { pendingDriver: 1, verifyingUntil: 1 },
     },
+  );
+  await ensurePublicReviewCode(driver).catch(() =>
+    console.warn("Public driver link will be provisioned on profile read."),
   );
   await unlock(id);
   await purchase(

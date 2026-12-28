@@ -1,3 +1,4 @@
+import { ensurePublicReviewCode } from "./publicLink.js";
 import { quotes } from "./quotes.js";
 import express from "express";
 import { isObjectIdOrHexString as valid } from "mongoose";
@@ -287,6 +288,9 @@ reviewAdmin.post("/default-trial", async (req, res) => {
         assignedBy: req.user!._id,
         requestKey: "default:" + String(driver).toLowerCase(),
       });
+      await ensurePublicReviewCode(driver).catch(() =>
+        console.warn("Public driver link will be provisioned on profile read."),
+      );
       res.locals.change = {
         target: driver,
         subjectId: grant._id,

@@ -162,7 +162,9 @@ export function Subscriptions() {
       <header>
         <h1 className="text-2xl font-bold">Review & rating subscriptions</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Renewals start after your current validity ends. All times are IST.
+          Renewals start after your current validity ends. All times are IST. A
+          successful purchase enables a permanent public driver profile
+          including your registered contact number.
         </p>
       </header>
       {error ? (

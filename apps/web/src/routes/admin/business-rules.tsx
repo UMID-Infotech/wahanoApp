@@ -672,6 +672,10 @@ function Trials({
   return (
     <section className={card}>
       <h2 className="font-bold">Additional trial rides</h2>
+      <p className="text-sm text-muted-foreground">
+        Allocating rides enables the driver’s permanent public profile and
+        registered contact number. Inform the driver before allocation.
+      </p>
       <form
         className="flex flex-wrap items-end gap-3"
         onSubmit={(e) => {

@@ -1,3 +1,4 @@
+import { ensurePublicReviewCode } from "../reviews/publicLink.js";
 import express from "express";
 import mongoose from "mongoose";
 import { Rules } from "../operations/models.js";
@@ -179,6 +180,9 @@ ruleRoutes.post("/trials", async (req, res) => {
       rules: active.id,
       assignedBy: req.user!._id,
     });
+    await ensurePublicReviewCode(driver).catch(() =>
+      console.warn("Public driver link will be provisioned on profile read."),
+    );
     res.locals.change = {
       target: driver,
       subjectId: grant._id,

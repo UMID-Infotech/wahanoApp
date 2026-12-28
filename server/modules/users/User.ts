@@ -50,6 +50,10 @@ export interface IUser {
     isVerified?: boolean;
     publicReviewCode?: string;
     photoUrl?: string;
+    photoFileId?: string;
+    photoMime?: string;
+    photoSize?: number;
+    state?: string;
     birthDate?: Date;
     experienceYears?: number;
     city?: string;
@@ -177,6 +181,10 @@ const userSchema = new mongoose.Schema<IUser, UserModel, IUserMethods>(
       },
       publicReviewCode: { type: String, select: false },
       photoUrl: String,
+      photoFileId: { type: String, select: false },
+      photoMime: String,
+      photoSize: Number,
+      state: { type: String, trim: true, maxlength: 100 },
       birthDate: Date,
       experienceYears: { type: Number, min: 0 },
       city: { type: String, trim: true, maxlength: 100 },

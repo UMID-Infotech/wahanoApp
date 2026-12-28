@@ -16,6 +16,7 @@ import { API_BASE_URL, WEB_BASE_URL } from "../../../../config/environment";
 import AppIcon from "../../../../components/common/AppIcon";
 import AppText from "../../../../components/common/AppText";
 import ImageKitImage from "../../../../components/common/ImageKitImage";
+import ScreenGradient from "../../../../components/layout/ScreenGradient";
 import ScreenLayout from "../../../../components/layout/ScreenLayout";
 import { useContentBottomPadding } from "../../../../hooks/useContentBottomPadding";
 import { useSession } from "../../../../hooks/useSession";
@@ -75,7 +76,6 @@ function Profile() {
   const [data, setData] = useState<ReviewProfile | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [sharing, setSharing] = useState(false);
   const [tab, setTab] = useState<(typeof tabs)[number]>(tabs[0]);
   const refresh = useCallback(async () => {
     setBusy(true);
@@ -121,32 +121,6 @@ function Profile() {
       setBusy(false);
     }
   }
-  async function create() {
-    setSharing(true);
-    try {
-      const result = await apiRequest<{ publicCode: string }>(path + "/share", {
-        method: "POST",
-        body: { consent: true },
-      });
-      setData((prev) =>
-        prev ? { ...prev, publicCode: result.publicCode } : prev,
-      );
-    } catch {
-      Alert.alert("Unable to create link", "Please try again.");
-    } finally {
-      setSharing(false);
-    }
-  }
-  function consent() {
-    Alert.alert(
-      "Create public profile link?",
-      "Anyone with this link can view your profile, reviews, and contact your registered mobile number by call or WhatsApp.",
-      [
-        { text: "Cancel", style: "cancel" },
-        { text: "Create link", onPress: () => void create() },
-      ],
-    );
-  }
   if (!data)
     return (
       <View style={styles.message}>
@@ -171,244 +145,293 @@ function Profile() {
         />
       }
     >
-      <View style={styles.profile}>
-        <View style={styles.identity}>
-          <View style={styles.avatar}>
-            <ImageKitImage
-              uri={data.photo}
-              style={styles.avatarImage}
-              fallback={
-                <AppIcon name="person" size={48} color={colors.brand[800]} />
-              }
-            />
-            {data.verified && (
-              <View style={styles.check}>
-                <AppIcon
-                  name="shield-checkmark"
-                  size={26}
-                  color={colors.brand[800]}
-                />
-              </View>
-            )}
-          </View>
-          <View style={{ flex: 1, gap: 4 }}>
-            <View style={styles.row}>
-              <AppText size="xl" weight="bold" style={{ flexShrink: 1 }}>
-                {data.name}
-              </AppText>
-              {data.verified && (
-                <AppIcon
-                  name="checkmark-circle"
-                  size={21}
-                  color={colors.brand[800]}
-                />
-              )}
-            </View>
-            {data.age !== null && (
-              <AppText size="sm">Age: {data.age} years</AppText>
-            )}
-            {data.experienceYears !== null && (
-              <AppText size="sm">
-                Experience: {data.experienceYears} years
-              </AppText>
-            )}
-            {data.city && (
-              <View style={styles.row}>
-                <AppIcon name="location" size={15} color={colors.brand[800]} />
-                <AppText size="sm">{data.city}</AppText>
-              </View>
-            )}
-          </View>
-          <View style={styles.ratingBadge}>
-            <AppText weight="bold">{data.average?.toFixed(1) ?? "—"} ★</AppText>
-            <AppText size="xs">{data.total} reviews</AppText>
-          </View>
-        </View>
-        <View style={styles.stats}>
-          <Stat
-            icon="car-outline"
-            value={String(data.completedTrips)}
-            label="Trips completed"
-          />
-          <Stat
-            icon="people-outline"
-            value={
-              data.experienceYears === null
-                ? "—"
-                : data.experienceYears + " years"
-            }
-            label="Experience"
-          />
-          <Stat
-            icon="shield-checkmark-outline"
-            value={data.verified ? "Verified" : "Not verified"}
-            label="Driver status"
-          />
-        </View>
-        <View style={styles.linkBox}>
-          <AppText weight="bold">Public profile link</AppText>
-          {link ? (
-            <>
-              <AppText selectable size="sm" color={colors.brand[800]}>
-                {link}
-              </AppText>
-              <View style={styles.row}>
-                <Pressable
-                  style={styles.action}
-                  onPress={() =>
-                    void Share.share({ message: link }).catch(() =>
-                      Alert.alert("Unable to share link"),
-                    )
+      <ScreenGradient>
+        <View style={{ paddingHorizontal: 16 }}>
+          <View style={styles.profile}>
+            <View style={styles.identity}>
+              <View style={styles.avatar}>
+                <ImageKitImage
+                  uri={data.photo}
+                  style={styles.avatarImage}
+                  fallback={
+                    <AppIcon
+                      name="person"
+                      size={48}
+                      color={colors.brand[800]}
+                    />
                   }
-                >
-                  <AppText color={colors.paper} weight="bold">
-                    Share link
-                  </AppText>
-                </Pressable>
-                <Pressable
-                  style={styles.secondary}
-                  onPress={() =>
-                    void Linking.openURL(link).catch(() =>
-                      Alert.alert("Unable to open link"),
-                    )
-                  }
-                >
-                  <AppText color={colors.heading} weight="bold">
-                    Open link
-                  </AppText>
-                </Pressable>
-              </View>
-            </>
-          ) : (
-            <Pressable
-              disabled={sharing}
-              style={styles.action}
-              onPress={consent}
-            >
-              <AppText color={colors.paper} weight="bold">
-                {sharing ? "Creating…" : "Create public link"}
-              </AppText>
-            </Pressable>
-          )}
-        </View>
-        <View style={styles.rating}>
-          <View style={styles.score}>
-            <AppText size="xxl" weight="bold">
-              {data.average?.toFixed(1) ?? "—"}{" "}
-              <AppText color="#B28A28" size="xxl">
-                ★
-              </AppText>
-            </AppText>
-            <AppText weight="bold" size="sm">
-              Overall rating
-            </AppText>
-          </View>
-          <View style={{ flex: 1, gap: 5 }}>
-            {data.distribution.map((row) => (
-              <View key={row.stars} style={styles.row}>
-                <AppText size="xs">{row.stars}</AppText>
-                <View style={styles.track}>
-                  <View
-                    style={[
-                      styles.bar,
-                      {
-                        width:
-                          (data.total ? (row.count / data.total) * 100 : 0) +
-                          "%",
-                      } as { width: `${number}%` },
-                    ]}
-                  />
-                </View>
-                <AppText size="xs" weight="bold" style={{ minWidth: 30 }}>
-                  {row.count}
-                </AppText>
-              </View>
-            ))}
-          </View>
-        </View>
-      </View>
-      <View style={styles.tabs}>
-        {tabs.map((item, i) => (
-          <Pressable
-            key={item}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: item === tab }}
-            onPress={() => setTab(item)}
-            style={[styles.tab, item === tab && styles.selected]}
-          >
-            <AppIcon name={icons[i]} size={18} color={colors.brand[800]} />
-            <AppText size="xs" weight="bold" style={{ textAlign: "center" }}>
-              {item}
-            </AppText>
-          </Pressable>
-        ))}
-      </View>
-      {tab === tabs[0] ? (
-        <>
-          {data.reviews.length === 0 && (
-            <AppText style={styles.message}>No visible reviews yet.</AppText>
-          )}
-          {data.reviews.map((review) => (
-            <View key={review.id} style={styles.review}>
-              <View style={styles.reviewer}>
-                <AppIcon
-                  name="person-outline"
-                  size={26}
-                  color={colors.heading}
                 />
-              </View>
-              <View style={{ flex: 1, gap: 3 }}>
-                <AppText weight="bold">{review.name}</AppText>
-                <AppText color="#B28A28" size="sm">
-                  {"★".repeat(review.stars)}
-                  {"☆".repeat(5 - review.stars)} {review.stars}
-                </AppText>
-                {!!review.comment && (
-                  <AppText size="sm">{review.comment}</AppText>
+                {data.verified && (
+                  <View style={styles.check}>
+                    <AppIcon
+                      name="shield-checkmark"
+                      size={26}
+                      color={colors.brand[800]}
+                    />
+                  </View>
                 )}
               </View>
+              <View style={{ flex: 1, gap: 4 }}>
+                <View style={styles.row}>
+                  <AppText size="xl" weight="bold" style={{ flexShrink: 1 }}>
+                    {data.name}
+                  </AppText>
+                  {data.verified && (
+                    <AppIcon
+                      name="checkmark-circle"
+                      size={21}
+                      color={colors.brand[800]}
+                    />
+                  )}
+                </View>
+                {data.age !== null && (
+                  <AppText size="sm">Age: {data.age} years</AppText>
+                )}
+                {data.experienceYears !== null && (
+                  <AppText size="sm">
+                    Experience: {data.experienceYears} years
+                  </AppText>
+                )}
+                {(data.city || data.state) && (
+                  <View style={styles.row}>
+                    <AppIcon
+                      name="location"
+                      size={15}
+                      color={colors.brand[800]}
+                    />
+                    <AppText size="sm">
+                      {[data.city, data.state].filter(Boolean).join(", ")}
+                    </AppText>
+                  </View>
+                )}
+              </View>
+              <View style={styles.ratingBadge}>
+                <AppText weight="bold">
+                  {data.average?.toFixed(1) ?? "—"} ★
+                </AppText>
+                <AppText size="xs">{data.total} reviews</AppText>
+              </View>
             </View>
-          ))}
-          {!!error && <AppText>{error}</AppText>}
-          {data.hasMore && (
-            <Pressable disabled={busy} style={styles.secondary} onPress={more}>
-              <AppText weight="bold">
-                {busy ? "Loading…" : "Load more reviews"}
-              </AppText>
-            </Pressable>
-          )}
-        </>
-      ) : tab === tabs[1] ? (
-        <View style={styles.profile}>
-          {data.vehicle ? (
-            <>
-              <AppText weight="bold">
-                {data.vehicle.make} · {data.vehicle.category}
-              </AppText>
-              <View style={styles.photos}>
-                {data.vehicle.photos.map((photo, i) => (
-                  <ImageKitImage
-                    key={i}
-                    uri={photo}
-                    style={styles.photo}
-                    fallback={<AppText>Photo unavailable</AppText>}
-                  />
+            <View style={styles.stats}>
+              <Stat
+                icon="car-outline"
+                value={String(data.completedTrips)}
+                label="Trips completed"
+              />
+              <Stat
+                icon="people-outline"
+                value={
+                  data.experienceYears === null
+                    ? "—"
+                    : data.experienceYears + " years"
+                }
+                label="Experience"
+              />
+              <Stat
+                icon="shield-checkmark-outline"
+                value={data.verified ? "Verified" : "Not verified"}
+                label="Driver status"
+              />
+            </View>
+            <View style={styles.linkBox}>
+              <AppText weight="bold">Public profile link</AppText>
+              {link ? (
+                <>
+                  <AppText selectable size="sm" color={colors.brand[800]}>
+                    {link}
+                  </AppText>
+                  <AppText size="xs">
+                    Anyone with this link can see your public profile and
+                    contact your registered number.
+                  </AppText>
+                  <View style={styles.row}>
+                    <Pressable
+                      style={styles.action}
+                      onPress={() =>
+                        void Share.share({ message: link }).catch(() =>
+                          Alert.alert("Unable to share link"),
+                        )
+                      }
+                    >
+                      <AppText color={colors.paper} weight="bold">
+                        Share link
+                      </AppText>
+                    </Pressable>
+                    <Pressable
+                      style={styles.secondary}
+                      onPress={() =>
+                        void Linking.openURL(link).catch(() =>
+                          Alert.alert("Unable to open link"),
+                        )
+                      }
+                    >
+                      <AppText color={colors.heading} weight="bold">
+                        Open link
+                      </AppText>
+                    </Pressable>
+                  </View>
+                </>
+              ) : (
+                <AppText size="sm">
+                  Your permanent public link becomes available after a Review &
+                  Rating subscription or ride allocation.
+                </AppText>
+              )}
+            </View>
+            <View style={styles.rating}>
+              <View style={styles.score}>
+                <AppText size="xxl" weight="bold">
+                  {data.average?.toFixed(1) ?? "—"}{" "}
+                  <AppText color="#B28A28" size="xxl">
+                    ★
+                  </AppText>
+                </AppText>
+                <AppText weight="bold" size="sm">
+                  Overall rating
+                </AppText>
+              </View>
+              <View style={{ flex: 1, gap: 5 }}>
+                {data.distribution.map((row) => (
+                  <View key={row.stars} style={styles.row}>
+                    <AppText size="xs">{row.stars}</AppText>
+                    <View style={styles.track}>
+                      <View
+                        style={[
+                          styles.bar,
+                          {
+                            width:
+                              (data.total
+                                ? (row.count / data.total) * 100
+                                : 0) + "%",
+                          } as { width: `${number}%` },
+                        ]}
+                      />
+                    </View>
+                    <AppText size="xs" weight="bold" style={{ minWidth: 30 }}>
+                      {row.count}
+                    </AppText>
+                  </View>
                 ))}
               </View>
-              {!data.vehicle.photos.length && (
-                <AppText>No public vehicle photos available.</AppText>
-              )}
-            </>
-          ) : (
-            <AppText>No vehicle details available.</AppText>
-          )}
+            </View>
+          </View>
         </View>
-      ) : (
-        <View style={styles.profile}>
-          <AppText weight="bold">About driver</AppText>
-          <AppText>{data.about || "No description available."}</AppText>
+      </ScreenGradient>
+      <View style={{ paddingHorizontal: 16, gap: 12 }}>
+        <View style={styles.tabs}>
+          {tabs.map((item, i) => (
+            <Pressable
+              key={item}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: item === tab }}
+              onPress={() => setTab(item)}
+              style={[styles.tab, item === tab && styles.selected]}
+            >
+              <AppIcon name={icons[i]} size={18} color={colors.brand[800]} />
+              <AppText size="xs" weight="bold" style={{ textAlign: "center" }}>
+                {item}
+              </AppText>
+            </Pressable>
+          ))}
         </View>
-      )}
+        {tab === tabs[0] ? (
+          <>
+            {data.reviews.length === 0 && (
+              <AppText style={styles.message}>No visible reviews yet.</AppText>
+            )}
+            {data.reviews.map((review) => (
+              <View key={review.id} style={styles.review}>
+                <View style={styles.reviewer}>
+                  <AppIcon
+                    name="person-outline"
+                    size={26}
+                    color={colors.heading}
+                  />
+                </View>
+                <View style={{ flex: 1, gap: 3 }}>
+                  <AppText weight="bold">{review.name}</AppText>
+                  <AppText color="#B28A28" size="sm">
+                    {"★".repeat(review.stars)}
+                    {"☆".repeat(5 - review.stars)} {review.stars}
+                  </AppText>
+                  {!!review.comment && (
+                    <AppText size="sm">{review.comment}</AppText>
+                  )}
+                </View>
+              </View>
+            ))}
+            {!!error && <AppText>{error}</AppText>}
+            {data.hasMore && (
+              <Pressable
+                disabled={busy}
+                style={styles.secondary}
+                onPress={more}
+              >
+                <AppText weight="bold">
+                  {busy ? "Loading…" : "Load more reviews"}
+                </AppText>
+              </Pressable>
+            )}
+          </>
+        ) : tab === tabs[1] ? (
+          <View style={styles.profile}>
+            {(data.vehicles ?? (data.vehicle ? [data.vehicle] : [])).length ? (
+              (data.vehicles ?? (data.vehicle ? [data.vehicle] : [])).map(
+                (vehicle, i) => (
+                  <View key={vehicle.id ?? i} style={{ gap: 8 }}>
+                    <AppText weight="bold">
+                      {vehicle.make} {vehicle.model} · {vehicle.category}
+                    </AppText>
+                    {!!vehicle.registration && (
+                      <AppText size="sm">{vehicle.registration}</AppText>
+                    )}
+                    <AppText size="sm">
+                      {[
+                        vehicle.colour,
+                        vehicle.seats ? vehicle.seats + " seats" : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </AppText>
+                    <View style={styles.photos}>
+                      {vehicle.photos.map((photo, j) => (
+                        <ImageKitImage
+                          key={j}
+                          uri={photo}
+                          style={styles.photo}
+                          fallback={<AppText>Photo unavailable</AppText>}
+                        />
+                      ))}
+                    </View>
+                    {!vehicle.photos.length && (
+                      <AppText>No public vehicle photos available.</AppText>
+                    )}
+                    {!!vehicle.video && (
+                      <Pressable
+                        style={styles.secondary}
+                        onPress={() =>
+                          void Linking.openURL(vehicle.video!).catch(() =>
+                            Alert.alert("Unable to play video"),
+                          )
+                        }
+                      >
+                        <AppText weight="bold">Play vehicle video</AppText>
+                      </Pressable>
+                    )}
+                  </View>
+                ),
+              )
+            ) : (
+              <AppText>No vehicle details available.</AppText>
+            )}
+          </View>
+        ) : (
+          <View style={styles.profile}>
+            <AppText weight="bold">About driver</AppText>
+            <AppText>{data.about || "No description available."}</AppText>
+          </View>
+        )}
+      </View>
     </ScrollView>
   );
 }
@@ -434,7 +457,7 @@ function Stat({
   );
 }
 const styles = StyleSheet.create({
-  content: { padding: 16, gap: 12, backgroundColor: colors.lavender },
+  content: { gap: 12, backgroundColor: colors.paper },
   message: { padding: 24, gap: 14, alignItems: "center" },
   profile: {
     backgroundColor: colors.paper,

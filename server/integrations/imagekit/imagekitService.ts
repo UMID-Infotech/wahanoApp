@@ -64,3 +64,6 @@ export const uploadImage = async ({
 export const deleteImage = async (fileId: string): Promise<void> => {
   await getClient().files.delete(fileId);
 };
+
+export const getImageKitFile = async (fileId: string) =>
+  getClient().files.get(fileId);

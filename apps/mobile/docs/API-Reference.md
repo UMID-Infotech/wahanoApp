@@ -42,3 +42,10 @@ Re-fetch on network loss before retry. Keep pending, failed, cancelled and verif
 Confirm OTP, private uploads, support ticket CRUD, general notifications, invoices, analytics totals, activation confirmation and generic service checkout with the backend owner. Keep unfinished writes disabled. For demo fixtures label the source clearly and exclude fixtures from release.
 ### Validation policy
 Capture HTTP method, path, test role, redacted request and response, status, device build and backend revision. Handle validation messages on 400, restricted sessions on 401 or 403, missing records on 404 and timeouts with a safe read retry. Never automatically replay a charge.
+
+## MOBILE-10B / 10C / 11 — Driver public profile and editing
+
+- GET /api/driver/review-profile?page=1 returns the driver's own profile, rating and eligible stable public code. The legacy POST /api/driver/review-profile/share returns the existing/eligible code; the app does not require this action.
+- GET /api/public/driver-profiles/:code?page=1 is public. Eligibility is a successful subscription (including expired) or allocated trial rides (even if exhausted); inactive/restricted drivers and ineligible codes return 404. Only public profile fields and public vehicle media are exposed.
+- GET /api/driver/profile and POST /api/driver/profile read/update owner profile. POST /api/driver/profile/vehicle adds or edits the owner's vehicle. See profileManagement.ts for field validation.
+- POST /api/driver/profile/media/authorize accepts slot, optional vehicle ID, MIME and size; returns a scoped ImageKit upload URL, signed fields and completion ticket. Upload directly to ImageKit, then POST /api/driver/profile/media/complete with ticket and fileId. POST /api/driver/profile/media/remove accepts slot and optional vehicle ID. Slots are avatar, photo0–photo5 and video. Never upload private verification evidence using these public-media routes.

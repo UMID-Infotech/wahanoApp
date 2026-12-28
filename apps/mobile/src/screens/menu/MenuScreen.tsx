@@ -86,7 +86,7 @@ export default function MenuScreen() {
             ))}
           </View>
           <Section title="My Account" items={[
-            { label: "Profile", icon: "person-outline" },
+            { label: "Profile", icon: "person-outline", action: () => router.push(status === "authenticated" ? "/profile" : "/login") },
             { label: "Verification", icon: "shield-checkmark-outline" },
             { label: "Wallet", icon: "wallet-outline" },
             { label: "My Review & Rating", icon: "star-outline", action: () => router.push(status === "authenticated" ? "/my-review-rating" : "/login") },

@@ -45,10 +45,27 @@ export function tileWidth(width: number, columns: number, gap: number) {
 }
 
 // Preserve existing imports while keeping card settings in one module.
-export { cardFrame, cardGradients, getCardGradient, getCardStyle } from "./cards";
+export {
+  cardFrame,
+  cardGradients,
+  getCardGradient,
+  getCardStyle,
+} from "./cards";
 
 // Relative to the shared ImageKit wahano folder. Resolve with assetUrl.
 export const sharedArtwork = {
   lavenderIce: "backgrounds/lavender-ice.png",
   driverReputation: "illustrations/driver-reputation.png",
 } as const;
+
+// Shared header-to-content transition for mobile and public web profile.
+export const screenGradient =
+  "linear-gradient(to bottom, " +
+  driverTheme.navy +
+  " 0%, " +
+  driverTheme.navy +
+  " 35%, #263D8C 55%, #A9B5DD 100%)";
+export const screenGradientTail =
+  "linear-gradient(to bottom, #A9B5DD 0%, #EDF0FA 65%, " +
+  driverTheme.white +
+  " 100%)";

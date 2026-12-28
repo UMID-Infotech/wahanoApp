@@ -5,7 +5,7 @@ import mongoose from "mongoose";
 import express from "express";
 import cookieParser from "cookie-parser";
 
-test("own and public review profile: share consent, ratings, privacy, no purchase required", async (t) => {
+test("own and public review profile: automatic eligibility, ratings, privacy, exhausted trial and expired subscription", async (t) => {
   process.argv.push("--demo");
   process.env.JWT_SECRET = randomUUID();
   const db = "mobile_review_" + randomUUID().replaceAll("-", "");
@@ -24,7 +24,7 @@ test("own and public review profile: share consent, ratings, privacy, no purchas
     await import("../server/modules/drivers/driverRoutes.ts");
   const { publicReviewProfile } =
     await import("../server/modules/reviews/profile.ts");
-  const { Review, Ride, Subscription } =
+  const { Review, Ride, Subscription, Trial } =
     await import("../server/modules/reviews/models.ts");
   const { Profile, Vehicle } =
     await import("../server/modules/operations/models.ts");
@@ -121,7 +121,7 @@ test("own and public review profile: share consent, ratings, privacy, no purchas
     const raw = await res.text();
     assert.equal(res.status, expected, path + " " + raw);
     return {
-      data: JSON.parse(raw || "{}"),
+      data: raw.startsWith("{") ? JSON.parse(raw) : {},
       cookie: res.headers.get("set-cookie")?.split(";")[0],
     };
   }
@@ -145,14 +145,23 @@ test("own and public review profile: share consent, ratings, privacy, no purchas
   assert.deepEqual(own.vehicle.photos, [
     "https://ik.imagekit.io/test/rear.png",
   ]);
-  await request("/driver/review-profile/share", "POST", {}, cookie, 400);
+  await request("/driver/review-profile/share", "POST", {}, cookie, 403);
+  await Subscription.collection.insertOne({ driver: u._id, status: "pending" });
+  assert.equal(
+    (await request("/driver/review-profile", "GET", undefined, cookie)).data
+      .publicCode,
+    null,
+  );
+  await Subscription.deleteMany({ driver: u._id });
+  await Trial.create({
+    driver: u._id,
+    kind: "default",
+    allocated: 5,
+    used: 5,
+    rules,
+  });
   const { publicCode } = (
-    await request(
-      "/driver/review-profile/share",
-      "POST",
-      { consent: true },
-      cookie,
-    )
+    await request("/driver/review-profile", "GET", undefined, cookie)
   ).data;
   assert.ok(publicCode);
   const publicData = (await request("/public/" + publicCode)).data;
@@ -179,12 +188,229 @@ test("own and public review profile: share consent, ratings, privacy, no purchas
     ).data.publicCode,
     publicCode,
   );
+  await Trial.deleteMany({ driver: u._id });
   await Subscription.collection.insertOne({
     driver: u._id,
     status: "expired",
     endsAt: new Date(0),
   });
   assert.equal((await request("/public/" + publicCode)).data.total, 27);
+  const profilePath = "/driver/profile";
+  const before = (await request(profilePath, "GET", undefined, cookie)).data;
+  assert.equal(before.phone, u.phone);
+  const edited = (
+    await request(
+      profilePath,
+      "POST",
+      {
+        name: "Updated Driver",
+        email: "test@example.invalid",
+        birthDate: "1990-03-01",
+        experienceYears: 8,
+        state: "Uttar Pradesh",
+        city: "Noida",
+        about: "Local test bio",
+        phone: "9000009999",
+        isVerified: true,
+      },
+      cookie,
+    )
+  ).data;
+  assert.equal(edited.name, "Updated Driver");
+  assert.equal(edited.phone, u.phone);
+  assert.equal((await request("/public/" + publicCode)).data.city, "Noida");
+  const added = (
+    await request(
+      profilePath + "/vehicle",
+      "POST",
+      {
+        registration: "TESTVEHICLE2",
+        make: "Test Brand",
+        category: "Car",
+        model: "Test Model",
+        colour: "Blue",
+        seats: 4,
+        showRegistration: false,
+      },
+      cookie,
+    )
+  ).data;
+  assert.equal(added.vehicles.length, 2);
+  const newVehicle = added.vehicles.find(
+    (v) => v.registration === "TESTVEHICLE2",
+  );
+  const visible = (await request("/public/" + publicCode)).data.vehicles.find(
+    (v) => v.id === newVehicle.id,
+  );
+  assert.equal(visible.registration, null);
+  await request(
+    profilePath + "/vehicle",
+    "POST",
+    {
+      id: String(v._id),
+      registration: "CHANGEVERIFY",
+      make: "Test",
+      category: "Car",
+      model: "",
+      colour: "",
+      seats: null,
+      showRegistration: false,
+    },
+    cookie,
+    409,
+  );
+  const foreign = await Vehicle.create({
+    driver: new mongoose.Types.ObjectId(),
+    registration: "FOREIGNTEST",
+    make: "Other",
+    category: "Car",
+  });
+  await request(
+    profilePath + "/vehicle",
+    "POST",
+    {
+      id: String(foreign._id),
+      registration: "FOREIGNTEST",
+      make: "Other",
+      category: "Car",
+      model: "",
+      colour: "",
+      seats: null,
+      showRegistration: false,
+    },
+    cookie,
+    404,
+  );
+  await request(
+    profilePath + "/media/authorize",
+    "POST",
+    {
+      slot: "photo0",
+      vehicle: String(foreign._id),
+      mime: "image/jpeg",
+      size: 100,
+    },
+    cookie,
+    404,
+  );
+  await request(
+    profilePath + "/media/remove",
+    "POST",
+    { slot: "photo0", vehicle: String(foreign._id) },
+    cookie,
+    404,
+  );
+  await request(
+    profilePath + "/media/authorize",
+    "POST",
+    { slot: "avatar", mime: "image/jpeg", size: 100 },
+    cookie,
+    503,
+  );
+  const { env } = await import("../server/config/env.ts");
+  const { Files } = await import("@imagekit/nodejs/resources/files");
+  const jwt = (await import("jsonwebtoken")).default;
+  env.IMAGEKIT_PRIVATE_KEY = "private_mock_only";
+  env.IMAGEKIT_PUBLIC_KEY = "public_mock_only";
+  let filePath = "",
+    mime = "image/jpeg",
+    size = 100,
+    duration = undefined;
+  t.mock.method(Files.prototype, "get", async (fileId) => ({
+    fileId,
+    filePath,
+    url: "https://ik.imagekit.io/test/" + fileId,
+    mime,
+    size,
+    duration,
+    isPrivateFile: false,
+  }));
+  const removed = [];
+  t.mock.method(Files.prototype, "delete", async (fileId) => {
+    removed.push(fileId);
+  });
+  const authz = (
+    await request(
+      profilePath + "/media/authorize",
+      "POST",
+      { slot: "avatar", mime, size },
+      cookie,
+    )
+  ).data;
+  assert.equal(authz.url, "https://upload.imagekit.io/api/v2/files/upload");
+  const claims = jwt.verify(authz.fields.token, env.IMAGEKIT_PRIVATE_KEY);
+  assert.equal(claims.folder, authz.fields.folder);
+  assert.ok(claims.checks.includes("5242880"));
+  filePath = "/wrong/owner.jpg";
+  await request(
+    profilePath + "/media/complete",
+    "POST",
+    { ticket: authz.ticket, fileId: "fakeavatar123" },
+    cookie,
+    403,
+  );
+  filePath = authz.fields.folder + "/" + authz.fields.fileName;
+  await request(
+    profilePath + "/media/complete",
+    "POST",
+    { ticket: authz.ticket, fileId: "fakeavatar123" },
+    cookie,
+  );
+  assert.equal(
+    (await request("/public/" + publicCode)).data.photo,
+    "https://ik.imagekit.io/test/fakeavatar123",
+  );
+  await request(
+    profilePath + "/media/remove",
+    "POST",
+    { slot: "avatar" },
+    cookie,
+  );
+  assert.ok(removed.includes("fakeavatar123"));
+  const photoAuth = async () => (
+    await request(profilePath + "/media/authorize", "POST",
+      { slot: "photo0", vehicle: newVehicle.id, mime, size }, cookie)
+  ).data;
+  for (const id of ["fakephoto123", "fakephoto456"]) {
+    const photo = await photoAuth();
+    filePath = photo.fields.folder + "/" + photo.fields.fileName;
+    await request(profilePath + "/media/complete", "POST",
+      { ticket: photo.ticket, fileId: id }, cookie);
+  }
+  assert.ok(removed.includes("fakephoto123"));
+  assert.deepEqual(
+    (await request("/public/" + publicCode)).data.vehicles.find(
+      (v) => v.id === newVehicle.id,
+    ).photos,
+    ["https://ik.imagekit.io/test/fakephoto456"],
+  );
+  mime = "video/mp4";
+  size = 1024;
+  duration = 40;
+  const videoAuth = (
+    await request(
+      profilePath + "/media/authorize",
+      "POST",
+      { slot: "video", vehicle: newVehicle.id, mime, size },
+      cookie,
+    )
+  ).data;
+  filePath = videoAuth.fields.folder + "/" + videoAuth.fields.fileName;
+  await request(
+    profilePath + "/media/complete",
+    "POST",
+    { ticket: videoAuth.ticket, fileId: "fakevideo123" },
+    cookie,
+  );
+  assert.equal(
+    (await request("/public/" + publicCode)).data.vehicles.find(
+      (v) => v.id === newVehicle.id,
+    ).video,
+    "https://ik.imagekit.io/test/fakevideo123",
+  );
+  // No live provider calls: both ImageKit metadata and deletion were mocked.
+  env.IMAGEKIT_PRIVATE_KEY = "";
+  env.IMAGEKIT_PUBLIC_KEY = "";
   await User.updateOne({ _id: u._id }, { status: "inactive" });
   await request("/public/" + publicCode, "GET", undefined, "", 404);
 });

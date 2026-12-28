@@ -1,3 +1,4 @@
+import { profileManagement } from "./profileManagement.js";
 import { ownReviewProfile } from "../reviews/profile.js";
 import { driverRequests } from "../finance/requests.js";
 import { subscriptions } from "../reviews/subscriptions.js";
@@ -20,6 +21,7 @@ router.use("/payment-requests", driverRequests);
 router.use("/subscriptions", subscriptions);
 router.use("/rides", driverRides);
 router.use("/review-profile", ownReviewProfile);
+router.use("/profile", profileManagement);
 router.use("/verification", selfVerification);
 router.get("/wallet", wallets);
 

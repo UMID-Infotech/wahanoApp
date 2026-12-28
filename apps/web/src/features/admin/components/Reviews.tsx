@@ -309,6 +309,11 @@ function Operations({
         <div className="flex flex-wrap items-center gap-3">
           {can("grant") && (
             <>
+              <p className="text-sm text-muted-foreground">
+                Ride allocation enables the driver’s permanent public profile
+                and registered contact number. Inform the driver before
+                allocation.
+              </p>
               <Button
                 disabled={!driver || grant.isPending}
                 onClick={() => grant.mutate()}
