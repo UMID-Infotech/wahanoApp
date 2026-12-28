@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import Service from "../server/modules/services/Service.ts";
+import Service, {
+  initializeServiceCatalog,
+} from "../server/modules/services/Service.ts";
 import {
   listServices,
   saveService,
@@ -15,7 +17,7 @@ const blank = {
   displayOrder: 1,
   isActive: false,
 };
-const call = async (handler, body = {}, id) => {
+const call = async (handler, body = {}, id, role) => {
   const response = {
     code: 200,
     status(code) {
@@ -26,7 +28,10 @@ const call = async (handler, body = {}, id) => {
       this.data = data;
     },
   };
-  await handler({ body, params: { id }, query: {} }, response);
+  await handler(
+    { body, params: { id }, query: {}, user: role ? { role } : undefined },
+    response,
+  );
   return response;
 };
 test("service names generate valid slugs and unique punctuation is normalized", () => {
@@ -52,6 +57,77 @@ test("legacy Safar and Review return fixed workflows, only admins get the option
     (await call(listServices(false))).data.integrationOptions,
     undefined,
   );
+});
+test("catalog initialization only initializes indexes and never creates defaults", async (t) => {
+  const init = t.mock.method(Service, "init", async () => Service);
+  const update = t.mock.method(Service, "updateOne", async () => {
+    throw Error("unexpected upsert");
+  });
+  const create = t.mock.method(Service, "create", async () => {
+    throw Error("unexpected create");
+  });
+  await initializeServiceCatalog();
+  assert.equal(init.mock.callCount(), 1);
+  assert.equal(update.mock.callCount(), 0);
+  assert.equal(create.mock.callCount(), 0);
+});
+test("missing built-in templates are not service rows and only owner receives them", async (t) => {
+  const record = new Service({ ...blank, code: "SAFAR_SURAKSHA" });
+  t.mock.method(Service, "find", () => ({
+    select: () => ({ sort: async () => [record] }),
+  }));
+  const { data } = await call(listServices(true), {}, undefined, "admin");
+  assert.equal(data.services.length, 1);
+  assert.deepEqual(
+    data.builtInTemplates.map((t) => t.code),
+    ["REVIEW_RATING"],
+  );
+  assert.equal(data.builtInTemplates[0].integration, "subscription");
+  assert.deepEqual(
+    (await call(listServices(true), {}, undefined, "sub_admin")).data
+      .builtInTemplates,
+    [],
+  );
+  assert.equal(
+    (await call(listServices(false))).data.builtInTemplates,
+    undefined,
+  );
+});
+test("owner can create a missing built-in only explicitly, inactive and with fixed identity", async (t) => {
+  const create = t.mock.method(
+    Service,
+    "create",
+    async (fields) => new Service(fields),
+  );
+  const review = {
+    ...blank,
+    name: "Wahano Review & Rating",
+    code: "REVIEW_RATING",
+    slug: "wahano-review-rating",
+    serviceType: "wahano",
+    integration: "subscription",
+    templateCode: "REVIEW_RATING",
+  };
+  for (const [body, role, status] of [
+    [{ ...review, templateCode: undefined }, "admin", 409],
+    [review, "sub_admin", 403],
+    [{ ...review, slug: "wrong" }, "admin", 409],
+    [{ ...review, isActive: true }, "admin", 400],
+    [{ ...review, purchaseEnabled: true }, "admin", 400],
+    [{ ...review, serviceType: "third_party" }, "admin", 400],
+    [{ ...review, integration: "lawyered" }, "admin", 400],
+    [{ ...review, pricePaise: 100 }, "admin", 400],
+  ])
+    assert.equal((await call(saveService, body, undefined, role)).code, status);
+  assert.equal(create.mock.callCount(), 0);
+  const { code, data } = await call(saveService, review, undefined, "admin");
+  assert.equal(code, 201);
+  assert.equal(data.service.builtIn, true);
+  assert.equal(data.service.isActive, false);
+  assert.equal(data.service.purchaseEnabled, false);
+  assert.equal(data.service.webVisible, false);
+  assert.equal(data.service.mobileVisible, false);
+  assert.equal(data.service.integration, "subscription");
 });
 test("new external services stay unconnected and cannot impersonate Lawyered", async (t) => {
   const create = t.mock.method(

@@ -9,6 +9,7 @@ import { validIcon } from "./serviceIcons.js";
 import { publicOffers, publicReviewRates } from "./publicOffers.js";
 import Service, { defaults, visible, serviceKind } from "./Service.js";
 import mongoose from "mongoose";
+import { ROLES } from "../../constants/roles.js";
 const isBuiltIn = (code: string) => defaults.some((item) => item.code === code);
 function adminService(s: InstanceType<typeof Service>) {
   const serviceType =
@@ -180,7 +181,27 @@ export const listServices =
     }
     res.json({
       success: true,
-      ...(admin ? { integrationOptions } : {}),
+      ...(admin
+        ? {
+            integrationOptions,
+            builtInTemplates:
+              req.user?.role === ROLES.ADMIN
+                ? defaults
+                    .filter(
+                      (template) =>
+                        !services.some((s) => s.code === template.code),
+                    )
+                    .map(({ code, slug, name, displayOrder }) => ({
+                      code,
+                      slug,
+                      name,
+                      displayOrder,
+                      serviceType: serviceKind(code),
+                      integration: integration({ code }),
+                    }))
+                : [],
+          }
+        : {}),
       services: admin ? services.map(adminService) : services,
     });
   };
@@ -256,15 +277,45 @@ export const saveService: RequestHandler = async (req, res) => {
       res.status(400).json({ message: "Enter a valid service code." });
       return;
     }
-    const builtin = current && isBuiltIn(current.code);
+    const template = defaults.find((item) => item.code === nextCode);
+    const templateCode = req.body.templateCode;
+    const creatingBuiltIn = !current && !!template && templateCode === nextCode;
     if (
-      (builtin && (current.slug !== slug || current.code !== nextCode)) ||
-      (!builtin && isBuiltIn(nextCode))
+      templateCode !== undefined &&
+      (!creatingBuiltIn || req.user?.role !== ROLES.ADMIN)
+    ) {
+      res.status(req.user?.role !== ROLES.ADMIN ? 403 : 400).json({
+        message:
+          "Only the owner admin can explicitly add a missing built-in service.",
+      });
+      return;
+    }
+    const builtin = (current && isBuiltIn(current.code)) || creatingBuiltIn;
+    if (
+      (current &&
+        builtin &&
+        (current.slug !== slug || current.code !== nextCode)) ||
+      (!builtin && isBuiltIn(nextCode)) ||
+      (creatingBuiltIn && slug !== template?.slug)
     ) {
       res
         .status(409)
         .json({ message: "This service code or URL is reserved." });
       return;
+    }
+    if (creatingBuiltIn) {
+      if (isActive || flags.purchaseEnabled === true) {
+        res
+          .status(400)
+          .json({
+            message:
+              "Create the built-in service inactive with purchases disabled; activate it separately.",
+          });
+        return;
+      }
+      flags.purchaseEnabled = false;
+      flags.webVisible ??= false;
+      flags.mobileVisible ??= false;
     }
     if (
       current &&
@@ -286,7 +337,7 @@ export const saveService: RequestHandler = async (req, res) => {
       return;
     }
     const pricing: Record<string, number> = {};
-    if (!isBuiltIn(current?.code ?? code)) {
+    if (!builtin) {
       for (const key of [
         "pricePaise",
         "costPaise",
@@ -324,7 +375,7 @@ export const saveService: RequestHandler = async (req, res) => {
         : "";
     if (
       !["third_party", "wahano"].includes(serviceType) ||
-      (builtin && serviceType !== serviceKind(current.code)) ||
+      (builtin && serviceType !== serviceKind(nextCode)) ||
       typeof externalServiceId !== "string" ||
       externalServiceId.trim().length > 100
     ) {
@@ -337,6 +388,9 @@ export const saveService: RequestHandler = async (req, res) => {
     const badgeRequests =
       flags.badgeRequests ?? current?.badgeRequests ?? false;
     if (
+      (creatingBuiltIn &&
+        req.body.integration !==
+          integration({ code: nextCode, serviceType })) ||
       !validBinding(
         { code: nextCode, serviceType, badgeRequests },
         req.body.integration,
@@ -394,12 +448,10 @@ export const saveService: RequestHandler = async (req, res) => {
         ).select("+costPaise +externalServiceId")
       : await Service.create(fields);
     if (!service) {
-      res
-        .status(version === undefined ? 404 : 409)
-        .json({
-          success: false,
-          message: "Service changed or unavailable. Reload before saving.",
-        });
+      res.status(version === undefined ? 404 : 409).json({
+        success: false,
+        message: "Service changed or unavailable. Reload before saving.",
+      });
       return;
     }
     res.status(id ? 200 : 201).json({

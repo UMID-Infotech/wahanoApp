@@ -86,13 +86,69 @@ test("website content, visibility, pricing, purchase controls and history", asyn
   const login = async () =>
     (await request("/auth/login-mobile", "POST", { phone, password })).cookie;
   const old = await login();
-  const { default: Service, ensureServices } =
-    await import("../server/modules/services/Service.ts");
+  const {
+    default: Service,
+    ensureServices,
+    initializeServiceCatalog,
+  } = await import("../server/modules/services/Service.ts");
   const { default: Plan } =
     await import("../server/modules/safar-suraksha/SafarSurakshaPlan.ts");
   const { default: Application } =
     await import("../server/modules/safar-suraksha/SafarSurakshaApplication.ts");
   const { Banner } = await import("../server/modules/operations/models.ts");
+  await t.test(
+    "empty or deleted service catalog stays empty until explicit owner creation",
+    async () => {
+      await initializeServiceCatalog();
+      const catalog = "/admin/services";
+      const initial = await request(catalog, "GET", undefined, adminCookie);
+      assert.deepEqual(initial.services, []);
+      assert.equal(initial.builtInTemplates.length, 2);
+      const [safar, review] = initial.builtInTemplates;
+      const input = (template) => ({
+        ...template,
+        templateCode: template.code,
+        isActive: false,
+        purchaseEnabled: false,
+      });
+      const { service: first } = await request(
+        catalog,
+        "POST",
+        input(safar),
+        adminCookie,
+        201,
+      );
+      const { service: second } = await request(
+        catalog,
+        "POST",
+        input(review),
+        adminCookie,
+        201,
+      );
+      assert.equal(first.integration, "lawyered");
+      assert.equal(second.integration, "subscription");
+      assert.equal(second.isActive, false);
+      assert.equal(second.purchaseEnabled, false);
+      await request(catalog, "POST", input(review), adminCookie, 409);
+      // Explicit deletion in this disposable fixture only, simulating the reported issue.
+      await Service.deleteOne({ _id: second._id });
+      await initializeServiceCatalog();
+      const after = await request(catalog, "GET", undefined, adminCookie);
+      assert.deepEqual(
+        after.services.map((s) => s._id),
+        [first._id],
+      );
+      assert.deepEqual(
+        after.builtInTemplates.map((s) => s.code),
+        ["REVIEW_RATING"],
+      );
+      assert.equal((await Service.findById(first._id)).isActive, false);
+      assert.equal(await Service.findOne({ code: "REVIEW_RATING" }), null);
+      assert.deepEqual((await request("/services")).services, []);
+      // Clean only the temporary master created by this test before existing fixture setup.
+      await Service.deleteOne({ _id: first._id });
+    },
+  );
   await ensureServices();
   const service = await Service.findOne({ code: "SAFAR_SURAKSHA" });
   const edit = "/admin/services/" + service.id;

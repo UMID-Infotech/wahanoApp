@@ -91,7 +91,7 @@ async function load(code: string): Promise<Plan[]> {
 export function useServiceTerms(initial: Service, canCreateReview = true) {
   const query = useQuery({
     queryKey: ["service-terms", initial.code],
-    enabled: !!initial.builtIn,
+    enabled: !!initial.builtIn && !!initial._id,
     queryFn: () => load(initial.code),
     retry: false,
     gcTime: 0,

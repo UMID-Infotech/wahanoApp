@@ -5,10 +5,15 @@ export interface IntegrationOption {
   workflow: string;
   label: string;
 }
+export type BuiltInServiceTemplate = Pick<
+  Service,
+  "code" | "slug" | "name" | "displayOrder" | "serviceType" | "integration"
+>;
 export async function getAdminCatalog() {
   return apiRequest<{
     services: Service[];
     integrationOptions: IntegrationOption[];
+    builtInTemplates?: BuiltInServiceTemplate[];
   }>("/api/admin/services");
 }
 export interface Service {
@@ -47,7 +52,10 @@ export async function saveService(item: Service) {
   const { _id, builtIn: _builtIn, ...body } = item;
   const result = await apiRequest<{ service: Service }>(
     "/api/admin/services" + (_id ? "/" + _id : ""),
-    { method: _id ? "PUT" : "POST", body },
+    {
+      method: _id ? "PUT" : "POST",
+      body: !_id && _builtIn ? { ...body, templateCode: body.code } : body,
+    },
   );
   const saved = result?.service;
   if (
