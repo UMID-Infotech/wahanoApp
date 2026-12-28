@@ -88,13 +88,13 @@ export default function MenuScreen() {
           <Section title="My Account" items={[
             { label: "Profile", icon: "person-outline", action: () => router.push(status === "authenticated" ? "/profile" : "/login") },
             { label: "Verification", icon: "shield-checkmark-outline" },
-            { label: "Wallet", icon: "wallet-outline" },
+            { label: "Wallet", icon: "wallet-outline", action: () => router.push("/wallet") },
             { label: "My Review & Rating", icon: "star-outline", action: () => router.push(status === "authenticated" ? "/my-review-rating" : "/login") },
           ]} />
           <Section title="My Activity" items={[
             { label: "Rides", icon: "car-outline" },
-            { label: "My Purchase", icon: "receipt-outline" },
-            { label: "Payment History", icon: "card-outline" },
+            { label: "My Purchase", icon: "receipt-outline", action: () => router.push("/my-purchase") },
+            { label: "Payment History", icon: "card-outline", action: () => router.push("/payment-history") },
           ]} />
           <Section title="Communication" items={[
             { label: "Notifications", icon: "notifications-outline" },

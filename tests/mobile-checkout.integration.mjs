@@ -30,7 +30,8 @@ test("checkout registers the OTP driver once, safely transfers the session, and 
     await import("../server/modules/services/Service.ts");
   const { default: Plan } =
     await import("../server/modules/safar-suraksha/SafarSurakshaPlan.ts");
-  const { baseline } = await import("../server/modules/rules/rules.ts");
+  const { baseline, activeRules } =
+    await import("../server/modules/rules/rules.ts");
   await baseline();
   await User.init();
   const server = express()
@@ -202,10 +203,206 @@ test("checkout registers the OTP driver once, safely transfers the session, and 
   });
   assert.equal(String(application.user), String(account._id));
   assert.equal(await User.countDocuments({ phone }), 1);
+  // MOBILE-13: real checkout receipt is visible from the driver history,
+  // with provider activation kept separate from settlement.
+  const deniedHistory = await request("/driver/purchase-history");
+  assert.equal(deniedHistory.status, 401);
+  let history = await request(
+    "/driver/purchase-history",
+    undefined,
+    browser.cookie,
+  );
+  assert.equal(history.status, 200, JSON.stringify(history.body));
+  assert.equal(history.body.purchases.length, 1);
+  assert.equal(history.body.purchases[0].paymentStatus, "free");
+  assert.equal(history.body.payments.length, 1);
+  assert.equal(history.body.payments[0].amountPaise, 0);
+  const { Payment, Wallet, Batch, Ledger } =
+    await import("../server/modules/finance/models.ts");
+  const { Checkout } = await import("../server/modules/finance/wallet.ts");
+  const { Plan: ReviewPlan, Subscription } =
+    await import("../server/modules/reviews/models.ts");
+  const review = await Service.create({
+    code: "REVIEW_RATING",
+    slug: "review",
+    name: "Test Review",
+    isActive: true,
+    mobileVisible: true,
+    purchaseEnabled: true,
+  });
+  const rate = await ReviewPlan.create({
+    service: review._id,
+    name: "Review annual",
+    days: 365,
+    pricePaise: 10000,
+    costPaise: 0,
+    gstPercent: 0,
+    active: true,
+  });
+  const other = new mongoose.Types.ObjectId();
+  const now = new Date();
+  const expired = await Subscription.create({
+    driver: account._id,
+    plan: rate._id,
+    terms: { name: rate.name, days: 365, pricePaise: 10000, costPaise: 0 },
+    startsAt: new Date(+now - 366 * 86400000),
+    endsAt: new Date(+now - 86400000),
+    status: "active",
+    discountPercent: 0,
+  });
+  const walletRule = await activeRules("wallet");
+  const common = {
+    service: review._id,
+    source: "direct",
+    rules: walletRule.id,
+    gateway: "razorpay",
+    pricePaise: 10000,
+    discountPaise: 0,
+    taxPaise: 0,
+    walletPaise: 0,
+    amountPaise: 10000,
+    costPaise: 0,
+    commissionPaise: 0,
+  };
+  const paid = await Payment.create({
+    ...common,
+    driver: account._id,
+    subscription: expired._id,
+    status: "successful",
+    orderId: "order_history_paid",
+    paymentId: "pay_history_paid",
+    verifiedAt: now,
+  });
+  await Payment.create({
+    ...common,
+    driver: other,
+    status: "failed",
+    orderId: "order_other_private",
+  });
+  const ticketData = {
+    driver: account._id,
+    fingerprint: "test",
+    rules: walletRule.id,
+    rate: 100,
+    credit: 0,
+    discount: 0,
+    gst: 0,
+    total: 99,
+    state: "open",
+    plan: { name: { en: "Demo cover" } },
+  };
+  await Checkout.create({
+    ...ticketData,
+    orderId: "order_failed",
+    outcome: "failed",
+    failedPaymentId: "pay_failed",
+  });
+  await Checkout.create({
+    ...ticketData,
+    orderId: "order_pending",
+    outcome: "unverified",
+  });
+  await Checkout.create({
+    ...ticketData,
+    driver: other,
+    orderId: "order_other_ticket",
+  });
+  const wallet = await Wallet.findOneAndUpdate(
+    { driver: account._id },
+    { $set: { unused: 12 } },
+    { upsert: true, returnDocument: "after" },
+  );
+  const batch = await Batch.create({
+    wallet: wallet._id,
+    payment: paid._id,
+    rules: walletRule.id,
+    issued: 15,
+    remaining: 12,
+    unlockAt: new Date(0),
+  });
+  await Ledger.create({
+    wallet: wallet._id,
+    payment: paid._id,
+    batch: batch._id,
+    kind: "credit",
+    coins: 15,
+    coinPaise: 100,
+  });
+  history = await request(
+    "/driver/purchase-history",
+    undefined,
+    browser.cookie,
+  );
+  assert.equal(history.status, 200);
+  assert.equal(history.body.purchases.length, 4);
+  assert.equal(history.body.payments.length, 4);
+  assert.equal(
+    history.body.purchases.find((p) => p.id === expired.id).status,
+    "expired",
+  );
+  assert.deepEqual(
+    history.body.purchases.find((p) => p.id === expired.id).renewal,
+    { slug: "review", plan: rate.id },
+  );
+  assert.equal(
+    history.body.payments.find((p) => p.orderId === "order_failed").status,
+    "failed",
+  );
+  assert.equal(
+    history.body.payments.find((p) => p.orderId === "order_pending").status,
+    "pending",
+  );
+  assert.ok(!JSON.stringify(history.body).includes("order_other"));
+  const walletResult = await request(
+    "/driver/wallet",
+    undefined,
+    browser.cookie,
+  );
+  assert.equal(walletResult.status, 200);
+  assert.equal(walletResult.body.account.available, 12);
+  assert.equal(walletResult.body.account.earned, 15);
+  assert.equal(walletResult.body.account.redeemed, 3);
+  assert.equal(
+    walletResult.body.account.value,
+    12 * walletResult.body.rules.coinPaise,
+  );
+  await Service.updateOne({ _id: review._id }, { mobileVisible: false });
+  history = await request(
+    "/driver/purchase-history",
+    undefined,
+    browser.cookie,
+  );
+  assert.equal(
+    history.body.purchases.find((p) => p.id === expired.id).renewal,
+    undefined,
+  );
+  assert.equal(history.body.purchases.length, 4);
   await Service.updateOne({ _id: service._id }, { mobileVisible: false });
   assert.equal(
     (await request("/orders/wallet-quote", input, browser.cookie)).status,
     400,
+  );
+  // A matching contact cannot reveal a Safar purchase linked to a different user.
+  const { _id, freeKey, walletCheckout, ...legacyFields } =
+    application.toObject();
+  await Application.collection.insertOne({
+    ...legacyFields,
+    user: other,
+    applicationNumber: "OTHER-PRIVATE",
+  });
+  await Application.collection.insertOne({
+    ...legacyFields,
+    user: null,
+    applicationNumber: "LEGACY-OWN",
+  });
+  history = await request(
+    "/driver/purchase-history",
+    undefined,
+    browser.cookie,
+  );
+  assert.ok(history.body.purchases.some((p) => p.reference === "LEGACY-OWN"));
+  assert.ok(
+    !history.body.purchases.some((p) => p.reference === "OTHER-PRIVATE"),
   );
   const next = await request("/auth/checkout-grant", {}, registered.cookie);
   await User.updateOne(

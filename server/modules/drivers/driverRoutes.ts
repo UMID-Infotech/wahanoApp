@@ -1,3 +1,4 @@
+import { purchaseHistory } from "./purchaseHistory.js";
 import { profileManagement } from "./profileManagement.js";
 import { ownReviewProfile } from "../reviews/profile.js";
 import { driverRequests } from "../finance/requests.js";
@@ -24,6 +25,7 @@ router.use("/review-profile", ownReviewProfile);
 router.use("/profile", profileManagement);
 router.use("/verification", selfVerification);
 router.get("/wallet", wallets);
+router.get("/purchase-history", purchaseHistory);
 
 router.get("/safar-suraksha", getMySafarSuraksha);
 

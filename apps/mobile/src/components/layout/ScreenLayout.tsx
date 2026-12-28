@@ -1,10 +1,11 @@
 // apps/mobile/src/components/layout/ScreenLayout.tsx
-import { useRouter } from "expo-router";
-import type { ReactNode } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, type ReactNode } from "react";
 import { ApiError, apiRequest } from "../../api/apiClient";
 import { Alert, StyleSheet, View } from "react-native";
 
 import type { FooterTabKey } from "../../constants/footerConstants";
+import { useWallet } from "../../context/WalletContext";
 import { useSession } from "../../hooks/useSession";
 import { colors } from "../../theme/colors";
 import Header from "../common/Header";
@@ -23,6 +24,12 @@ export default function ScreenLayout({
 }: ScreenLayoutProps) {
   const router = useRouter();
   const { status, user, refreshSession } = useSession();
+  const wallet = useWallet();
+  useFocusEffect(
+    useCallback(() => {
+      void wallet.refresh();
+    }, [wallet.refresh]),
+  );
 
   const logout = async () => {
     try {
@@ -58,8 +65,9 @@ export default function ScreenLayout({
   const handleTabPress = (tab: FooterTabKey) => {
     if (tab === "home") router.navigate("/");
     if (tab === "menu") router.navigate("/menu");
-    if (tab === "rides" || tab === "purchases") {
-      Alert.alert(tab === "rides" ? "Rides" : "My Purchase", "Coming Soon");
+    if (tab === "purchases") router.navigate("/my-purchase");
+    if (tab === "rides") {
+      Alert.alert("Rides", "Coming Soon");
     }
   };
 
@@ -70,12 +78,16 @@ export default function ScreenLayout({
         userName={user?.name ?? null}
         isSessionLoading={status === "loading"}
         onLoginPress={handleLoginPress}
+        balancePaise={wallet.data?.account.value}
+        onWalletPress={() => router.navigate("/wallet")}
         onAvatarPress={confirmLogout}
       />
       <View style={styles.body}>
         {typeof children === "function" ? children(confirmLogout) : children}
       </View>
-      {activeTab && <Footer activeTab={activeTab} onTabPress={handleTabPress} />}
+      {activeTab && (
+        <Footer activeTab={activeTab} onTabPress={handleTabPress} />
+      )}
     </View>
   );
 }

@@ -134,3 +134,10 @@ Removed the two explanatory paragraphs from the shared public link card, retaini
 - Checkout form, OTP, plan summary, coupon, wallet, GST and confirmed receipt are native screens. The Razorpay-only WebView opens after the server creates an exact-amount order; it closes on callback and the app verifies the signed payment on the backend.
 - No external browser is used for checkout. Recognised UPI app intents can leave the payment window and return through the provider flow. Native SDK/full UPI intent and physical-device return compatibility still require test-mode verification before release.
 - Paid/uncertain orders are not treated as successful by the UI. Retry verification uses the original proof; gateway failures must be confirmed before allowing a new order. Process-death recovery is not part of this change.
+
+## MOBILE-13A/B/C — Purchase, wallet and payment history
+
+- Native My Purchase (footer and menu) lists the authenticated driver's Safar applications, Review subscriptions and recorded Safar checkout attempts. Payment and activation states are independent; historical entries stay visible after catalogue changes. Renew uses the current purchasable plan and ordinary checkout, never a historical price.
+- Wallet (header and menu) uses the existing driver wallet endpoint, actual available monetary value, earned/redeemed/locked/expired/reserved coin totals, current rules, batch validity and ledger history. Shared balance refreshes on screen focus and confirmed checkout. No top-up or withdrawal functionality.
+- Native Payment History shows recorded transaction amounts, service/plan, order/payment IDs and confirmation date; missing historical values remain unavailable instead of being invented.
+- Read-only history endpoint scopes records to the signed-in driver, including unlinked legacy Safar applications matching the registered phone. No database migration, new collections, provider calls or production deployment.

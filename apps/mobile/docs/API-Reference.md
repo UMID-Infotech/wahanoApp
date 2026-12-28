@@ -52,3 +52,7 @@ Capture HTTP method, path, test role, redacted request and response, status, dev
 
 ### MOBILE-10D / 11A
 The authenticated driver profile response also contains publicCode (null until eligible); it is the same stable code returned by the review profile endpoint. Admin directory reads do not provision codes. The app does not call the legacy share mutation. For media completion the backend verifies the scoped file identity and obtains provider metadata if the file details omit required type/size/duration. No provider credentials are sent to Expo.
+
+### MOBILE-13A/B/C — Driver account records
+- GET /api/driver/purchase-history (authenticated driver only, private/no-store) returns `purchases` and `payments` newest first. Both use integer paise amounts (null when unavailable), historical plan names, stored IDs and dates. Purchase rows also provide activation status, payment status, optional Lawyered status, activation/expiry dates, and an optional current catalogue renewal target. Safar checkout attempts are deduplicated against settled applications/payment records. No payment is initiated by this route.
+- GET /api/driver/wallet returns the existing account value in paise, coin totals, current admin rules, batches and ledger entries. The mobile header uses `account.value`; coin availability and redemption are calculated by the backend. No client-side credit or redemption mutations.

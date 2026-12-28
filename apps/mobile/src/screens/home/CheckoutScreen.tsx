@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ScrollView,
   StyleSheet,
@@ -39,6 +39,7 @@ import {
 } from "../../constants/loginConstants";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useServiceDetails } from "../../hooks/useServiceDetails";
+import { useWallet } from "../../context/WalletContext";
 import { useSession } from "../../hooks/useSession";
 import { colors } from "../../theme/colors";
 import { spacing } from "../../theme/spacing";
@@ -377,6 +378,10 @@ function PurchaseForm({
   const [gatewayOpen, setGatewayOpen] = useState(false);
   const [proof, setProof] = useState<PaymentProof>();
   const [receipt, setReceipt] = useState<Receipt>();
+  const { refresh: refreshWallet } = useWallet();
+  useEffect(() => {
+    if (receipt) void refreshWallet();
+  }, [receipt, refreshWallet]);
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
   const [message, setMessage] = useState("");
@@ -580,8 +585,8 @@ function PurchaseForm({
         </AppText>
         <Button
           fullWidth
-          label="Back to home"
-          onPress={() => router.replace("/")}
+          label="View my purchases"
+          onPress={() => router.replace("/my-purchase")}
         />
       </View>
     );

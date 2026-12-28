@@ -18,7 +18,7 @@ const native = {
 const shared = {
   "react/jsx-runtime": { jsx, jsxs: jsx, Fragment: "Fragment" },
   "react-native": native,
-  react: { useState: (initial) => [initial, () => {}] },
+  react: { useState: (initial) => [initial, () => {}], useCallback: (fn) => fn },
 };
 const theme = load("../../packages/theme/cards.ts");
 const driver = load("../../packages/theme/driver.ts", { "./cards": theme });
@@ -176,7 +176,8 @@ test("Home View All and bottom Menu navigate to the current destinations", () =>
   assert.deepEqual(calls.pop(), { pathname: "/service/[slug]", params: { slug: "slug-1" } });
 
   const { default: ScreenLayout } = load("./src/components/layout/ScreenLayout.tsx", {
-    "expo-router": { useRouter: () => router },
+    "expo-router": { useRouter: () => router, useFocusEffect: () => {} },
+    "../../context/WalletContext": { useWallet: () => ({ data: { account: { value: 1234 } }, refresh }) },
     "../../api/apiClient": {},
     "../../hooks/useSession": { useSession: () => ({ status: "ready", user: null }) },
     "../common/Header": "Header",
@@ -189,6 +190,11 @@ test("Home View All and bottom Menu navigate to the current destinations", () =>
   assert.equal(calls.pop(), "/");
   footer.props.onTabPress("rides");
   footer.props.onTabPress("purchases");
+  assert.equal(calls.pop(), "/my-purchase");
+  const header = list(ScreenLayout({ activeTab: "home", children: null }), "Header")[0];
+  assert.equal(header.props.balancePaise, 1234);
+  header.props.onWalletPress();
+  assert.equal(calls.pop(), "/wallet");
   assert.equal(calls.length, 0);
 });
 
