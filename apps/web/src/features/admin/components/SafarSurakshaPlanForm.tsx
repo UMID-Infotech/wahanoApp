@@ -323,8 +323,8 @@ export function SafarSurakshaPlanForm({
     );
     setPriceAmount(row?.pricePaise == null ? "" : String(row.pricePaise / 100));
     setCost(row?.costPaise == null ? "" : String(row.costPaise / 100));
-    setGstPercent(String(row?.gstPercent ?? 0));
-    setDays(String(row?.validityDays ?? 365));
+    setGstPercent(String(row?.gstPercent ?? ""));
+    setDays(String(row?.validityDays ?? ""));
   }
   const steps = [
     "Service",
@@ -355,23 +355,16 @@ export function SafarSurakshaPlanForm({
   const [priceAmount, setPriceAmount] = useState(
     initialPlan ? String(initialPlan.price.amount) : "",
   );
-  // GST in percent. New plans start at 0; edit mode shows the saved value.
+  // GST in percent. New plans require an explicit value; edit mode shows saved data.
   const [gstPercent, setGstPercent] = useState(
-    String(initialPlan?.price.gstPercent ?? 0),
+    String(initialPlan?.price.gstPercent ?? ""),
   );
   const [cost, setCost] = useState(
     initialPlan?.purchaseCostPaise == null
       ? ""
       : String(initialPlan.purchaseCostPaise / 100),
   );
-  const [days, setDays] = useState(
-    String(
-      initialPlan?.validityDays ??
-        { month: 30, quarter: 90, year: 365 }[
-          initialPlan?.price.period ?? "year"
-        ],
-    ),
-  );
+  const [days, setDays] = useState(String(initialPlan?.validityDays ?? ""));
   const [priceIsPlaceholder, setPriceIsPlaceholder] = useState(
     initialPlan?.price.isPlaceholder ?? false,
   );
@@ -574,6 +567,18 @@ export function SafarSurakshaPlanForm({
     );
 
   const bannerCount = highlights.filter((h) => h.showOnBanner).length;
+  const commercialChanged =
+    !initialPlan ||
+    Number(priceAmount) !== initialPlan.price.amount ||
+    Number(gstPercent) !== initialPlan.price.gstPercent ||
+    (cost === ""
+      ? initialPlan.purchaseCostPaise != null
+      : Math.round(Number(cost) * 100) !== initialPlan.purchaseCostPaise) ||
+    (days === ""
+      ? initialPlan.validityDays != null
+      : Number(days) !== initialPlan.validityDays) ||
+    priceIsPlaceholder !== initialPlan.price.isPlaceholder;
+
   const validate = (): string => {
     const provider = providerName.trim();
     const cleanSlug = slug.trim().toLowerCase();
@@ -622,6 +627,23 @@ export function SafarSurakshaPlanForm({
     ) {
       return "Please enter a valid price.";
     }
+
+    if (
+      (commercialChanged || days !== "") &&
+      (!days ||
+        !Number.isSafeInteger(Number(days)) ||
+        Number(days) < 1 ||
+        Number(days) > 36500)
+    )
+      return "Enter validity (1–36500 days). Missing validity is not a saved default.";
+    if (
+      (commercialChanged || cost !== "") &&
+      (!cost.trim() ||
+        !Number.isSafeInteger(Math.round(Number(cost) * 100)) ||
+        Number(cost) < 0 ||
+        Number(cost) > LIMITS.priceMax)
+    )
+      return "Enter a valid purchase cost.";
 
     const gst = Number(gstPercent.trim());
 
@@ -715,15 +737,7 @@ export function SafarSurakshaPlanForm({
     }
     setError("");
     if (
-      (!initialPlan ||
-        Number(priceAmount) !== initialPlan.price.amount ||
-        Number(gstPercent) !== (initialPlan.price.gstPercent ?? 0) ||
-        Math.round(Number(cost) * 100) !== initialPlan.purchaseCostPaise ||
-        Number(days) !==
-          (initialPlan.validityDays ??
-            { month: 30, quarter: 90, year: 365 }[
-              initialPlan.price.period ?? "year"
-            ])) &&
+      commercialChanged &&
       !window.confirm(
         "Save pricing for " +
           name.en +
@@ -735,7 +749,8 @@ export function SafarSurakshaPlanForm({
           gstPercent +
           "% · " +
           days +
-          " days",
+          " days · " +
+          (priceIsPlaceholder ? "Indicative price" : "Final price"),
       )
     )
       return;
@@ -750,14 +765,7 @@ export function SafarSurakshaPlanForm({
       ...videos,
       longDescription: trimLocalized(longText),
       ...(initialPlan?.updatedAt ? { updatedAt: initialPlan.updatedAt } : {}),
-      ...(!initialPlan ||
-      initialPlan.validityDays != null ||
-      Number(days) !==
-        { month: 30, quarter: 90, year: 365 }[
-          initialPlan.price.period ?? "year"
-        ]
-        ? { validityDays: Number(days) }
-        : {}),
+      ...(days !== "" ? { validityDays: Number(days) } : {}),
       ...(cost !== ""
         ? { purchaseCostPaise: Math.round(Number(cost) * 100) }
         : {}),
@@ -812,8 +820,17 @@ export function SafarSurakshaPlanForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {error && (
-        <Alert variant="destructive" className="fixed inset-x-4 top-4 z-[100] mx-auto max-h-[40vh] w-auto max-w-lg overflow-auto bg-background pr-16 shadow-lg">
-          <button type="button" className="absolute right-3 top-3 text-sm font-medium" onClick={() => setError("")}>Close</button>
+        <Alert
+          variant="destructive"
+          className="fixed inset-x-4 top-4 z-[100] mx-auto max-h-[40vh] w-auto max-w-lg overflow-auto bg-background pr-16 shadow-lg"
+        >
+          <button
+            type="button"
+            className="absolute right-3 top-3 text-sm font-medium"
+            onClick={() => setError("")}
+          >
+            Close
+          </button>
           <CircleAlert />
           <AlertDescription>{error}</AlertDescription>
         </Alert>
@@ -836,17 +853,32 @@ export function SafarSurakshaPlanForm({
         ))}
       </ol>
       {step === 5 && (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Preview section">
+        <div
+          className="flex flex-wrap gap-2"
+          role="group"
+          aria-label="Preview section"
+        >
           {steps.slice(0, 4).map((label, index) => (
-            <Button key={label} type="button" size="sm"
+            <Button
+              key={label}
+              type="button"
+              size="sm"
               variant={reviewSection === index + 1 ? "default" : "outline"}
               aria-pressed={reviewSection === index + 1}
-              onClick={() => setReviewSection(index + 1)}>
+              onClick={() => setReviewSection(index + 1)}
+            >
               {label}
             </Button>
           ))}
-          <Button type="button" size="sm" variant="outline" disabled={isSaving}
-            onClick={() => go(reviewSection)}>Edit section</Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={isSaving}
+            onClick={() => go(reviewSection)}
+          >
+            Edit section
+          </Button>
         </div>
       )}
       {step === 5 && (
@@ -997,7 +1029,8 @@ export function SafarSurakshaPlanForm({
                   type="number"
                   min={1}
                   max={36500}
-                  required
+                  required={commercialChanged}
+                  placeholder="Not configured"
                   value={days}
                   onChange={(e) => setDays(e.target.value)}
                 />
@@ -1135,10 +1168,7 @@ export function SafarSurakshaPlanForm({
           </CardContent>
         </Card>
       </fieldset>
-      <fieldset
-        hidden={visibleSection !== 2}
-        disabled={step !== 2 || isSaving}
-      >
+      <fieldset hidden={visibleSection !== 2} disabled={step !== 2 || isSaving}>
         <Card>
           <CardHeader>
             <CardTitle>Images</CardTitle>
@@ -1200,10 +1230,7 @@ export function SafarSurakshaPlanForm({
           </CardContent>
         </Card>
       </fieldset>
-      <fieldset
-        hidden={visibleSection !== 3}
-        disabled={step !== 3 || isSaving}
-      >
+      <fieldset hidden={visibleSection !== 3} disabled={step !== 3 || isSaving}>
         <p className="mb-4 break-all text-sm">
           {service?.code === "SAFAR_SURAKSHA" && (
             <strong>Lawyered Plan ID {product} · </strong>
@@ -1338,9 +1365,7 @@ export function SafarSurakshaPlanForm({
                     label={`Highlight ${index + 1} icon`}
                     endpoint="/api/admin/plan-icons"
                     value={
-                      legacyIcons.includes(highlight.icon)
-                        ? ""
-                        : highlight.icon
+                      legacyIcons.includes(highlight.icon) ? "" : highlight.icon
                     }
                     onChange={(url) =>
                       updateHighlightIcon(

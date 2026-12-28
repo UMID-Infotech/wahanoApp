@@ -7,7 +7,16 @@ import type { Service } from "@/shared/api/serviceMaster";
 import type { SafarSurakshaPlan as Plan } from "@/shared/api/safarSurakshaPlanService";
 import { useSafarSurakshaText } from "./safar-suraksha/i18n/useSafarSurakshaText";
 
-type Entry = Service & { plans: Plan[] };
+type Entry = Service & {
+  plans: Plan[];
+  reviewPlans?: {
+    id: string;
+    name: string;
+    validityDays: number;
+    totalAmount: number;
+    gstPercent: number;
+  }[];
+};
 function ServiceGlyph({ url, review }: { url: string; review: boolean }) {
   const [failed, mark] = useState("");
   const Fallback = review ? Star : Layers3;
@@ -355,10 +364,20 @@ export function ServiceOffers({ service: s }: { service: Entry }) {
           )}
           <p>{t(p.summary)}</p>
           <PlanExtras plan={p} />
-          <p className="font-bold">
-            ₹{p.price.amount.toLocaleString("en-IN")}
-            {p.price.gstPercent ? " + " + p.price.gstPercent + "% GST" : ""}
-          </p>
+          {s.code !== "REVIEW_RATING" && (
+            <p className="font-bold">
+              {p.price.isPlaceholder ||
+              !p.validityDays ||
+              p.price.totalAmount == null ||
+              !Number.isFinite(p.price.totalAmount)
+                ? "Price unavailable"
+                : "₹" +
+                  p.price.totalAmount.toLocaleString("en-IN") +
+                  " · " +
+                  p.validityDays +
+                  " days"}
+            </p>
+          )}
           <ul>
             {p.highlights.map((h, i) => (
               <li key={i}>
@@ -381,16 +400,34 @@ export function ServiceOffers({ service: s }: { service: Entry }) {
           )}
         </article>
       ))}
-      {path && (s.purchaseEnabled || s.badgeRequests) && (
-        <a className={button} href={path}>
-          {t({
-            en: "Continue to driver dashboard",
-            hi: "ड्राइवर डैशबोर्ड पर जाएँ",
-            hinglish: "Driver dashboard par jaayein",
-          })}{" "}
-          →
-        </a>
+      {s.code === "REVIEW_RATING" && (
+        <section className="space-y-3 rounded-2xl border border-copy-200 bg-paper p-6">
+          <h2 className="text-xl font-bold">Subscription plans</h2>
+          {s.reviewPlans?.length ? (
+            s.reviewPlans.map((rate) => (
+              <p key={rate.id} className="font-medium">
+                {rate.name} · {rate.validityDays} days · ₹
+                {rate.totalAmount.toLocaleString("en-IN")}{" "}
+                {rate.gstPercent > 0 ? "(incl. GST)" : ""}
+              </p>
+            ))
+          ) : (
+            <p>Price unavailable</p>
+          )}
+        </section>
       )}
+      {path &&
+        (s.purchaseEnabled || s.badgeRequests) &&
+        (s.code !== "REVIEW_RATING" || !!s.reviewPlans?.length) && (
+          <a className={button} href={path}>
+            {t({
+              en: "Continue to driver dashboard",
+              hi: "ड्राइवर डैशबोर्ड पर जाएँ",
+              hinglish: "Driver dashboard par jaayein",
+            })}{" "}
+            →
+          </a>
+        )}
     </div>
   );
 }

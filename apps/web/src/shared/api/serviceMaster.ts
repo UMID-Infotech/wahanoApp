@@ -14,6 +14,7 @@ export async function getAdminCatalog() {
 export interface Service {
   integration?: string | null;
   _id: string;
+  updatedAt?: string;
   serviceType?: "third_party" | "wahano";
   externalServiceId?: string;
   builtIn?: boolean;
@@ -44,10 +45,19 @@ export async function getServices(admin = false) {
 }
 export async function saveService(item: Service) {
   const { _id, builtIn: _builtIn, ...body } = item;
-  return (
-    await apiRequest<{ service: Service }>(
-      "/api/admin/services" + (_id ? "/" + _id : ""),
-      { method: _id ? "PUT" : "POST", body },
-    )
-  ).service;
+  const result = await apiRequest<{ service: Service }>(
+    "/api/admin/services" + (_id ? "/" + _id : ""),
+    { method: _id ? "PUT" : "POST", body },
+  );
+  const saved = result?.service;
+  if (
+    !saved?._id ||
+    (_id && saved._id !== _id) ||
+    saved.code !== item.code ||
+    saved.slug !== item.slug
+  )
+    throw new Error(
+      "Service save response could not be verified. Reopen the service before retrying.",
+    );
+  return saved;
 }

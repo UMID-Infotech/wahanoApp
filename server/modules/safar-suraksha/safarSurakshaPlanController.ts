@@ -465,11 +465,10 @@ export const createSafarSurakshaPlan: RequestHandler = async (req, res) => {
     )
       throw new ValidationError("Invalid purchase cost.");
     if (
-      days !== undefined &&
-      (typeof days !== "number" ||
-        !Number.isSafeInteger(days) ||
-        days < 1 ||
-        days > 36500)
+      typeof days !== "number" ||
+      !Number.isSafeInteger(days) ||
+      days < 1 ||
+      days > 36500
     )
       throw new ValidationError("Validity must be 1–36500 days.");
 
@@ -558,7 +557,7 @@ export const createSafarSurakshaPlan: RequestHandler = async (req, res) => {
       ...(await extraMedia(req, trackImage)),
       slug,
       ...(cost !== undefined ? { purchaseCostPaise: cost } : {}),
-      validityDays: days ?? 365,
+      validityDays: days,
       status: status as PlanStatus,
       ...(typeof body["showOnHomepageSlider"] === "boolean"
         ? { showOnHomepageSlider: body["showOnHomepageSlider"] }
@@ -728,10 +727,17 @@ export const updateSafarSurakshaPlan: RequestHandler = async (req, res) => {
 
     const extra = await contentFields(body, plan);
     if (
-      body["updatedAt"] &&
+      typeof body["updatedAt"] !== "string" ||
       body["updatedAt"] !== plan.updatedAt?.toISOString()
-    )
-      throw new ValidationError("Plan changed. Reload before saving.");
+    ) {
+      res
+        .status(409)
+        .json({
+          success: false,
+          message: "Plan changed. Reload before saving.",
+        });
+      return;
+    }
     const providerName = readString(asRecord(body["provider"])["name"]);
 
     if (!providerName || providerName.length > PLAN_LIMITS.PROVIDER_MAX) {
@@ -797,6 +803,24 @@ export const updateSafarSurakshaPlan: RequestHandler = async (req, res) => {
     }
 
     const gstPercent = readGstPercent(priceRecord["gstPercent"]);
+    const indicative =
+      typeof priceRecord["isPlaceholder"] === "boolean"
+        ? priceRecord["isPlaceholder"]
+        : plan.price.isPlaceholder;
+    const commercialChanged =
+      amount !== plan.price.amount ||
+      gstPercent !== plan.price.gstPercent ||
+      indicative !== plan.price.isPlaceholder ||
+      (days !== undefined && days !== plan.validityDays) ||
+      (cost !== undefined && cost !== plan.purchaseCostPaise);
+    if (
+      commercialChanged &&
+      ((days ?? plan.validityDays) == null ||
+        (cost ?? plan.purchaseCostPaise) == null)
+    )
+      throw new ValidationError(
+        "Confirm the purchase cost and validity before changing pricing.",
+      );
 
     const highlights = readHighlights(body["highlights"]);
     const benefits = readBenefits(body["benefits"]);
@@ -881,7 +905,7 @@ export const updateSafarSurakshaPlan: RequestHandler = async (req, res) => {
         totalAmount: calculateTotalWithGst(amount, gstPercent),
         currency: "INR",
         period: plan.price.period, // Retain legacy metadata only.
-        isPlaceholder: priceRecord["isPlaceholder"] === true,
+        isPlaceholder: indicative,
       },
       highlights,
       benefits,
@@ -910,6 +934,7 @@ export const updateSafarSurakshaPlan: RequestHandler = async (req, res) => {
       plan.set("image.heroFileId", undefined);
     }
 
+    plan.$where = { updatedAt: new Date(String(body["updatedAt"])) };
     await plan.save();
 
     // The old images are no longer used. A failure here should not undo the update.
@@ -933,6 +958,16 @@ export const updateSafarSurakshaPlan: RequestHandler = async (req, res) => {
       await deleteImage(fileId).catch((cleanupError: unknown) => {
         console.error("Could not clean up uploaded image:", cleanupError);
       });
+    }
+
+    if (error instanceof mongoose.Error.DocumentNotFoundError) {
+      res
+        .status(409)
+        .json({
+          success: false,
+          message: "Plan changed. Reload before saving.",
+        });
+      return;
     }
 
     if (error instanceof ValidationError) {

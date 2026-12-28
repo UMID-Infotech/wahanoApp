@@ -116,8 +116,32 @@ test("responsive grid, selected highlights, links and non-clickable coming soon 
 });
 test("review details link to internal subscriptions only", () => {
   const html = render([], ServiceOffers, {
-    service: { ...service, code: "REVIEW_RATING", purchaseEnabled: true },
+    service: {
+      ...service,
+      code: "REVIEW_RATING",
+      purchaseEnabled: true,
+      reviewPlans: [
+        {
+          id: "r1",
+          name: "Monthly",
+          validityDays: 30,
+          totalAmount: 118,
+          gstPercent: 18,
+        },
+      ],
+    },
   });
   assert.match(html, /driver\/subscriptions/);
+  assert.match(html, /Monthly.*30 days.*118/);
   assert.doesNotMatch(html, /href="\/premium"/);
+  const empty = render([], ServiceOffers, {
+    service: {
+      ...service,
+      code: "REVIEW_RATING",
+      purchaseEnabled: true,
+      reviewPlans: [],
+    },
+  });
+  assert.match(empty, /Price unavailable/);
+  assert.doesNotMatch(empty, /driver\/subscriptions/);
 });

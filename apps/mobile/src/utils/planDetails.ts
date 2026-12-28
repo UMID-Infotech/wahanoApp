@@ -25,6 +25,14 @@ export interface Plan {
   benefits?: { id: string; title: LocalizedText; icon?: string }[];
 }
 export interface ServicePage {
+  code?: string;
+  reviewPlans?: {
+    id: string;
+    name: string;
+    validityDays: number;
+    totalAmount: number;
+    gstPercent: number;
+  }[];
   slug: string;
   name: string;
   description?: string;

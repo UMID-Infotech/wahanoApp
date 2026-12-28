@@ -28,11 +28,14 @@ test("website content, visibility, pricing, purchase controls and history", asyn
     await import("../server/modules/safar-suraksha/safarSurakshaApplicationRoutes.ts");
   const { default: plans } =
     await import("../server/modules/safar-suraksha/safarSurakshaPlanRoutes.ts");
+  const { listServices } =
+    await import("../server/modules/services/serviceController.ts");
   const server = express()
     .use(express.json(), cookieParser())
     .use("/auth", auth)
     .use("/admin", admin)
     .use("/website", publicWebsite)
+    .get("/services", listServices())
     .use("/plans", plans)
     .use("/orders", orders)
     .listen(0, "127.0.0.1");
@@ -370,7 +373,16 @@ test("website content, visibility, pricing, purchase controls and history", asyn
         adminCookie,
         400,
       );
-      await request(path + "/pricing", "PATCH", body, adminCookie);
+      const confirmed = await request(
+        path + "/pricing",
+        "PATCH",
+        { ...body, confirmFinalPrice: true },
+        adminCookie,
+      );
+      assert.equal(confirmed.plan.price.totalAmount, 236);
+      assert.equal(confirmed.plan.price.isPlaceholder, false);
+      assert.equal(confirmed.plan.purchaseCostPaise, 8000);
+      assert.equal(confirmed.plan.validityDays, 5);
       await request(path + "/pricing", "PATCH", body, adminCookie, 409);
       const saved = (await request(path, "GET", undefined, adminCookie)).plan;
       assert.equal(saved.price.totalAmount, 236);
@@ -431,6 +443,32 @@ test("website content, visibility, pricing, purchase controls and history", asyn
       assert.equal(saved[0].pricePaise, one.pricePaise);
       assert.equal(saved[1].pricePaise, 12400);
       assert.equal(saved[1].days, 181);
+    },
+  );
+  await t.test(
+    "Review pricing configuration does not activate the service and public tiers follow visibility",
+    async () => {
+      const reviewService = await Service.findOne({ code: "REVIEW_RATING" });
+      assert.equal(reviewService.isActive, false);
+      const url =
+        "/services?channel=mobile&include=plans&slug=wahano-review-rating";
+      assert.deepEqual((await request(url)).services, []);
+      // Isolated local test database only.
+      await Service.updateOne({ _id: reviewService._id }, { isActive: true });
+      const result = (await request(url)).services[0];
+      assert.equal(result.reviewPlans.length, 2);
+      assert.equal(result.reviewPlans[1].validityDays, 181);
+      assert.equal(result.reviewPlans[1].totalAmount, 146.32);
+      assert.ok(!JSON.stringify(result.reviewPlans).includes("costPaise"));
+      await Service.updateOne(
+        { _id: reviewService._id },
+        { mobileVisible: false },
+      );
+      assert.deepEqual((await request(url)).services, []);
+      await Service.updateOne(
+        { _id: reviewService._id },
+        { isActive: false, mobileVisible: true },
+      );
     },
   );
   await request(prices, "GET", undefined, old, 403);

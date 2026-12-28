@@ -124,7 +124,7 @@ test("review plans, eligibility, rides, ratings and moderation", async (t) => {
   await request(
     price + "/" + row._id,
     "PUT",
-    { ...plan, days: 67 },
+    { ...plan, days: 67, updatedAt: row.updatedAt },
     adminCookie,
   );
   assert.equal((await Subscription.findOne()).terms.days, 47);

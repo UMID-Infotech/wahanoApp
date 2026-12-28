@@ -51,7 +51,7 @@ export const updateSafarPrice: RequestHandler = async (req, res) => {
       },
     },
     { runValidators: true, returnDocument: "after" },
-  ).select("_id updatedAt");
+  ).select("_id updatedAt price validityDays +purchaseCostPaise");
   if (!plan) {
     res.status(409).json({
       message:
