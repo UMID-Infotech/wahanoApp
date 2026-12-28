@@ -1,5 +1,11 @@
 import { apiRequest } from "./apiClient";
 import type { ImagePickerAsset } from "expo-image-picker";
+import { File as LocalFile } from "expo-file-system";
+import {
+  sendToImageKit,
+  type MediaProgress,
+} from "../utils/profileMediaTransfer";
+export type { MediaProgress } from "../utils/profileMediaTransfer";
 export interface DriverVehicle {
   id: string;
   registration: string;
@@ -25,6 +31,7 @@ export interface DriverProfile {
   photo: string | null;
   nameLocked: boolean;
   mediaEnabled: boolean;
+  publicCode?: string | null;
   vehicles: DriverVehicle[];
 }
 const base = "/api/driver/profile";
@@ -51,22 +58,49 @@ export async function uploadProfileMedia(
   vehicle: string | null,
   slot: string,
   asset: ImagePickerAsset,
+  progress: (status: MediaProgress) => void = () => {},
 ) {
+  const extension =
+    (asset.fileName ?? asset.uri)
+      .split(/[?#]/)[0]
+      ?.split(".")
+      .pop()
+      ?.toLowerCase() ?? "";
+  const candidate = asset.mimeType?.toLowerCase().split(";")[0];
   const mime =
-    asset.mimeType ||
-    mimeByExtension[
-      (asset.fileName ?? asset.uri).split(".").pop()?.toLowerCase() ?? ""
-    ] ||
-    "";
-  const size = asset.fileSize ?? asset.file?.size;
-  const video = slot === "video",
-    limit = video ? 30 * 1024 * 1024 : 5 * 1024 * 1024;
-  if (!size || size > limit || (video && (asset.duration ?? 0) > 60000))
+    candidate === "image/jpg"
+      ? "image/jpeg"
+      : candidate && candidate !== "application/octet-stream"
+        ? candidate
+        : mimeByExtension[extension] || "";
+  let size = asset.fileSize ?? asset.file?.size;
+  if (!size && !asset.file) {
+    try {
+      size = new LocalFile(asset.uri).size ?? undefined;
+    } catch {}
+  }
+  const video = slot === "video";
+  const limit = video ? 30 * 1024 * 1024 : 5 * 1024 * 1024;
+  const allowed = video
+    ? ["video/mp4", "video/quicktime", "video/webm"]
+    : ["image/jpeg", "image/png", "image/webp"];
+  if (!allowed.includes(mime))
+    throw new Error(
+      video
+        ? "Choose an MP4, MOV or WebM video."
+        : "Choose a JPEG, PNG or WebP photo.",
+    );
+  if (!size || !Number.isSafeInteger(size) || size < 1)
+    throw new Error(
+      "Could not read the selected file size. Choose the file again.",
+    );
+  if (size > limit || (video && (asset.duration ?? 0) > 60000))
     throw new Error(
       video
         ? "Choose a video up to 30 MB and 60 seconds."
-        : "Choose a JPEG, PNG or WebP image up to 5 MB.",
+        : "Choose a photo up to 5 MB.",
     );
+  progress({ phase: "authorizing" });
   const ticket = await apiRequest<{
     url: string;
     fields: Record<string, string>;
@@ -75,7 +109,6 @@ export async function uploadProfileMedia(
     method: "POST",
     body: { vehicle, slot, mime, size },
   });
-  // Files go directly to ImageKit, never through the Wahano API.
   if (ticket.url !== "https://upload.imagekit.io/api/v2/files/upload")
     throw new Error("Unexpected upload destination.");
   const form = new FormData();
@@ -88,27 +121,11 @@ export async function uploadProfileMedia(
       name: ticket.fields.fileName,
       type: mime,
     } as unknown as Blob);
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 120000);
-  let fileId: string;
-  try {
-    const response = await fetch(ticket.url, {
-      method: "POST",
-      body: form,
-      signal: controller.signal,
-    });
-    const result = await response.json();
-    if (!response.ok || typeof result.fileId !== "string")
-      throw new Error(
-        "ImageKit upload failed. Check file limits or try again.",
-      );
-    fileId = result.fileId;
-  } finally {
-    clearTimeout(timer);
-  }
+  const fileId = await sendToImageKit(ticket.url, form, progress);
+  progress({ phase: "verifying" });
   return apiRequest<DriverProfile>(base + "/media/complete", {
     method: "POST",
     body: { ticket: ticket.ticket, fileId },
-    timeoutMs: 30000,
+    timeoutMs: 45000,
   });
 }

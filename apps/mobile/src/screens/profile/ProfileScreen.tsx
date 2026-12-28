@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import {
@@ -20,8 +20,10 @@ import {
   removeMedia,
   type DriverProfile,
   type DriverVehicle,
+  type MediaProgress,
 } from "../../api/profileApi";
 import AppText from "../../components/common/AppText";
+import PublicProfileLink from "../../components/profile/PublicProfileLink";
 import AppIcon from "../../components/common/AppIcon";
 import ImageKitImage from "../../components/common/ImageKitImage";
 import ScreenLayout from "../../components/layout/ScreenLayout";
@@ -172,6 +174,42 @@ function Editor() {
     [vehicle, setVehicle] = useState<VehicleForm | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const [mediaStatus, setMediaStatus] = useState<
+    Record<string, { text: string; kind: "busy" | "success" | "error" }>
+  >({});
+  const mediaLock = useRef(false);
+  const mediaKey = (target: string | null, slot: string) =>
+    (target ?? "avatar") + ":" + slot;
+  function report(
+    key: string,
+    kind: "busy" | "success" | "error",
+    text: string,
+  ) {
+    setMediaStatus((previous) => ({ ...previous, [key]: { kind, text } }));
+  }
+  function feedback(target: string | null, slot: string) {
+    const status = mediaStatus[mediaKey(target, slot)];
+    return status ? (
+      <View style={styles.mediaFeedback}>
+        {status.kind === "busy" && (
+          <ActivityIndicator size="small" color={colors.heading} />
+        )}
+        <AppText
+          size="xs"
+          accessibilityRole={status.kind === "error" ? "alert" : "text"}
+          color={
+            status.kind === "error"
+              ? colors.danger
+              : status.kind === "success"
+                ? colors.accent.green
+                : colors.heading
+          }
+        >
+          {status.text}
+        </AppText>
+      </View>
+    ) : null;
+  }
   const refresh = useCallback(async () => {
     setBusy(true);
     setError("");
@@ -208,7 +246,24 @@ function Editor() {
     }
   }
   async function pick(target: string | null, slot: string) {
-    if (busy || !data?.mediaEnabled) return;
+    if (busy || mediaLock.current) return;
+    const key = mediaKey(target, slot);
+    if (!data?.mediaEnabled) {
+      report(
+        key,
+        "error",
+        "ImageKit uploads are not configured on the backend.",
+      );
+      return;
+    }
+    mediaLock.current = true;
+    setBusy(true);
+    setError("");
+    setMediaStatus((previous) => {
+      const next = { ...previous };
+      delete next[key];
+      return next;
+    });
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: [slot === "video" ? "videos" : "images"],
@@ -216,12 +271,38 @@ function Editor() {
         quality: 1,
         videoMaxDuration: 60,
       });
-      if (!result.canceled && result.assets[0])
-        await run(() => uploadProfileMedia(target, slot, result.assets[0]!));
-    } catch (e) {
-      setError(
-        e instanceof Error ? e.message : "Unable to open media library.",
+      if (result.canceled) return;
+      if (!result.assets[0])
+        throw new Error(
+          "No media file was selected. Please choose a file again.",
+        );
+      const value = await uploadProfileMedia(
+        target,
+        slot,
+        result.assets[0],
+        (state: MediaProgress) => {
+          const message =
+            state.phase === "authorizing"
+              ? "Preparing upload…"
+              : state.phase === "verifying"
+                ? "Verifying and saving…"
+                : "Uploading…" +
+                  (state.percent === undefined
+                    ? ""
+                    : " " + state.percent + "%");
+          report(key, "busy", message);
+        },
       );
+      setData(value);
+      report(key, "success", "Uploaded and saved.");
+    } catch (e) {
+      const message =
+        e instanceof Error ? e.message : "Unable to upload media.";
+      report(key, "error", message);
+      Alert.alert("Upload failed", message);
+    } finally {
+      mediaLock.current = false;
+      setBusy(false);
     }
   }
   function remove(target: string | null, slot: string) {
@@ -230,7 +311,17 @@ function Editor() {
       {
         text: "Remove",
         style: "destructive",
-        onPress: () => void run(() => removeMedia(target, slot)),
+        onPress: () =>
+          void run(
+            () => removeMedia(target, slot),
+            () => {
+              setMediaStatus((previous) => {
+                const next = { ...previous };
+                delete next[mediaKey(target, slot)];
+                return next;
+              });
+            },
+          ),
       },
     ]);
   }
@@ -293,6 +384,7 @@ function Editor() {
                 />
               )}
             </View>
+            {feedback(null, "avatar")}
             {!data.mediaEnabled && (
               <AppText size="xs">
                 ImageKit uploads unavailable in this environment.
@@ -303,6 +395,7 @@ function Editor() {
               review profile. Your registered phone is used for Call and
               WhatsApp.
             </AppText>
+            <PublicProfileLink code={data.publicCode} />
           </WahanoCard>
         </View>
       </ScreenGradient>
@@ -441,6 +534,7 @@ function Editor() {
                     disabled={busy || !data.mediaEnabled}
                     onPress={() => void pick(v.id, "photo" + i)}
                   />
+                  {feedback(v.id, "photo" + i)}
                   {v.photos[i] && (
                     <Action
                       secondary
@@ -480,6 +574,7 @@ function Editor() {
               disabled={busy || !data.mediaEnabled}
               onPress={() => void pick(v.id, "video")}
             />
+            {feedback(v.id, "video")}
           </WahanoCard>
         ))}
         {vehicle && (
@@ -612,6 +707,7 @@ const styles = StyleSheet.create({
   },
   message: { padding: 24, gap: 12, alignItems: "center" },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  mediaFeedback: { gap: 4, alignItems: "flex-start" },
   mediaSlot: { width: "47%", gap: 6 },
   photo: { width: "100%", aspectRatio: 1.5, borderRadius: 10 },
   empty: {

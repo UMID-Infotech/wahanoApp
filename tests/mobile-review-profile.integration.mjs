@@ -135,6 +135,11 @@ test("own and public review profile: automatic eligibility, ratings, privacy, ex
     await request("/driver/review-profile", "GET", undefined, cookie)
   ).data;
   assert.equal(own.publicCode, null);
+  assert.equal(
+    (await request("/driver/profile", "GET", undefined, cookie)).data
+      .publicCode,
+    null,
+  );
   assert.equal(own.total, 27);
   assert.equal(own.average, 4.7);
   assert.equal(own.completedTrips, 30);
@@ -161,9 +166,14 @@ test("own and public review profile: automatic eligibility, ratings, privacy, ex
     rules,
   });
   const { publicCode } = (
-    await request("/driver/review-profile", "GET", undefined, cookie)
+    await request("/driver/profile", "GET", undefined, cookie)
   ).data;
   assert.ok(publicCode);
+  assert.equal(
+    (await request("/driver/review-profile", "GET", undefined, cookie)).data
+      .publicCode,
+    publicCode,
+  );
   const publicData = (await request("/public/" + publicCode)).data;
   assert.equal(publicData.phone, u.phone);
   assert.equal(publicData.total, 27);
@@ -198,6 +208,7 @@ test("own and public review profile: automatic eligibility, ratings, privacy, ex
   const profilePath = "/driver/profile";
   const before = (await request(profilePath, "GET", undefined, cookie)).data;
   assert.equal(before.phone, u.phone);
+  assert.equal(before.publicCode, publicCode);
   const edited = (
     await request(
       profilePath,
@@ -309,21 +320,29 @@ test("own and public review profile: automatic eligibility, ratings, privacy, ex
   );
   const { env } = await import("../server/config/env.ts");
   const { Files } = await import("@imagekit/nodejs/resources/files");
+  const { Metadata } =
+    await import("@imagekit/nodejs/resources/files/metadata");
   const jwt = (await import("jsonwebtoken")).default;
   env.IMAGEKIT_PRIVATE_KEY = "private_mock_only";
   env.IMAGEKIT_PUBLIC_KEY = "public_mock_only";
   let filePath = "",
     mime = "image/jpeg",
     size = 100,
-    duration = undefined;
+    duration = undefined,
+    omitDetails = false;
   t.mock.method(Files.prototype, "get", async (fileId) => ({
     fileId,
     filePath,
     url: "https://ik.imagekit.io/test/" + fileId,
-    mime,
+    mime: omitDetails ? undefined : mime,
+    size: omitDetails ? undefined : size,
+    duration: omitDetails ? undefined : duration,
+    isPrivateFile: false,
+  }));
+  t.mock.method(Metadata.prototype, "get", async () => ({
+    format: mime === "video/mp4" ? "mp4" : "jpg",
     size,
     duration,
-    isPrivateFile: false,
   }));
   const removed = [];
   t.mock.method(Files.prototype, "delete", async (fileId) => {
@@ -367,15 +386,24 @@ test("own and public review profile: automatic eligibility, ratings, privacy, ex
     cookie,
   );
   assert.ok(removed.includes("fakeavatar123"));
-  const photoAuth = async () => (
-    await request(profilePath + "/media/authorize", "POST",
-      { slot: "photo0", vehicle: newVehicle.id, mime, size }, cookie)
-  ).data;
+  const photoAuth = async () =>
+    (
+      await request(
+        profilePath + "/media/authorize",
+        "POST",
+        { slot: "photo0", vehicle: newVehicle.id, mime, size },
+        cookie,
+      )
+    ).data;
   for (const id of ["fakephoto123", "fakephoto456"]) {
     const photo = await photoAuth();
     filePath = photo.fields.folder + "/" + photo.fields.fileName;
-    await request(profilePath + "/media/complete", "POST",
-      { ticket: photo.ticket, fileId: id }, cookie);
+    await request(
+      profilePath + "/media/complete",
+      "POST",
+      { ticket: photo.ticket, fileId: id },
+      cookie,
+    );
   }
   assert.ok(removed.includes("fakephoto123"));
   assert.deepEqual(
@@ -396,6 +424,7 @@ test("own and public review profile: automatic eligibility, ratings, privacy, ex
     )
   ).data;
   filePath = videoAuth.fields.folder + "/" + videoAuth.fields.fileName;
+  omitDetails = true;
   await request(
     profilePath + "/media/complete",
     "POST",

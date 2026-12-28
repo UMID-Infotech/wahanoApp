@@ -6,9 +6,11 @@ import User from "../users/User.js";
 import { Profile, Vehicle } from "../operations/models.js";
 import { DriverBadge } from "./badgeModel.js";
 import { env } from "../../config/env.js";
+import { ensurePublicReviewCode } from "../reviews/publicLink.js";
 import {
   deleteImage,
   getImageKitFile,
+  getImageKitMetadata,
 } from "../../integrations/imagekit/imagekitService.js";
 
 export const profileManagement = express.Router();
@@ -43,6 +45,7 @@ const mediaUrl = (input: unknown) => {
 };
 export async function readDriverManagementProfile(
   driver: mongoose.Types.ObjectId | string,
+  includePublicCode = false,
 ) {
   const [user, profile, badge, vehicles] = await Promise.all([
     User.findById(driver).select(
@@ -70,6 +73,9 @@ export async function readDriverManagementProfile(
     photo: mediaUrl(p?.photoUrl),
     nameLocked: profile?.status === "approved" || Boolean(badge),
     mediaEnabled: mediaReady(),
+    ...(includePublicCode
+      ? { publicCode: await ensurePublicReviewCode(user._id) }
+      : {}),
     vehicles: vehicles.map((v) => ({
       id: String(v._id),
       registration: v.registration,
@@ -93,7 +99,7 @@ export async function readDriverManagementProfile(
   };
 }
 profileManagement.get("/", async (req, res) => {
-  res.json(await readDriverManagementProfile(req.user!._id));
+  res.json(await readDriverManagementProfile(req.user!._id, true));
 });
 profileManagement.post("/", async (req, res) => {
   const driver = req.user!._id,
@@ -133,12 +139,9 @@ profileManagement.post("/", async (req, res) => {
         b.experienceYears < 0 ||
         b.experienceYears > 80))
   ) {
-    res
-      .status(400)
-      .json({
-        message:
-          "Check name, email, date of birth and experience (0–80 years).",
-      });
+    res.status(400).json({
+      message: "Check name, email, date of birth and experience (0–80 years).",
+    });
     return;
   }
   const user = await User.findById(driver).select("name email");
@@ -151,11 +154,9 @@ profileManagement.post("/", async (req, res) => {
     ((await Profile.exists({ driver, status: "approved" })) ||
       (await DriverBadge.exists({ driver, state: "verified" })))
   ) {
-    res
-      .status(409)
-      .json({
-        message: "Verified identity name changes require admin review.",
-      });
+    res.status(409).json({
+      message: "Verified identity name changes require admin review.",
+    });
     return;
   }
   const set: Record<string, unknown> = {
@@ -174,7 +175,7 @@ profileManagement.post("/", async (req, res) => {
       { $set: set },
       { runValidators: true },
     );
-    res.json(await readDriverManagementProfile(driver));
+    res.json(await readDriverManagementProfile(driver, true));
   } catch (e) {
     if ((e as { code?: number }).code !== 11000) throw e;
     res.status(409).json({ message: "Email is already registered." });
@@ -230,12 +231,10 @@ profileManagement.post("/vehicle", async (req, res) => {
           old.category !== category) &&
         (await Profile.exists({ driver, vehicle: id }))
       ) {
-        res
-          .status(409)
-          .json({
-            message:
-              "Vehicle identity is linked to verification. Contact admin to change it.",
-          });
+        res.status(409).json({
+          message:
+            "Vehicle identity is linked to verification. Contact admin to change it.",
+        });
         return;
       }
       await Vehicle.updateOne(
@@ -244,7 +243,7 @@ profileManagement.post("/vehicle", async (req, res) => {
         { runValidators: true },
       );
     } else await Vehicle.create({ driver, ...values });
-    res.json(await readDriverManagementProfile(driver));
+    res.json(await readDriverManagementProfile(driver, true));
   } catch (e) {
     if ((e as { code?: number }).code !== 11000) throw e;
     res.status(409).json({ message: "Vehicle registration already exists." });
@@ -295,11 +294,9 @@ profileManagement.post("/media/authorize", async (req, res) => {
     return;
   }
   if (!mediaReady()) {
-    res
-      .status(503)
-      .json({
-        message: "ImageKit upload is not configured in this environment.",
-      });
+    res.status(503).json({
+      message: "ImageKit upload is not configured in this environment.",
+    });
     return;
   }
   const allowed = t.slot === "video" ? videoTypes : photoTypes,
@@ -449,44 +446,91 @@ profileManagement.post("/media/complete", async (req, res) => {
   }
   // Only a file uploaded with this driver's exact signed path can be attached.
   if (file.filePath !== ticket.expectedPath || file.fileId !== b.fileId) {
-    res.sendStatus(403);
+    res.status(403).json({
+      message:
+        "Uploaded file path does not match this vehicle or upload authorization.",
+    });
     return;
   }
   const url = mediaUrl(file.url),
     video = t.slot === "video",
     allowed = video ? videoTypes : photoTypes,
     limit = video ? videoLimit : imageLimit;
+  // File details may omit MIME or video duration. Read provider metadata
+  // for the verified file ID, never trust the client's claimed file type.
+  let mime = file.mime,
+    size = file.size,
+    duration = file.duration;
+  if (!mime || !size || (video && !duration)) {
+    try {
+      const metadata = await getImageKitMetadata(b.fileId);
+      const format = metadata.format?.toLowerCase();
+      const verifiedTypes: Record<string, string> = {
+        jpg: "image/jpeg",
+        jpeg: "image/jpeg",
+        png: "image/png",
+        webp: "image/webp",
+        mp4: "video/mp4",
+        mov: "video/quicktime",
+        webm: "video/webm",
+      };
+      mime ||= format ? verifiedTypes[format] : undefined;
+      size ||= metadata.size;
+      duration ||= metadata.duration;
+    } catch {
+      res.status(502).json({
+        message:
+          "ImageKit received the file but could not verify its metadata. Try again.",
+      });
+      return;
+    }
+  }
+  if (!mime || !size || (video && !duration)) {
+    res
+      .status(502)
+      .json({
+        message:
+          "ImageKit file metadata is incomplete. Try again after the file is processed.",
+      });
+    return;
+  }
   if (
     !url ||
     file.isPrivateFile ||
-    !file.mime ||
-    !allowed.includes(file.mime) ||
-    !file.size ||
-    file.size > limit ||
-    (video && (!file.duration || file.duration > maxDuration))
+    file.isPublished === false ||
+    !mime ||
+    !allowed.includes(mime) ||
+    !size ||
+    !Number.isSafeInteger(size) ||
+    size < 1 ||
+    size > limit ||
+    (video &&
+      (!duration ||
+        !Number.isFinite(duration) ||
+        duration < 0 ||
+        duration > maxDuration))
   ) {
+    // Only delete an already verified, driver-scoped file for definitive validation failure.
     await deleteImage(b.fileId).catch(() => {});
-    res
-      .status(400)
-      .json({
-        message:
-          "File did not meet the media limits (images 5 MB; videos 30 MB / 60 seconds).",
-      });
+    res.status(400).json({
+      message:
+        "ImageKit file verification failed: check supported format, size and video duration (up to 60 seconds).",
+    });
     return;
   }
   if (
     !(await replaceMedia(driver, t, {
       url,
       fileId: b.fileId,
-      mime: file.mime,
-      size: file.size,
-      duration: file.duration,
+      mime,
+      size,
+      duration,
     }))
   ) {
     res.sendStatus(404);
     return;
   }
-  res.json(await readDriverManagementProfile(driver));
+  res.json(await readDriverManagementProfile(driver, true));
 });
 profileManagement.post("/media/remove", async (req, res) => {
   const driver = req.user!._id,
@@ -496,5 +540,5 @@ profileManagement.post("/media/remove", async (req, res) => {
     res.sendStatus(404);
     return;
   }
-  res.json(await readDriverManagementProfile(driver));
+  res.json(await readDriverManagementProfile(driver, true));
 });

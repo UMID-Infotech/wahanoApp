@@ -6,13 +6,12 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
-  Share,
   StyleSheet,
   View,
 } from "react-native";
 import type { ReviewProfile } from "../../../../../../../packages/reviews/profile";
 import { apiRequest } from "../../../../api/apiClient";
-import { API_BASE_URL, WEB_BASE_URL } from "../../../../config/environment";
+import PublicProfileLink from "../../../../components/profile/PublicProfileLink";
 import AppIcon from "../../../../components/common/AppIcon";
 import AppText from "../../../../components/common/AppText";
 import ImageKitImage from "../../../../components/common/ImageKitImage";
@@ -29,17 +28,6 @@ const icons = [
   "images-outline",
   "information-circle-outline",
 ] as const;
-
-function publicUrl(code: string) {
-  // The web server on the same development PC is port 5173. In production
-  // EXPO_PUBLIC_WEB_BASE_URL is configured to the actual website origin.
-  const web =
-    WEB_BASE_URL === "http://localhost:5173" &&
-    !API_BASE_URL.includes("localhost")
-      ? API_BASE_URL.replace(/:5000$/, ":5173")
-      : WEB_BASE_URL;
-  return web + "/driver/" + encodeURIComponent(code);
-}
 
 export default function MyReviewRatingScreen() {
   const { status, user } = useSession();
@@ -134,7 +122,6 @@ function Profile() {
         )}
       </View>
     );
-  const link = data.publicCode ? publicUrl(data.publicCode) : null;
   return (
     <ScrollView
       contentContainerStyle={[styles.content, { paddingBottom }]}
@@ -233,51 +220,7 @@ function Profile() {
                 label="Driver status"
               />
             </View>
-            <View style={styles.linkBox}>
-              <AppText weight="bold">Public profile link</AppText>
-              {link ? (
-                <>
-                  <AppText selectable size="sm" color={colors.brand[800]}>
-                    {link}
-                  </AppText>
-                  <AppText size="xs">
-                    Anyone with this link can see your public profile and
-                    contact your registered number.
-                  </AppText>
-                  <View style={styles.row}>
-                    <Pressable
-                      style={styles.action}
-                      onPress={() =>
-                        void Share.share({ message: link }).catch(() =>
-                          Alert.alert("Unable to share link"),
-                        )
-                      }
-                    >
-                      <AppText color={colors.paper} weight="bold">
-                        Share link
-                      </AppText>
-                    </Pressable>
-                    <Pressable
-                      style={styles.secondary}
-                      onPress={() =>
-                        void Linking.openURL(link).catch(() =>
-                          Alert.alert("Unable to open link"),
-                        )
-                      }
-                    >
-                      <AppText color={colors.heading} weight="bold">
-                        Open link
-                      </AppText>
-                    </Pressable>
-                  </View>
-                </>
-              ) : (
-                <AppText size="sm">
-                  Your permanent public link becomes available after a Review &
-                  Rating subscription or ride allocation.
-                </AppText>
-              )}
-            </View>
+            <PublicProfileLink code={data.publicCode} />
             <View style={styles.rating}>
               <View style={styles.score}>
                 <AppText size="xxl" weight="bold">
@@ -496,7 +439,6 @@ const styles = StyleSheet.create({
     padding: 8,
   },
   stat: { flex: 1, alignItems: "center", gap: 4, padding: 4 },
-  linkBox: { gap: 9 },
   action: {
     backgroundColor: colors.action,
     padding: 12,
