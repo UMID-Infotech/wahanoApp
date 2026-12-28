@@ -7,7 +7,7 @@ import {
 import { alertAdmin, review, purchase } from "../notifications/business.js";
 import express from "express";
 import { Types } from "mongoose";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { env } from "../../config/env.js";
 import {
   captureRazorpayPayment,
@@ -248,9 +248,10 @@ subscriptions.get("/", async (req, res) => {
 });
 subscriptions.post("/preview", async (req, res) => {
   try {
-    res.json(
-      (await quote(req.user!.id, req.body?.plan, req.body?.coupon)).summary,
-    );
+    res.json({
+      ...(await quote(req.user!.id, req.body?.plan, req.body?.coupon)).summary,
+      requestKey: randomUUID(),
+    });
   } catch (e) {
     failure(e, res);
   }
@@ -443,7 +444,14 @@ subscriptions.post("/dismiss", async (req, res) => {
       }
     } else await cancel(p.subscription);
   }
-  res.json({ success: true });
+  const released = Boolean(
+    p &&
+    (await Payment.exists({
+      _id: p._id,
+      status: { $in: ["failed", "cancelled"] },
+    })),
+  );
+  res.json({ success: true, released });
 });
 subscriptions.post("/verify", async (req, res) => {
   const {

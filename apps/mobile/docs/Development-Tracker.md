@@ -129,3 +129,8 @@ Removed the two explanatory paragraphs from the shared public link card, retaini
 - Safar confirms registered phone and fills only a temporary OTP email with the purchase details. Provider activation remains separate. Review retains approved-verification eligibility, subscription and renewal rules.
 - Local testing: backend port 5000; web port 5173 must be reachable from the phone; EXPO_PUBLIC_API_BASE_URL and EXPO_PUBLIC_WEB_BASE_URL must point to the local machine. Production browser checkout requires HTTPS.
 - Payment confirmation is based on backend results, not browser navigation. In-place retry is provided for unconfirmed payments; do not repay an ambiguous order. My Purchase, verification screens, ride management and physical-device gateway testing remain separate.
+
+### MOBILE-12D — Native checkout
+- Checkout form, OTP, plan summary, coupon, wallet, GST and confirmed receipt are native screens. The Razorpay-only WebView opens after the server creates an exact-amount order; it closes on callback and the app verifies the signed payment on the backend.
+- No external browser is used for checkout. Recognised UPI app intents can leave the payment window and return through the provider flow. Native SDK/full UPI intent and physical-device return compatibility still require test-mode verification before release.
+- Paid/uncertain orders are not treated as successful by the UI. Retry verification uses the original proof; gateway failures must be confirmed before allowing a new order. Process-death recovery is not part of this change.

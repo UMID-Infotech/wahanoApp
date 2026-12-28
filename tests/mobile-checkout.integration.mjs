@@ -179,6 +179,9 @@ test("checkout registers the OTP driver once, safely transfers the session, and 
   const quote = await request("/orders/wallet-quote", input, browser.cookie);
   assert.equal(quote.status, 200, JSON.stringify(quote.body));
   assert.equal(quote.body.total, 0);
+  assert.equal(quote.body.subtotal, 0);
+  assert.equal(quote.body.couponDiscount, 0);
+  assert.match(quote.body.requestKey, /^[a-f0-9-]{36}$/i);
   const order = await request(
     "/orders/payment-order",
     { ...input, walletVersion: quote.body.version },

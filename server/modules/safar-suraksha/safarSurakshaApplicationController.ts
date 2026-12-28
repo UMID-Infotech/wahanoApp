@@ -29,7 +29,7 @@ import { isRestricted } from "../operations/accessPolicy.js";
 // Public endpoints behind the "Buy Plan" page (/safar-suraksha/:slug/apply).
 // Flow: 1 driver details (the fields of Lawyered's Register Subscriber API) -> 2 review + plan ->
 // 3 checkout / payment. After the payment the driver is registered on Lawyered (lawyeredService.ts).
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 
 import Service, { safarAvailability } from "../services/Service.js";
 import type { RequestHandler } from "express";
@@ -687,7 +687,13 @@ export const previewWallet: RequestHandler = async (req, res) => {
       req.user?.role === "driver" ? String(req.user._id) : undefined,
       false,
     );
-    res.set("Cache-Control", "private, no-store").json(result);
+    res.set("Cache-Control", "private, no-store").json({
+      ...result,
+      subtotal: order.subtotalAmount,
+      couponDiscount: order.couponSnapshot?.discountAmount ?? 0,
+      gstPercent: order.gstPercent,
+      requestKey: randomUUID(),
+    });
   } catch (error) {
     sendError(res, error, "Preview wallet");
   }
@@ -1084,6 +1090,7 @@ export const reportAttempt: RequestHandler = async (req, res) => {
     res.status(400).json({ success: false, message: "Invalid attempt token." });
     return;
   }
+  let failedConfirmed = false;
   const ticket = await Checkout.findOneAndUpdate(
     {
       orderId: readString(req.body?.orderId),
@@ -1110,6 +1117,7 @@ export const reportAttempt: RequestHandler = async (req, res) => {
         p.currency === "INR" &&
         p.amount === toPaise(ticket.total)
       ) {
+        failedConfirmed = true;
         await alertAdmin(
           "payment.failed",
           p.id,
@@ -1127,5 +1135,5 @@ export const reportAttempt: RequestHandler = async (req, res) => {
       console.warn("Could not verify failed checkout", ticket.id);
     }
   }
-  res.json({ success: true });
+  res.json({ success: true, failedConfirmed });
 };
