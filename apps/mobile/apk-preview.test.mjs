@@ -27,8 +27,8 @@ function withEnv(values, fn) {
   }
 }
 
-test("only an internal Android APK profile is configured", () => {
-  assert.deepEqual(Object.keys(eas.build), ["preview"]);
+test("preview and official Android APK profiles are configured", () => {
+  assert.deepEqual(Object.keys(eas.build), ["preview", "production"]);
   assert.equal(profile.distribution, "internal");
   assert.equal(profile.android.buildType, "apk");
   assert.equal(profile.environment, "preview");
@@ -75,6 +75,34 @@ test("unconfigured cloud release fails closed", () => {
     assert.throws(() => resolveConfig({ config: app }), /Only the approved/));
   withEnv({ ...profile.env, EAS_BUILD_PROFILE: "production" }, () =>
     assert.throws(() => resolveConfig({ config: app }), /Only the approved/));
+});
+
+test("official production APK has its own package and launcher icon, with the same approved API and EAS project", () => {
+  const production = eas.build.production;
+  assert.equal(production.distribution, "internal");
+  assert.equal(production.environment, "production");
+  assert.equal(production.android.buildType, "apk");
+  assert.deepEqual(production.env, { ...profile.env, WAHANO_BUILD_TARGET: "production" });
+  withEnv({ ...production.env, EAS_BUILD_PROFILE: "production", EAS_BUILD: "true" }, () => {
+    const result = resolveConfig({ config: app });
+    assert.equal(result.name, "Wahano");
+    assert.equal(result.android.package, "com.wahano.app");
+    assert.equal(result.android.icon, "./assets/icon.png");
+    assert.equal(result.android.adaptiveIcon, undefined);
+    assert.equal(result.android.versionCode, 1);
+    assert.equal(result.extra.eas.projectId, app.extra.eas.projectId);
+    assert.ok(app.android.adaptiveIcon, "Preview adaptive configuration must remain unchanged");
+  });
+  for (const key of ["EXPO_PUBLIC_API_BASE_URL", "EXPO_PUBLIC_WEB_BASE_URL"]) {
+    for (const value of ["", "https://wahano.in", "http://localhost:5000"]) {
+      withEnv({ ...production.env, [key]: value }, () =>
+        assert.throws(() => resolveConfig({ config: app }), /Production requires/));
+    }
+  }
+  withEnv({ ...production.env, IMAGEKIT_URL_ENDPOINT: "https://example.com/" }, () =>
+    assert.throws(() => resolveConfig({ config: app }), /media endpoint/));
+  withEnv({ ...production.env, EAS_BUILD_PROFILE: "preview" }, () =>
+    assert.throws(() => resolveConfig({ config: app }), /target and profile must match/));
 });
 
 test("local development retains configurable public media", () => {
