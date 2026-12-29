@@ -93,7 +93,12 @@ publicWebsite.get("/media/:id/:size", async (req, res) => {
     .send(data);
 });
 websiteAdmin.get("/service-content", async (_req, res) => {
-  res.json({ content: await Content.find().select(textFields).lean() });
+  res.set("Cache-Control", "no-store").json({
+    content: await Content.find()
+      .select(textFields)
+      .sort({ service: 1, locale: 1 })
+      .lean(),
+  });
 });
 websiteAdmin.put("/service-content/:id", async (req, res) => {
   const { id } = req.params;
@@ -120,6 +125,19 @@ websiteAdmin.put("/service-content/:id", async (req, res) => {
   )
     .select(textFields)
     .lean();
+  if (
+    !row ||
+    String(row.service) !== String(id) ||
+    row.locale !== locale ||
+    row.terms !== terms
+  ) {
+    res
+      .status(500)
+      .json({
+        message: "Unable to confirm the saved terms. Refresh before retrying.",
+      });
+    return;
+  }
   res.locals.change = {
     subjectId: row._id,
     target: id + " · " + locale + " · " + section,

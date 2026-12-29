@@ -172,6 +172,72 @@ test("website content, visibility, pricing, purchase controls and history", asyn
     400,
   );
   assert.equal((await request("/website")).content[0].terms, terms.terms);
+  await t.test(
+    "terms save persists, updates the same record and reaches the exact mobile locale",
+    async () => {
+      const { Content } =
+        await import("../server/modules/operations/models.ts");
+      const { publishedLegalServices, applicableTerms } =
+        await import("../apps/mobile/src/api/legal.ts");
+      const before = (
+        await request("/admin/service-content", "GET", undefined, adminCookie)
+      ).content.find((c) => c.service === service.id && c.locale === "hi");
+      assert.equal(before.terms, terms.terms);
+      const english = {
+        section: "terms",
+        locale: "en",
+        terms: "Synthetic English terms",
+      };
+      const first = (await request(url, "PUT", english, adminCookie)).content;
+      const changed = {
+        ...english,
+        terms: "Updated synthetic terms\nSecond line",
+      };
+      const updated = (await request(url, "PUT", changed, adminCookie)).content;
+      assert.equal(first._id, updated._id);
+      assert.equal(
+        await Content.countDocuments({ service: service.id, locale: "en" }),
+        1,
+      );
+      assert.equal((await Content.findById(updated._id)).terms, changed.terms);
+      const list = (
+        await request("/admin/service-content", "GET", undefined, adminCookie)
+      ).content;
+      assert.equal(
+        list.find((c) => c._id === updated._id).terms,
+        changed.terms,
+      );
+      const mobile = publishedLegalServices(
+        await request("/website?channel=mobile"),
+      );
+      assert.equal(
+        applicableTerms(mobile, { id: service.id }, "en").text,
+        changed.terms,
+      );
+      assert.equal(
+        applicableTerms(mobile, { id: service.id }, "hi").text,
+        terms.terms,
+      );
+      assert.equal(
+        applicableTerms(mobile, { id: service.id }, "hinglish"),
+        undefined,
+      );
+      await request(
+        url,
+        "PUT",
+        { ...english, locale: "unknown" },
+        adminCookie,
+        400,
+      );
+      // Remove only the additional synthetic fixture in this isolated database to preserve the original test counts.
+      await Content.deleteOne({
+        _id: updated._id,
+        service: service.id,
+        locale: "en",
+      });
+    },
+  );
+
   const b = {
     service: service._id,
     active: true,

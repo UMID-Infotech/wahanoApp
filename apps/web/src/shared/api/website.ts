@@ -15,6 +15,8 @@ export interface Banner {
   updatedAt?: string;
 }
 export interface Copy {
+  _id?: string;
+  updatedAt?: string;
   service: string;
   locale: string;
   instructions?: string;
