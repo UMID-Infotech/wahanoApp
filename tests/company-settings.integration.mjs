@@ -95,12 +95,12 @@ test("Company settings auto-initialize, authorization, save, public projection a
   assert.equal(initial.grievanceNumber, "+917505235045");
   assert.deepEqual(initial.adminEmails, ["old@example.test"]);
   assert.equal(await col.countDocuments(), 1);
+  const { adminEmails, ...editable } = initial;
   const data = {
-    ...initial,
+    ...editable,
     brandName: "Example Brand",
     callingNumber: "9999999999",
     whatsappNumber: "+918888888888",
-    adminEmails: ["new@example.test"],
   };
   await request(
     "/admin/company-settings",
@@ -110,9 +110,20 @@ test("Company settings auto-initialize, authorization, save, public projection a
     400,
   );
   await request("/admin/company-settings", "PUT", data, staff, 403);
+  const tampered = await request(
+    "/admin/company-settings",
+    "PUT",
+    { ...data, adminEmails: ["new@example.test"] },
+    owner,
+    400,
+  );
+  assert.match(tampered.message, /read-only/);
+  assert.deepEqual((await readCompany()).adminEmails, adminEmails);
+  assert.equal((await readCompany()).version, 0);
   const saved = (await request("/admin/company-settings", "PUT", data, owner))
     .company;
   assert.equal(saved.version, 1);
+  assert.deepEqual(saved.adminEmails, adminEmails);
   assert.equal(saved.callingNumber, "+919999999999");
   assert.equal((await initializeCompany()).brandName, "Example Brand");
   await request("/admin/company-settings", "PUT", data, owner, 409);
@@ -122,7 +133,7 @@ test("Company settings auto-initialize, authorization, save, public projection a
   assert.equal(publicData.adminEmails, undefined);
   assert.equal(publicData.updatedBy, undefined);
   assert.deepEqual(await adminRecipients(["old@example.test"]), [
-    "new@example.test",
+    "old@example.test",
   ]);
   const delivered = [];
   const channel = {
@@ -142,10 +153,10 @@ test("Company settings auto-initialize, authorization, save, public projection a
   );
   assert.equal(
     (await Email.findOne({ event: "admin.test" })).recipient,
-    "new@example.test",
+    "old@example.test",
   );
   await processOne(channel);
-  assert.equal(delivered[0].to, "new@example.test");
+  assert.equal(delivered[0].to, "old@example.test");
   assert.match(delivered[0].subject, /Example Brand/);
   assert.equal((await readCompany()).version, 1);
 });

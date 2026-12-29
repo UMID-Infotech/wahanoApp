@@ -1,5 +1,6 @@
 import {
   SlidersHorizontal,
+  Settings,
   BookOpen,
   FileText,
   Banknote,
@@ -21,16 +22,16 @@ import {
   UserPlus,
   Wallet,
 } from "lucide-react";
+export const companySettingsLink = {
+  label: "Company Settings",
+  path: "/admin/company-settings",
+  icon: Settings,
+} as const;
 export const groups = [
   {
     title: "Overview",
     links: [
       { label: "Dashboard", path: "/admin/dashboard", icon: LayoutDashboard },
-      {
-        label: "Company settings",
-        path: "/admin/company-settings",
-        icon: SlidersHorizontal,
-      },
       { label: "Tutorials", path: "/admin/tutorials", icon: BookOpen },
       {
         label: "Business rules",
@@ -112,6 +113,8 @@ export const groups = [
   },
 ] as const;
 export function currentPage(path: string) {
+  if (path === companySettingsLink.path)
+    return { group: "Account", link: companySettingsLink };
   if (path.startsWith("/admin/partners/")) path = "/admin/partner-commissions";
   for (const group of groups) {
     const link = group.links.find(

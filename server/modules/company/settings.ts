@@ -195,12 +195,31 @@ export function validateCompany(body: unknown): Fields | null {
 }
 export const saveCompany: RequestHandler = async (req, res) => {
   res.set("Cache-Control", "private, no-store");
-  const fields = validateCompany(req.body);
+  if (!Number.isSafeInteger(req.body?.version) || req.body.version < 0) {
+    res.status(400).json({ message: "Invalid company settings version." });
+    return;
+  }
+  const current = await readCompany();
+  if (!current || current.version !== req.body.version) {
+    res
+      .status(409)
+      .json({ message: "Company settings changed. Reload before saving." });
+    return;
+  }
   if (
-    !fields ||
-    !Number.isSafeInteger(req.body?.version) ||
-    req.body.version < 0
+    Object.hasOwn(req.body, "adminEmails") &&
+    JSON.stringify(req.body.adminEmails) !== JSON.stringify(current.adminEmails)
   ) {
+    res
+      .status(400)
+      .json({ message: "Admin notification emails are read-only." });
+    return;
+  }
+  const fields = validateCompany({
+    ...req.body,
+    adminEmails: current.adminEmails,
+  });
+  if (!fields) {
     res.status(400).json({
       message:
         "Check company details, HTTPS/ImageKit URLs, phone numbers and emails.",
@@ -211,7 +230,7 @@ export const saveCompany: RequestHandler = async (req, res) => {
     { _id: singleton, version: req.body.version },
     {
       $set: {
-        ...fields,
+        ...publicFields(fields),
         updatedAt: new Date(),
         updatedBy: String(req.user!._id),
       },
@@ -230,7 +249,7 @@ export const saveCompany: RequestHandler = async (req, res) => {
     before: { version: req.body.version },
     after: { version: updated.version },
   };
-  // Do not automatically send notifications about a recipient change.
+  // Company settings updates do not automatically send notifications.
   res.locals.businessNotice = true;
   res.json({ company: updated });
 };

@@ -263,3 +263,44 @@ test("wallet card shows total and separately values available, locked and reserv
   const mixed = text(WalletBalanceCard({ wallet: { ...wallet, account: { ...wallet.account, available: 4, locked: 3, reserved: 2, value: 1000 }, rules: { coinPaise: 250 } } }));
   for (const label of ["9 coins", "Total value: ₹22.5", "₹10", "₹7.5", "Reserved: 2 coins"]) assert.ok(mixed.includes(label), label);
 });
+
+test("Menu keeps only the All Services catalogue entry and hides retired placeholders", () => {
+  const { default: Menu } = load("./src/screens/menu/MenuScreen.tsx", {
+    "expo-router": { useRouter: () => router },
+    "../../context/CompanyContext": { useCompany: () => null },
+    "../../hooks/useSession": {
+      useSession: () => ({ status: "authenticated" }),
+    },
+    "../../theme/colors": {
+      colors: { ...colors, accent: { yellow: "yellow" } },
+    },
+  });
+  const screen = Menu();
+  const content = screen.props.children(() => {});
+  const rows = [...nodes(content)].filter((n) => n.type?.name === "Row");
+  const sections = [...nodes(content)].filter(
+    (n) => n.type?.name === "Section",
+  );
+  assert.deepEqual(
+    rows.map((r) => r.props.label),
+    ["All Services", "Log out"],
+  );
+  rows[0].props.action();
+  assert.equal(calls.pop(), "/services");
+  const labels = sections.flatMap((section) =>
+    section.props.items.map((item) => item.label),
+  );
+  assert.ok(!labels.includes("Verification") && !labels.includes("Offers"));
+  for (const label of [
+    "Profile",
+    "Wallet",
+    "My Review & Rating",
+    "Rides",
+    "My Purchase",
+    "Payment History",
+    "Notifications",
+    "FAQs",
+  ]) {
+    assert.ok(labels.includes(label), label);
+  }
+});

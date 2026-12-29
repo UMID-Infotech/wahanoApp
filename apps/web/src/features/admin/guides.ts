@@ -1,13 +1,15 @@
-import { groups } from "./navigation";
+import { companySettingsLink, groups } from "./navigation";
 type Entry = [string, string, string, string];
-type Path = (typeof groups)[number]["links"][number]["path"];
+type Path =
+  | (typeof groups)[number]["links"][number]["path"]
+  | typeof companySettingsLink.path;
 type Section = Exclude<Path, "/admin/tutorials">;
 // Each guide has a task, steps, expected result and troubleshooting advice.
 const entries: Record<Section, Entry> = {
   "/admin/company-settings": [
     "Manage company details",
     "Review the prefilled company identity, website, contact numbers and logo URL. Save to update public website and mobile app.",
-    "Admin notification emails are private. They affect new notifications only, not login or SMTP configuration.",
+    "Admin notification emails are private and read-only. Login and SMTP configuration are unchanged.",
     "Reload if another administrator changed the settings. Existing unrelated database records are never overwritten.",
   ],
   "/admin/dashboard": [
@@ -162,7 +164,10 @@ const entries: Record<Section, Entry> = {
     "Review linked videos before removing a category.",
   ],
 };
-export const guides = groups.flatMap((g) =>
+export const guides = [
+  ...groups,
+  { title: "Account", links: [companySettingsLink] } as const,
+].flatMap((g) =>
   [...g.links].flatMap((l) =>
     l.path === "/admin/tutorials"
       ? []

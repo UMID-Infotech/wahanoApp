@@ -5,7 +5,6 @@ import {
   Alert,
   Linking,
   Pressable,
-  RefreshControl,
   ScrollView,
   StyleSheet,
   View,
@@ -13,9 +12,7 @@ import {
 import AppIcon from "../../components/common/AppIcon";
 import AppText from "../../components/common/AppText";
 import ScreenLayout from "../../components/layout/ScreenLayout";
-import { HOME_STALE_NOTICE } from "../../constants/homeConstants";
 import { useContentBottomPadding } from "../../hooks/useContentBottomPadding";
-import { useServices } from "../../hooks/useServices";
 import { useSession } from "../../hooks/useSession";
 import { colors } from "../../theme/colors";
 import { spacing } from "../../theme/spacing";
@@ -78,21 +75,12 @@ export default function MenuScreen() {
     );
   };
   const router = useRouter();
-  const state = useServices();
   const { status } = useSession();
   const paddingBottom = useContentBottomPadding();
   return (
     <ScreenLayout activeTab="menu">
       {(confirmLogout) => (
-        <ScrollView
-          contentContainerStyle={[styles.content, { paddingBottom }]}
-          refreshControl={
-            <RefreshControl
-              refreshing={state.isRefreshing}
-              onRefresh={state.refresh}
-            />
-          }
-        >
+        <ScrollView contentContainerStyle={[styles.content, { paddingBottom }]}>
           <AppText
             accessibilityRole="header"
             size="xl"
@@ -107,37 +95,6 @@ export default function MenuScreen() {
               icon="grid-outline"
               action={() => router.push("/services")}
             />
-            {state.isStale && <AppText size="xs">{HOME_STALE_NOTICE}</AppText>}
-            {state.status === "loading" ? (
-              <AppText accessibilityLiveRegion="polite">
-                Loading services…
-              </AppText>
-            ) : state.status === "error" ? (
-              <Row
-                label="Could not load services. Retry"
-                icon="refresh-outline"
-                action={state.retry}
-              />
-            ) : state.services.length === 0 ? (
-              <AppText>No services available right now.</AppText>
-            ) : (
-              state.services.map((service) => (
-                <Row
-                  key={service.id}
-                  label={service.name}
-                  icon="layers-outline"
-                  action={
-                    service.slug
-                      ? () =>
-                          router.push({
-                            pathname: "/service/[slug]",
-                            params: { slug: service.slug },
-                          })
-                      : undefined
-                  }
-                />
-              ))
-            )}
           </View>
           <Section
             title="My Account"
@@ -150,7 +107,6 @@ export default function MenuScreen() {
                     status === "authenticated" ? "/profile" : "/login",
                   ),
               },
-              { label: "Verification", icon: "shield-checkmark-outline" },
               {
                 label: "Wallet",
                 icon: "wallet-outline",
@@ -188,10 +144,7 @@ export default function MenuScreen() {
           />
           <Section
             title="Communication"
-            items={[
-              { label: "Notifications", icon: "notifications-outline" },
-              { label: "Offers", icon: "pricetag-outline" },
-            ]}
+            items={[{ label: "Notifications", icon: "notifications-outline" }]}
           />
           <Section
             title="Help & Support"

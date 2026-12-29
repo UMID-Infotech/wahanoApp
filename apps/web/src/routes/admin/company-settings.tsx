@@ -60,7 +60,6 @@ function Editor({
   reload: () => void;
 }) {
   const [draft, set] = useState(initial),
-    [emails, setEmails] = useState(initial.adminEmails.join(", ")),
     [busy, lock] = useState(false),
     [notice, inform] = useState(""),
     [error, fail] = useState("");
@@ -80,16 +79,12 @@ function Editor({
             {
               method: "PUT",
               body: {
-                ...draft,
-                adminEmails: emails
-                  .split(",")
-                  .map((v) => v.trim())
-                  .filter(Boolean),
+                ...Object.fromEntries(fields.map(([key]) => [key, draft[key]])),
+                version: draft.version,
               },
             },
           );
           set(company);
-          setEmails(company.adminEmails.join(", "));
           inform("Company settings saved.");
           await cache.invalidateQueries({ queryKey: companyKey });
         } catch (err) {
@@ -125,16 +120,10 @@ function Editor({
         <h2 className="font-bold">Internal administration</h2>
         <label className="grid gap-2 text-sm">
           Admin notification emails
-          <Input
-            value={emails}
-            disabled={busy}
-            onChange={(e) => setEmails(e.target.value)}
-            placeholder="Separate email addresses by commas"
-          />
+          <Input value={draft.adminEmails.join(", ")} readOnly />
         </label>
         <p className="text-sm text-muted-foreground">
-          Private recipients only. Changing recipients does not enable email
-          delivery or change login / password reset accounts.
+          Read-only. Login and notification configuration are unchanged.
         </p>
       </section>
       {error && <p role="alert">{error}</p>}

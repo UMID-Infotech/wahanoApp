@@ -1,4 +1,5 @@
 import { PageHelp } from "../Tutorials";
+import { companySettingsLink } from "../navigation";
 import { useScope } from "@/features/admin/scope";
 import { usePanelNavigation } from "../usePanelNavigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -184,6 +185,14 @@ export function AdminHeader({
 
           <DropdownMenuSeparator />
 
+          {user?.role === "admin" && (
+            <DropdownMenuItem
+              onSelect={() => void navigate({ to: companySettingsLink.path })}
+            >
+              <companySettingsLink.icon />
+              {companySettingsLink.label}
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem
             onClick={handleLogout}
             className="focus:bg-destructive/10"
