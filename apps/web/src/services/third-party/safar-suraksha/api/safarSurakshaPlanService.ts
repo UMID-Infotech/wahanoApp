@@ -10,7 +10,11 @@ export interface LocalizedInput {
 export type PlanStatus = "active" | "inactive";
 
 export type PlanIconName =
-  "shield" | "medical" | "disability" | "family" | `https://${string}`;
+  | "shield"
+  | "medical"
+  | "disability"
+  | "family"
+  | `https://${string}`;
 
 export type PricePeriod = "month" | "quarter" | "year";
 
@@ -28,7 +32,10 @@ export interface PlanBenefit {
 
 // Same keys as a plan in apps/web/src/features/website/safar-suraksha/data/plans.json, plus what MongoDB adds.
 export type MediaKey =
-  "webThumbnail" | "mobileThumbnail" | "mobileCard" | "mobileBanner";
+  | "webThumbnail"
+  | "mobileThumbnail"
+  | "mobileCard"
+  | "mobileBanner";
 export type MediaFiles = Partial<Record<MediaKey, File>>;
 export interface SafarSurakshaPlan {
   serviceId?: string;
@@ -123,8 +130,12 @@ interface PlanResponse {
 }
 
 // Public — active plans for the /wahano-safar-suraksha Protection Plans section
-export const getSafarSurakshaPlans = async (): Promise<SafarSurakshaPlan[]> => {
-  const data = await apiRequest<PlanListResponse>("/api/safar-suraksha/plans");
+export const getSafarSurakshaPlans = async (
+  mobile = false,
+): Promise<SafarSurakshaPlan[]> => {
+  const data = await apiRequest<PlanListResponse>(
+    "/api/safar-suraksha/plans" + (mobile ? "?channel=mobile" : ""),
+  );
 
   return data.plans;
 };

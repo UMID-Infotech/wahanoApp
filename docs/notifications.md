@@ -33,3 +33,13 @@ The worker polls every five seconds. It converts a pending activity into one job
 Use emaillogs to inspect queued, sending, simulated, sent and failed records. Sent means the SMTP relay accepted the message. Each job records a bounded attempt history. Transient errors retry after 1, 2, 4 and 8 minutes. Permanent errors stop immediately. A lost worker lease or uncertain SMTP handoff is marked DELIVERY_UNKNOWN for review before any manual resend. SMTP cannot guarantee exactly-once inbox delivery.
 
 Recipient controls, manual resend UI, weekly reports and channel integrations remain for later phases. Website purchases and other non-admin events are connected when their modules are implemented.
+
+## MOBILE-17 · Driver inbox and optional device delivery
+
+Driver alerts use the existing Notification model independently of email mode. Complaint status updates and payment requests retain their original writers. The driver job reads committed complaint registrations, payment outcomes, ledger entries, service activations, review renewals, upcoming expiry dates, verification changes, exhausted trial grants and visible reviews. It only uses linked driver records. Failed checkout attempts are distinct from confirmed payments.
+
+Inline mode runs on startup and then every minute. Cron mode has a separate inbox task in server/jobs.ts. A future release using cron must schedule that task explicitly. The job records a high-water mark in wahanoJobLocks and rechecks the previous minute. The first pass includes the last minute and current expiry window. It does not import the full business history. Stable event IDs preserve existing read times. The job observes the latest committed state and may coalesce intermediate changes between scans.
+
+Push delivery defaults off. After separate release approval, an Android or iOS native build needs the matching Expo project and FCM or APNs credentials. WAHANO_DRIVER_PUSH controls opt-in enrollment and sending on the server. EXPO_ACCESS_TOKEN is server-only for projects using Expo push access security. Keep both out of the app. No credentials are included in this repository change.
+
+DriverPushDevice stores opt-in tokens scoped to the authenticated user and session, with expiry. A generic alert opens the inbox and carries no payment, complaint or passenger data. The sender groups new unread items per device and retries transport failures on a later cycle. An Expo ticket confirms submission only. Delivery receipt polling and physical foreground, background and cold-start verification remain pending. Check permission refusal, logout, account switching and token rotation with approved test devices before live use.

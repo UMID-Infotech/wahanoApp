@@ -5,7 +5,6 @@ import { groups, currentPage } from "./navigation";
 const permissions: Record<string, string[]> = {
   dashboard: ["dashboard"],
   complaints: ["complaints"],
-  "review-plans": ["pricing"],
   reviews: ["reviews", "subscriptions", "rides", "trials"],
   "driver-directory": ["drivers"],
   agents: ["agents"],
@@ -13,7 +12,7 @@ const permissions: Record<string, string[]> = {
   franchises: ["franchises"],
   "partner-commissions": ["commissions"],
   payments: ["finance"],
-  services: ["services"],
+  services: ["services", "pricing"],
   drivers: ["salesSummary"],
 };
 export function usePanelNavigation() {
@@ -41,7 +40,10 @@ export function usePanelNavigation() {
     : groups;
   const links = menu.flatMap((g) => [...g.links]);
   const selected =
-    links.find((link) => link.path.slice(7) === hash) ?? links[0];
+    links.find(
+      (link) =>
+        link.path.slice(7) === (hash === "review-plans" ? "services" : hash),
+    ) ?? links[0];
   const active = staff
     ? {
         group:

@@ -1,4 +1,5 @@
-import { randomUUID } from "node:crypto";
+import { removeDevice } from "../notifications/driverPush.js";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { driverOtpService } from "./otpDelivery.js";
 import { eligibleDriver } from "./demoOtp.js";
 import { canUseOtp, isRestricted } from "../operations/accessPolicy.js";
@@ -248,7 +249,8 @@ export const getMe: RequestHandler = (req, res) => {
 };
 
 // POST /api/auth/logout
-export const logout: RequestHandler = (_req, res) => {
+export const logout: RequestHandler = async (req, res) => {
+  if (req.user?.role === "driver") await removeDevice(req);
   res.clearCookie(AUTH_COOKIE_NAME, cookieOptions());
 
   res.status(200).json({
@@ -305,12 +307,10 @@ export const requestDriverOtp: RequestHandler = async (req, res) => {
     .issue(phone, req.ip ?? "unknown")
     .catch(() => undefined);
   if (result === undefined) {
-    res
-      .status(502)
-      .json({
-        message:
-          "Could not confirm SMS delivery. Wait 30 seconds before retrying.",
-      });
+    res.status(502).json({
+      message:
+        "Could not confirm SMS delivery. Wait 30 seconds before retrying.",
+    });
     return;
   }
   if (!result) {
@@ -372,4 +372,77 @@ export const verifyDriverOtp: RequestHandler = async (req, res) => {
       .status(500)
       .json({ message: "Unable to sign in. Please request a new code." });
   }
+};
+
+// One-use native-to-browser checkout session. Only its digest is stored, on the
+// existing driver account. The raw credential travels in the URL fragment,
+// never the query string; it expires in two minutes and is atomically consumed.
+const checkoutDigest = (value: string) =>
+  createHash("sha256").update(value).digest("hex");
+
+export const issueCheckoutGrant: RequestHandler = async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const user = req.user!;
+  if (!eligibleDriver(user) || !user.phone) {
+    res.status(403).json({ message: unavailable });
+    return;
+  }
+  const secret = randomBytes(32).toString("hex");
+  await User.updateOne(
+    { _id: user._id },
+    {
+      $set: {
+        checkoutGrantHash: checkoutDigest(secret),
+        checkoutGrantExpiresAt: new Date(Date.now() + 120_000),
+        checkoutGrantVersion: user.sessionVersion ?? 0,
+      },
+    },
+  );
+  res.json({ grant: String(user._id) + "." + secret });
+};
+
+export const exchangeCheckoutGrant: RequestHandler = async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const grant = typeof req.body?.grant === "string" ? req.body.grant : "";
+  if (!/^[a-f0-9]{24}\.[a-f0-9]{64}$/.test(grant)) {
+    res.status(400).json({ message: "Invalid checkout session." });
+    return;
+  }
+  const [id, secret] = grant.split(".");
+  const user = await User.findOneAndUpdate(
+    {
+      _id: id,
+      role: ROLES.DRIVER,
+      status: USER_STATUS.ACTIVE,
+      blockedAt: null,
+      checkoutGrantHash: checkoutDigest(secret!),
+      checkoutGrantExpiresAt: { $gt: new Date() },
+      $expr: {
+        $eq: ["$checkoutGrantVersion", { $ifNull: ["$sessionVersion", 0] }],
+      },
+    },
+    {
+      $unset: {
+        checkoutGrantHash: 1,
+        checkoutGrantExpiresAt: 1,
+        checkoutGrantVersion: 1,
+      },
+    },
+    { new: true },
+  ).select("+sessionVersion +blockedAt");
+  if (!user || !eligibleDriver(user) || (await isRestricted(user.phone))) {
+    res
+      .status(401)
+      .json({
+        message: "Checkout session expired. Return to the app and try again.",
+      });
+    return;
+  }
+  const seconds = 3600;
+  res.cookie(
+    AUTH_COOKIE_NAME,
+    createToken(user._id, user.sessionVersion, seconds),
+    { ...cookieOptions(), maxAge: seconds * 1000 },
+  );
+  res.json({ success: true });
 };

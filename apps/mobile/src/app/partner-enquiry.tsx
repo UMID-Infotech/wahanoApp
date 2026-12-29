@@ -1,3 +1,4 @@
+import { useCompany } from "../context/CompanyContext";
 import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import {
@@ -32,6 +33,7 @@ const fields = [
 ] as const;
 
 export default function PartnerEnquiryScreen() {
+  const brand = useCompany()?.brandName ?? "WAHANO";
   const router = useRouter();
   const { user } = useSession();
   const paddingBottom = useContentBottomPadding();
@@ -86,7 +88,7 @@ export default function PartnerEnquiryScreen() {
             color={colors.heading}
             accessibilityRole="header"
           >
-            Become a Wahano Partner
+            Become a {brand} Partner
           </AppText>
           {sent ? (
             <WahanoCard backgroundColor={colors.paper} style={styles.form}>
@@ -94,7 +96,7 @@ export default function PartnerEnquiryScreen() {
                 Enquiry received
               </AppText>
               <AppText>
-                Thank you for your interest. The Wahano team will contact you
+                Thank you for your interest. The {brand} team will contact you
                 using the details you shared.
               </AppText>
               <Button fullWidth label="Done" onPress={close} />

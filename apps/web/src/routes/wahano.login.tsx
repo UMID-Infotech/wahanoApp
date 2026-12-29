@@ -1,9 +1,14 @@
+import { useCompany } from "@/shared/api/companySettings";
 import { createFileRoute } from "@tanstack/react-router";
 export const Route = createFileRoute("/wahano/login")({
-  component: () => (
+  component: LoginChoices,
+});
+function LoginChoices() {
+  const brand = useCompany()?.brandName ?? "WAHANO";
+  return (
     <main className="min-h-screen grid place-items-center bg-background p-5">
       <section className="w-full max-w-sm space-y-4 bg-surface rounded-2xl border p-7">
-        <h1 className="text-xl font-bold">WAHANO · Sign in</h1>
+        <h1 className="text-xl font-bold">{brand} · Sign in</h1>
         <p>Choose your account type</p>
         {["Driver", "Agent", "Franchise", "Admin"].map((name) => (
           <a
@@ -16,5 +21,5 @@ export const Route = createFileRoute("/wahano/login")({
         ))}
       </section>
     </main>
-  ),
-});
+  );
+}

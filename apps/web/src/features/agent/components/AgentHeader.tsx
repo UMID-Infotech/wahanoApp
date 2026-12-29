@@ -1,3 +1,4 @@
+import { useCompany } from "@/shared/api/companySettings";
 //
 // Top bar shared by the on-role and off-role agent panels (name menu + logout).
 import { useNavigate } from "@tanstack/react-router";
@@ -21,6 +22,7 @@ interface AgentHeaderProps {
 }
 
 export function AgentHeader({ onMenuClick }: AgentHeaderProps) {
+  const company = useCompany();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -60,7 +62,7 @@ export function AgentHeader({ onMenuClick }: AgentHeaderProps) {
             {user ? ROLE_LABELS[user.role] : "Agent"}
           </h2>
           <p className="hidden text-sm text-muted-foreground sm:block">
-            Wahano Agent Panel
+            {company?.brandName ?? "WAHANO"} Agent Panel
           </p>
         </div>
       </div>

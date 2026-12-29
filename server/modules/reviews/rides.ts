@@ -8,6 +8,7 @@ import { Profile, Vehicle } from "../operations/models.js";
 import { activeRules } from "../rules/rules.js";
 import { metrics } from "./ratings.js";
 import Service from "../services/Service.js";
+import { createFeedbackQr, feedbackOrigin } from "./feedbackQr.js";
 export const driverRides = express.Router(),
   passengerFeedback = express.Router();
 const token = (id: string) =>
@@ -36,49 +37,71 @@ for (const router of [driverRides, passengerFeedback])
     res.set("Cache-Control", "private, no-store");
     next();
   });
-driverRides.use(async (req, res, next) => {
-  const p = await Profile.findOne({
-    driver: req.user!._id,
-    active: true,
-    status: "approved",
-  });
-  if (
-    !p ||
-    !(await Service.exists({
+// History and completion remain owner-scoped even if a service becomes unavailable.
+// Starting a new ride requires commercial eligibility, not verification.
+async function access(
+  driver: NonNullable<Express.Request["user"]>["_id"],
+  now: Date,
+) {
+  const [profile, vehicles, service, subscription, trials] = await Promise.all([
+    Profile.findOne({ driver }).select("vehicle").lean(),
+    Vehicle.find({ driver }).select("_id").lean(),
+    Service.exists({
       code: "REVIEW_RATING",
       isActive: true,
       comingSoon: { $ne: true },
-    }))
-  ) {
-    res.sendStatus(403);
-    return;
-  }
-  res.locals.vehicle = p.vehicle;
-  next();
-});
+    }),
+    Subscription.exists({
+      driver,
+      status: "active",
+      startsAt: { $lte: now },
+      endsAt: { $gt: now },
+    }),
+    Trial.find({ driver, $expr: { $gt: ["$allocated", "$used"] } }).sort({
+      createdAt: 1,
+    }),
+  ]);
+  // Prefer the existing profile-linked vehicle, if actually owned. A single
+  // saved vehicle is unambiguous; never invent or guess a vehicle for a ride.
+  const preferred = vehicles.find(
+    (v) => String(v._id) === String(profile?.vehicle),
+  );
+  const vehicle =
+    preferred?._id ?? (vehicles.length === 1 ? vehicles[0]?._id : undefined);
+  const reason = !service
+    ? "Review & Rating is currently unavailable."
+    : !subscription && !trials.length
+      ? "An active Review & Rating subscription or remaining trial review rides are required."
+      : null;
+  return {
+    vehicle,
+    subscription,
+    trial: subscription ? null : (trials[0] ?? null),
+    eligibility: {
+      canStart: !reason,
+      reason,
+      subscribed: !!subscription,
+      remainingTrialRides: trials.reduce(
+        (sum, t) => sum + t.allocated - t.used,
+        0,
+      ),
+    },
+  };
+}
 driverRides.post("/", async (req, res) => {
   const start = point(req.body),
     driver = req.user!._id,
-    vehicle = res.locals.vehicle,
     startedAt = new Date();
-  if (!start || !(await Vehicle.exists({ _id: vehicle, driver }))) {
-    res.sendStatus(400);
+  if (!start) {
+    res.status(400).json({ message: "A valid pickup location is required." });
     return;
   }
-  const subscription = await Subscription.exists({
+  const { vehicle, subscription, trial, eligibility } = await access(
     driver,
-    status: "active",
-    startsAt: { $lte: startedAt },
-    endsAt: { $gt: startedAt },
-  });
-  const trial = subscription
-    ? null
-    : await Trial.findOne({
-        driver,
-        $expr: { $gt: ["$allocated", "$used"] },
-      }).sort({ createdAt: 1 });
-  if (!subscription && !trial) {
-    res.sendStatus(403);
+    startedAt,
+  );
+  if (!eligibility.canStart) {
+    res.status(403).json({ message: eligibility.reason });
     return;
   }
   try {
@@ -187,6 +210,17 @@ driverRides.post("/:id/feedback-link", async (req, res) => {
       { $set: { qrHash: hash(feedbackToken) } },
     );
   }
+  if (req.body?.websiteOrigin !== undefined) {
+    const origin = feedbackOrigin(req.body.websiteOrigin);
+    if (!origin) {
+      res
+        .status(400)
+        .json({ message: "The feedback website origin is not configured." });
+      return;
+    }
+    res.json({ feedbackToken, ...createFeedbackQr(origin, feedbackToken) });
+    return;
+  }
   res.json({ feedbackToken });
 });
 driverRides.get("/", async (req, res) => {
@@ -207,13 +241,28 @@ driverRides.get("/", async (req, res) => {
   })
     .select("ride status flagged ratings visibleAt comment")
     .lean();
+  const [current, { eligibility }] = await Promise.all([
+    Ride.findOne({ driver, status: "ongoing" }).lean(),
+    access(driver, new Date()),
+  ]);
   res.json({
+    page,
+    current,
+    eligibility,
     count: await Ride.countDocuments({ driver }),
     rides: rides.map((r) => {
       const review = reviews.find((v) => String(v.ride) === String(r._id));
       return {
         ...r,
         submitted: !!review,
+        ...(review && {
+          reviewStatus: review.status,
+          ...(!review.flagged && { reviewVisibleAt: review.visibleAt }),
+          reviewVisible:
+            review.status === "verified" &&
+            !review.flagged &&
+            review.visibleAt <= new Date(),
+        }),
         ...(review &&
           review.status === "verified" &&
           !review.flagged &&
@@ -242,11 +291,14 @@ passengerFeedback.post("/preview", async (req, res) => {
   const [driver, vehicle, badge] = await Promise.all([
     User.findById(ride.driver).select("name status +blockedAt"),
 
-    Vehicle.findById(ride.vehicle).select("make registration"),
+    ride.vehicle
+      ? Vehicle.findById(ride.vehicle).select("make registration")
+      : null,
     DriverBadge.exists({ driver: ride.driver, state: "verified" }),
   ]);
   res.json({
     submitted: false,
+    rideId: ride.rideId,
     driver: driver?.name,
     verified: !!badge && driver?.status === "active" && !driver.blockedAt,
     vehicle: vehicle?.make,
@@ -314,7 +366,8 @@ passengerFeedback.post("/", async (req, res) => {
       visibleAt: new Date(
         +submittedAt + 60000 * rules.values.visibilityMinutes,
       ),
-      status: "pending",
+      // QR submission is accepted automatically; visibleAt still gates publication.
+      status: "verified",
       flagged: false,
       ratings: Object.fromEntries(metrics.map((k) => [k, ratings[k]])),
       comment: comment.trim(),

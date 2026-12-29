@@ -1,3 +1,4 @@
+import { readDriverManagementProfile } from "./profileManagement.js";
 import { membership } from "../admin/membership.js";
 import { DriverBadge } from "./badgeModel.js";
 import { readBadge, requestBadge, decideBadge } from "./badges.js";
@@ -146,7 +147,7 @@ async function details(driver: string, admin: boolean) {
     reviewEligible: !!(active && p?.active && p.status === "approved"),
   };
   if (!admin) return profile;
-  const [orders, subscriptions, trials] = await Promise.all([
+  const [orders, subscriptions, trials, managedProfile] = await Promise.all([
     Application.find({
       $or: [
         { user: driver },
@@ -161,6 +162,7 @@ async function details(driver: string, admin: boolean) {
       .sort({ createdAt: -1 }),
     Subscription.find({ driver }).sort({ createdAt: -1 }),
     Trial.find({ driver }).select("allocated used"),
+    readDriverManagementProfile(driver),
   ]);
   const plans = await Plan.find({
     _id: { $in: subscriptions.map((s) => s.plan) },
@@ -169,6 +171,7 @@ async function details(driver: string, admin: boolean) {
   const now = new Date();
   return {
     ...profile,
+    managedProfile,
     badgeRevision: badge?.revision ?? 0,
     badgeHistory: (badge?.history ?? [])
       .map((h) => ({

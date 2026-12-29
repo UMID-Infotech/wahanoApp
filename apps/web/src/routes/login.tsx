@@ -1,3 +1,4 @@
+import { useCompany } from "@/shared/api/companySettings";
 import {
   Link,
   Navigate,
@@ -32,6 +33,7 @@ export const Route = createFileRoute("/login")({
 });
 
 function LoginPage() {
+  const brand = useCompany()?.brandName ?? "WAHANO";
   const { user, login } = useAuth();
   const navigate = useNavigate();
 
@@ -66,7 +68,7 @@ function LoginPage() {
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <CardTitle className="text-xl">
-            WAHANO · Admin &amp; Sub-admin
+            {brand} · Admin &amp; Sub-admin
           </CardTitle>
           <CardDescription>
             Enter your credentials to access your dashboard.

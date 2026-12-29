@@ -2,6 +2,7 @@ import type { ServiceFeature, IconName } from "../types/ServiceDetails";
 import type { LocalizedText } from "./localizedText";
 
 export interface Plan {
+  _id?: string;
   slug: string;
   name: LocalizedText;
   tagline?: LocalizedText;

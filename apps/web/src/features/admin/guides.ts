@@ -1,9 +1,17 @@
-import { groups } from "./navigation";
+import { companySettingsLink, groups } from "./navigation";
 type Entry = [string, string, string, string];
-type Path = (typeof groups)[number]["links"][number]["path"];
+type Path =
+  | (typeof groups)[number]["links"][number]["path"]
+  | typeof companySettingsLink.path;
 type Section = Exclude<Path, "/admin/tutorials">;
 // Each guide has a task, steps, expected result and troubleshooting advice.
 const entries: Record<Section, Entry> = {
+  "/admin/company-settings": [
+    "Manage company details",
+    "Review the prefilled company identity, website, contact numbers and logo URL. Save to update public website and mobile app.",
+    "Admin notification emails are private and read-only. Login and SMTP configuration are unchanged.",
+    "Reload if another administrator changed the settings. Existing unrelated database records are never overwritten.",
+  ],
   "/admin/dashboard": [
     "Read your business reports",
     "Start with All Services, select a date range and narrow the results by service. In Sales, filter by source, partner or status. Open a transaction or export the CSV.",
@@ -27,12 +35,6 @@ const entries: Record<Section, Entry> = {
     "Select All Services. Open the enquiry, assign an owner and record the call outcome in the follow-up.",
     "The assignment identifies who should call. Follow-up notes help the next person continue the conversation.",
     "Callback enquiries have no service link. Check the phone number and recent notes before creating another record.",
-  ],
-  "/admin/review-plans": [
-    "Price a review subscription",
-    "Choose the duration. Review selling price, purchase cost, GST, benefits and availability. Save the plan.",
-    "Validity sets the subscription period. Existing subscriptions retain the terms captured at purchase.",
-    "Check the invoice before entering the cost. A blank cost is unknown. Zero means the service cost nothing.",
   ],
   "/admin/reviews": [
     "Review ratings and flagged feedback",
@@ -121,7 +123,7 @@ const entries: Record<Section, Entry> = {
   "/admin/services": [
     "Add, edit or pause a service",
     "Choose WAHANO Service or Third Party Service. Check the service integration. Safar and Review have fixed workflows. For an internal verification service select Verified Driver and approve requests manually. Enter a provider service ID only if assigned. Enter the name and review the generated code and slug. Set the description, display order and website and app visibility. Add price, cost, GST and validity for a fixed offer.",
-    "The slug controls the public URL. The code identifies the service in integrations. For plan-based services, edit the plan. Turn off Allow new purchases to pause sales.",
+    "The slug controls the public URL. The code identifies the service in integrations. For plan-based services, edit the plan directly in Manage Services, including Review subscription durations and price history. Turn off Allow new purchases to pause sales.",
     "Coming soon also pauses sales. Keep existing customer access in mind. Protected codes and slugs may be locked.",
   ],
   "/admin/wahano-safar-suraksha-plans": [
@@ -162,7 +164,10 @@ const entries: Record<Section, Entry> = {
     "Review linked videos before removing a category.",
   ],
 };
-export const guides = groups.flatMap((g) =>
+export const guides = [
+  ...groups,
+  { title: "Account", links: [companySettingsLink] } as const,
+].flatMap((g) =>
   [...g.links].flatMap((l) =>
     l.path === "/admin/tutorials"
       ? []

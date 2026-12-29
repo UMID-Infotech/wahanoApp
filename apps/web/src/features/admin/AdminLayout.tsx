@@ -49,6 +49,7 @@ export function AdminLayout() {
   const fixed = services.find((s) => s.code === single);
   const general = ["enquiries", "agent-requests"].includes(path);
   const globalPage = [
+    "company-settings",
     "tutorials",
     "users",
     "services",

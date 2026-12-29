@@ -6,6 +6,7 @@ import { settings } from "./modules/notifications/settings.js";
 import { flushActivity } from "./modules/notifications/worker.js";
 import { smtpChannel, processOne } from "./modules/notifications/email.js";
 import { renewalAlerts } from "./modules/notifications/renewals.js";
+import { syncDriverEvents } from "./modules/notifications/driverEvents.js";
 import {
   getLawyeredConfigStatus,
   retryLawyeredSyncs,
@@ -16,7 +17,7 @@ async function run() {
   if (
     !env.isProduction ||
     env.jobs !== "cron" ||
-    !["email", "renewals", "lawyered"].includes(task)
+    !["email", "renewals", "lawyered", "inbox"].includes(task)
   )
     throw new Error("Check cron mode and task");
   await connectDB();
@@ -43,6 +44,10 @@ async function run() {
     throw error;
   }
   try {
+    if (task === "inbox") {
+      await syncDriverEvents();
+      return;
+    }
     if (task === "lawyered") {
       if (!getLawyeredConfigStatus().configured)
         throw new Error("Missing configuration");

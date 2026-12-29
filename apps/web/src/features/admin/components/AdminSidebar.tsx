@@ -1,3 +1,4 @@
+import { useCompany } from "@/shared/api/companySettings";
 import { Link } from "@tanstack/react-router";
 import { ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -18,6 +19,8 @@ function Navigation({
   compact?: boolean;
   close?: () => void;
 }) {
+  const company = useCompany();
+  const brand = company?.brandName ?? "WAHANO";
   const { staff, menu, active, home } = usePanelNavigation();
   const path = active.link.path;
   const [hidden, setHidden] = useState<string[]>([]);
@@ -33,23 +36,26 @@ function Navigation({
           "flex h-20 shrink-0 items-center gap-3 border-b",
           compact ? "justify-center" : "px-5",
         )}
-        aria-label="Wahano dashboard"
+        aria-label={brand + " dashboard"}
       >
         <span className="relative grid size-10 place-items-center text-2xl font-bold">
-          W
+          {brand.charAt(0)}
           <img
             onError={(e) => {
               e.currentTarget.hidden = true;
             }}
-            src="/logo/favicon.png"
-            className="absolute inset-0 size-10 rounded-xl bg-paper object-contain p-1"
+            src={company?.logoUrl || "/logo/favicon.png"}
+            className={
+              "absolute inset-0 size-10 rounded-xl object-contain p-1 " +
+              (company?.logoUrl ? "bg-brand-950" : "bg-paper")
+            }
             alt=""
           />
         </span>
         {!compact && (
           <div>
             <div className="font-display text-lg font-extrabold tracking-wider">
-              WAHANO
+              {brand}
             </div>
             <div className="text-xs text-muted-foreground">
               {staff ? "Sub-admin panel" : "Admin panel"}

@@ -85,6 +85,16 @@ export const Restriction = model(
     timestamps,
   ),
 );
+const publicMedia = new Schema(
+  {
+    url: { type: String, required: true },
+    fileId: { type: String, required: true },
+    mime: String,
+    size: Number,
+    duration: Number,
+  },
+  { _id: false },
+);
 export const Vehicle = model(
   "DriverVehicle",
   new Schema(
@@ -93,6 +103,12 @@ export const Vehicle = model(
       registration: { ...label, unique: true },
       category: label,
       make: label,
+      model: String,
+      colour: String,
+      seats: { type: Number, min: 1, max: 100 },
+      showRegistration: { type: Boolean, default: false },
+      publicPhotos: { type: Map, of: publicMedia, default: undefined },
+      publicVideo: publicMedia,
       front: String,
       rear: String,
       left: String,
@@ -233,7 +249,7 @@ export const Notification = model(
       complaint: ref("Complaint", false),
       readAt: Date,
     },
-    timestamps,
+    { timestamps: true },
   ).index({ user: 1, createdAt: -1 }),
 );
 export const Email = model(

@@ -1,9 +1,6 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ReviewPrices } from "@/features/admin/components/ReviewPrices";
-function Plans() {
-  const navigate = useNavigate();
-  return <ReviewPrices back={() => void navigate({ to: "/admin/services" })} />;
-}
+import { createFileRoute, redirect } from "@tanstack/react-router";
 export const Route = createFileRoute("/admin/review-plans")({
-  component: Plans,
+  beforeLoad: () => {
+    throw redirect({ to: "/admin/services", replace: true });
+  },
 });

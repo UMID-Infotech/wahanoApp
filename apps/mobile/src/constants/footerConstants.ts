@@ -2,7 +2,7 @@
 import type { Ionicons } from "@expo/vector-icons";
 import type { ComponentProps } from "react";
 
-export type FooterTabKey = "home" | "rides" | "purchases" | "services";
+export type FooterTabKey = "home" | "rides" | "purchases" | "menu";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
@@ -24,10 +24,10 @@ export const FOOTER_TABS: readonly FooterTab[] = [
     activeIcon: "receipt",
   },
   {
-    key: "services",
-    label: "Services",
-    icon: "grid-outline",
-    activeIcon: "grid",
+    key: "menu",
+    label: "Menu",
+    icon: "menu-outline",
+    activeIcon: "menu",
   },
 ];
 

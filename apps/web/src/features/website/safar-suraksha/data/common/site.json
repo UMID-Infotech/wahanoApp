@@ -16,16 +16,5 @@
     "agentLogin": "/wahano/login",
     "defaultPlan": "/orzulife-family-shield",
     "defaultPurchase": "/orzulife-family-shield/apply"
-  },
-
-  "support": {
-    "phone": "+91-9403891081",
-    "whatsapp": "+91-9403891081",
-    "email": "support@wahano.in"
-  },
-
-  "contact": {
-    "businessName": "WAHANO",
-    "address": "6/121 ,Pratap Ganj ,Behat Road , Saharanpur-247001"
   }
 }

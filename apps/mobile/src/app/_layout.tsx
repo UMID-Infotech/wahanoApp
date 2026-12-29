@@ -1,3 +1,5 @@
+import { InboxProvider } from "../context/InboxContext";
+import { CompanyProvider } from "../context/CompanyContext";
 import { DriverLocationSetup } from "../location/foreground";
 import { useFonts } from "expo-font";
 import { Inter_400Regular } from "@expo-google-fonts/inter/400Regular";
@@ -12,6 +14,7 @@ import { StyleSheet, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { PRELOADER_DURATION_MS } from "../constants/preloaderConstants";
+import { WalletProvider } from "../context/WalletContext";
 import { AuthProvider } from "../context/AuthContext";
 import PreloaderScreen from "../screens/PreloaderScreen";
 
@@ -34,19 +37,25 @@ export default function RootLayout() {
     <SafeAreaProvider>
       {/* AuthProvider starts checking the saved login while the preloader shows. */}
       <AuthProvider>
-        {!isLoading && <DriverLocationSetup />}
-        <StatusBar style="light" />
-        <View style={styles.root}>
-          {ready || fontError ? (
-            <Stack screenOptions={{ headerShown: false }} />
-          ) : null}
-          {/* The preloader covers the screens until its time is over. */}
-          {isLoading || (!ready && !fontError) ? (
-            <View style={styles.overlay}>
-              <PreloaderScreen />
+        <CompanyProvider>
+          <WalletProvider>
+            {!isLoading && <DriverLocationSetup />}
+            <StatusBar style="light" />
+            <View style={styles.root}>
+              {ready || fontError ? (
+                <InboxProvider>
+                  <Stack screenOptions={{ headerShown: false }} />
+                </InboxProvider>
+              ) : null}
+              {/* The preloader covers the screens until its time is over. */}
+              {isLoading || (!ready && !fontError) ? (
+                <View style={styles.overlay}>
+                  <PreloaderScreen />
+                </View>
+              ) : null}
             </View>
-          ) : null}
-        </View>
+          </WalletProvider>
+        </CompanyProvider>
       </AuthProvider>
     </SafeAreaProvider>
   );

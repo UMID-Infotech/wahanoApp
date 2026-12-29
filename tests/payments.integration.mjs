@@ -376,6 +376,9 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
         0,
       );
       await request(mine + "/" + created.id + "/order", "POST", {}, old, 503);
+      const inbox = await request(mine, "GET", undefined, old);
+      assert.equal(inbox.notifications[0].request, created.id);
+      assert.match(inbox.notifications[0].body, /Review · ₹10.55 · Service charge/);
       const checkout = "/mock/" + created.id;
       await request(checkout + "/order", "POST", {}, otherCookie, 404);
       const first = await request(checkout + "/order", "POST", {}, old);
@@ -409,10 +412,26 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
           cookie,
           expected,
         );
+      const failure = (payment, expected = 409) =>
+        request(
+          checkout + "/failure",
+          "POST",
+          { razorpayOrderId: first.orderId, razorpayPaymentId: payment },
+          old,
+          expected,
+        );
+      await failure("pay_ok");
+      await failure("pay_wait");
+      assert.equal((await Bill.findById(created.id)).status, "pending");
       await verify("pay_ok", 400, old, "bad");
       await verify("pay_ok", 404, otherCookie);
       await verify("pay_wrong", 409);
       await verify("pay_wait", 409);
+      assert.equal((await failure("pay_fail", 200)).status, "failed");
+      assert.equal(
+        (await request(checkout + "/order", "POST", {}, old)).orderId,
+        first.orderId,
+      );
       assert.equal((await verify("pay_fail")).status, "failed");
       await verify("pay_fail");
       assert.equal(
@@ -436,6 +455,25 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
         (await request(mine, "GET", undefined, old)).notifications.length,
         3,
       );
+      await request(checkout + "/order", "POST", {}, old, 404);
+      await failure("pay_fail");
+      const collected = await Payment.findById(created.id);
+      assert.equal(collected.walletPaise, 0);
+      assert.equal(collected.commissionPaise, 0);
+      assert.equal(collected.amountPaise, 1055);
+      const paid = (await request(mine, "GET", undefined, old)).rows.find(
+        (row) => row._id === created.id,
+      );
+      assert.equal(paid.driver, String(driver));
+      assert.equal(paid.status, "paid");
+      assert.equal(paid.history.at(-1).paymentId, "pay_ok");
+      const history = await request("/driver/purchase-history", "GET", undefined, old);
+      const receipt = history.payments.find((p) => p.id === created.id);
+      assert.equal(receipt.plan, input.purpose);
+      assert.equal(receipt.paymentId, "pay_ok");
+      assert.equal(receipt.amountPaise, input.amountPaise);
+      assert.ok(receipt.confirmedAt);
+      assert.ok(!history.purchases.some((p) => p.id === created.id));
       const second = await post({ ...input, requestKey: randomUUID() });
       await request(
         path + "/" + second.id + "/cancel",
@@ -444,6 +482,34 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
         adminCookie,
       );
       await request("/mock/" + second.id + "/order", "POST", {}, old, 404);
+      for (const comingSoon of [false, true]) {
+        const code = comingSoon ? "COMING_COLLECTION" : "INACTIVE_COLLECTION";
+        const svc = await Service.create({
+          name: code,
+          code,
+          slug: code.toLowerCase().replace("_", "-"),
+          isActive: false,
+          comingSoon,
+          purchaseEnabled: false,
+        });
+        const options = await request(path, "GET", undefined, adminCookie);
+        assert.ok(options.services.some((s) => s._id === svc.id));
+        const bill = await post({
+          ...input,
+          service: svc.id,
+          amountPaise: 20000,
+          requestKey: randomUUID(),
+        });
+        const order = await request(
+          "/mock/" + bill.id + "/order",
+          "POST",
+          { amountPaise: 1, walletPaise: 500 },
+          old,
+        );
+        assert.equal(order.amount, 20000);
+        assert.equal((await Payment.findById(bill.id)).walletPaise, 0);
+        assert.equal((await Service.findById(svc.id)).isActive, false);
+      }
       assert.equal((await Bill.findById(second.id)).status, "cancelled");
     },
   );

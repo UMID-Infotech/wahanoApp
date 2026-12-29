@@ -21,10 +21,13 @@ test("complaint lifecycle, history, concurrency and staff access", async (t) => 
   const { default: admin } =
     await import("../server/modules/admin/adminRoutes.ts");
   const { default: User } = await import("../server/modules/users/User.ts");
+  const { default: driverRoutes } =
+    await import("../server/modules/drivers/driverRoutes.ts");
   const server = express()
     .use(express.json(), cookieParser())
     .use("/auth", auth)
     .use("/admin", admin)
+    .use("/driver", driverRoutes)
     .listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
   t.after(() => server.close());
@@ -204,6 +207,83 @@ test("complaint lifecycle, history, concurrency and staff access", async (t) => 
       assert.equal(
         await Notification.countDocuments({ complaint: row._id }),
         6,
+      );
+    },
+  );
+  await t.test(
+    "driver catalogue, submission, privacy and resolution timeline",
+    async () => {
+      const url = "/driver/complaints";
+      await request(url, "GET", undefined, "", 401);
+      await request(url, "GET", undefined, owner.cookie, 403);
+      const login = async (phone) =>
+        (await request("/auth/login-mobile", "POST", { phone, password }))
+          .cookie;
+      const session = await login(driver.phone);
+      const list = () => request(url, "GET", undefined, session);
+      const active = await Service.create({
+        name: "Active support",
+        code: "TEST_ACTIVE",
+        slug: "test-active",
+        isActive: true,
+      });
+      const upcoming = await Service.create({
+        name: "Future",
+        code: "TEST_FUTURE",
+        slug: "test-future",
+        comingSoon: true,
+      });
+      const data = await list();
+      assert.equal(data.phone, driver.phone);
+      assert.equal(data.name, driver.name);
+      assert.equal(data.rows.length, 2);
+      const closed = data.rows.find((r) => r.id === "CMP-" + row.id);
+      assert.equal(closed.resolution, "Second fix");
+      assert.equal(closed.history.length, 7);
+      assert.ok(closed.created && closed.updated && closed.history[0].at);
+      assert.ok(!JSON.stringify(data).includes("Staff-only"));
+      assert.deepEqual(Object.keys(closed.history[1]).sort(), ["at", "status"]);
+      for (const [svc, state] of [
+        [service, "Inactive"],
+        [active, "Active"],
+        [upcoming, "Coming Soon"],
+      ]) {
+        assert.equal(data.services.find((o) => o.id === svc.id).state, state);
+        const { id } = await request(
+          url,
+          "POST",
+          {
+            driver: owner.id,
+            service: svc.id,
+            comment: "  Help  ",
+            status: "Closed",
+          },
+          session,
+          201,
+        );
+        const item = (await list()).rows.find((r) => r.id === id);
+        assert.equal(item.comment, "Help");
+        assert.equal(item.status, "Open");
+        assert.equal(item.service, svc.name);
+        const saved = await get("/" + id.slice(4));
+        assert.equal(saved.driver, String(driver._id));
+      }
+      for (const body of [
+        { service: service.id, comment: "  " },
+        { service: service.id, comment: "a".repeat(2001) },
+        { service: String(new mongoose.Types.ObjectId()), comment: "test" },
+      ])
+        await request(url, "POST", body, session, 400);
+      const other = await User.create({
+        name: "Other Driver",
+        role: "driver",
+        email: "another@example.test",
+        phone: "9000000002",
+        password,
+      });
+      assert.deepEqual(
+        (await request(url, "GET", undefined, await login(other.phone))).rows,
+        [],
       );
     },
   );

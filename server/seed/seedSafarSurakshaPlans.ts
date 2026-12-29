@@ -1,6 +1,6 @@
 //
 // Standalone script that imports the plans from
-// apps/web/src/features/website/safar-suraksha/data/plans.json into the "safar_suraksha_plans" collection.
+// apps/web/src/features/website/safar-suraksha/data/plans.json into the "services_and_plans" collection.
 // It is NOT run by server.ts — run it manually from the project root:
 //
 //   npm run seed:plans

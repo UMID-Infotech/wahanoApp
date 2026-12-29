@@ -1,7 +1,7 @@
 import { collections } from "../../config/safarSurakshaCollections.js";
 //
 // One document per protection plan shown in the /wahano-safar-suraksha "Protection Plans" section
-// and on the plan detail page (/safar-suraksha/:slug). Stored in services_and_plans or its existing legacy collection.
+// and on the plan detail page (/safar-suraksha/:slug). Stored exclusively in services_and_plans.
 //
 // The fields mirror the objects inside "plans" in
 // apps/web/src/features/website/safar-suraksha/data/plans.json:

@@ -26,6 +26,9 @@ export interface IUser {
   priorStatus?: UserStatus;
   blockReason?: string;
   sessionVersion?: number;
+  checkoutGrantHash?: string;
+  checkoutGrantExpiresAt?: Date;
+  checkoutGrantVersion?: number;
   sessionsInvalidBefore?: Date;
   name: string;
   email: string;
@@ -48,6 +51,16 @@ export interface IUser {
     vehicleType?: VehicleType;
     vehicleNumber?: string;
     isVerified?: boolean;
+    publicReviewCode?: string;
+    photoUrl?: string;
+    photoFileId?: string;
+    photoMime?: string;
+    photoSize?: number;
+    state?: string;
+    birthDate?: Date;
+    experienceYears?: number;
+    city?: string;
+    about?: string;
   };
   lastLogin: Date | null;
   createdAt: Date;
@@ -110,6 +123,9 @@ const userSchema = new mongoose.Schema<IUser, UserModel, IUserMethods>(
     priorStatus: { type: String, enum: USER_STATUS_VALUES, select: false },
     blockReason: { type: String, select: false },
     sessionVersion: { type: Number, select: false },
+    checkoutGrantHash: { type: String, select: false },
+    checkoutGrantExpiresAt: { type: Date, select: false },
+    checkoutGrantVersion: { type: Number, select: false },
     blockedAt: { type: Date, select: false },
     sessionsInvalidBefore: { type: Date, select: false },
     status: {
@@ -169,6 +185,16 @@ const userSchema = new mongoose.Schema<IUser, UserModel, IUserMethods>(
         uppercase: true,
         default: undefined,
       },
+      publicReviewCode: { type: String, select: false },
+      photoUrl: String,
+      photoFileId: { type: String, select: false },
+      photoMime: String,
+      photoSize: Number,
+      state: { type: String, trim: true, maxlength: 100 },
+      birthDate: Date,
+      experienceYears: { type: Number, min: 0 },
+      city: { type: String, trim: true, maxlength: 100 },
+      about: { type: String, trim: true, maxlength: 1000 },
       isVerified: {
         type: Boolean,
         default: false,
@@ -205,7 +231,14 @@ userSchema.method(
 // Never leak sensitive / internal fields when a user is serialised.
 userSchema.set("toJSON", {
   transform: (_doc, ret) => {
-    const { password: _password, __v: _version, ...safeUser } = ret;
+    const {
+      password: _password,
+      __v: _version,
+      checkoutGrantHash: _hash,
+      checkoutGrantExpiresAt: _expiry,
+      checkoutGrantVersion: _grantVersion,
+      ...safeUser
+    } = ret;
     return safeUser;
   },
 });

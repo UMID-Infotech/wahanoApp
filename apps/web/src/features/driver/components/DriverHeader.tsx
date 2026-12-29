@@ -1,3 +1,4 @@
+import { useCompany } from "@/shared/api/companySettings";
 //
 // Top bar of the driver panel (name menu + logout).
 import { useNavigate } from "@tanstack/react-router";
@@ -21,6 +22,7 @@ interface DriverHeaderProps {
 }
 
 export function DriverHeader({ onMenuClick }: DriverHeaderProps) {
+  const company = useCompany();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -52,7 +54,7 @@ export function DriverHeader({ onMenuClick }: DriverHeaderProps) {
         <div>
           <h2 className="text-xl font-semibold">Driver</h2>
           <p className="hidden text-sm text-muted-foreground sm:block">
-            Wahano Driver Panel
+            {company?.brandName ?? "WAHANO"} Driver Panel
           </p>
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { useCompany } from "../../context/CompanyContext";
 import { cardVariants } from "../../../../../packages/theme/cards";
 // apps/mobile/src/screens/home/HomeScreen.tsx
 import { useRouter } from "expo-router";
@@ -53,6 +54,7 @@ import { useFaqs } from "../../hooks/useFaqs";
 const SERVICE_CARD_HEIGHT = cardVariants.service.minHeight;
 
 export default function HomeScreen() {
+  const brand = useCompany()?.brandName ?? "WAHANO";
   const router = useRouter();
   const { width: screenWidth } = useWindowDimensions();
   const contentBottomPadding = useContentBottomPadding();
@@ -102,7 +104,13 @@ export default function HomeScreen() {
     // Optional section: hidden when empty or when it could not load.
     if (!tutorials.data.length) return null;
 
-    return <HeroSlider slides={tutorials.data} paused={!!playing} onVideoPress={setPlaying} />;
+    return (
+      <HeroSlider
+        slides={tutorials.data}
+        paused={!!playing}
+        onVideoPress={setPlaying}
+      />
+    );
   };
 
   const renderServices = () => {
@@ -163,7 +171,12 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
-            refreshing={servicesState.isRefreshing || tutorials.isRefreshing || education.isRefreshing || faqState.isRefreshing}
+            refreshing={
+              servicesState.isRefreshing ||
+              tutorials.isRefreshing ||
+              education.isRefreshing ||
+              faqState.isRefreshing
+            }
             onRefresh={refreshAll}
             tintColor={colors.brand[600]}
             colors={[colors.brand[600]]}
@@ -193,7 +206,11 @@ export default function HomeScreen() {
                   <AppText size="sm" weight="bold" color={colors.action}>
                     View All
                   </AppText>
-                  <AppIcon name="chevron-forward" size={16} color={colors.action} />
+                  <AppIcon
+                    name="chevron-forward"
+                    size={16}
+                    color={colors.action}
+                  />
                 </Pressable>
               </View>
               {renderServices()}
@@ -214,10 +231,14 @@ export default function HomeScreen() {
           {renderHero()}
         </ScreenGradient>
         <PartnerBanner />
+        <PartnerBanner chalanPay />
         <ServiceBannerSlider slides={serviceBanners} width={available} />
         <EducationPreview videos={education.data} width={available} />
         {playing && (
-          <TutorialPlayer videoUrl={playing.videoUrl} onClose={() => setPlaying(null)} />
+          <TutorialPlayer
+            videoUrl={playing.videoUrl}
+            onClose={() => setPlaying(null)}
+          />
         )}
 
         {faqState.faqs.length > 0 && <FaqPreview />}
@@ -225,7 +246,11 @@ export default function HomeScreen() {
           <BrandBanner
             heading="Driver Connect Tour"
             tagline="Meet Drivers. Build Trust. Grow Together."
-            description="Taking Wahano directly to India's Cab Owners & Travel Agent Communities."
+            description={
+              "Taking " +
+              brand +
+              " directly to India's Cab Owners & Travel Agent Communities."
+            }
           />
         </View>
       </ScrollView>
@@ -239,7 +264,11 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingHorizontal: spacing.lg,
   },
-  sectionHeading: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  sectionHeading: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
   sectionTitle: { flex: 1 },
   viewAll: {
     flexDirection: "row",

@@ -34,6 +34,8 @@ interface StepDriverProps {
   errors: DriverErrors;
   onChange: (field: DriverField, value: string) => void;
   onNext: () => void;
+  phoneLocked?: boolean;
+  busy?: boolean;
 }
 
 export function StepDriver({
@@ -41,6 +43,8 @@ export function StepDriver({
   errors,
   onChange,
   onNext,
+  phoneLocked = false,
+  busy = false,
 }: StepDriverProps) {
   const { getText } = useSafarSurakshaText();
 
@@ -129,6 +133,7 @@ export function StepDriver({
               </span>
               <input
                 id="gi-phone"
+                readOnly={phoneLocked}
                 type="tel"
                 inputMode="numeric"
                 value={driver.phone}
@@ -234,7 +239,7 @@ export function StepDriver({
       </div>
 
       <div className="mt-6 flex sm:justify-end">
-        <button type="submit" className={primaryButtonClass}>
+        <button type="submit" disabled={busy} className={primaryButtonClass}>
           {getText(COPY.driverStep.next)}
           <ArrowRight className="h-4 w-4" />
         </button>

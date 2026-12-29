@@ -5,20 +5,43 @@ import {
   youtubeLink,
   safarOnly,
 } from "../server/modules/safar-suraksha/planContent.ts";
-test("collection selection is repeatable and rejects conflicts", () => {
+test("canonical plan selection ignores empty legacy collections but blocks populated legacy plans", () => {
   for (const plans of [
     "insuranceplans",
     "safar_suraksha_plans",
     "services_and_plans",
   ]) {
-    assert.equal(resolveCollections(new Set([plans])).plans, plans);
-    assert.throws(() =>
-      resolveCollections(
-        new Set([plans, "services_and_plans", "insuranceplans"]),
-      ),
+    assert.equal(
+      resolveCollections(new Set([plans]), new Set()).plans,
+      "services_and_plans",
     );
+    if (plans !== "services_and_plans")
+      assert.throws(
+        () =>
+          resolveCollections(
+            new Set([plans, "services_and_plans"]),
+            new Set([plans]),
+          ),
+        /Legacy Safar plan data/,
+      );
   }
-  assert.equal(resolveCollections(new Set()).plans, "services_and_plans");
+  assert.equal(
+    resolveCollections(new Set(), new Set()).plans,
+    "services_and_plans",
+  );
+  assert.equal(
+    resolveCollections(new Set(["insuranceapplications"]), new Set())
+      .applications,
+    "insuranceapplications",
+  );
+  assert.throws(
+    () =>
+      resolveCollections(
+        new Set(["insuranceapplications", "safar_suraksha_applications"]),
+        new Set(),
+      ),
+    /Conflicting collections/,
+  );
 });
 test("normalize YouTube links and reject other hosts and malformed IDs", () => {
   const id = "aBcD1234_-Z",

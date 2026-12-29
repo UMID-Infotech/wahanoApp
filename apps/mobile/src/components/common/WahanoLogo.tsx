@@ -1,3 +1,4 @@
+import { useCompany } from "../../context/CompanyContext";
 import Constants from "expo-constants";
 import { Image } from "expo-image";
 import { useState } from "react";
@@ -6,17 +7,19 @@ import { assetUrl } from "../../../../../packages/theme/driver";
 import { colors } from "../../theme/colors";
 
 const localLogo = require("../../../assets/images/wahano-logo-light.png");
-const logoUrl = assetUrl(
+const fallbackLogoUrl = assetUrl(
   Constants.expoConfig?.extra?.imageKitEndpoint || "",
   "branding/logos/wahano-logo-white.svg",
 );
 
 // The parent controls size and accessibility on each screen.
 export default function WahanoLogo() {
-  const [loadedLogo, setLoadedLogo] = useState(false);
+  const company = useCompany();
+  const logoUrl = company?.logoUrl || fallbackLogoUrl;
+  const [loadedLogo, setLoadedLogo] = useState("");
   return (
     <>
-      {!loadedLogo && (
+      {loadedLogo !== logoUrl && (
         <Image
           source={localLogo}
           tintColor={colors.paper}
@@ -32,8 +35,8 @@ export default function WahanoLogo() {
           cachePolicy="memory-disk"
           style={StyleSheet.absoluteFill}
           accessible={false}
-          onLoad={() => setLoadedLogo(true)}
-          onError={() => setLoadedLogo(false)}
+          onLoad={() => setLoadedLogo(logoUrl)}
+          onError={() => setLoadedLogo("")}
         />
       )}
     </>

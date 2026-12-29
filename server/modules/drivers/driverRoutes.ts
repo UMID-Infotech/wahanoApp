@@ -1,3 +1,8 @@
+import { driverNotifications } from "./notifications.js";
+import { driverComplaints } from "./complaints.js";
+import { purchaseHistory } from "./purchaseHistory.js";
+import { profileManagement } from "./profileManagement.js";
+import { ownReviewProfile } from "../reviews/profile.js";
 import { driverRequests } from "../finance/requests.js";
 import { subscriptions } from "../reviews/subscriptions.js";
 import { driverRides } from "../reviews/rides.js";
@@ -15,11 +20,16 @@ import { authorizeRoles, protect } from "../../middleware/authMiddleware.js";
 const router = express.Router();
 
 router.use(protect, authorizeRoles(ROLES.DRIVER));
+router.use("/notifications", driverNotifications);
+router.use("/complaints", driverComplaints);
 router.use("/payment-requests", driverRequests);
 router.use("/subscriptions", subscriptions);
 router.use("/rides", driverRides);
+router.use("/review-profile", ownReviewProfile);
+router.use("/profile", profileManagement);
 router.use("/verification", selfVerification);
 router.get("/wallet", wallets);
+router.get("/purchase-history", purchaseHistory);
 
 router.get("/safar-suraksha", getMySafarSuraksha);
 

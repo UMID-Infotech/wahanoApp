@@ -237,6 +237,25 @@ function Directory() {
   );
 }
 type Detail = Profile & {
+  managedProfile?: {
+    photo: string | null;
+    birthDate: string;
+    experienceYears: number | null;
+    state: string;
+    city: string;
+    about: string;
+    vehicles: {
+      id: string;
+      registration: string;
+      category: string;
+      make: string;
+      model: string;
+      colour: string;
+      seats: number | null;
+      photos: (string | null)[];
+      video: string | null;
+    }[];
+  } | null;
   badgeRevision: number;
   badgeHistory: { state: string; at: string; by: string; service?: string }[];
   active: boolean;
@@ -369,6 +388,61 @@ function Details({ id, refresh }: { id: string; refresh: () => void }) {
           refresh();
         }}
       />
+      {p.managedProfile && (
+        <section className={panel}>
+          <h2 className="font-semibold">Driver-managed profile</h2>
+          {p.managedProfile.photo && (
+            <img
+              className="size-20 rounded-full object-cover"
+              src={p.managedProfile.photo}
+              alt="Driver profile"
+            />
+          )}
+          <p>
+            {[p.managedProfile.city, p.managedProfile.state]
+              .filter(Boolean)
+              .join(", ") || "Location not provided"}
+          </p>
+          <p>
+            Driving experience:{" "}
+            {p.managedProfile.experienceYears ?? "Not provided"}
+          </p>
+          <p>Date of birth: {p.managedProfile.birthDate || "Not provided"}</p>
+          <p>{p.managedProfile.about}</p>
+          <h3 className="font-semibold">Driver-managed vehicles</h3>
+          {p.managedProfile.vehicles.map((v) => (
+            <div key={v.id} className="rounded-lg border p-3 space-y-2">
+              <p>
+                {v.registration} · {v.make} {v.model} · {v.category}
+              </p>
+              <p>
+                {v.colour} {v.seats ? "· " + v.seats + " seats" : ""}
+              </p>
+              <div className="grid grid-cols-3 gap-2">
+                {v.photos
+                  .filter((photo): photo is string => !!photo)
+                  .map((photo, i) => (
+                    <img
+                      key={i}
+                      src={photo}
+                      className="w-full aspect-video object-cover rounded"
+                      alt="Vehicle photo"
+                    />
+                  ))}
+              </div>
+              {v.video && (
+                <video
+                  src={v.video}
+                  controls
+                  preload="metadata"
+                  className="w-full max-w-sm"
+                />
+              )}
+            </div>
+          ))}
+          {!p.managedProfile.vehicles.length && <p>No vehicles added.</p>}
+        </section>
+      )}
       <VerificationDetails p={p} path={path} />
       {pending && (
         <section className={panel}>

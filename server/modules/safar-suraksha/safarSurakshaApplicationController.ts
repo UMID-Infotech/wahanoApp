@@ -29,7 +29,7 @@ import { isRestricted } from "../operations/accessPolicy.js";
 // Public endpoints behind the "Buy Plan" page (/safar-suraksha/:slug/apply).
 // Flow: 1 driver details (the fields of Lawyered's Register Subscriber API) -> 2 review + plan ->
 // 3 checkout / payment. After the payment the driver is registered on Lawyered (lawyeredService.ts).
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 
 import Service, { safarAvailability } from "../services/Service.js";
 import type { RequestHandler } from "express";
@@ -276,7 +276,9 @@ export const validateCoupon: RequestHandler = async (req, res) => {
     const body = asRecord(req.body);
 
     // Make sure the plan is real and active before saying the coupon is fine
-    if (!(await safarAvailability())?.purchaseEnabled)
+    if (
+      !(await safarAvailability(body["channel"] === "mobile"))?.purchaseEnabled
+    )
       throw new ValidationError("New purchases are currently unavailable.");
     const plan = await findActivePlan(body["planId"]);
 
@@ -331,19 +333,48 @@ export interface PreparedOrder {
 // — nothing money-related is taken from the browser. Total = (price - discount) + GST.
 const prepareOrder = async (
   body: Record<string, unknown>,
+  authenticated?: UserDocument,
 ): Promise<PreparedOrder> => {
   const driver = readDriver(body["driver"]);
   if (await isRestricted(driver.phone))
     throw new ValidationError("This mobile number is blocked.");
-  if (!(await safarAvailability())?.purchaseEnabled)
+  if (!(await safarAvailability(body["channel"] === "mobile"))?.purchaseEnabled)
     throw new ValidationError("New purchases are currently unavailable.");
   const plan = await findActivePlan(body["planId"]);
   if (!env.demo && !isLawyeredConfigured())
     throw new ValidationError("Safar registration is temporarily unavailable.");
 
   // A driver is also a user. Check for an existing account NOW (before any payment is taken).
+  const mobile = body["channel"] === "mobile";
+  if (
+    mobile &&
+    (plan.price.isPlaceholder ||
+      !Number.isSafeInteger(plan.validityDays) ||
+      !plan.validityDays ||
+      plan.validityDays <= 0)
+  )
+    throw new ValidationError(
+      "This plan has no confirmed pricing or validity.",
+    );
+
+  if (
+    mobile &&
+    (!authenticated ||
+      authenticated.role !== ROLES.DRIVER ||
+      normalizePhone(authenticated.phone ?? "") !== driver.phone ||
+      authenticated.email !== driver.email)
+  )
+    throw new ValidationError(
+      "Use the registered mobile number and email for this purchase.",
+    );
+  const phonePattern = new RegExp(
+    "^(?:(?:\\+?91|0)[ ()-]*)?" + driver.phone.split("").join("[ ()-]*") + "$",
+  );
   const matches = await User.find({
-    $or: [{ email: driver.email }, { phone: driver.phone }],
+    $or: [
+      { email: driver.email },
+      { phone: mobile ? phonePattern : driver.phone },
+    ],
   });
 
   let existingUser: UserDocument | null = null;
@@ -354,7 +385,9 @@ const prepareOrder = async (
         matches.length === 1 &&
         user.role === ROLES.DRIVER &&
         user.email === driver.email &&
-        user.phone === driver.phone,
+        (mobile
+          ? String(user._id) === String(authenticated?._id)
+          : user.phone === driver.phone),
     );
 
     // Only a driver who already has an account with exactly these details can buy again
@@ -648,13 +681,19 @@ const saveApplication = async (
 // -> { paymentRequired: true, payment: { gateway: "razorpay", keyId, orderId, amount, currency } }
 export const previewWallet: RequestHandler = async (req, res) => {
   try {
-    const order = await prepareOrder(asRecord(req.body));
+    const order = await prepareOrder(asRecord(req.body), req.user);
     const { result } = await calculate(
       order,
       req.user?.role === "driver" ? String(req.user._id) : undefined,
       false,
     );
-    res.set("Cache-Control", "private, no-store").json(result);
+    res.set("Cache-Control", "private, no-store").json({
+      ...result,
+      subtotal: order.subtotalAmount,
+      couponDiscount: order.couponSnapshot?.discountAmount ?? 0,
+      gstPercent: order.gstPercent,
+      requestKey: randomUUID(),
+    });
   } catch (error) {
     sendError(res, error, "Preview wallet");
   }
@@ -676,7 +715,7 @@ export const createPaymentOrder: RequestHandler = async (req, res) => {
   let ticket: Ticket | undefined;
   try {
     const body = asRecord(req.body),
-      order = await prepareOrder(body);
+      order = await prepareOrder(body, req.user);
     const calc = await calculate(
       order,
       req.user?.role === "driver" ? String(req.user._id) : undefined,
@@ -991,7 +1030,7 @@ export const createSafarSurakshaApplication: RequestHandler = async (
     }
     const order = ticket
       ? await restore(ticket, body)
-      : await prepareOrder(body);
+      : await prepareOrder(body, req.user);
     if (order.totalAmount > 0)
       throw new ValidationError("Payment is required to place this order.");
     const freeKey = readString(body.freeKey);
@@ -1051,6 +1090,7 @@ export const reportAttempt: RequestHandler = async (req, res) => {
     res.status(400).json({ success: false, message: "Invalid attempt token." });
     return;
   }
+  let failedConfirmed = false;
   const ticket = await Checkout.findOneAndUpdate(
     {
       orderId: readString(req.body?.orderId),
@@ -1077,6 +1117,7 @@ export const reportAttempt: RequestHandler = async (req, res) => {
         p.currency === "INR" &&
         p.amount === toPaise(ticket.total)
       ) {
+        failedConfirmed = true;
         await alertAdmin(
           "payment.failed",
           p.id,
@@ -1094,5 +1135,5 @@ export const reportAttempt: RequestHandler = async (req, res) => {
       console.warn("Could not verify failed checkout", ticket.id);
     }
   }
-  res.json({ success: true });
+  res.json({ success: true, failedConfirmed });
 };

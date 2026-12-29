@@ -1,3 +1,4 @@
+import { adminRecipients, companyBrand } from "../company/settings.js";
 import { createHash, randomUUID } from "node:crypto";
 import nodemailer from "nodemailer";
 import User from "../users/User.js";
@@ -32,7 +33,7 @@ export function smtpChannel(config: SmtpConfig): Channel {
     async deliver(message) {
       const info = await transport.sendMail({
         ...message,
-        from: { name: "WAHANO", address: config.from },
+        from: { name: await companyBrand(), address: config.from },
       });
       if (!info.accepted.length) throw new Error("Recipient was not accepted");
     },
@@ -52,7 +53,11 @@ export async function enqueueEmail(
   )
     throw Error("Incomplete notification");
   await Email.init();
-  for (const recipient of channel.recipients) {
+  const recipients =
+    channel.mode === "smtp" && event.event.startsWith("admin.")
+      ? await adminRecipients(channel.recipients)
+      : channel.recipients;
+  for (const recipient of recipients) {
     const key = createHash("sha256")
       .update(JSON.stringify([channel.mode, event.event, event.key, recipient]))
       .digest("hex");
@@ -114,13 +119,14 @@ export async function processOne(channel: Channel, now = new Date()) {
   if (!job) return false;
   const claim = { _id: job._id, lease, status: "sending" };
   const clear = { lease: 1, leaseUntil: 1 };
-  const msg = renderEmail({
-    title: job.title!,
-    summary: job.summary!,
-    at: job.occurredAt!,
-  });
   const attempt = job.attempts!;
   try {
+    const msg = renderEmail({
+      title: job.title!,
+      summary: job.summary!,
+      at: job.occurredAt!,
+      brand: await companyBrand(),
+    });
     if (channel.mode === "smtp") {
       const permitted = job.partnerRecipient
         ? job.event.startsWith("partner.") &&
@@ -129,7 +135,10 @@ export async function processOne(channel: Channel, now = new Date()) {
             email: job.recipient,
             role: { $in: ["on_role_agent", "off_role_agent"] },
           }))
-        : channel.recipients.includes(job.recipient);
+        : (job.event.startsWith("admin.")
+            ? await adminRecipients(channel.recipients)
+            : channel.recipients
+          ).includes(job.recipient);
       if (!permitted) throw Object.assign(Error(), { code: "REMOVED" });
       await channel.deliver({
         ...msg,

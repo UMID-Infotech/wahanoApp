@@ -10,6 +10,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useState } from "react";
+import type { AuthUser } from "@/shared/types/auth";
 
 import { useSafarSurakshaText } from "@/features/website/safar-suraksha/i18n/useSafarSurakshaText";
 import { ApiError, apiRequest } from "@/shared/api/api";
@@ -21,6 +22,7 @@ import {
   verifyPayment,
   type CouponResult,
   type PlacedApplication,
+  type VerifyPaymentInput,
 } from "@/services/third-party/safar-suraksha/api/safarSurakshaApplicationService";
 
 import { COPY } from "./copy";
@@ -63,11 +65,34 @@ const scrollToTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
 // back to its documents step. That step is gone; remove anything an earlier visit left behind.
 const OLD_PENDING_STORAGE_KEY = "wahano-pending-details";
 
-export function SafarSurakshaCheckout({ slug }: { slug: string }) {
+export function SafarSurakshaCheckout({
+  slug,
+  checkoutUser,
+  allowedPlanSlugs,
+}: {
+  slug: string;
+  checkoutUser?: AuthUser;
+  allowedPlanSlugs?: string[];
+}) {
   const { getText } = useSafarSurakshaText();
 
   const [step, setStep] = useState<Step>(1);
-  const [driver, setDriver] = useState<DriverForm>(EMPTY_DRIVER);
+  const [driver, setDriver] = useState<DriverForm>(() => {
+    if (!checkoutUser) return EMPTY_DRIVER;
+    const names =
+      checkoutUser.name === "Driver" ? [] : checkoutUser.name.split(/\s+/);
+    return {
+      ...EMPTY_DRIVER,
+      firstName: names[0] ?? "",
+      lastName: names.slice(1).join(" "),
+      phone: (checkoutUser.phone ?? "").replace(/\D/g, "").slice(-10),
+      email: checkoutUser.email.endsWith("@driver.invalid")
+        ? ""
+        : checkoutUser.email,
+    };
+  });
+  const [contactBusy, setContactBusy] = useState(false);
+  const [contactError, setContactError] = useState("");
   const [errors, setErrors] = useState<DriverErrors>({});
 
   // null = the person has not touched the dropdown, so the plan from the URL is used
@@ -77,6 +102,23 @@ export function SafarSurakshaCheckout({ slug }: { slug: string }) {
   const [coupon, setCoupon] = useState<CouponResult | null>(null);
   const [isPlacing, setIsPlacing] = useState(false);
   const [orderError, setOrderError] = useState("");
+  const [pendingProof, setPendingProof] = useState<VerifyPaymentInput>();
+  async function retryConfirmation() {
+    if (!pendingProof || isPlacing) return;
+    setIsPlacing(true);
+    try {
+      const placed = await verifyPayment(pendingProof);
+      setApplication(placed);
+      setPendingProof(undefined);
+    } catch {
+      setOrderError(
+        "Payment confirmation pending. Do not pay again. Reference: " +
+          pendingProof.razorpayPaymentId,
+      );
+    } finally {
+      setIsPlacing(false);
+    }
+  }
 
   // The order is paid and saved: shown as the final "Order received" page
   const [application, setApplication] = useState<PlacedApplication | null>(
@@ -96,12 +138,16 @@ export function SafarSurakshaCheckout({ slug }: { slug: string }) {
     isPending,
     isError,
   } = useQuery({
-    queryKey: ["safar-suraksha-plans"],
-    queryFn: getSafarSurakshaPlans,
+    queryKey: ["safar-suraksha-plans", !!checkoutUser],
+    queryFn: () => getSafarSurakshaPlans(!!checkoutUser),
   });
 
   // The server already returns only active plans; this is just a safety net.
-  const activePlans = plans.filter((plan) => plan.status === "active");
+  const activePlans = plans.filter(
+    (plan) =>
+      plan.status === "active" &&
+      (!allowedPlanSlugs || allowedPlanSlugs.includes(plan.slug)),
+  );
 
   const planFromUrl = activePlans.find((plan) => plan.slug === slug);
   const selectedPlanId = chosenPlanId ?? planFromUrl?._id ?? "";
@@ -121,7 +167,9 @@ export function SafarSurakshaCheckout({ slug }: { slug: string }) {
     );
   };
 
-  const handleDriverNext = () => {
+  const handleDriverNext = async () => {
+    if (contactBusy) return;
+    setContactError("");
     const found = validateDriver(driver);
     setErrors(found);
 
@@ -133,6 +181,25 @@ export function SafarSurakshaCheckout({ slug }: { slug: string }) {
       return;
     }
 
+    if (checkoutUser) {
+      setContactBusy(true);
+      try {
+        await apiRequest("/api/driver/profile/checkout-contact", {
+          method: "POST",
+          body: {
+            name: fullName(driver),
+            email: driver.email.trim(),
+          },
+        });
+      } catch (e) {
+        setContactError(
+          e instanceof Error ? e.message : "Unable to link purchase details.",
+        );
+        return;
+      } finally {
+        setContactBusy(false);
+      }
+    }
     goTo(2);
   };
 
@@ -158,7 +225,7 @@ export function SafarSurakshaCheckout({ slug }: { slug: string }) {
     walletVersion: string,
     useWallet: boolean,
   ) => {
-    if (!selectedPlan || isPlacing) return;
+    if (!selectedPlan || isPlacing || pendingProof) return;
 
     setOrderError("");
     setIsPlacing(true);
@@ -170,6 +237,7 @@ export function SafarSurakshaCheckout({ slug }: { slug: string }) {
 
     try {
       const payload = {
+        ...(checkoutUser ? { channel: "mobile" as const } : {}),
         driver: cleanDriver(driver),
         walletVersion,
         useWallet,
@@ -218,7 +286,10 @@ export function SafarSurakshaCheckout({ slug }: { slug: string }) {
         paidPaymentId = paid.razorpayPaymentId;
 
         // The server checks the signature + amount with Razorpay and only then saves the order
-        placed = await verifyPayment({ ...payload, ...paid });
+        const proof = { ...payload, ...paid };
+        setPendingProof(proof);
+        placed = await verifyPayment(proof);
+        setPendingProof(undefined);
       }
 
       // Paid and saved: the order is complete, check provider activation separately
@@ -227,7 +298,7 @@ export function SafarSurakshaCheckout({ slug }: { slug: string }) {
 
       return;
     } catch (error) {
-      if (report)
+      if (report && !paidPaymentId)
         void apiRequest("/api/safar-suraksha/applications/payment-attempt", {
           method: "POST",
           body: {
@@ -277,6 +348,8 @@ export function SafarSurakshaCheckout({ slug }: { slug: string }) {
   ];
 
   if (
+    !application &&
+    !pendingProof &&
     !isPending &&
     !isError &&
     (!planFromUrl || planFromUrl.purchaseEnabled === false)
@@ -314,6 +387,20 @@ export function SafarSurakshaCheckout({ slug }: { slug: string }) {
       <div className="mt-6 rounded-[24px] border border-copy-200 bg-paper p-4 shadow-lg shadow-copy-200/40 sm:p-7">
         {application ? (
           <OrderSuccess application={application} />
+        ) : pendingProof ? (
+          <section className="space-y-4" role="status">
+            <h2 className="text-xl font-bold">Payment confirmation pending</h2>
+            <p>Do not pay again. Reference: {pendingProof.razorpayPaymentId}</p>
+            {!!orderError && <p>{orderError}</p>}
+            <button
+              type="button"
+              disabled={isPlacing}
+              className="rounded-lg bg-brand-800 px-4 py-3 font-bold text-white"
+              onClick={() => void retryConfirmation()}
+            >
+              {isPlacing ? "Checking payment…" : "Retry payment confirmation"}
+            </button>
+          </section>
         ) : (
           <>
             <StepIndicator current={step} labels={stepLabels} />
@@ -324,10 +411,17 @@ export function SafarSurakshaCheckout({ slug }: { slug: string }) {
                   driver={driver}
                   errors={errors}
                   onChange={handleDriverChange}
-                  onNext={handleDriverNext}
+                  onNext={() => void handleDriverNext()}
+                  phoneLocked={!!checkoutUser}
+                  busy={contactBusy}
                 />
               )}
 
+              {step === 1 && contactError && (
+                <p role="alert" className="mt-3 text-sm text-red-700">
+                  {contactError}
+                </p>
+              )}
               {step === 2 && (
                 <StepReview
                   driver={driver}
@@ -351,6 +445,7 @@ export function SafarSurakshaCheckout({ slug }: { slug: string }) {
                   isPlacing={isPlacing}
                   orderError={orderError}
                   onBack={() => goTo(2)}
+                  mobile={!!checkoutUser}
                   onPlaceOrder={handlePlaceOrder}
                 />
               )}

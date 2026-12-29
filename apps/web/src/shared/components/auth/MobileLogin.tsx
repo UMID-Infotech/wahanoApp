@@ -1,3 +1,4 @@
+import { useCompany } from "@/shared/api/companySettings";
 import { Navigate, useNavigate } from "@tanstack/react-router";
 import { CircleAlert, Eye, EyeOff, LogIn, ShieldCheck } from "lucide-react";
 import { useState, type FormEvent } from "react";
@@ -21,6 +22,7 @@ export function MobileLogin({ portal }: { portal: Portal }) {
   );
 }
 function AgentLoginPage({ portal }: { portal: Portal }) {
+  const brand = useCompany()?.brandName ?? "WAHANO";
   const { getText } = useSafarSurakshaText();
   const { user, loginWithMobile } = useAuth();
   const navigate = useNavigate();
@@ -83,7 +85,7 @@ function AgentLoginPage({ portal }: { portal: Portal }) {
           </div>
 
           <p className="mt-5 text-sm font-black uppercase tracking-[0.12em] text-brand-700">
-            WAHANO · {portal} login
+            {brand} · {portal} login
           </p>
 
           <h1 className="mt-2 text-[1.75rem] font-black leading-[1.15] tracking-[-0.03em] sm:text-3xl">

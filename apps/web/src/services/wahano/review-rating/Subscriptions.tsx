@@ -58,19 +58,34 @@ type Order =
     };
 const post = <T,>(path: string, body: unknown) =>
   apiRequest<T>(base + path, { method: "POST", body });
+const requestKey = () => {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6]! & 15) | 64;
+  bytes[8] = (bytes[8]! & 63) | 128;
+  const h = Array.from(bytes, (v) => v.toString(16).padStart(2, "0")).join("");
+  return [
+    h.slice(0, 8),
+    h.slice(8, 12),
+    h.slice(12, 16),
+    h.slice(16, 20),
+    h.slice(20),
+  ].join("-");
+};
 const date = (s: string) =>
   new Date(s).toLocaleString("en-IN", {
     timeZone: "Asia/Kolkata",
     dateStyle: "medium",
     timeStyle: "short",
   });
-export function Subscriptions() {
+export function Subscriptions({
+  initialPlan = "",
+}: { initialPlan?: string } = {}) {
   const { user } = useAuth();
   const { data, error, refetch } = useQuery({
     queryKey: ["my-review-plans", user?.id],
     queryFn: () => apiRequest<{ plans: Plan[]; items: RecordRow[] }>(base),
   });
-  const [id, select] = useState(""),
+  const [id, select] = useState(initialPlan),
     [coupon, edit] = useState(""),
     [summary, show] = useState<Summary>(),
     [busy, lock] = useState(false),
@@ -93,7 +108,7 @@ export function Subscriptions() {
       if (!paid && plan) {
         if (!summary) {
           const result = await post<Summary>("/preview", { plan: id, coupon });
-          show({ ...result, requestKey: crypto.randomUUID() });
+          show({ ...result, requestKey: requestKey() });
           return;
         }
         const order = await post<Order>("/order", {
@@ -162,7 +177,9 @@ export function Subscriptions() {
       <header>
         <h1 className="text-2xl font-bold">Review & rating subscriptions</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Renewals start after your current validity ends. All times are IST.
+          Renewals start after your current validity ends. All times are IST. A
+          successful purchase enables a permanent public driver profile
+          including your registered contact number.
         </p>
       </header>
       {error ? (

@@ -176,23 +176,15 @@ function Details({ service }: { service: ServicePage }) {
   );
 }
 
-type ServiceTab = "home" | "services";
-
-export default function ServiceDetailsScreen({
-  slug,
-  activeTab = "home",
-}: {
-  slug: string;
-  activeTab?: ServiceTab;
-}) {
-  return <Page key={slug} slug={slug} activeTab={activeTab} />;
+export default function ServiceDetailsScreen({ slug }: { slug: string }) {
+  return <Page key={slug} slug={slug} />;
 }
-function Page({ slug, activeTab }: { slug: string; activeTab: ServiceTab }) {
+function Page({ slug }: { slug: string }) {
   const paddingBottom = useContentBottomPadding();
   const state = useServiceDetails(slug);
   const service = state.data[0];
   return (
-    <ScreenLayout activeTab={activeTab}>
+    <ScreenLayout activeTab="menu">
       <ScrollView
         contentContainerStyle={{ paddingBottom }}
         refreshControl={
