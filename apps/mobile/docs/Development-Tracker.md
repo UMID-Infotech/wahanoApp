@@ -190,3 +190,13 @@ The header and Menu link to the private inbox. It supports paging, read status, 
 Passed 43 mobile tests and 28 local integration checks across driver notifications, email, complaints, checkout, payments, reviews and wallet. The wallet test plan now includes the same synthetic provider mapping as the checkout fixture. TypeScript, build:deploy and Expo exports for Android and iOS passed. The optional Expo web target lacks react-native-web. The website builds separately.
 
 Physical QA and live push remain pending. Verify the bell and Menu, update a test complaint, refresh the inbox, tap the alert to check the expanded complaint, then test mark all and switch accounts. Test notification permission and push reception separately in native builds when authorized. No external push, live payment, provider activation or deployment was performed.
+
+### MOBILE-17D.1 · Expo Go compatibility
+
+Use the Expo Go runtime detector before loading native push or fetching device preferences. In-app alerts remain available. On a phone, restart Metro with a cleared cache, sign in and verify the bell and inbox without push warnings.
+
+Local checks passed 44 mobile tests including simulated Expo Go on Android and iOS, mobile TypeScript and Android bundle export. Physical confirmation is pending.
+
+### ADM-PAY-01 · Deferred until notification testing is complete
+
+Admin → Payments → Payment requests (/wahano/admin/payments). Replace the driver dropdown with a searchable input for partial driver name or mobile number. Show matching drivers and require selection. Include every service in the service dropdown regardless of status, including Active, Inactive and Coming Soon. Preserve the collection-only workflow. No payment changes in MOBILE-17D.1.

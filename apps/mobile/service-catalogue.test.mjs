@@ -399,3 +399,29 @@ test("inbox reads a notification, checks the owned complaint and opens the match
   assert.deepEqual(calls.pop(),{pathname:"/complaints",params:{ticket:"CMP-42"}});
   blur();
 });
+
+test("Expo Go skips the native push module and keeps the driver inbox active", async () => {
+  for (const OS of ["android", "ios"]) {
+    const requests = [], effects = [];
+    const inbox = load("./src/context/InboxContext.tsx", {
+      expo: { isRunningInExpoGo: () => true },
+      "expo-constants": { executionEnvironment: "bare" },
+      "expo-router": { useRouter: () => router },
+      "react-native": { Platform: { OS }, AppState: { addEventListener: () => ({ remove() {} }) } },
+      react: { createContext: () => ({Provider:"Provider"}), useEffect: f => effects.push(f) },
+      "../hooks/useSession": { useSession: () => ({status:"authenticated",user:{id:"test"}}) },
+      "../hooks/useAccountData": { useAccountResource: refresh => ({data:{unreadCount:3},refresh}) },
+      "../api/apiClient": {apiRequest: async path => requests.push(path)},
+      get "expo-notifications"() { requests.push("unexpected push module"); return {}; },
+    });
+    const view = inbox.InboxProvider({children:null});
+    const cleanup = effects[0]();
+    try {
+      assert.equal(view.props.value.unread,3);
+      await view.props.value.refresh();
+      assert.deepEqual(await inbox.deviceStatus(),{enabled:false,registered:false});
+      await assert.rejects(inbox.changePush(true), /native WAHANO build/);
+      assert.deepEqual(requests,["/api/driver/notifications/unread-count"]);
+    } finally { cleanup(); }
+  }
+});

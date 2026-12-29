@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, type ReactNode } from "react";
 import { AppState, Platform } from "react-native";
 import Constants from "expo-constants";
+import { isRunningInExpoGo } from "expo";
 import { useRouter } from "expo-router";
 import { apiRequest } from "../api/apiClient";
 import { useAccountResource } from "../hooks/useAccountData";
@@ -11,10 +12,13 @@ const count = () =>
   apiRequest<{ unreadCount: number }>(inboxPath + "/unread-count");
 const Inbox = createContext({ unread: 0, refresh: async () => {} });
 export const useInbox = () => useContext(Inbox);
+// Use the same runtime check as expo-notifications before importing it.
 const native =
-  Platform.OS !== "web" && Constants.executionEnvironment !== "storeClient";
+  (Platform.OS === "android" || Platform.OS === "ios") && !isRunningInExpoGo();
 export const deviceStatus = () =>
-  apiRequest<{ enabled: boolean; registered: boolean }>(inboxPath + "/device");
+  native
+    ? apiRequest<{ enabled: boolean; registered: boolean }>(inboxPath + "/device")
+    : Promise.resolve({ enabled: false, registered: false });
 export async function changePush(
   enable: boolean,
   devicePushToken?: import("expo-notifications").DevicePushToken,
