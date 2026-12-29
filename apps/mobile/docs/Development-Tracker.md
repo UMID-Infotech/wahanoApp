@@ -231,3 +231,7 @@ Before a new or renewal purchase (including a wallet-covered zero-amount confirm
 ### APK-02 — Official Android release profile
 
 Production profile produces a signed installable Android APK (not Expo Go or a development client) using the current approved `https://wahano.com` API and web endpoints. Official app: Wahano, Android application ID `com.wahano.app`; linked EAS project unchanged. Preview remains available under its separate package. Replace `assets/icon.png` with the client-approved 1024 × 1024 PNG before building; the official profile does not use the template adaptive icon assets. Hosting the APK at wahano.in does not change its API origin. Migrate the backend first and rebuild with an explicitly approved origin if the API domain changes. Keep the official Android signing key safe for updates.
+
+### MOBILE-15 — Source cleanup
+
+Removed 89 empty mobile source files and nine disconnected fixture-related files. Preserved test suites and seed tools. Compared with ede5d620 in a disposable workspace using Node 24.24.0. Mobile `tsc --noEmit` and `node --import tsx --test *.test.mjs` passed (54/54). Production-profile `expo export --platform android` matched baseline assets and Hermes bytecode after accounting for temporary compiler paths, lengths and checksums. Web build, server compilation and 85 offline route comparisons passed. Root suite retained two existing theme failures (95/97). No physical device, signed APK, database integration or live transaction checks were run.
