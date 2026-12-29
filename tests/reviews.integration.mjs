@@ -167,7 +167,17 @@ test("review plans, eligibility, rides, ratings and moderation", async (t) => {
   );
   assert.equal(await Subscription.countDocuments({ status: "active" }), 0);
   const rides = "/driver/rides";
+  const initial = await request(rides, "GET", undefined, old);
+  assert.equal(initial.current, null);
+  assert.equal(initial.eligibility.canStart, true);
+  assert.ok(initial.eligibility.remainingTrialRides > 0);
   const ride = await request(rides, "POST", point, old, 201);
+  const restored = await request(rides + "?page=2", "GET", undefined, old);
+  assert.equal(restored.current.rideId, ride.rideId);
+  assert.equal(restored.current.start.address, point.address);
+  assert.equal(restored.page, 2);
+  assert.equal(restored.rides.length, 0);
+  assert.equal(restored.current.qrHash, undefined);
   await request(rides, "POST", point, old, 409);
   const link = rides + "/" + ride.rideId + "/feedback-link";
   await request(link, "POST", {}, old, 404);
@@ -182,7 +192,50 @@ test("review plans, eligibility, rides, ratings and moderation", async (t) => {
   assert.equal((await Trial.findOne()).used, 1);
   const mine = await request(link, "POST", {}, old);
   assert.equal(mine.feedbackToken, a.feedbackToken);
+  const qr = await request(
+    link,
+    "POST",
+    { websiteOrigin: "http://192.168.1.8:5173" },
+    old,
+  );
+  assert.equal(
+    qr.feedbackUrl,
+    "http://192.168.1.8:5173/ride-feedback#" + a.feedbackToken,
+  );
+  assert.match(qr.qrSvg, /^<svg/);
+  assert.match(qr.qrSvg, /<path/);
+  assert.doesNotMatch(qr.qrSvg, /<script|https?:\/\/(?!www.w3.org)/i);
+  const reopened = await request(
+    link,
+    "POST",
+    { websiteOrigin: "http://192.168.1.8:5173" },
+    old,
+  );
+  assert.equal(reopened.qrSvg, qr.qrSvg);
+  await request(
+    link,
+    "POST",
+    { websiteOrigin: "https://invalid.example" },
+    old,
+    400,
+  );
+  await request(
+    link,
+    "POST",
+    { websiteOrigin: "http://192.168.1.8:5173/path" },
+    old,
+    400,
+  );
+  await request(
+    link,
+    "POST",
+    { websiteOrigin: "http://192.168.1.8:5173" },
+    adminCookie,
+    403,
+  );
+  assert.equal((await request(rides, "GET", undefined, old)).current, null);
   const view = await request("/feedback/preview", "POST", mine);
+  assert.equal(view.rideId, ride.rideId);
   assert.equal(view.registration, "TEST13");
   assert.equal(view.driver, "Test Driver");
   assert.equal(view.verified, false);
@@ -288,9 +341,11 @@ test("review plans, eligibility, rides, ratings and moderation", async (t) => {
   const history = async () =>
     (await request(rides, "GET", undefined, old)).rides[0];
   assert.equal((await history()).submitted, true);
+  assert.equal((await history()).reviewVisible, false);
   assert.equal((await history()).ratings, undefined);
   await Review.updateOne({}, { visibleAt: new Date(0) });
   assert.equal((await history()).ratings.overall, 4);
+  assert.equal((await history()).reviewVisible, true);
   assert.doesNotMatch(
     JSON.stringify(await history()),
     /Private|Synthetic|9000000009|qrHash/,
@@ -315,6 +370,17 @@ test("review plans, eligibility, rides, ratings and moderation", async (t) => {
     old,
   );
   assert.notEqual(secondEnd.feedbackToken, mine.feedbackToken);
+  const secondQr = await request(
+    rides + "/" + second.rideId + "/feedback-link",
+    "POST",
+    { websiteOrigin: "http://192.168.1.8:5173" },
+    old,
+  );
+  assert.notEqual(secondQr.qrSvg, qr.qrSvg);
+  assert.equal(
+    (await request("/feedback/preview", "POST", secondEnd)).rideId,
+    second.rideId,
+  );
   await request(
     "/feedback",
     "POST",
@@ -471,6 +537,10 @@ test("review plans, eligibility, rides, ratings and moderation", async (t) => {
         1,
       );
       await request(rides, "POST", point, old, 403);
+      const exhausted = await request(rides, "GET", undefined, old);
+      assert.equal(exhausted.eligibility.canStart, false);
+      assert.equal(exhausted.current, null);
+      assert.equal(exhausted.eligibility.remainingTrialRides, 0);
     },
   );
   const root = "/driver/subscriptions";
@@ -622,4 +692,48 @@ test("review plans, eligibility, rides, ratings and moderation", async (t) => {
     (await request(root, "GET", undefined, old)).items[0].status,
     "scheduled",
   );
+  // Owners can finish an already-started ride if availability changes,
+  // but cannot start another. Other drivers cannot retrieve its QR or history.
+  const activeRide = await request(rides, "POST", point, old, 201);
+  const { default: ServiceModel } =
+    await import("../server/modules/services/Service.ts");
+  await ServiceModel.updateOne({ code: "REVIEW_RATING" }, { isActive: false });
+  const disabled = await request(rides, "GET", undefined, old);
+  assert.equal(disabled.current.rideId, activeRide.rideId);
+  assert.equal(disabled.eligibility.canStart, false);
+  await request(rides + "/" + activeRide.rideId + "/end", "POST", point, old);
+  await request(rides, "POST", point, old, 403);
+  const ownerQr = await request(
+    rides + "/" + activeRide.rideId + "/feedback-link",
+    "POST",
+    { websiteOrigin: "http://192.168.1.8:5173" },
+    old,
+  );
+  assert.ok(ownerQr.qrSvg);
+  const other = await User.create({
+    name: "Other Driver",
+    email: "other-ride@example.test",
+    password,
+    role: "driver",
+    phone: "9000000066",
+  });
+  const otherCookie = (
+    await request("/auth/login", "POST", { email: other.email, password })
+  ).cookie;
+  assert.equal((await request(rides, "GET", undefined, otherCookie)).count, 0);
+  await request(
+    rides + "/" + activeRide.rideId + "/feedback-link",
+    "POST",
+    { websiteOrigin: "http://192.168.1.8:5173" },
+    otherCookie,
+    404,
+  );
+  await request(
+    rides + "/" + activeRide.rideId + "/end",
+    "POST",
+    point,
+    otherCookie,
+    400,
+  );
+  await ServiceModel.updateOne({ code: "REVIEW_RATING" }, { isActive: true });
 });

@@ -8,6 +8,7 @@ import { Profile, Vehicle } from "../operations/models.js";
 import { activeRules } from "../rules/rules.js";
 import { metrics } from "./ratings.js";
 import Service from "../services/Service.js";
+import { createFeedbackQr, feedbackOrigin } from "./feedbackQr.js";
 export const driverRides = express.Router(),
   passengerFeedback = express.Router();
 const token = (id: string) =>
@@ -36,49 +37,70 @@ for (const router of [driverRides, passengerFeedback])
     res.set("Cache-Control", "private, no-store");
     next();
   });
-driverRides.use(async (req, res, next) => {
-  const p = await Profile.findOne({
-    driver: req.user!._id,
-    active: true,
-    status: "approved",
-  });
-  if (
-    !p ||
-    !(await Service.exists({
+// History and completion remain owner-scoped even if a service becomes unavailable.
+// Starting a new ride still requires the existing approved profile and service.
+async function access(
+  driver: NonNullable<Express.Request["user"]>["_id"],
+  now: Date,
+) {
+  const [profile, service, subscription, trials] = await Promise.all([
+    Profile.findOne({ driver, active: true, status: "approved" }).select(
+      "vehicle",
+    ),
+    Service.exists({
       code: "REVIEW_RATING",
       isActive: true,
       comingSoon: { $ne: true },
-    }))
-  ) {
-    res.sendStatus(403);
-    return;
-  }
-  res.locals.vehicle = p.vehicle;
-  next();
-});
+    }),
+    Subscription.exists({
+      driver,
+      status: "active",
+      startsAt: { $lte: now },
+      endsAt: { $gt: now },
+    }),
+    Trial.find({ driver, $expr: { $gt: ["$allocated", "$used"] } }).sort({
+      createdAt: 1,
+    }),
+  ]);
+  const vehicle = profile?.vehicle;
+  const approved =
+    !!vehicle && !!(await Vehicle.exists({ _id: vehicle, driver }));
+  const reason = !service
+    ? "Review & Rating is currently unavailable."
+    : !approved
+      ? "An approved driver profile and vehicle are required to start a ride."
+      : !subscription && !trials.length
+        ? "No active subscription or allocated rides remaining."
+        : null;
+  return {
+    vehicle,
+    subscription,
+    trial: subscription ? null : (trials[0] ?? null),
+    eligibility: {
+      canStart: !reason,
+      reason,
+      subscribed: !!subscription,
+      remainingTrialRides: trials.reduce(
+        (sum, t) => sum + t.allocated - t.used,
+        0,
+      ),
+    },
+  };
+}
 driverRides.post("/", async (req, res) => {
   const start = point(req.body),
     driver = req.user!._id,
-    vehicle = res.locals.vehicle,
     startedAt = new Date();
-  if (!start || !(await Vehicle.exists({ _id: vehicle, driver }))) {
-    res.sendStatus(400);
+  if (!start) {
+    res.status(400).json({ message: "A valid pickup location is required." });
     return;
   }
-  const subscription = await Subscription.exists({
+  const { vehicle, subscription, trial, eligibility } = await access(
     driver,
-    status: "active",
-    startsAt: { $lte: startedAt },
-    endsAt: { $gt: startedAt },
-  });
-  const trial = subscription
-    ? null
-    : await Trial.findOne({
-        driver,
-        $expr: { $gt: ["$allocated", "$used"] },
-      }).sort({ createdAt: 1 });
-  if (!subscription && !trial) {
-    res.sendStatus(403);
+    startedAt,
+  );
+  if (!eligibility.canStart) {
+    res.status(403).json({ message: eligibility.reason });
     return;
   }
   try {
@@ -187,6 +209,17 @@ driverRides.post("/:id/feedback-link", async (req, res) => {
       { $set: { qrHash: hash(feedbackToken) } },
     );
   }
+  if (req.body?.websiteOrigin !== undefined) {
+    const origin = feedbackOrigin(req.body.websiteOrigin);
+    if (!origin) {
+      res
+        .status(400)
+        .json({ message: "The feedback website origin is not configured." });
+      return;
+    }
+    res.json({ feedbackToken, ...createFeedbackQr(origin, feedbackToken) });
+    return;
+  }
   res.json({ feedbackToken });
 });
 driverRides.get("/", async (req, res) => {
@@ -207,13 +240,27 @@ driverRides.get("/", async (req, res) => {
   })
     .select("ride status flagged ratings visibleAt comment")
     .lean();
+  const [current, { eligibility }] = await Promise.all([
+    Ride.findOne({ driver, status: "ongoing" }).lean(),
+    access(driver, new Date()),
+  ]);
   res.json({
+    page,
+    current,
+    eligibility,
     count: await Ride.countDocuments({ driver }),
     rides: rides.map((r) => {
       const review = reviews.find((v) => String(v.ride) === String(r._id));
       return {
         ...r,
         submitted: !!review,
+        ...(review && {
+          reviewStatus: review.status,
+          reviewVisible:
+            review.status === "verified" &&
+            !review.flagged &&
+            review.visibleAt <= new Date(),
+        }),
         ...(review &&
           review.status === "verified" &&
           !review.flagged &&
@@ -247,6 +294,7 @@ passengerFeedback.post("/preview", async (req, res) => {
   ]);
   res.json({
     submitted: false,
+    rideId: ride.rideId,
     driver: driver?.name,
     verified: !!badge && driver?.status === "active" && !driver.blockedAt,
     vehicle: vehicle?.make,

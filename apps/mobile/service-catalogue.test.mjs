@@ -189,6 +189,7 @@ test("Home View All and bottom Menu navigate to the current destinations", () =>
   footer.props.onTabPress("home");
   assert.equal(calls.pop(), "/");
   footer.props.onTabPress("rides");
+  assert.equal(calls.pop(), "/rides");
   footer.props.onTabPress("purchases");
   assert.equal(calls.pop(), "/my-purchase");
   const header = list(ScreenLayout({ activeTab: "home", children: null }), "Header")[0];

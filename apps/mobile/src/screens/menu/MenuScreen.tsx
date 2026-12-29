@@ -92,7 +92,7 @@ export default function MenuScreen() {
             { label: "My Review & Rating", icon: "star-outline", action: () => router.push(status === "authenticated" ? "/my-review-rating" : "/login") },
           ]} />
           <Section title="My Activity" items={[
-            { label: "Rides", icon: "car-outline" },
+            { label: "Rides", icon: "car-outline", action: () => router.push("/rides") },
             { label: "My Purchase", icon: "receipt-outline", action: () => router.push("/my-purchase") },
             { label: "Payment History", icon: "card-outline", action: () => router.push("/payment-history") },
           ]} />

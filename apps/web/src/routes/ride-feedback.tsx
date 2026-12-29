@@ -24,6 +24,7 @@ const labels = {
   overall: "Overall experience",
 };
 type Details = {
+  rideId?: string;
   driver?: string;
   verified?: boolean;
   registration?: string;
@@ -119,6 +120,11 @@ function Form({ feedbackToken }: { feedbackToken: string }) {
         <p className="text-sm">
           {ride.vehicle} · {ride.registration}
         </p>
+        {ride.rideId && (
+          <p className="break-all text-xs text-muted-foreground">
+            Ride ID · {ride.rideId}
+          </p>
+        )}
         {ride.endedAt && (
           <p className="text-sm text-muted-foreground">
             {new Date(ride.endedAt).toLocaleString("en-IN", {

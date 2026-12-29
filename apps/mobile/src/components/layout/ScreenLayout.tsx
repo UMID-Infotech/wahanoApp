@@ -66,9 +66,7 @@ export default function ScreenLayout({
     if (tab === "home") router.navigate("/");
     if (tab === "menu") router.navigate("/menu");
     if (tab === "purchases") router.navigate("/my-purchase");
-    if (tab === "rides") {
-      Alert.alert("Rides", "Coming Soon");
-    }
+    if (tab === "rides") router.navigate("/rides");
   };
 
   return (

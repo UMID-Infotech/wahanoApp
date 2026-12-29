@@ -146,3 +146,10 @@ Removed the two explanatory paragraphs from the shared public link card, retaini
 - The shared header displays available and locked coin counts separately; a missing response is not shown as zero.
 - Wallet card displays current unexpired coin total (available + locked + reserved), its current-rule value, available redeemable value and locked value separately, plus next unlock and reserved coins when present.
 - Display only: existing database records, coin credits, unlock periods and redemption rules are unchanged.
+
+## MOBILE-14A/B/C/D/E/F — Ride management and per-ride feedback QR
+- Rides tab and Menu open native ride management. Start/end use the existing foreground fresh GPS capture; address lookup falls back to actual coordinates when unavailable. No passenger inputs or continuous/background tracking.
+- New rides retain existing approved profile/vehicle, active service, subscription/trial and one-ongoing-ride checks. Owner history and completion remain accessible if the service or profile is subsequently unavailable; new starts stay blocked.
+- Active ride restored from server on focus, with elapsed duration from stored start time. Native end action opens a unique, existing ride-feedback token QR. QR is generated with the existing QR encoder and rendered locally inside a script-disabled WebView; no external QR service and no ImageKit upload for generated QR symbols.
+- Pending ride QR can reopen; poll for feedback status while QR is open. Public form displays the immutable ride reference and collects passenger name, mobile, six existing ratings and optional comment. Existing review privacy, duplicate protection, daily limits, moderation and visibility delay stay intact.
+- Local QR requires both devices to reach the existing website origin; hosted mode requires a configured HTTPS website origin. No model/collection migration or production activation.
