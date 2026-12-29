@@ -208,3 +208,11 @@ Admin can search by partial name or phone and choose an existing service regardl
 Local evidence: 45 mobile tests, 19 backend tests with isolated MongoDB and simulated providers, a simulated Admin form check for partial name/phone, reselection, all service states and ₹200 submission, and Android/iOS bundle exports. The mobile double-tap and verification-timeout test reuses the same payment proof. The backend checks different drivers, exact amount, no wallet or commission, cancellation, failure confirmation and repeated capture callbacks.
 
 Physical QA remains open. On a test driver, compare the same request in Admin, notification and Menu. Use a separately approved Razorpay test configuration to verify a captured transaction, failure, retry and refreshed history. No live payment, production change or external gateway test was performed.
+
+### MOBILE-19 · Chalan Pay Home shortcut
+
+The yellow card below the Partner banner opens the existing complaint form. Guest login retains the Chalan Pay intent. The form resolves the available complaint catalogue ID by name, including inactive and coming-soon records. No service is created. A missing or ambiguous match requires manual selection. The standard complaints and ticket history routes remain available.
+
+ImageKit path under the account root is wahano/icons/services/chalan-pay.svg. Use a transparent monochrome SVG. The app tints it navy and falls back to the receipt outline icon. The owner will upload the asset.
+
+Passed 47 mobile tests, TypeScript and Android/iOS Expo exports. Verify the icon, layout and signed-in and guest flows on a phone after upload. No backend or production change.

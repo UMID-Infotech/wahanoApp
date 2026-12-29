@@ -7,13 +7,14 @@ import { assetUrl, iconPath } from "../../../../../packages/theme/driver";
 
 type Props = {
   name: NonNullable<ComponentProps<typeof Ionicons>["name"]>;
+  assetPath?: string;
   size: number;
   color: string;
 };
 
-export default function AppIcon({ name, size, color }: Props) {
+export default function AppIcon({ name, size, color, assetPath }: Props) {
   const endpoint = Constants.expoConfig?.extra?.imageKitEndpoint || "";
-  const uri = assetUrl(endpoint, iconPath(name));
+  const uri = assetUrl(endpoint, assetPath ?? iconPath(name));
   const [loaded, setLoaded] = useState("");
   const [failed, setFailed] = useState("");
   return (

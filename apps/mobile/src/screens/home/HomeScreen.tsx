@@ -231,6 +231,7 @@ export default function HomeScreen() {
           {renderHero()}
         </ScreenGradient>
         <PartnerBanner />
+        <PartnerBanner chalanPay />
         <ServiceBannerSlider slides={serviceBanners} width={available} />
         <EducationPreview videos={education.data} width={available} />
         {playing && (

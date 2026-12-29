@@ -167,6 +167,7 @@ test("Home View All and bottom Menu navigate to the current destinations", () =>
   });
   // The header and catalogue are passed as ScreenGradient's trailing slot.
   const section = list(Home(), "ScreenGradient")[0].props.trailing;
+  assert.deepEqual(list(Home(), "PartnerBanner").map(n => !!n.props.chalanPay), [false, true]);
   const cta = find(section, (node) => node.props.accessibilityLabel === "View all services");
   assert.ok(cta);
   cta.props.onPress();
@@ -480,4 +481,53 @@ test("custom requests keep the full amount, lock double taps and retry verificat
   assert.equal(api.payable({...bill,status:"failed"}),true);
   order.amount=100;
   await assert.rejects(api.openBill(bill),/do not match/);
+});
+
+test("Chalan Pay uses the inverse banner and preserves the guest intent and partner route", () => {
+  let status = "guest";
+  const {default: Banner} = load("./src/screens/home/PartnerBanner.tsx", {
+    "expo-router": { useRouter: () => router },
+    "../../hooks/useSession": { useSession: () => ({status}) },
+    "../../theme/colors": {colors: {...colors, brand:{950:"navy",600:"navy"}, accent:{yellow:"yellow"}}},
+  });
+  Banner({}).props.onPress();
+  assert.equal(calls.pop(),"/partner-enquiry");
+  const card = Banner({chalanPay:true});
+  assert.equal(card.props.style[1].backgroundColor,"yellow");
+  const icon = list(card,"AppIcon")[0].props;
+  assert.equal(icon.color,"navy");
+  assert.equal(driver.assetUrl("https://ik.imagekit.io/wahano/",icon.assetPath),
+    "https://ik.imagekit.io/wahano/wahano/icons/services/chalan-pay.svg");
+  card.props.onPress();
+  assert.deepEqual(calls.pop(),{pathname:"/login",params:{intent:"chalan-pay"}});
+  status="authenticated";
+  Banner({chalanPay:true}).props.onPress();
+  assert.deepEqual(calls.pop(),{pathname:"/complaints",params:{intent:"chalan-pay"}});
+});
+
+test("Chalan Pay opens the form and submits the matched service ID after loading", async () => {
+  const state=[], posts=[];
+  let data,index=0;
+  const {default:Screen}=load("./src/screens/support/ComplaintsScreen.tsx",{
+    react:{
+      useRef: current=>({current}),
+      useState(initial){const i=index++; return [state[i]??initial,v=>{state[i]=v}]},
+    },
+    "react-native": {...native,Platform:{OS:"android"},TextInput:"TextInput"},
+    "expo-router": {useRouter:()=>router,useLocalSearchParams:()=>({intent:"chalan-pay"})},
+    "../../theme/colors": { colors: {...colors,accent:{yellow:"yellow"}} },
+    "../../hooks/useSession": {useSession:()=>({user:{id:"a"},status:"authenticated"})},
+    "../../hooks/useAccountData": {useAccountData:()=>({data,loading:!data,refresh(){}})},
+    "../../api/apiClient": {async apiRequest(url,opts){posts.push(opts.body);return {id:"CMP-test"}}},
+  });
+  const render=()=>{index=0;return Screen().props.children.type()};
+  const submit=()=>find(render(),n=>n.props.label==="Submit complaint").props;
+  render();
+  data={rows:[],services:[{name:"Other",id:"other",state:"Active"}]};
+  list(render(),"TextInput")[0].props.onChangeText("Please help");
+  assert.equal(submit().disabled,true);
+  data.services.push({name:"Chalan Pay",id:"correct",state:"Coming Soon"});
+  assert.equal(submit().disabled,false);
+  await submit().onPress();
+  assert.deepEqual(posts,[{service:"correct",comment:"Please help"}]);
 });

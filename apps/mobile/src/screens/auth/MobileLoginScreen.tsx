@@ -1,6 +1,6 @@
 import { useCompany } from "../../context/CompanyContext";
 // apps/mobile/src/screens/auth/MobileLoginScreen.tsx
-import { useRouter } from "expo-router";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import { useSession } from "../../hooks/useSession";
 import { apiRequest, ApiError } from "../../api/apiClient";
 import { useEffect, useState } from "react";
@@ -86,6 +86,7 @@ export default function MobileLoginScreen() {
   };
 
   const router = useRouter();
+  const { intent } = useLocalSearchParams<{ intent?: string }>();
   const { status, refreshSession } = useSession();
   const [sms, setSms] = useState(false);
   const [challenge, setChallenge] = useState("");
@@ -95,8 +96,13 @@ export default function MobileLoginScreen() {
   const [seconds, setSeconds] = useState(0);
   const [verified, setVerified] = useState(false);
   useEffect(() => {
-    if (status === "authenticated") router.replace("/");
-  }, [status, router]);
+    if (status === "authenticated")
+      router.replace(
+        intent === "chalan-pay"
+          ? { pathname: "/complaints", params: { intent: "chalan-pay" } }
+          : "/",
+      );
+  }, [status, router, intent]);
   useEffect(() => {
     if (!deadline) return;
     const timer = setInterval(() => {

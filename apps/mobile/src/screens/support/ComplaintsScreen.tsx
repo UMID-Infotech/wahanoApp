@@ -47,9 +47,31 @@ const date = (value: string) =>
   }) + " IST";
 const resolved = (row: Ticket) => ["Resolved", "Closed"].includes(row.status);
 
+function chalanService(options: Inbox["services"]) {
+  const normalized = options.map((option) => ({
+    option,
+    key: option.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "")
+      .replace(/^wahano/, ""),
+  }));
+  for (const key of [
+    "chalanpay",
+    "challanpay",
+    "challancheckpay",
+    "challancheckandpay",
+  ]) {
+    const matches = normalized.filter((s) => s.key === key);
+    if (matches.length)
+      return matches.length === 1 ? matches[0]?.option : undefined;
+  }
+  return undefined;
+}
+
 export default function ComplaintsScreen() {
   const { user, status } = useSession();
   const router = useRouter();
+  const { intent } = useLocalSearchParams<{ intent?: string }>();
   return (
     <ScreenLayout activeTab="menu">
       {status === "authenticated" && user ? (
@@ -59,7 +81,13 @@ export default function ComplaintsScreen() {
       ) : (
         <Button
           label="Log in to view complaints"
-          onPress={() => router.push("/login")}
+          onPress={() =>
+            router.push(
+              intent === "chalan-pay"
+                ? { pathname: "/login", params: { intent: "chalan-pay" } }
+                : "/login",
+            )
+          }
         />
       )}
     </ScreenLayout>
@@ -69,7 +97,12 @@ export default function ComplaintsScreen() {
 function Account() {
   const { data, loading, refresh, error } = useAccountData(load);
   const paddingBottom = useContentBottomPadding();
-  const [form, setForm] = useState(false);
+  const { ticket, intent } = useLocalSearchParams<{
+    ticket?: string;
+    intent?: string;
+  }>();
+  const fromChalan = intent === "chalan-pay" && !ticket;
+  const [form, setForm] = useState(fromChalan);
   const [service, setService] = useState("");
   const [open, setOpen] = useState(false);
   const [comment, setComment] = useState("");
@@ -78,10 +111,14 @@ function Account() {
   const [problem, setProblem] = useState("");
   const [receipt, setReceipt] = useState("");
   const [filter, setFilter] = useState("All");
-  const { ticket } = useLocalSearchParams<{ ticket?: string }>();
   const [expanded, setExpanded] = useState(ticket ?? "");
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const selected = data?.services.find((s) => s.id === service);
+  // Resolve the catalogue ID only after the authenticated service list arrives.
+  const selected = service
+    ? data?.services.find((s) => s.id === service)
+    : fromChalan
+      ? chalanService(data?.services ?? [])
+      : undefined;
   const rows =
     data?.rows.filter(
       (row) => filter === "All" || resolved(row) === (filter === "Resolved"),
@@ -102,7 +139,7 @@ function Account() {
     try {
       const { id } = await apiRequest<{ id: string }>(path, {
         method: "POST",
-        body: { service, comment: comment.trim() },
+        body: { service: selected.id, comment: comment.trim() },
       });
       setComment("");
       setService("");
@@ -186,6 +223,12 @@ function Account() {
                   color={colors.heading}
                 />
               </Pressable>
+              {fromChalan && !selected && data.services.length > 0 ? (
+                <AppText color={colors.danger}>
+                  Chalan Pay could not be selected. Choose a service or pull
+                  down to refresh.
+                </AppText>
+              ) : null}
               {!data.services.length ? (
                 <AppText>No services available. Pull down to refresh.</AppText>
               ) : null}
@@ -194,8 +237,12 @@ function Account() {
                   <Pressable
                     key={item.id}
                     accessibilityRole="button"
-                    accessibilityState={{ selected: service === item.id }}
-                    style={[s.line, s.option, service === item.id && s.chosen]}
+                    accessibilityState={{ selected: selected?.id === item.id }}
+                    style={[
+                      s.line,
+                      s.option,
+                      selected?.id === item.id && s.chosen,
+                    ]}
                     onPress={() => {
                       setService(item.id);
                       setOpen(false);
