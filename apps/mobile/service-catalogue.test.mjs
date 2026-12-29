@@ -299,8 +299,58 @@ test("Menu keeps only the All Services catalogue entry and hides retired placeho
     "My Purchase",
     "Payment History",
     "Notifications",
+    "Complaints",
     "FAQs",
   ]) {
     assert.ok(labels.includes(label), label);
   }
+});
+
+test("driver submits a coming soon complaint and sees the expanded receipt", async () => {
+  const state = [], posts = [];
+  let index = 0;
+  const data = {
+    name: "Test Driver", phone: "9000000001", rows: [],
+    services: ["Active", "Inactive", "Coming Soon"].map((state, i) => ({
+      state, id: String(i), name: "Service " + i,
+    })),
+  };
+  const { default: Screen } = load("./src/screens/support/ComplaintsScreen.tsx", {
+    react: {
+      useRef: current => ({ current }),
+      useState(initial) {
+        const key = index++;
+        return [state[key] ?? initial, value => { state[key] = value; }];
+      },
+    },
+    "react-native": { ...native, Platform: { OS: "android" }, TextInput: "TextInput" },
+    "expo-router": { useRouter: () => router },
+    "../../theme/colors": { colors: { ...colors, accent: { yellow: "yellow" } } },
+    "../../hooks/useSession": { useSession: () => ({ user: { id: "a" }, status: "authenticated" }) },
+    "../../hooks/useAccountData": { useAccountData: () => ({ data, refresh() {} }) },
+    "../../api/apiClient": { async apiRequest(path, options) {
+      posts.push({path, ...options});
+      data.rows.push({id:"CMP-test", status:"Open", service:"Service 2",
+        comment:options.body.comment, created:"2026-01-01T12:00:00Z", history:[]});
+      return {id:"CMP-test"};
+    }},
+  });
+  function render() {
+    index = 0;
+    return Screen().props.children.type();
+  }
+  const button = label => find(render(), n => n.props.label === label).props;
+  button("Raise a complaint").onPress();
+  assert.equal(button("Submit complaint").disabled, true);
+  list(render(),"Pressable")[0].props.onPress();
+  const choices = list(render(),"Pressable");
+  assert.equal(choices.length, 4);
+  choices[3].props.onPress();
+  list(render(),"TextInput")[0].props.onChangeText("  Help  ");
+  const submit = button("Submit complaint");
+  assert.equal(submit.disabled, false);
+  await Promise.all([submit.onPress(),submit.onPress()]);
+  assert.deepEqual(posts,[{path:"/api/driver/complaints",method:"POST",body:{service:"2",comment:"Help"}}]);
+  const labels = list(render(),"AppText").map(n => n.props.children).flat();
+  for(const label of ["CMP-test","Open","Help","Status history"]) assert.ok(labels.includes(label),label);
 });

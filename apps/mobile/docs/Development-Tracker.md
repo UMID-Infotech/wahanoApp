@@ -162,3 +162,11 @@ Removed the two explanatory paragraphs from the shared public link card, retaini
 - New passenger feedback is accepted automatically and published after the captured Business Rules visibility delay; existing moderation statuses remain unchanged. Flag/reject/hold/restore remains admin-controlled.
 - Separate admin Review Plans & pricing navigation removed; old route redirects to Manage Services. Restricted pricing-only staff retain their editor inside Manage Services.
 - Review Operations driver filter searches the full driver collection by literal partial name or mobile, across all four tabs; staff suggestion phone numbers are masked.
+
+### MOBILE-16A–D · Driver complaints · 29 December 2026
+
+Menu → Help & Support → Complaints covers screens 44–46 in one account-scoped view. Drivers can select any listed service, submit a comment, filter history and expand a record for IST timestamps, status changes and resolution. Name and phone reflect the current logged-in profile. Existing Admin workflow and notification records are reused.
+
+Passed locally with synthetic data and simulated mail. The complaint integration suite passed 5 checks including access isolation, lifecycle and submission for all three service states. The mobile suite passed 42 tests including a simulated form submission and double tap. Web, server and mobile TypeScript and build:deploy passed.
+
+Pending device QA. Submit in Expo Go, compare the ID with Admin, change status, pull down to refresh, check the resolution and switch accounts. No live delivery, production deployment or notification inbox work in this milestone.

@@ -62,3 +62,9 @@ The authenticated driver profile response also contains publicCode (null until e
 - POST /api/driver/rides and POST /api/driver/rides/:id/end use fresh GPS `{lat,lng,address}`. The existing server sets start/end times; concurrent starts and duplicate trial consumption remain prevented.
 - POST /api/driver/rides/:id/feedback-link with optional `{websiteOrigin}` returns existing token and, for a permitted configured website origin, `feedbackUrl` and locally rendered `qrSvg`. The existing website client may continue requesting only the token. Completed owner rides only, not already submitted. GET history never returns the token.
 - Public POST /api/ride-feedback/preview resolves the token to one completed ride and includes its ride ID. Public submission continues using the existing token, passenger details, six rating values and comment; the server assigns the review to the resolved ride, not any client-supplied ride ID.
+
+### MOBILE-16 · Driver complaints
+
+Authenticated driver sessions use GET /api/driver/complaints for the current name and phone, all service options (including inactive and coming soon), and their own complaint details newest first. Each row includes the CMP identifier, service, comment, status, timestamps and status history. Staff identities and private notes stay internal. Resolution is returned for resolved and closed cases.
+
+POST /api/driver/complaints accepts a service ObjectId in service and a nonblank comment (up to 2,000 characters). The server assigns the driver, initial Open event and timestamps. A successful request returns HTTP 201 and the CMP identifier. Refresh history before retrying an uncertain submission.

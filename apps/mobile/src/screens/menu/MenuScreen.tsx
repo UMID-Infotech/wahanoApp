@@ -150,6 +150,14 @@ export default function MenuScreen() {
             title="Help & Support"
             items={[
               {
+                label: "Complaints",
+                icon: "chatbox-ellipses-outline",
+                action: () =>
+                  router.push(
+                    status === "authenticated" ? "/complaints" : "/login",
+                  ),
+              },
+              {
                 label: "FAQs",
                 icon: "help-circle-outline",
                 action: () => router.push("/faqs"),

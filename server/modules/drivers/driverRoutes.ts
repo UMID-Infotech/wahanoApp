@@ -1,3 +1,4 @@
+import { driverComplaints } from "./complaints.js";
 import { purchaseHistory } from "./purchaseHistory.js";
 import { profileManagement } from "./profileManagement.js";
 import { ownReviewProfile } from "../reviews/profile.js";
@@ -18,6 +19,7 @@ import { authorizeRoles, protect } from "../../middleware/authMiddleware.js";
 const router = express.Router();
 
 router.use(protect, authorizeRoles(ROLES.DRIVER));
+router.use("/complaints", driverComplaints);
 router.use("/payment-requests", driverRequests);
 router.use("/subscriptions", subscriptions);
 router.use("/rides", driverRides);
