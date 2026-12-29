@@ -19,6 +19,8 @@ import {
 } from "../../api/paymentRequests";
 import type { GatewayOrder } from "../../api/checkoutApi";
 import type { GatewayEvent } from "../../components/payments/gatewayBridge";
+import PaymentConsent from "../../components/payments/PaymentConsent";
+import { usePaymentConsent } from "../../hooks/usePaymentConsent";
 import RazorpayModal from "../../components/payments/RazorpayModal";
 import { useSession } from "../../hooks/useSession";
 import { useAccountData } from "../../hooks/useAccountData";
@@ -67,6 +69,7 @@ function Details({ user, id }: { user: SessionUser; id: string }) {
   const inbox = useInbox();
   const { data, error, loading, refresh } = useAccountData(listBills);
   const bill = data?.find((r) => r._id === id && r.driver === user.id);
+  const consent = usePaymentConsent({ id: bill?.service?._id ?? "" });
   const [order, setOrder] = useState<GatewayOrder>();
   const [pending, setPending] = useState<Result>();
   const [busy, setBusy] = useState(false);
@@ -75,12 +78,21 @@ function Details({ user, id }: { user: SessionUser; id: string }) {
   const lock = useRef(false);
   const paid = confirmed || bill?.status === "paid";
   async function begin(row: Bill) {
-    if (lock.current || order || pending || paid || loading || !payable(row))
+    if (
+      lock.current ||
+      order ||
+      pending ||
+      paid ||
+      loading ||
+      !payable(row) ||
+      !consent.checked
+    )
       return;
     lock.current = true;
     setBusy(true);
     setMessage("");
     try {
+      await consent.requireCurrent();
       setOrder(await openBill(row));
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Unable to open payment.");
@@ -236,6 +248,9 @@ function Details({ user, id }: { user: SessionUser; id: string }) {
                 Wallet coins cannot be used for this request. Payment does not
                 activate a service or subscription.
               </AppText>
+              {!pending && !order && (
+                <PaymentConsent consent={consent} disabled={busy || loading} />
+              )}
               {pending ? (
                 <Button
                   label={busy ? "Verifying…" : "Retry verification"}
@@ -251,7 +266,13 @@ function Details({ user, id }: { user: SessionUser; id: string }) {
                           ? "Retry payment · "
                           : "Pay Now · ") + money(bill.amountPaise)
                   }
-                  disabled={busy || loading || !!order || !bill.service}
+                  disabled={
+                    busy ||
+                    loading ||
+                    !!order ||
+                    !bill.service ||
+                    !consent.checked
+                  }
                   onPress={() => void begin(bill)}
                 />
               )}

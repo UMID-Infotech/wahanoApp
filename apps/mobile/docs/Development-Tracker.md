@@ -216,3 +216,13 @@ The yellow card below the Partner banner opens the existing complaint form. Gues
 ImageKit path under the account root is wahano/icons/services/chalan-pay.svg. Use a transparent monochrome SVG. The app tints it navy and falls back to the receipt outline icon. The owner will upload the asset.
 
 Passed 47 mobile tests, TypeScript and Android/iOS Expo exports. Verify the icon, layout and signed-in and guest flows on a phone after upload. No backend or production change.
+
+### MOBILE-20–22 and complaint form refinement · 29 December 2026
+
+Complaint form: show only service names in both the selector and selected value. All service statuses remain selectable; complaint status/history and Chalan Pay matching are unchanged. No Company Settings changes.
+
+Menu → Terms & Conditions opens the published mobile service terms from GET /api/website?channel=mobile. All Services is the default; choose a service or language (English, Hindi, Hinglish), open a catalogue card and read its full text. No fallback legal copy, privacy-policy assumption or admin change. Pull to refresh; missing/failed content is explicit. Menu → Tutorials opens the existing Educational Videos route and Back returns to the caller.
+
+Before a new or renewal purchase (including a wallet-covered zero-amount confirmation) or a custom payment request, check the initially unchecked consent against the exact service ID and locale text, then re-fetch the terms immediately before opening payment. The new-payment action stays blocked when terms are missing, stale, changed or unavailable. For custom requests tied to services not exposed on the mobile CMS, terms are unavailable and payment is blocked. Already charged orders can still be verified/reconciled without consent. No server consent record or backend payment enforcement is introduced; this is a mobile UI/handler guard only. Admin must enter and save actual terms for applicable services and at least the intended language before driver payment is possible.
+
+53 mobile automated checks passed, including actual component doubles and mocked gateway flows; mobile, web and server TypeScript passed. Android and iOS Expo JS bundle exports passed (not signed APK/IPA builds). Physical-device navigation, checkout form preservation and real Razorpay sandbox confirmation remain pending. No production, database, admin, website or live gateway changes.

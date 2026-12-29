@@ -15,6 +15,8 @@ import Button from "../../components/common/Button";
 import Input from "../../components/common/Input";
 import ScreenLayout from "../../components/layout/ScreenLayout";
 import AppIcon from "../../components/common/AppIcon";
+import PaymentConsent from "../../components/payments/PaymentConsent";
+import { usePaymentConsent } from "../../hooks/usePaymentConsent";
 import RazorpayModal from "../../components/payments/RazorpayModal";
 import type { GatewayEvent } from "../../components/payments/gatewayBridge";
 import {
@@ -198,6 +200,7 @@ export default function CheckoutScreen({
                   <PurchaseForm
                     key={user.id + ":" + plan}
                     user={user}
+                    serviceSlug={service.slug}
                     kind={service.code === "REVIEW_RATING" ? "review" : "safar"}
                     planId={rate?.id ?? safar?._id ?? ""}
                     planName={
@@ -353,13 +356,16 @@ function PurchaseForm({
   kind,
   planId,
   planName,
+  serviceSlug,
 }: {
   user: SessionUser;
+  serviceSlug: string;
   kind: "safar" | "review";
   planId: string;
   planName: string;
 }) {
   const router = useRouter();
+  const consent = usePaymentConsent({ slug: serviceSlug });
   const names = user.name === "Driver" ? [] : user.name.trim().split(/\s+/);
   const [driver, setDriver] = useState<DriverDetails>({
     firstName: names[0] || "",
@@ -458,8 +464,10 @@ function PurchaseForm({
     });
   }
   async function pay() {
-    if (!quoted || attempt || proof || receipt || unknown) return;
+    if (!quoted || attempt || proof || receipt || unknown || !consent.checked)
+      return;
     await run(async () => {
+      await consent.requireCurrent();
       if (
         quoted.quote.total > 0 &&
         !__DEV__ &&
@@ -707,6 +715,9 @@ function PurchaseForm({
             benefit and GST.
           </AppText>
         )}
+        {quoted && !proof && !receipt && !unknown && !failedAttempt && (
+          <PaymentConsent consent={consent} disabled={busy || gatewayOpen} />
+        )}
         {proof && attempt ? (
           <Button
             fullWidth
@@ -726,8 +737,14 @@ function PurchaseForm({
               <Button
                 fullWidth
                 label="Return to same Razorpay order"
-                disabled={busy}
-                onPress={() => setGatewayOpen(true)}
+                disabled={busy || !consent.checked}
+                onPress={() => {
+                  if (!consent.checked) return;
+                  void run(async () => {
+                    await consent.requireCurrent();
+                    setGatewayOpen(true);
+                  });
+                }}
               />
             )}
           </>
@@ -748,7 +765,7 @@ function PurchaseForm({
                     : "Confirm purchase"
                   : "Review total"
             }
-            disabled={busy}
+            disabled={busy || (!!quoted && !consent.checked)}
             onPress={() => void (quoted ? pay() : preview())}
           />
         )}

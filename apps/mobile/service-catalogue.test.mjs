@@ -298,6 +298,12 @@ test("Menu keeps only the All Services catalogue entry and hides retired placeho
   sections.flatMap(s => s.props.items).find(i => i.label === "Notifications").action();
   assert.equal(calls.pop(), "/notifications");
   assert.ok(!labels.includes("Verification") && !labels.includes("Offers"));
+  const items = sections.flatMap(s => s.props.items);
+  items.find(i => i.label === "Tutorials").action();
+  assert.equal(calls.pop(), "/educational-videos");
+  items.find(i => i.label === "Terms & Conditions").action();
+  assert.equal(calls.pop(), "/terms");
+  assert.ok(!labels.includes("Privacy Policy") && !labels.includes("Terms"));
   for (const label of [
     "Profile",
     "Wallet",
@@ -353,7 +359,9 @@ test("driver submits a coming soon complaint and sees the expanded receipt", asy
   list(render(),"Pressable")[0].props.onPress();
   const choices = list(render(),"Pressable");
   assert.equal(choices.length, 4);
+  assert.deepEqual(choices.slice(1).map(c => list(c, "AppText").map(n => n.props.children)), [["Service 0"], ["Service 1"], ["Service 2"]]);
   choices[3].props.onPress();
+  assert.equal(list(list(render(), "Pressable")[0], "AppText")[0].props.children, "Service 2");
   list(render(),"TextInput")[0].props.onChangeText("  Help  ");
   const submit = button("Submit complaint");
   assert.equal(submit.disabled, false);
@@ -433,10 +441,10 @@ test("Expo Go skips the native push module and keeps the driver inbox active", a
 });
 
 test("custom requests keep the full amount, lock double taps and retry verification without another order", async () => {
-  const bill = {_id:"req1", driver:"driver1", service:{name:"Support"}, status:"pending", amountPaise:20000, purpose:"Service fee",createdAt:new Date().toISOString()};
+  const bill = {_id:"req1", driver:"driver1", service:{_id:"support",name:"Support"}, status:"pending", amountPaise:20000, purpose:"Service fee",createdAt:new Date().toISOString()};
   const order = {keyId:"test",orderId:"order_1",currency:"INR",amount:20000};
   const requests = [], state = [];
-  let index=0, checks=0;
+  let index=0, checks=0, accepted=false, available=true;
   const api = load("./src/api/paymentRequests.ts",{
     "./apiClient":{async apiRequest(path,options){
       requests.push({path,body:options.body});
@@ -452,6 +460,7 @@ test("custom requests keep the full amount, lock double taps and retry verificat
     },
     "expo-router":{useLocalSearchParams:()=>({id:"req1"}),useRouter:()=>router},
     "../../api/paymentRequests":api,
+    "../../hooks/usePaymentConsent":{usePaymentConsent:()=>({checked:accepted && available, requireCurrent:async()=>{if(!accepted || !available)throw Error("Terms unavailable");}})},
     "../../hooks/useSession":{useSession:()=>({status:"authenticated",user:{id:"driver1",name:"Test"}})},
     "../../hooks/useAccountData":{useAccountData:()=>({data:[bill],refresh:async()=>{}})},
     "../../context/InboxContext":{useInbox:()=>({refresh:async()=>{}})},
@@ -463,7 +472,18 @@ test("custom requests keep the full amount, lock double taps and retry verificat
   bill.driver="other";
   assert.equal(button("Pay Now · ₹200.00"),undefined);
   bill.driver="driver1";
+  assert.equal(button("Pay Now · ₹200.00").disabled,true);
+  button("Pay Now · ₹200.00").onPress();
+  await flush();
+  assert.equal(requests.length,0);
+  accepted=true; available=false;
+  assert.equal(button("Pay Now · ₹200.00").disabled,true);
+  button("Pay Now · ₹200.00").onPress();
+  await flush();
+  assert.equal(requests.length,0);
+  available=true;
   const pay=button("Pay Now · ₹200.00");
+  assert.equal(pay.disabled,false);
   pay.onPress();pay.onPress();
   await flush();
   assert.deepEqual(requests,[{path:"/api/driver/payment-requests/req1/order",body:{}}]);
@@ -471,6 +491,7 @@ test("custom requests keep the full amount, lock double taps and retry verificat
   list(render(),"RazorpayModal")[0].props.onResult({type:"success",proof});
   await flush();
   assert.equal(button("Pay Now · ₹200.00"),undefined);
+  available=false; accepted=false;
   button("Retry verification").onPress();
   await flush();
   assert.equal(button("Pay Now · ₹200.00"),undefined);
@@ -530,4 +551,193 @@ test("Chalan Pay opens the form and submits the matched service ID after loading
   assert.equal(submit().disabled,false);
   await submit().onPress();
   assert.deepEqual(posts,[{service:"correct",comment:"Please help"}]);
+});
+
+function legalFixture() {
+  return {
+    services: [{_id:"a",slug:"safar",name:"Safar"},{_id:"b",slug:"review",name:"Review"},{_id:"c",slug:"other",name:"Other"}],
+    content:[{service:"a",locale:"en",terms:"Synthetic English terms\nLine two"},{service:"a",locale:"hi",terms:"Synthetic Hindi terms"},{service:"b",locale:"en",terms:" "},{service:"unpublished",locale:"en",terms:"Not visible"}],
+  };
+}
+function stateHarness() {
+  let index=0;
+  const slots=[];
+  return {
+    reset(){index=0;},
+    react: {
+      useState(initial){const i=index++;if(!(i in slots)) slots[i]=typeof initial==="function"?initial():initial;return [slots[i],v=>{slots[i]=typeof v==="function"?v(slots[i]):v}]},
+      useRef(initial){const i=index++;return slots[i]??={current:initial}},
+      useEffect(){},useCallback:f=>f,
+    }
+  };
+}
+test("legal API joins exact mobile service IDs and languages, rejects missing/duplicate terms",async()=>{
+  const data=legalFixture(), paths=[];
+  const legal=load("./src/api/legal.ts",{"./apiClient":{apiRequest:async path=>{paths.push(path);return data;}}});
+  const rows=await legal.fetchLegalServices();
+  assert.deepEqual(paths,["/api/website?channel=mobile"]);
+  assert.deepEqual(rows.map(r=>r.id),["a","b","c"]);
+  assert.equal(legal.applicableTerms(rows,{slug:"safar"},"en").text,data.content[0].terms);
+  assert.equal(legal.applicableTerms(rows,{id:"a"},"hi").text,data.content[1].terms);
+  for(const [id,locale] of [["a","hinglish"],["b","en"],["unpublished","en"],["c","en"]])
+    assert.equal(legal.applicableTerms(rows,{id},locale),undefined);
+  data.content.push({...data.content[0]});
+  assert.equal(legal.applicableTerms(await legal.fetchLegalServices(),{id:"a"},"en"),undefined);
+  assert.throws(()=>legal.publishedLegalServices({services:[]}),/published terms/);
+});
+test("terms browser defaults to all, filters service and locale, shows full published text and handles unavailable states",()=>{
+  const data=legalFixture();
+  const legal=load("./src/api/legal.ts",{"./apiClient":{}});
+  const rows=legal.publishedLegalServices(data), hook=stateHarness();
+  let resource={data:rows,status:"success",isRefreshing:false,isStale:false,refresh};
+  let back=0;
+  const {default:Screen}=load("./src/screens/settings/LegalScreen.tsx",{
+    react:hook.react,
+    "expo-router":{useRouter:()=>({canGoBack:()=>true,back:()=>back++}),useLocalSearchParams:()=>({})},
+    "../../api/legal":legal,
+    "../../hooks/useRemoteData":{useRemoteData:()=>resource},
+    "../../components/services/ServiceCatalogueCards":"Catalogue",
+    "../../theme/colors":{colors:{...colors,accent:{yellow:"yellow"}}},
+  });
+  const render=()=>{hook.reset();return Screen()};
+  const labels=tree=>list(tree,"AppText").map(n=>n.props.children);
+  const press=label=>find(render(),n=>n.type==="Pressable" && labels(n).includes(label)).props.onPress();
+  assert.ok(labels(render()).includes("All Services"));
+  assert.deepEqual(list(render(),"Catalogue")[0].props.services.map(s=>s.id),["a"]);
+  list(render(),"Catalogue")[0].props.onServicePress(rows[0]);
+  assert.ok(labels(render()).includes(data.content[0].terms));
+  press("Hindi");
+  assert.ok(labels(render()).includes(data.content[1].terms));
+  press("Hinglish");
+  assert.ok(labels(render()).includes(legal.EMPTY_TERMS));
+  find(render(),n=>n.props.label==="All Services").props.onPress();
+  press("All Services");press("Review");
+  assert.ok(labels(render()).includes(legal.EMPTY_TERMS));
+  resource={...resource,status:"loading"};
+  assert.ok(find(render(),n=>n.props.accessibilityLabel==="Loading terms"));
+  resource={...resource,status:"error"};
+  assert.ok(find(render(),n=>n.props.label==="Retry"));
+  resource={...resource,status:"success",data:[]};
+  assert.ok(labels(render()).includes(legal.EMPTY_TERMS));
+  find(render(),n=>n.props.accessibilityLabel==="Back").props.onPress();
+  assert.equal(back,1);
+});
+test("consent starts unchecked, is tied to exact text, blocks stale or missing terms and rechecks before new payment",async()=>{
+  const data=legalFixture(), hook=stateHarness();
+  const legal=load("./src/api/legal.ts",{"./apiClient":{apiRequest:async()=>data}});
+  let resource={data:legal.publishedLegalServices(data),status:"success",isRefreshing:false,isStale:false,refresh};
+  const {usePaymentConsent}=load("./src/hooks/usePaymentConsent.ts",{
+    react:hook.react,"expo-router":{useFocusEffect(){}},
+    "../api/legal":legal,"./useRemoteData":{useRemoteData:()=>resource}
+  });
+  const render=()=>{hook.reset();return usePaymentConsent({slug:"safar"})};
+  let consent=render();assert.equal(consent.checked,false);
+  await assert.rejects(consent.requireCurrent(),/accept/);
+  consent.toggle();assert.equal(render().checked,true);
+  await render().requireCurrent();
+  resource={...resource,isStale:true};assert.equal(render().checked,false);
+  resource={...resource,isStale:false};
+  data.content[0].terms="Changed after acceptance";
+  await assert.rejects(render().requireCurrent(),/changed/);
+  assert.equal(render().checked,false);
+  resource={...resource,data:legal.publishedLegalServices(data)};
+  render().toggle();await render().requireCurrent();
+  render().selectLocale("hinglish");assert.equal(render().available,false);
+  render().toggle();assert.equal(render().checked,false);
+  render().selectLocale("hi");assert.equal(render().checked,false);
+  render().toggle();await render().requireCurrent();
+  data.content=[];await assert.rejects(render().requireCurrent(),/unavailable/);
+});
+test("consent checkbox and applicable terms link are real actions without automatic acceptance",()=>{
+  const legal=load("./src/api/legal.ts",{"./apiClient":{}});
+  let toggles=0;
+  const {default:Consent}=load("./src/components/payments/PaymentConsent.tsx",{
+    "expo-router":{useRouter:()=>router},"../../api/legal":legal,"../common/AppText":"AppText","../common/AppIcon":"AppIcon","../common/Button":"Button",
+    "../../theme/colors":{colors:{...colors,accent:{yellow:"yellow"}}},
+  });
+  const state={locale:"hi",current:{serviceId:"a",locale:"hi",text:"Test"},available:true,checked:false,toggle:()=>toggles++,refresh,selectLocale(){}};
+  const view=Consent({consent:state});
+  const checkbox=find(view,n=>n.props.accessibilityRole==="checkbox");
+  assert.equal(checkbox.props.accessibilityState.checked,false);
+  find(view,n=>n.type==="Pressable" && n.props.children?.props?.children==="Read Terms & Conditions").props.onPress();
+  assert.deepEqual(calls.pop(),{pathname:"/terms",params:{service:"a",locale:"hi"}});
+  assert.equal(toggles,0);
+  checkbox.props.onPress();assert.equal(toggles,1);
+  assert.equal(find(Consent({consent:{...state,available:false,current:undefined}}),n=>n.props.accessibilityRole==="checkbox").props.disabled,true);
+});
+
+test("plan checkout and renewal require consent before creating an order, preserve inputs, and allow verification without consent", async()=>{
+  for (const kind of ["review","safar"]) {
+    const outer=stateHarness(), form=stateHarness();
+    const user={id:"driver",name:"Test Driver",phone:"9000000001",email:"test@example.invalid"};
+    let checked=false, fresh=true, requests=[];
+    const quote={version:"test",requestKey:"synthetic",subtotal:10000,discount:0,wallet:0,gst:0,total:10000};
+    const order={keyId:"test",orderId:"order_test",amount:10000,currency:"INR"};
+    const service={slug:kind,name:kind,code:kind==="review"?"REVIEW_RATING":"SAFAR_SURAKSHA",purchaseEnabled:true,comingSoon:false,
+      reviewPlans:kind==="review"?[{id:"offer",name:"Review",totalAmount:100,validityDays:30}]:[],
+      plans:kind==="safar"?[{_id:"safar-id",slug:"offer",name:{en:"Safar"},price:{totalAmount:100},validityDays:30}]:[]};
+    let active=outer;
+    const react=Object.fromEntries(Object.keys(outer.react).map(k=>[k,(...args)=>active.react[k](...args)]));
+    const {default:Screen}=load("./src/screens/home/CheckoutScreen.tsx",{
+      react,"react-native":{...native,KeyboardAvoidingView:"KeyboardAvoidingView",Platform:{OS:"android"},TextInput:"TextInput"},
+      "expo-router":{useRouter:()=>router},"react-native-safe-area-context":{useSafeAreaInsets:()=>({bottom:0})},
+      "../../config/environment":{WEB_BASE_URL:"https://example.invalid"},
+      "../../api/apiClient":{ApiError:Error},
+      "../../api/checkoutApi":{
+        previewPurchase:async(input)=>{requests.push(["preview",input]);return quote;},
+        validQuote:()=>true,saveCheckoutContact:async()=>{},
+        beginPurchase:async(input,q)=>{requests.push(["order",input]);return {attempt:{input,quote:q,order}};},
+        verifyPurchase:async(a,p)=>{requests.push(["verify",p]); if(requests.filter(r=>r[0]==="verify").length===1)throw Error("Timeout");return {reference:"synthetic"};},
+      },
+      "../../hooks/useSession":{useSession:()=>({status:"authenticated",user})},
+      "../../hooks/useServiceDetails":{useServiceDetails:()=>({data:[service],status:"success"})},
+      "../../context/WalletContext":{useWallet:()=>({refresh:async()=>{}})},
+      "../../constants/loginConstants":{PHONE_PATTERN:/^\d{10}$/},
+      "../../utils/localizedText":{pickLocalized:x=>x?.en??""},
+      "../../hooks/usePaymentConsent":{usePaymentConsent:()=>({checked,requireCurrent:async()=>{if(!fresh)throw Error("Terms unavailable")}})},
+      "../../theme/colors":{colors:{...colors,accent:{yellow:"yellow"}}},
+    });
+    outer.reset();
+    const child=find(Screen({slug:kind,plan:"offer"}),n=>n.type?.name==="PurchaseForm");
+    assert.ok(child);
+    const render=()=>{active=form;form.reset();return child.type(child.props);};
+    const button=label=>find(render(),n=>n.props.label===label)?.props;
+    const flush=()=>new Promise(resolve=>setImmediate(resolve));
+    list(render(),"TextInput").find(n=>n.props.accessibilityLabel==="Coupon code").props.onChangeText("test");
+    button("Review total").onPress(); await flush();
+    const payLabel="Pay ₹100.00";
+    assert.equal(button(payLabel).disabled,true);
+    button(payLabel).onPress(); await flush();
+    assert.equal(requests.filter(r=>r[0]==="order").length,0);
+    checked=true;fresh=false;
+    button(payLabel).onPress();await flush();
+    assert.equal(requests.filter(r=>r[0]==="order").length,0);
+    fresh=true;
+    assert.equal(list(render(),"TextInput").find(n=>n.props.accessibilityLabel==="Coupon code").props.value,"TEST");
+    const oldDev=globalThis.__DEV__;globalThis.__DEV__=false;
+    try {
+      const pay=button(payLabel);pay.onPress();pay.onPress();await flush();
+      assert.equal(requests.filter(r=>r[0]==="order").length,1);
+      const proof={razorpayPaymentId:"pay_1",razorpayOrderId:order.orderId,razorpaySignature:"synthetic"};
+      list(render(),"RazorpayModal")[0].props.onResult({type:"success",proof});await flush();
+      checked=false;fresh=false;
+      button("Retry payment confirmation").onPress();await flush();
+      assert.deepEqual(requests.filter(r=>r[0]==="verify"),[["verify",proof],["verify",proof]]);
+      assert.ok(list(render(),"AppText").some(n=>n.props.children==="Purchase confirmed"));
+    } finally {globalThis.__DEV__=oldDev}
+  }
+});
+
+test("Educational Videos reuses the existing route and Back returns to the menu caller",()=>{
+  const hook=stateHarness();let back=0;
+  const {default:Videos}=load("./src/app/educational-videos.tsx",{
+    react:hook.react,"react-native":{...native,FlatList:"FlatList"},
+    "expo-router":{useRouter:()=>({canGoBack:()=>true,back:()=>back++})},
+    "../api/education":{fetchEducationVideos:()=>{},fetchEducationCategories:()=>{}},
+    "../hooks/useRemoteData":{useRemoteData:()=>({data:[],status:"success",isRefreshing:false,refresh})},
+    "../theme/colors":{colors:{...colors,accent:{yellow:"yellow"}}},
+  });
+  hook.reset();
+  find(Videos(),n=>n.props.accessibilityLabel==="Back").props.onPress();
+  assert.equal(back,1);
 });

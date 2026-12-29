@@ -213,9 +213,7 @@ function Account() {
                 style={[s.field, s.line]}
               >
                 <AppText style={{ flex: 1 }}>
-                  {selected
-                    ? selected.name + " · " + selected.state
-                    : "Select a service"}
+                  {selected ? selected.name : "Select a service"}
                 </AppText>
                 <AppIcon
                   name={open ? "chevron-up" : "chevron-down"}
@@ -251,7 +249,6 @@ function Account() {
                     <AppText style={{ flex: 1 }} weight="semibold">
                       {item.name}
                     </AppText>
-                    <AppText size="xs">{item.state}</AppText>
                   </Pressable>
                 ))}
               <AppText weight="bold">Comment</AppText>

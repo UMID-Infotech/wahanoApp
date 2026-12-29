@@ -104,7 +104,7 @@ export default function EducationalVideos() {
       <View style={styles.toolbar}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Back to Home"
+          accessibilityLabel="Back"
           hitSlop={8}
           onPress={() =>
             router.canGoBack() ? router.back() : router.replace("/")

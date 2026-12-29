@@ -211,15 +211,22 @@ export default function MenuScreen() {
                       icon: "headset-outline" as const,
                     },
                   ]),
-              { label: "Tutorials", icon: "play-circle-outline" },
+              {
+                label: "Tutorials",
+                icon: "play-circle-outline",
+                action: () => router.push("/educational-videos"),
+              },
             ]}
           />
           <Section
             title="Settings"
             items={[
               { label: "Language", icon: "language-outline" },
-              { label: "Privacy Policy", icon: "lock-closed-outline" },
-              { label: "Terms", icon: "document-text-outline" },
+              {
+                label: "Terms & Conditions",
+                icon: "document-text-outline",
+                action: () => router.push("/terms"),
+              },
             ]}
           />
           {status === "authenticated" && (
