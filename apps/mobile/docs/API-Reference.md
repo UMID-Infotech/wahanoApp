@@ -68,3 +68,9 @@ The authenticated driver profile response also contains publicCode (null until e
 Authenticated driver sessions use GET /api/driver/complaints for the current name and phone, all service options (including inactive and coming soon), and their own complaint details newest first. Each row includes the CMP identifier, service, comment, status, timestamps and status history. Staff identities and private notes stay internal. Resolution is returned for resolved and closed cases.
 
 POST /api/driver/complaints accepts a service ObjectId in service and a nonblank comment (up to 2,000 characters). The server assigns the driver, initial Open event and timestamps. A successful request returns HTTP 201 and the CMP identifier. Refresh history before retrying an uncertain submission.
+
+### MOBILE-17A · Driver notification inbox
+
+Use the authenticated driver session under /api/driver/notifications. GET / returns rows ordered newest first, unreadCount across all pages, and nextCursor (null at the end). Pass the last nextCursor as cursor and an optional limit of 1–50 (default 20). On an invalid or unavailable cursor, restart from page one. Each row includes id, event, body, createdAt and readAt (null until read). Optional requestId and complaintId refer to database IDs. Resolve them against the current driver's authorized records before navigation. Complaint display IDs add the CMP- prefix.
+
+GET /unread-count returns unreadCount. POST /:id/read returns id, readAt and unreadCount, preserving the first read time. POST /read-all returns updated and unreadCount. Both accept an empty JSON object. These endpoints consume existing in-app records independently of email delivery.

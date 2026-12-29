@@ -249,7 +249,7 @@ export const Notification = model(
       complaint: ref("Complaint", false),
       readAt: Date,
     },
-    timestamps,
+    { timestamps: true },
   ).index({ user: 1, createdAt: -1 }),
 );
 export const Email = model(

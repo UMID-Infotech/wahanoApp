@@ -170,3 +170,15 @@ Menu → Help & Support → Complaints covers screens 44–46 in one account-sco
 Passed locally with synthetic data and simulated mail. The complaint integration suite passed 5 checks including access isolation, lifecycle and submission for all three service states. The mobile suite passed 42 tests including a simulated form submission and double tap. Web, server and mobile TypeScript and build:deploy passed.
 
 Pending device QA. Submit in Expo Go, compare the ID with Admin, change status, pull down to refresh, check the resolution and switch accounts. No live delivery, production deployment or notification inbox work in this milestone.
+
+### MOBILE-16 · Owner check
+
+Agraj confirmed the complaint checks passed on 29 December 2026.
+
+### MOBILE-17A · Driver inbox API
+
+The authenticated driver can read existing payment request and complaint alerts in descending time order, page through tied timestamps, get an unread total and mark one or all records read. The first read time is preserved. The driver ID always comes from the authenticated session. No migration or external delivery is involved.
+
+Run node --import tsx --test tests/driver-notifications.integration.mjs from the repository root with local MongoDB. The suite uses an isolated database. Bell, inbox UI and tap handling are scoped to MOBILE-17B. New event producers and push delivery are pending.
+
+Local verification passed 10 backend checks covering driver inbox, complaints and email handling, 42 mobile regressions, web/server/mobile TypeScript and build:deploy. No device or live delivery test was run for this backend phase.
