@@ -99,7 +99,7 @@ const point = {
 const ride = new Schema(
   {
     driver,
-    vehicle: ref("DriverVehicle"),
+    vehicle: ref("DriverVehicle", false),
     rideId: { ...label, unique: true },
     subscription: ref("DriverSubscription", false),
     trial: ref("TrialAllocation", false),

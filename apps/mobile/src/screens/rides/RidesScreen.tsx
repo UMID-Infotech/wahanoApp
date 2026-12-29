@@ -269,7 +269,6 @@ function SignedInRides() {
   const [now, setNow] = useState(Date.now());
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const padding = useContentBottomPadding();
-  const router = useRouter();
   useFocusEffect(
     useCallback(() => {
       active.current = true;
@@ -417,8 +416,8 @@ function SignedInRides() {
           <AppText size="sm" color={colors.paper}>
             {data.eligibility.subscribed
               ? "Active subscription"
-              : data.eligibility.remainingTrialRides +
-                " allocated rides remaining"}
+              : "Trial review rides remaining: " +
+                data.eligibility.remainingTrialRides}
           </AppText>
         ) : null}
         {!current && data?.eligibility.reason && (
@@ -469,18 +468,6 @@ function SignedInRides() {
           )}
         </View>
       )}
-      {!current &&
-        data &&
-        !data.eligibility.canStart &&
-        !data.eligibility.subscribed &&
-        data.eligibility.remainingTrialRides === 0 && (
-          <Button
-            label="Explore services"
-            variant="dark"
-            fullWidth
-            onPress={() => router.push("/services")}
-          />
-        )}
       {!data && state.loading && <ActivityIndicator color={colors.heading} />}
       <View style={styles.row}>
         <AppText weight="bold" size="lg" color={colors.heading}>

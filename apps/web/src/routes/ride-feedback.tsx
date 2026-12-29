@@ -117,9 +117,11 @@ function Form({ feedbackToken }: { feedbackToken: string }) {
         <h2 className="font-bold">
           {ride.driver} {ride.verified && <VerifiedBadge />}
         </h2>
-        <p className="text-sm">
-          {ride.vehicle} · {ride.registration}
-        </p>
+        {(ride.vehicle || ride.registration) && (
+          <p className="text-sm">
+            {[ride.vehicle, ride.registration].filter(Boolean).join(" · ")}
+          </p>
+        )}
         {ride.rideId && (
           <p className="break-all text-xs text-muted-foreground">
             Ride ID · {ride.rideId}

@@ -405,8 +405,13 @@ function Operations({
           ) : section === "rides" ? (
             <>
               <p>
-                {r.rideId} · {r.vehicle?.make} {r.vehicle?.category} ·{" "}
-                {r.vehicle?.registration} ·{" "}
+                {r.rideId} ·{" "}
+                {r.vehicle
+                  ? [r.vehicle.make, r.vehicle.category, r.vehicle.registration]
+                      .filter(Boolean)
+                      .join(" · ")
+                  : "Vehicle not linked"}{" "}
+                ·{" "}
                 {r.feedback
                   ? r.feedback.status +
                     " · " +

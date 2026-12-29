@@ -38,15 +38,14 @@ for (const router of [driverRides, passengerFeedback])
     next();
   });
 // History and completion remain owner-scoped even if a service becomes unavailable.
-// Starting a new ride still requires the existing approved profile and service.
+// Starting a new ride requires commercial eligibility, not verification.
 async function access(
   driver: NonNullable<Express.Request["user"]>["_id"],
   now: Date,
 ) {
-  const [profile, service, subscription, trials] = await Promise.all([
-    Profile.findOne({ driver, active: true, status: "approved" }).select(
-      "vehicle",
-    ),
+  const [profile, vehicles, service, subscription, trials] = await Promise.all([
+    Profile.findOne({ driver }).select("vehicle").lean(),
+    Vehicle.find({ driver }).select("_id").lean(),
     Service.exists({
       code: "REVIEW_RATING",
       isActive: true,
@@ -62,16 +61,18 @@ async function access(
       createdAt: 1,
     }),
   ]);
-  const vehicle = profile?.vehicle;
-  const approved =
-    !!vehicle && !!(await Vehicle.exists({ _id: vehicle, driver }));
+  // Prefer the existing profile-linked vehicle, if actually owned. A single
+  // saved vehicle is unambiguous; never invent or guess a vehicle for a ride.
+  const preferred = vehicles.find(
+    (v) => String(v._id) === String(profile?.vehicle),
+  );
+  const vehicle =
+    preferred?._id ?? (vehicles.length === 1 ? vehicles[0]?._id : undefined);
   const reason = !service
     ? "Review & Rating is currently unavailable."
-    : !approved
-      ? "An approved driver profile and vehicle are required to start a ride."
-      : !subscription && !trials.length
-        ? "No active subscription or allocated rides remaining."
-        : null;
+    : !subscription && !trials.length
+      ? "An active Review & Rating subscription or remaining trial review rides are required."
+      : null;
   return {
     vehicle,
     subscription,
@@ -289,7 +290,9 @@ passengerFeedback.post("/preview", async (req, res) => {
   const [driver, vehicle, badge] = await Promise.all([
     User.findById(ride.driver).select("name status +blockedAt"),
 
-    Vehicle.findById(ride.vehicle).select("make registration"),
+    ride.vehicle
+      ? Vehicle.findById(ride.vehicle).select("make registration")
+      : null,
     DriverBadge.exists({ driver: ride.driver, state: "verified" }),
   ]);
   res.json({
