@@ -6,7 +6,13 @@ import { money, date } from "@/features/admin/purchases";
 import { Button } from "@/shared/components/ui/button";
 
 const url = "/api/admin/payment-requests";
-type Option = { _id: string; name: string; phone?: string };
+type Option = {
+  _id: string;
+  name: string;
+  phone?: string;
+  isActive?: boolean;
+  comingSoon?: boolean;
+};
 type RequestRow = {
   _id: string;
   driver: string;
@@ -33,6 +39,14 @@ export function Requests() {
     queryFn: () => apiRequest<Data>(url),
   });
   const request = useRef("");
+  const [query, setQuery] = useState("");
+  const [selected, select] = useState("");
+  const [searching, showResults] = useState(false);
+  function clearDriver() {
+    setQuery("");
+    select("");
+    showResults(false);
+  }
   const [filter, set] = useState("");
   const action = useMutation({
     mutationFn: ({ id, body }: { id?: string; body?: object }) =>
@@ -47,7 +61,20 @@ export function Requests() {
     return (
       <Button onClick={() => void refetch()}>{error.message} · Retry</Button>
     );
-  const available = !scope.id || data.services.some((s) => s._id === scope.id);
+  const term = query.trim().toLowerCase();
+  const digits = term.replace(/\D/g, "");
+  const matches = term
+    ? data.drivers
+        .filter(
+          (d) =>
+            d.name.toLowerCase().includes(term) ||
+            (digits &&
+              d.phone
+                ?.replace(/\D/g, "")
+                .includes(digits.replace(/^91(?=\d{10}$)/, ""))),
+        )
+        .slice(0, 20)
+    : [];
   const rows = data.rows.filter(
     (r) => !scope.id || r.service?._id === scope.id,
   );
@@ -59,12 +86,6 @@ export function Requests() {
         Collection only. A request does not activate a plan or issue rewards.
         Cancellation is available until checkout starts.
       </p>
-      {!available && (
-        <p>
-          This service is unavailable for new requests. Existing requests are
-          listed below.
-        </p>
-      )}
       <form
         className="grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-2"
         onChange={() => {
@@ -73,6 +94,7 @@ export function Requests() {
         }}
         onSubmit={(e) => {
           e.preventDefault();
+          if (!drivers.has(selected)) return;
           const form = e.currentTarget;
           const fields = Object.fromEntries(new FormData(form));
           const amountPaise = Math.round(Number(fields["amount"]) * 100);
@@ -80,7 +102,7 @@ export function Requests() {
           action.mutate(
             {
               body: {
-                driver: fields["driver"],
+                driver: selected,
                 service: fields["service"],
                 amountPaise,
                 purpose: fields["purpose"],
@@ -91,47 +113,92 @@ export function Requests() {
             {
               onSuccess: () => {
                 form.reset();
+                clearDriver();
                 request.current = "";
               },
             },
           );
         }}
       >
-        <fieldset
-          disabled={action.isPending || !available}
-          className="contents"
-        >
-          <label>
-            Driver
-            <select required className={field} name="driver" defaultValue="">
-              <option value="">Select driver</option>
-              {data.drivers.map((d) => (
-                <option key={d._id} value={d._id}>
-                  {d.name} · {d.phone}
-                </option>
-              ))}
-            </select>
-          </label>
+        <fieldset disabled={action.isPending} className="contents">
+          <div
+            className="relative min-w-0"
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget))
+                showResults(false);
+            }}
+          >
+            <label htmlFor="request-driver">Driver</label>
+            <input
+              id="request-driver"
+              required
+              autoComplete="off"
+              className={field}
+              placeholder="Search by name or mobile number"
+              value={query}
+              onFocus={() => showResults(true)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") showResults(false);
+              }}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                select("");
+                showResults(true);
+              }}
+            />
+            {searching && term && !selected && (
+              <div className="absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-lg border bg-card shadow-lg">
+                {matches.length === 0 ? (
+                  <p className="p-3 text-sm">No matching drivers</p>
+                ) : (
+                  matches.map((d) => (
+                    <button
+                      type="button"
+                      key={d._id}
+                      onMouseDown={(event) => event.preventDefault()}
+                      className="block w-full px-3 py-2 text-left text-sm hover:bg-muted focus:bg-muted"
+                      onClick={() => {
+                        select(d._id);
+                        setQuery([d.name, d.phone].filter(Boolean).join(" · "));
+                        showResults(false);
+                        request.current = "";
+                        action.reset();
+                      }}
+                    >
+                      {d.name} · {d.phone}
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
+            {term && !selected && !searching && (
+              <small>Select a matching driver to continue.</small>
+            )}
+          </div>
           <label>
             Service
             <select
               required
               className={field}
               name="service"
+              key={scope.id}
               defaultValue={scope.id}
             >
               <option value="">Select service</option>
-              {data.services
-                .filter((s) => !scope.id || s._id === scope.id)
-                .map((s) => (
-                  <option key={s._id} value={s._id}>
-                    {s.name}
-                  </option>
-                ))}
+              {data.services.map((s) => (
+                <option key={s._id} value={s._id}>
+                  {s.name} ·{" "}
+                  {s.comingSoon
+                    ? "Coming Soon"
+                    : s.isActive
+                      ? "Active"
+                      : "Inactive"}
+                </option>
+              ))}
             </select>
           </label>
           <label>
-            Amount (₹)
+            Amount (₹) — Inclusive of GST
             <input
               name="amount"
               type="number"
@@ -149,7 +216,9 @@ export function Requests() {
             Instructions
             <textarea name="instructions" maxLength={1000} className={field} />
           </label>
-          <Button type="submit">Create request</Button>
+          <Button type="submit" disabled={!drivers.has(selected)}>
+            Create request
+          </Button>
         </fieldset>
       </form>
       <p role="status">

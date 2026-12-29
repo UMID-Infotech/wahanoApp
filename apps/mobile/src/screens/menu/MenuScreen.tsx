@@ -136,6 +136,14 @@ export default function MenuScreen() {
                 action: () => router.push("/my-purchase"),
               },
               {
+                label: "Payment Requests",
+                icon: "receipt-outline",
+                action: () =>
+                  router.push(
+                    status === "authenticated" ? "/payment-requests" : "/login",
+                  ),
+              },
+              {
                 label: "Payment History",
                 icon: "card-outline",
                 action: () => router.push("/payment-history"),

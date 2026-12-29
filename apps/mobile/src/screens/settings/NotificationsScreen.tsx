@@ -157,38 +157,10 @@ function Inbox() {
           throw Error("Complaint no longer available.");
         router.push({ pathname: "/complaints", params: { ticket } });
       } else if (item.requestId) {
-        const result = await apiRequest<{
-          rows: {
-            _id: string;
-            status: string;
-            amountPaise: number;
-            purpose: string;
-            instructions?: string;
-          }[];
-        }>("/api/driver/payment-requests");
-        if (!current()) return;
-        const request = result.rows.find((r) => r._id === item.requestId);
-        if (!request) throw Error("Payment request no longer available.");
-        Alert.alert(
-          "Payment request",
-          [
-            request.purpose,
-            "₹" +
-              (request.amountPaise / 100).toFixed(2) +
-              " · " +
-              request.status,
-            request.instructions,
-          ]
-            .filter(Boolean)
-            .join("\n"),
-          [
-            { text: "Close" },
-            {
-              text: "Payment history",
-              onPress: () => router.push("/payment-history"),
-            },
-          ],
-        );
+        router.push({
+          pathname: "/payment-request",
+          params: { id: item.requestId },
+        });
       } else if (item.event.startsWith("wallet")) router.push("/wallet");
       else if (item.event.startsWith("payment"))
         router.push("/payment-history");
@@ -314,6 +286,11 @@ function Inbox() {
             ) : null}
           </View>
           <AppText>{item.body}</AppText>
+          {item.requestId ? (
+            <AppText weight="bold" color={colors.heading}>
+              View payment request →
+            </AppText>
+          ) : null}
           <AppText size="xs" color={colors.copy[700]}>
             {new Date(item.createdAt).toLocaleString("en-IN", {
               timeZone: "Asia/Kolkata",

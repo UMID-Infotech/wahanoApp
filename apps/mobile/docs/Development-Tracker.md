@@ -197,6 +197,14 @@ Use the Expo Go runtime detector before loading native push or fetching device p
 
 Local checks passed 44 mobile tests including simulated Expo Go on Android and iOS, mobile TypeScript and Android bundle export. Physical confirmation is pending.
 
-### ADM-PAY-01 · Deferred until notification testing is complete
+### ADM-PAY-01 · Implemented in MOBILE-18A
 
 Admin → Payments → Payment requests (/wahano/admin/payments). Replace the driver dropdown with a searchable input for partial driver name or mobile number. Show matching drivers and require selection. Include every service in the service dropdown regardless of status, including Active, Inactive and Coming Soon. Preserve the collection-only workflow. No payment changes in MOBILE-17D.1.
+
+### MOBILE-18A–F · Custom payment requests
+
+Admin can search by partial name or phone and choose an existing service regardless of availability. The amount is the GST-inclusive total. The driver can open a notification or use Menu → Payment Requests to review, pay or retry a collection. The dedicated screen shows the current account, purpose, instructions, timeline and gateway references. Paid and cancelled requests have no checkout action. Service purchases, commissions and wallet use are separate.
+
+Local evidence: 45 mobile tests, 19 backend tests with isolated MongoDB and simulated providers, a simulated Admin form check for partial name/phone, reselection, all service states and ₹200 submission, and Android/iOS bundle exports. The mobile double-tap and verification-timeout test reuses the same payment proof. The backend checks different drivers, exact amount, no wallet or commission, cancellation, failure confirmation and repeated capture callbacks.
+
+Physical QA remains open. On a test driver, compare the same request in Admin, notification and Menu. Use a separately approved Razorpay test configuration to verify a captured transaction, failure, retry and refreshed history. No live payment, production change or external gateway test was performed.

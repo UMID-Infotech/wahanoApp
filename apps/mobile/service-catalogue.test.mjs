@@ -303,6 +303,7 @@ test("Menu keeps only the All Services catalogue entry and hides retired placeho
     "My Review & Rating",
     "Rides",
     "My Purchase",
+    "Payment Requests",
     "Payment History",
     "Notifications",
     "Complaints",
@@ -382,7 +383,7 @@ test("inbox reads a notification, checks the owned complaint and opens the match
     "../../hooks/useSession": { useSession: () => ({ user: { id: "a" }, status: "authenticated" }) },
     "../../api/apiClient": { async apiRequest(url) {
       requests.push(url);
-      if (url === path) return { rows: [{ id: "abc", event: "complaint_status", complaintId: "42", body: "Under review", createdAt: new Date().toISOString() }] };
+      if (url === path) return { rows: [{id:"bill",event:"payment_request",requestId:"req1",body:"Payment",createdAt:new Date().toISOString()},{ id: "abc", event: "complaint_status", complaintId: "42", body: "Under review", createdAt: new Date().toISOString() }] };
       if (url === "/api/driver/complaints") return { rows: [{ id: "CMP-42" }] };
       return {};
     }},
@@ -392,11 +393,15 @@ test("inbox reads a notification, checks the owned complaint and opens the match
   const blur = focus();
   await new Promise(resolve => setImmediate(resolve));
   const view = render();
-  view.renderItem({item:view.data[0]}).props.onPress();
+  view.renderItem({item:view.data[1]}).props.onPress();
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(requests,[path,path+"/abc/read","/api/driver/complaints"]);
-  assert.ok(render().data[0].readAt);
+  assert.ok(render().data[1].readAt);
   assert.deepEqual(calls.pop(),{pathname:"/complaints",params:{ticket:"CMP-42"}});
+  view.renderItem({item:view.data[0]}).props.onPress();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(requests.at(-1),path+"/bill/read");
+  assert.deepEqual(calls.pop(),{pathname:"/payment-request",params:{id:"req1"}});
   blur();
 });
 
@@ -424,4 +429,55 @@ test("Expo Go skips the native push module and keeps the driver inbox active", a
       assert.deepEqual(requests,["/api/driver/notifications/unread-count"]);
     } finally { cleanup(); }
   }
+});
+
+test("custom requests keep the full amount, lock double taps and retry verification without another order", async () => {
+  const bill = {_id:"req1", driver:"driver1", service:{name:"Support"}, status:"pending", amountPaise:20000, purpose:"Service fee",createdAt:new Date().toISOString()};
+  const order = {keyId:"test",orderId:"order_1",currency:"INR",amount:20000};
+  const requests = [], state = [];
+  let index=0, checks=0;
+  const api = load("./src/api/paymentRequests.ts",{
+    "./apiClient":{async apiRequest(path,options){
+      requests.push({path,body:options.body});
+      if(path.endsWith("/order"))return order;
+      if(++checks===1)throw Error("Timeout");
+      return {status:"paid"};
+    }}
+  });
+  const {default:Screen}=load("./src/screens/wallet/PaymentRequestDetailsScreen.tsx",{
+    react:{
+      useRef(initial){const i=index++;return state[i]??={current:initial}},
+      useState(initial){const i=index++;return [state[i]??initial,v=>{state[i]=v}]},
+    },
+    "expo-router":{useLocalSearchParams:()=>({id:"req1"}),useRouter:()=>router},
+    "../../api/paymentRequests":api,
+    "../../hooks/useSession":{useSession:()=>({status:"authenticated",user:{id:"driver1",name:"Test"}})},
+    "../../hooks/useAccountData":{useAccountData:()=>({data:[bill],refresh:async()=>{}})},
+    "../../context/InboxContext":{useInbox:()=>({refresh:async()=>{}})},
+    "../../theme/colors":{colors:{...colors,accent:{yellow:"yellow"}}},
+  });
+  const render=()=>{index=0;const child=Screen().props.children;return child.type(child.props)};
+  const button=label=>find(render(),n=>n.props.label===label)?.props;
+  const flush=()=>new Promise(resolve=>setImmediate(resolve));
+  bill.driver="other";
+  assert.equal(button("Pay Now · ₹200.00"),undefined);
+  bill.driver="driver1";
+  const pay=button("Pay Now · ₹200.00");
+  pay.onPress();pay.onPress();
+  await flush();
+  assert.deepEqual(requests,[{path:"/api/driver/payment-requests/req1/order",body:{}}]);
+  const proof={razorpayPaymentId:"pay_1",razorpayOrderId:order.orderId,razorpaySignature:"synthetic"};
+  list(render(),"RazorpayModal")[0].props.onResult({type:"success",proof});
+  await flush();
+  assert.equal(button("Pay Now · ₹200.00"),undefined);
+  button("Retry verification").onPress();
+  await flush();
+  assert.equal(button("Pay Now · ₹200.00"),undefined);
+  assert.equal(button("Retry verification"),undefined);
+  assert.equal(requests.length,3);
+  for(const r of requests.slice(1))assert.deepEqual(r,{path:"/api/driver/payment-requests/req1/verify",body:proof});
+  for(const status of ["paid","cancelled"])await assert.rejects(api.openBill({...bill,status}),/no longer payable/);
+  assert.equal(api.payable({...bill,status:"failed"}),true);
+  order.amount=100;
+  await assert.rejects(api.openBill(bill),/do not match/);
 });

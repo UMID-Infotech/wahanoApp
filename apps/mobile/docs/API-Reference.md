@@ -77,6 +77,14 @@ GET /unread-count returns unreadCount. POST /:id/read returns id, readAt and unr
 
 ### MOBILE-17B–D · Opening alerts and device preferences
 
-The bell and Menu open /notifications. The signed-in app refreshes the unread count on screen focus, return to foreground and at one-minute intervals while active. Pull down to refresh immediately. An unread item is marked read on tap. Complaint taps recheck the driver's own complaints by CMP identifier. Payment request taps look up the current request and show the amount, purpose, status and instructions. Payment history, wallet, profile, rides, purchases and reviews use fixed app routes. No notification payload can supply a URL.
+The bell and Menu open /notifications. The signed-in app refreshes the unread count on screen focus, return to foreground and at one-minute intervals while active. Pull down to refresh immediately. An unread item is marked read on tap. Complaint taps recheck the driver's own complaints by CMP identifier. Payment request taps open the dedicated MOBILE-18 request screen. Payment history, wallet, profile, rides, purchases and reviews use fixed app routes. No notification payload can supply a URL.
 
 GET /api/driver/notifications/device returns enabled and registered for this session. POST to the same endpoint with token set to an Expo push token registers the device after consent. A null token removes the registration. Session expiry, logout and invalid-device responses also retire registrations. The push transport is disabled by default and in demo mode. Device alerts require a configured native build. Expo Go can test the in-app inbox.
+
+### MOBILE-18 · Custom payment collection
+
+Menu → Payment Requests and in-app alerts open the dedicated request page. The app resolves the selected ID against GET /api/driver/payment-requests for the signed-in driver. The request supplies the service, purpose, optional instructions, gross amount in paise, status and timeline. The service reference permits inactive and coming-soon services for collection only.
+
+POST /api/driver/payment-requests/:id/order accepts an empty body. The server owns the total and reuses an existing payable order. POST /:id/verify requires the signed Razorpay order ID, payment ID and signature. POST /:id/failure accepts the order ID and payment ID only to check a reported failure against the gateway. It cannot capture funds or mark a request paid. Payment History uses the existing driver transaction records.
+
+The displayed amount includes GST. No extra GST, wallet redemption, service activation or commission is added. There is no tax-rate input or separate tax allocation on this workflow. Verification retries use the original proof in memory while the details page remains open. After an interruption, refresh and reconcile any debit with support before attempting another payment.
