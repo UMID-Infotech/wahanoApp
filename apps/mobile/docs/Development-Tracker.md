@@ -182,3 +182,11 @@ The authenticated driver can read existing payment request and complaint alerts 
 Run node --import tsx --test tests/driver-notifications.integration.mjs from the repository root with local MongoDB. The suite uses an isolated database. Bell, inbox UI and tap handling are scoped to MOBILE-17B. New event producers and push delivery are pending.
 
 Local verification passed 10 backend checks covering driver inbox, complaints and email handling, 42 mobile regressions, web/server/mobile TypeScript and build:deploy. No device or live delivery test was run for this backend phase.
+
+### MOBILE-17B–D · In-app notifications and opt-in push · 29 December 2026
+
+The header and Menu link to the private inbox. It supports paging, read status, mark all, refresh, IST dates, account-specific complaint navigation and current payment request details. Business events and optional device delivery are documented in docs/notifications.md at the repository root. Install the updated mobile lockfile before starting Expo.
+
+Passed 43 mobile tests and 28 local integration checks across driver notifications, email, complaints, checkout, payments, reviews and wallet. The wallet test plan now includes the same synthetic provider mapping as the checkout fixture. TypeScript, build:deploy and Expo exports for Android and iOS passed. The optional Expo web target lacks react-native-web. The website builds separately.
+
+Physical QA and live push remain pending. Verify the bell and Menu, update a test complaint, refresh the inbox, tap the alert to check the expanded complaint, then test mark all and switch accounts. Test notification permission and push reception separately in native builds when authorized. No external push, live payment, provider activation or deployment was performed.

@@ -10,7 +10,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import { apiRequest } from "../../api/apiClient";
 import AppText from "../../components/common/AppText";
 import AppIcon from "../../components/common/AppIcon";
@@ -78,13 +78,16 @@ function Account() {
   const [problem, setProblem] = useState("");
   const [receipt, setReceipt] = useState("");
   const [filter, setFilter] = useState("All");
-  const [expanded, setExpanded] = useState("");
+  const { ticket } = useLocalSearchParams<{ ticket?: string }>();
+  const [expanded, setExpanded] = useState(ticket ?? "");
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const selected = data?.services.find((s) => s.id === service);
   const rows =
     data?.rows.filter(
       (row) => filter === "All" || resolved(row) === (filter === "Resolved"),
     ) ?? [];
+  if (ticket)
+    rows.sort((a, b) => Number(b.id === ticket) - Number(a.id === ticket));
   function switchView(next: boolean) {
     setForm(next);
     setProblem("");

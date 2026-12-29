@@ -34,6 +34,7 @@ import agentPanelRoutes from "./modules/agents/agentPanelRoutes.js";
 import agentRoutes from "./modules/agents/agentRoutes.js";
 import authRoutes from "./modules/auth/authRoutes.js";
 import driverRoutes from "./modules/drivers/driverRoutes.js";
+import { startDriverEvents } from "./modules/notifications/driverEvents.js";
 import educationRoutes from "./modules/education/educationRoutes.js";
 import enquiryRoutes from "./modules/enquiries/enquiryRoutes.js";
 import faqRoutes from "./modules/faqs/faqRoutes.js";
@@ -437,6 +438,7 @@ const startServer = async (): Promise<void> => {
     if (env.jobs === "inline") {
       if (!env.demo) startLawyeredRetryWorker();
       startNotificationWorker();
+      startDriverEvents();
     }
     console.log("Scheduled job mode:", env.jobs);
   });

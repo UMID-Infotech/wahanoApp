@@ -1,3 +1,4 @@
+import { useInbox } from "../../context/InboxContext";
 // apps/mobile/src/components/layout/ScreenLayout.tsx
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, type ReactNode } from "react";
@@ -25,10 +26,12 @@ export default function ScreenLayout({
   const router = useRouter();
   const { status, user, refreshSession } = useSession();
   const wallet = useWallet();
+  const inbox = useInbox();
   useFocusEffect(
     useCallback(() => {
       void wallet.refresh();
-    }, [wallet.refresh]),
+      void inbox.refresh();
+    }, [wallet.refresh, inbox.refresh]),
   );
 
   const logout = async () => {
@@ -72,6 +75,12 @@ export default function ScreenLayout({
   return (
     <View style={styles.container}>
       <Header
+        unreadCount={inbox.unread}
+        onNotificationsPress={() =>
+          router.navigate(
+            status === "authenticated" ? "/notifications" : "/login",
+          )
+        }
         onHomePress={() => router.navigate("/")}
         userName={user?.name ?? null}
         isSessionLoading={status === "loading"}

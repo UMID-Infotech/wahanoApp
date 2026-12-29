@@ -1,3 +1,4 @@
+import { registerDevice, pushStatus } from "../notifications/driverPush.js";
 import express from "express";
 import { Types } from "mongoose";
 import { Notification } from "../operations/models.js";
@@ -13,6 +14,8 @@ driverNotifications.use((_req, res, next) => {
   next();
 });
 
+driverNotifications.get("/device", pushStatus);
+driverNotifications.post("/device", registerDevice);
 driverNotifications.get("/unread-count", async (req, res) => {
   res.json({ unreadCount: await unread(req.user!._id) });
 });

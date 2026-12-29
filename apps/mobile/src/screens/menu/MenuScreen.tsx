@@ -144,7 +144,16 @@ export default function MenuScreen() {
           />
           <Section
             title="Communication"
-            items={[{ label: "Notifications", icon: "notifications-outline" }]}
+            items={[
+              {
+                label: "Notifications",
+                icon: "notifications-outline",
+                action: () =>
+                  router.navigate(
+                    status === "authenticated" ? "/notifications" : "/login",
+                  ),
+              },
+            ]}
           />
           <Section
             title="Help & Support"

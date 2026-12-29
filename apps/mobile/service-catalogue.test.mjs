@@ -179,6 +179,7 @@ test("Home View All and bottom Menu navigate to the current destinations", () =>
   const { default: ScreenLayout } = load("./src/components/layout/ScreenLayout.tsx", {
     "expo-router": { useRouter: () => router, useFocusEffect: () => {} },
     "../../context/WalletContext": { useWallet: () => ({ data: { account: { value: 0, available: 0, locked: 38 } }, refresh }) },
+    "../../context/InboxContext": { useInbox: () => ({ unread: 2, refresh }) },
     "../../api/apiClient": {},
     "../../hooks/useSession": { useSession: () => ({ status: "ready", user: null }) },
     "../common/Header": "Header",
@@ -194,6 +195,9 @@ test("Home View All and bottom Menu navigate to the current destinations", () =>
   footer.props.onTabPress("purchases");
   assert.equal(calls.pop(), "/my-purchase");
   const header = list(ScreenLayout({ activeTab: "home", children: null }), "Header")[0];
+  assert.equal(header.props.unreadCount, 2);
+  header.props.onNotificationsPress();
+  assert.equal(calls.pop(), "/login");
   assert.equal(header.props.availableCoins, 0);
   assert.equal(header.props.lockedCoins, 38);
   header.props.onWalletPress();
@@ -290,6 +294,8 @@ test("Menu keeps only the All Services catalogue entry and hides retired placeho
   const labels = sections.flatMap((section) =>
     section.props.items.map((item) => item.label),
   );
+  sections.flatMap(s => s.props.items).find(i => i.label === "Notifications").action();
+  assert.equal(calls.pop(), "/notifications");
   assert.ok(!labels.includes("Verification") && !labels.includes("Offers"));
   for (const label of [
     "Profile",
@@ -324,7 +330,7 @@ test("driver submits a coming soon complaint and sees the expanded receipt", asy
       },
     },
     "react-native": { ...native, Platform: { OS: "android" }, TextInput: "TextInput" },
-    "expo-router": { useRouter: () => router },
+    "expo-router": { useRouter: () => router, useLocalSearchParams: () => ({}) },
     "../../theme/colors": { colors: { ...colors, accent: { yellow: "yellow" } } },
     "../../hooks/useSession": { useSession: () => ({ user: { id: "a" }, status: "authenticated" }) },
     "../../hooks/useAccountData": { useAccountData: () => ({ data, refresh() {} }) },
@@ -353,4 +359,43 @@ test("driver submits a coming soon complaint and sees the expanded receipt", asy
   assert.deepEqual(posts,[{path:"/api/driver/complaints",method:"POST",body:{service:"2",comment:"Help"}}]);
   const labels = list(render(),"AppText").map(n => n.props.children).flat();
   for(const label of ["CMP-test","Open","Help","Status history"]) assert.ok(labels.includes(label),label);
+});
+
+test("inbox reads a notification, checks the owned complaint and opens the matching ticket", async () => {
+  let index = 0, focus;
+  const state = [], requests = [];
+  const path = "/api/driver/notifications";
+  const { default: Screen } = load("./src/screens/settings/NotificationsScreen.tsx", {
+    react: {
+      useCallback: f => f, useEffect() {},
+      useRef(initial) { const i = index++; return state[i] ??= { current: initial }; },
+      useState(initial) {
+        const i = index++;
+        state[i] ??= initial;
+        return [state[i], val => { state[i] = typeof val === "function" ? val(state[i]) : val; }];
+      },
+    },
+    "react-native": { ...native, FlatList: "FlatList" },
+    "expo-router": { useRouter: () => router, useFocusEffect: fn => { focus = fn; } },
+    "../../theme/colors": { colors: { ...colors, accent: { yellow: "yellow" } } },
+    "../../context/InboxContext": { useInbox: () => ({ unread: 1, refresh() {} }), inboxPath: path, deviceStatus: async () => ({enabled: false}) },
+    "../../hooks/useSession": { useSession: () => ({ user: { id: "a" }, status: "authenticated" }) },
+    "../../api/apiClient": { async apiRequest(url) {
+      requests.push(url);
+      if (url === path) return { rows: [{ id: "abc", event: "complaint_status", complaintId: "42", body: "Under review", createdAt: new Date().toISOString() }] };
+      if (url === "/api/driver/complaints") return { rows: [{ id: "CMP-42" }] };
+      return {};
+    }},
+  });
+  function render() { index = 0; return Screen().props.children.type().props; }
+  render();
+  const blur = focus();
+  await new Promise(resolve => setImmediate(resolve));
+  const view = render();
+  view.renderItem({item:view.data[0]}).props.onPress();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(requests,[path,path+"/abc/read","/api/driver/complaints"]);
+  assert.ok(render().data[0].readAt);
+  assert.deepEqual(calls.pop(),{pathname:"/complaints",params:{ticket:"CMP-42"}});
+  blur();
 });

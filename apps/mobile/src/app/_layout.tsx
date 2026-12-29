@@ -1,3 +1,4 @@
+import { InboxProvider } from "../context/InboxContext";
 import { CompanyProvider } from "../context/CompanyContext";
 import { DriverLocationSetup } from "../location/foreground";
 import { useFonts } from "expo-font";
@@ -42,7 +43,9 @@ export default function RootLayout() {
             <StatusBar style="light" />
             <View style={styles.root}>
               {ready || fontError ? (
-                <Stack screenOptions={{ headerShown: false }} />
+                <InboxProvider>
+                  <Stack screenOptions={{ headerShown: false }} />
+                </InboxProvider>
               ) : null}
               {/* The preloader covers the screens until its time is over. */}
               {isLoading || (!ready && !fontError) ? (

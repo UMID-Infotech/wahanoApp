@@ -1,3 +1,4 @@
+import { removeDevice } from "../notifications/driverPush.js";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { driverOtpService } from "./otpDelivery.js";
 import { eligibleDriver } from "./demoOtp.js";
@@ -248,7 +249,8 @@ export const getMe: RequestHandler = (req, res) => {
 };
 
 // POST /api/auth/logout
-export const logout: RequestHandler = (_req, res) => {
+export const logout: RequestHandler = async (req, res) => {
+  if (req.user?.role === "driver") await removeDevice(req);
   res.clearCookie(AUTH_COOKIE_NAME, cookieOptions());
 
   res.status(200).json({

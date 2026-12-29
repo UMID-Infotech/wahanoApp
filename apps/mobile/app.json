@@ -26,6 +26,7 @@
     },
     "plugins": [
       "expo-router",
+      "expo-notifications",
       ["expo-image-picker", { "photosPermission": "Wahano uses selected photos and videos for your public driver profile.", "cameraPermission": false, "microphonePermission": false }],
       [
         "expo-location",

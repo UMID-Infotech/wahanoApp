@@ -141,4 +141,165 @@ test("private driver notification inbox", async (t) => {
       assert.equal((await Notification.findById(other.id)).readAt, undefined);
     },
   );
+  await t.test(
+    "business events replay safely, respect review delay and preserve read state",
+    async () => {
+      const { projectEvents } =
+        await import("../server/modules/notifications/driverEvents.ts");
+      const { Review, Trial, Subscription } =
+        await import("../server/modules/reviews/models.ts");
+      const { Wallet, Ledger, Payment } =
+        await import("../server/modules/finance/models.ts");
+      const { DriverBadge } =
+        await import("../server/modules/drivers/badgeModel.ts");
+      const { Complaint } =
+        await import("../server/modules/operations/models.ts");
+      const { default: Application } =
+        await import("../server/modules/safar-suraksha/SafarSurakshaApplication.ts");
+      const now = new Date(),
+        from = new Date(+now - 10000),
+        later = new Date(+now + 3600000);
+      const driver = b._id;
+      const timestamp = { createdAt: now, updatedAt: now };
+      const oid = () => new mongoose.Types.ObjectId();
+      await Complaint.collection.insertOne({ driver, ...timestamp });
+      await Payment.collection.insertMany(
+        ["successful", "failed"].map((status) => ({
+          driver,
+          status,
+          orderId: randomUUID(),
+          verifiedAt: now,
+          amountPaise: 100,
+          ...timestamp,
+        })),
+      );
+      await Trial.collection.insertOne({
+        driver,
+        allocated: 1,
+        used: 1,
+        ...timestamp,
+      });
+      await Review.collection.insertMany(
+        [false, true].map((flagged, i) => ({
+          driver,
+          ride: oid(),
+          status: "verified",
+          flagged,
+          visibleAt: later,
+          dayIST: "test",
+          dailySlot: i,
+          ...timestamp,
+        })),
+      );
+      await DriverBadge.collection.insertOne({
+        driver,
+        revision: 1,
+        state: "verified",
+        ...timestamp,
+      });
+      await Subscription.collection.insertOne({
+        driver,
+        status: "active",
+        startsAt: now,
+        endsAt: later,
+        previous: oid(),
+        ...timestamp,
+      });
+      await Application.collection.insertOne({
+        user: driver,
+        activatedAt: now,
+        status: "confirmed",
+        applicationNumber: randomUUID(),
+        ...timestamp,
+      });
+      const { insertedId: wallet } = await Wallet.collection.insertOne({
+        driver,
+        ...timestamp,
+      });
+      await Ledger.collection.insertMany(
+        ["credit", "redeem"].map((kind) => ({
+          wallet,
+          kind,
+          coins: 4,
+          batch: oid(),
+          payment: oid(),
+          ...timestamp,
+        })),
+      );
+      const events = async () =>
+        Notification.find({
+          user: driver,
+          event: { $ne: "complaint_status" },
+        }).lean();
+      await projectEvents(from, now);
+      const actual = await events();
+      assert.deepEqual(
+        actual.map((r) => r.event).sort(),
+        [
+          "complaint_created",
+          "payment_successful",
+          "payment_failed",
+          "trial_exhausted",
+          "subscription_renewed",
+          "expiry_reminder",
+          "service_activated",
+          "verification_update",
+          "wallet_credit",
+          "wallet_debit",
+        ].sort(),
+      );
+      await Notification.updateOne(
+        { _id: actual[0]._id },
+        { $set: { readAt: now } },
+      );
+      await projectEvents(from, now);
+      assert.equal((await events()).length, actual.length);
+      assert.equal(+(await Notification.findById(actual[0]._id)).readAt, +now);
+      await projectEvents(from, later);
+      assert.equal(
+        (await events()).filter((r) => r.event === "review_published").length,
+        1,
+      );
+    },
+  );
+  await t.test(
+    "device delivery is gated, grouped and removed on logout",
+    async () => {
+      const { PushDevice, deliverPush } =
+        await import("../server/modules/notifications/driverPush.ts");
+      const { createHash } = await import("node:crypto");
+      assert.equal((await get("/device")).enabled, false);
+      await request(
+        root + "/device",
+        "POST",
+        { token: "ExpoPushToken[synthetic]" },
+        cookie,
+        503,
+      );
+      const now = new Date();
+      const session = createHash("sha256")
+        .update(cookie.split("=")[1])
+        .digest("hex");
+      await PushDevice.create({
+        session,
+        user: a._id,
+        version: 0,
+        token: "ExpoPushToken[synthetic]",
+        expiresAt: new Date(+now + 60000),
+        through: new Date(+now - 10000),
+      });
+      assert.equal((await get("/device")).registered, true);
+      await Notification.create({ user: a._id, body: "Test", event: "test" });
+      let sent = 0;
+      const transport = async () => {
+        sent++;
+        return { status: "ok" };
+      };
+      await deliverPush(new Date(+now + 5000), transport);
+      await deliverPush(new Date(+now + 6000), transport);
+      assert.equal(sent, 1);
+      await request("/auth/logout", "POST", {}, cookie);
+      assert.equal(await PushDevice.countDocuments({ user: a._id }), 0);
+    },
+  );
 });

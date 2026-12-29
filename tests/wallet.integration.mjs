@@ -93,6 +93,7 @@ test("wallet checkout, reservations, verified rewards and FIFO redemption", asyn
   const local = (en) => ({ en, hi: en, hinglish: en });
   const p = await Plan.create({
     slug: "demo-cover",
+    providerPlanId: 157,
     provider: { name: "Demo" },
     name: local("Demo cover"),
     summary: local("Driver assistance"),
