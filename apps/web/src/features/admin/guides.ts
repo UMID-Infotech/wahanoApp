@@ -28,12 +28,6 @@ const entries: Record<Section, Entry> = {
     "The assignment identifies who should call. Follow-up notes help the next person continue the conversation.",
     "Callback enquiries have no service link. Check the phone number and recent notes before creating another record.",
   ],
-  "/admin/review-plans": [
-    "Price a review subscription",
-    "Choose the duration. Review selling price, purchase cost, GST, benefits and availability. Save the plan.",
-    "Validity sets the subscription period. Existing subscriptions retain the terms captured at purchase.",
-    "Check the invoice before entering the cost. A blank cost is unknown. Zero means the service cost nothing.",
-  ],
   "/admin/reviews": [
     "Review ratings and flagged feedback",
     "Choose Review & Rating. Open a pending or flagged review. Check the ride and feedback before taking a moderation action.",
@@ -121,7 +115,7 @@ const entries: Record<Section, Entry> = {
   "/admin/services": [
     "Add, edit or pause a service",
     "Choose WAHANO Service or Third Party Service. Check the service integration. Safar and Review have fixed workflows. For an internal verification service select Verified Driver and approve requests manually. Enter a provider service ID only if assigned. Enter the name and review the generated code and slug. Set the description, display order and website and app visibility. Add price, cost, GST and validity for a fixed offer.",
-    "The slug controls the public URL. The code identifies the service in integrations. For plan-based services, edit the plan. Turn off Allow new purchases to pause sales.",
+    "The slug controls the public URL. The code identifies the service in integrations. For plan-based services, edit the plan directly in Manage Services, including Review subscription durations and price history. Turn off Allow new purchases to pause sales.",
     "Coming soon also pauses sales. Keep existing customer access in mind. Protected codes and slugs may be locked.",
   ],
   "/admin/wahano-safar-suraksha-plans": [

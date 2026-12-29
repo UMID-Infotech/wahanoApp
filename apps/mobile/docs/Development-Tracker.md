@@ -157,3 +157,8 @@ Removed the two explanatory paragraphs from the shared public link card, retaini
 ### MOBILE-14.1 — Ride eligibility correction
 - An authenticated active driver may start a ride with an active Review & Rating subscription or unused admin-granted trial review rides; verification/profile approval is not a ride-start condition. Ride vehicle association is optional: use an owned profile-linked vehicle or the sole saved vehicle, otherwise leave it unlinked.
 - Remove Explore Services from Rides; describe remaining trial rides as review access rather than trip allocation. Existing review, trial consumption, daily limits, service visibility, moderation and unique QR rules are unchanged. No data migration or synthetic vehicle records.
+
+### MOBILE-14.2–14.4
+- New passenger feedback is accepted automatically and published after the captured Business Rules visibility delay; existing moderation statuses remain unchanged. Flag/reject/hold/restore remains admin-controlled.
+- Separate admin Review Plans & pricing navigation removed; old route redirects to Manage Services. Restricted pricing-only staff retain their editor inside Manage Services.
+- Review Operations driver filter searches the full driver collection by literal partial name or mobile, across all four tabs; staff suggestion phone numbers are masked.

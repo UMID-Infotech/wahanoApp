@@ -257,6 +257,7 @@ driverRides.get("/", async (req, res) => {
         submitted: !!review,
         ...(review && {
           reviewStatus: review.status,
+          ...(!review.flagged && { reviewVisibleAt: review.visibleAt }),
           reviewVisible:
             review.status === "verified" &&
             !review.flagged &&
@@ -365,7 +366,8 @@ passengerFeedback.post("/", async (req, res) => {
       visibleAt: new Date(
         +submittedAt + 60000 * rules.values.visibilityMinutes,
       ),
-      status: "pending",
+      // QR submission is accepted automatically; visibleAt still gates publication.
+      status: "verified",
       flagged: false,
       ratings: Object.fromEntries(metrics.map((k) => [k, ratings[k]])),
       comment: comment.trim(),

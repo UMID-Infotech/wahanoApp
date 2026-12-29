@@ -43,7 +43,6 @@ export const groups = [
   {
     title: "Review & Rating",
     links: [
-      { label: "Plans & pricing", path: "/admin/review-plans", icon: Tags },
       {
         label: "Review operations",
         path: "/admin/reviews",

@@ -32,11 +32,14 @@ test("review plans, eligibility, rides, ratings and moderation", async (t) => {
     await import("../server/modules/drivers/driverRoutes.ts");
   const { passengerFeedback } =
     await import("../server/modules/reviews/rides.ts");
+  const { publicReviewProfile } =
+    await import("../server/modules/reviews/profile.ts");
   const server = express()
     .use(express.json(), cookieParser())
     .use("/auth", auth)
     .use("/driver", driverRoutes)
     .use("/feedback", passengerFeedback)
+    .use("/public-profile", publicReviewProfile)
     .use("/admin", admin)
     .use("/website", publicWebsite)
     .use("/plans", plans)
@@ -333,6 +336,58 @@ test("review plans, eligibility, rides, ratings and moderation", async (t) => {
     (await request(path, "GET", undefined, adminCookie)).passengerMobile,
     feedback.passengerMobile,
   );
+  // Publication needs only time, not a moderator. The QR is already consumed.
+  const auto = await Review.findById(result.rows[0]._id);
+  assert.equal(auto.status, "verified");
+  assert.equal(auto.verifiedBy, undefined);
+  assert.equal(+auto.visibleAt - +auto.submittedAt, 30 * 60 * 1000);
+  const owner = () => request("/driver/review-profile", "GET", undefined, old);
+  const ownerBefore = await owner();
+  assert.equal(ownerBefore.total, 0);
+  const publicPath = "/public-profile/" + ownerBefore.publicCode;
+  assert.equal((await request(publicPath)).total, 0);
+  await Review.updateOne(
+    { _id: auto._id },
+    { $set: { visibleAt: new Date(0) } },
+  );
+  assert.equal((await owner()).total, 1);
+  assert.equal((await request(publicPath)).total, 1);
+  assert.equal(
+    (await request(rides, "GET", undefined, old)).rides[0].ratings.overall,
+    4,
+  );
+  // Rewind only the visibility timestamp for the existing delay/moderation checks.
+  await Review.updateOne(
+    { _id: auto._id },
+    { $set: { visibleAt: auto.visibleAt } },
+  );
+  for (const section of ["reviews", "rides", "subscriptions", "trials"]) {
+    for (const term of ["test driv", "000000001"]) {
+      const matched = await request(
+        list + "?" + new URLSearchParams({ section, driverSearch: term }),
+        "GET",
+        undefined,
+        adminCookie,
+      );
+      assert.equal(matched.count, 1);
+      assert.equal(matched.drivers[0].phone, phone);
+    }
+    const absent = await request(
+      list + "?" + new URLSearchParams({ section, driverSearch: ".*" }),
+      "GET",
+      undefined,
+      adminCookie,
+    );
+    assert.equal(absent.count, 0);
+    assert.equal(absent.drivers.length, 0);
+  }
+  await request(
+    list + "?driverSearch=" + "x".repeat(101),
+    "GET",
+    undefined,
+    adminCookie,
+    400,
+  );
   const decision = {
     status: "verified",
     version: 0,
@@ -428,6 +483,14 @@ test("review plans, eligibility, rides, ratings and moderation", async (t) => {
           .reviewPermissions,
         ["reviews"],
       );
+      const safeSearch = await request(
+        list + "?driverSearch=000000001",
+        "GET",
+        undefined,
+        viewer,
+      );
+      assert.equal(safeSearch.count, 1);
+      assert.equal(safeSearch.drivers[0].phone, "••••••0001");
       const rows = (await request(list, "GET", undefined, viewer)).rows;
       assert.equal(rows.length, 1);
       assert.doesNotMatch(

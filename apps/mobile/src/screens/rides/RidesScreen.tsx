@@ -92,10 +92,14 @@ function Status({ ride }: { ride: RideRecord }) {
       : !ride.submitted
         ? "Review awaited"
         : ride.reviewVisible
-          ? "Review verified"
+          ? "Review published"
           : ride.reviewStatus === "rejected"
             ? "Review not approved"
-            : "Review received";
+            : ride.reviewStatus === "verified" &&
+                ride.reviewVisibleAt &&
+                +new Date(ride.reviewVisibleAt) > Date.now()
+              ? "Publication scheduled"
+              : "Review received";
   return (
     <View style={[styles.status, ride.reviewVisible && styles.goodStatus]}>
       <AppText size="xs" weight="semibold" color={colors.heading}>
@@ -285,6 +289,28 @@ function SignedInRides() {
     return () => clearInterval(t);
   }, [current?.rideId]);
   const qrRide = data?.rides.find((r) => r.rideId === qr?.rideId);
+  // Refresh at publication time if this page is open, without polling all history.
+  const nextVisibility =
+    data?.rides.reduce((next, ride) => {
+      const time = ride.reviewVisibleAt ? +new Date(ride.reviewVisibleAt) : 0;
+      return !ride.reviewVisible &&
+        ride.reviewStatus === "verified" &&
+        time > Date.now()
+        ? Math.min(next, time)
+        : next;
+    }, Infinity) ?? Infinity;
+  useFocusEffect(
+    useCallback(() => {
+      if (!Number.isFinite(nextVisibility) || busy) return;
+      const timer = setTimeout(
+        () => {
+          if (active.current && !lock.current) void state.refresh();
+        },
+        Math.min(2147483647, Math.max(0, nextVisibility - Date.now() + 250)),
+      );
+      return () => clearTimeout(timer);
+    }, [nextVisibility, busy, state.refresh]),
+  );
   useFocusEffect(
     useCallback(() => {
       if (!qr || qrRide?.submitted || busy) return;

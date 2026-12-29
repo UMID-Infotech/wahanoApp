@@ -942,7 +942,7 @@ export function SafarSurakshaPlanForm({
             {service.integration === "lawyered"
               ? " · Lawyered"
               : service.integration === "subscription"
-                ? " · Review subscriptions use Plans & pricing"
+                ? " · Review subscriptions use Manage Services"
                 : service.integration === "manual_badge"
                   ? " · Manual verification"
                   : " · No automatic activation"}{" "}

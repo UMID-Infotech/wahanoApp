@@ -19,13 +19,14 @@ const tabs = {
   ],
   trials: [],
 };
-type Person = { _id: string; name: string };
+type Person = { _id: string; name: string; phone?: string };
 type Row = {
   _id: string;
   driver?: Person;
   status: string;
   createdAt: string;
   submittedAt: string;
+  visibleAt?: string;
   ride?: { rideId: string };
   rideId: string;
   ratings: Record<string, number>;
@@ -120,17 +121,23 @@ function Verify({ id, done }: { id: string; done: () => void }) {
       }}
     >
       <p>
-        Manual verification · {data.passengerName} · {data.passengerMobile}{" "}
+        Review moderation · {data.passengerName} · {data.passengerMobile}{" "}
         {data.verifiedBy && " · Reviewed by " + data.verifiedBy.name}
       </p>
       <select
         className={field}
-        aria-label="Verification status"
+        aria-label="Moderation status"
         name="decision"
         defaultValue={data.status}
       >
         {tabs.reviews.slice(0, 3).map((s) => (
-          <option key={s}>{s}</option>
+          <option key={s} value={s}>
+            {s === "verified"
+              ? "Publish / restore"
+              : s === "pending"
+                ? "Hold"
+                : "Reject"}
+          </option>
         ))}
       </select>
       <label>
@@ -141,7 +148,7 @@ function Verify({ id, done }: { id: string; done: () => void }) {
         className={field}
         maxLength={1000}
         aria-label="Internal remarks"
-        placeholder="Private verification remarks"
+        placeholder="Private moderation remarks"
         name="remarks"
         defaultValue={data.internalRemarks}
       />
@@ -178,6 +185,7 @@ function Operations({
   const [section, tab] = useState<keyof typeof tabs>(sections[0]!),
     [rideId, setRideId] = useState(""),
     [driver, choose] = useState(""),
+    [driverSearch, searchDriver] = useState(""),
     [status, setStatus] = useState(""),
     [rating, stars] = useState(""),
     [from, start] = useState(""),
@@ -187,6 +195,7 @@ function Operations({
   const params = new URLSearchParams({
     section,
     driver,
+    driverSearch,
     status,
     rating,
     from,
@@ -235,19 +244,34 @@ function Operations({
         className="grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-2 lg:grid-cols-5"
         onChange={reset}
       >
-        <select
-          className={field}
-          aria-label="Driver"
-          value={driver}
-          onChange={(e) => choose(e.target.value)}
-        >
-          <option value="">All drivers</option>
-          {data?.drivers.map((d) => (
-            <option key={d._id} value={d._id}>
-              {d.name}
+        <div className="grid gap-2">
+          <Input
+            aria-label="Search driver by name or mobile number"
+            placeholder="Search driver name or mobile"
+            maxLength={100}
+            value={driverSearch}
+            onChange={(e) => {
+              searchDriver(e.target.value);
+              choose("");
+            }}
+          />
+          <select
+            className={field}
+            aria-label="Driver"
+            value={driver}
+            onChange={(e) => choose(e.target.value)}
+          >
+            <option value="">
+              {driverSearch.trim() ? "All matching drivers" : "All drivers"}
             </option>
-          ))}
-        </select>
+            {data?.drivers.map((d) => (
+              <option key={d._id} value={d._id}>
+                {d.name}
+                {d.phone ? " · " + d.phone : ""}
+              </option>
+            ))}
+          </select>
+        </div>
         {section === "rides" && (
           <Input
             placeholder="Exact ride ID"
@@ -370,7 +394,12 @@ function Operations({
           className="space-y-2 rounded-xl border bg-card p-4 text-sm break-words"
         >
           <h2 className="font-semibold">
-            {r.driver?.name ?? "Unavailable driver"} · {r.status ?? r.kind}{" "}
+            {r.driver?.name ?? "Unavailable driver"} ·{" "}
+            {section === "reviews" && r.status === "verified" && !r.flagged
+              ? r.visibleAt && +new Date(r.visibleAt) > Date.now()
+                ? "Scheduled"
+                : "Published"
+              : (r.status ?? r.kind)}{" "}
             {r.flagged && " · Flagged"}
           </h2>
           {section === "reviews" ? (
@@ -389,7 +418,7 @@ function Operations({
                   variant="outline"
                   onClick={() => open(id === r._id ? "" : r._id)}
                 >
-                  {id === r._id ? "Close" : "Verify review"}
+                  {id === r._id ? "Close" : "Moderate review"}
                 </Button>
               )}
               {can("moderate") && id === r._id && (

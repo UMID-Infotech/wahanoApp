@@ -38,10 +38,19 @@ function Desk() {
       {tab && summaries[tab] ? (
         <Summary key={tab} section={summaries[tab]!} />
       ) : tab === "services" ? (
-        <ServiceManager
-          create={access.includes("createServices")}
-          modify={access.includes("editServices")}
-        />
+        <>
+          {access.includes("services") ? (
+            <ServiceManager
+              create={access.includes("createServices")}
+              modify={access.includes("editServices")}
+            />
+          ) : (
+            <h1 className="text-2xl font-bold">Manage Services</h1>
+          )}
+          {access.includes("pricing") && !access.includes("editServices") && (
+            <ReviewPrices />
+          )}
+        </>
       ) : tab === "registrations" ? (
         <RegistrationRequests
           approveAllowed={access.includes("approveRegistrations")}
@@ -52,8 +61,6 @@ function Desk() {
         <Complaints />
       ) : tab === "payments" ? (
         <Payments />
-      ) : tab === "review-plans" ? (
-        <ReviewPrices />
       ) : tab === "reviews" ? (
         <Reviews />
       ) : (

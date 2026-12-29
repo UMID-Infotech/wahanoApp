@@ -14,6 +14,7 @@ export type RideRecord = {
   submitted?: boolean;
   reviewStatus?: "pending" | "verified" | "rejected";
   reviewVisible?: boolean;
+  reviewVisibleAt?: string;
   ratings?: Record<string, number>;
   comment?: string;
 };

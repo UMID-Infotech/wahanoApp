@@ -19,6 +19,7 @@ import { metrics } from "./ratings.js";
 reviewAdmin.get("/", async (req, res) => {
   const {
     driver,
+    driverSearch,
     from,
     to,
     rating,
@@ -30,6 +31,8 @@ reviewAdmin.get("/", async (req, res) => {
   const end = to ? new Date(String(to) + "T23:59:59.999+05:30") : null;
   if (
     (driver && !valid(driver)) ||
+    (driverSearch !== undefined &&
+      (typeof driverSearch !== "string" || driverSearch.length > 100)) ||
     (start && isNaN(+start)) ||
     (end && isNaN(+end)) ||
     (start && end && start > end) ||
@@ -53,10 +56,36 @@ reviewAdmin.get("/", async (req, res) => {
     }),
   };
   const skip = (Number(page) - 1) * 25;
-  const drivers = await User.find({ role: "driver" })
-    .select("name")
-    .sort({ name: 1 })
+  const term = typeof driverSearch === "string" ? driverSearch.trim() : "";
+  const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const matches = {
+    role: "driver" as const,
+    ...(term && {
+      $or: [
+        { name: { $regex: escaped, $options: "i" } },
+        { phone: { $regex: escaped } },
+      ],
+    }),
+  };
+  if (term && !driver) {
+    query.driver = { $in: await User.distinct("_id", matches) };
+  }
+  const drivers = await User.find(matches)
+    .select("name phone")
+    .sort({ name: 1, _id: 1 })
+    .limit(50)
     .lean();
+  if (driver && !drivers.some((d) => String(d._id) === String(driver))) {
+    const selected = await User.findOne({ _id: driver, role: "driver" })
+      .select("name phone")
+      .lean();
+    if (selected) drivers.push(selected);
+  }
+  // Only full admin sees full registered numbers; never expose passenger contact fields.
+  if (req.user?.role !== "admin") {
+    for (const d of drivers)
+      if (d.phone) d.phone = "••••••" + d.phone.slice(-4);
+  }
   const list = async (rows: unknown[], count: number, extra = {}) =>
     res.json({ drivers, rows, count, ...extra });
   if (section === "subscriptions") {
