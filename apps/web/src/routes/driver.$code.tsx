@@ -1,3 +1,4 @@
+import { useCompany } from "@/shared/api/companySettings";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
@@ -36,6 +37,10 @@ function PublicProfile() {
   return <Profile key={code} code={code} />;
 }
 function Profile({ code }: { code: string }) {
+  const company = useCompany();
+  const logo =
+    company?.logoUrl || imageKitAsset("branding/logos/wahano-logo-white.svg");
+  const brand = company?.brandName ?? "WAHANO";
   const [data, setData] = useState<ReviewProfile | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(true);
@@ -98,18 +103,18 @@ function Profile({ code }: { code: string }) {
       >
         <div className="mx-auto max-w-xl">
           <a
-            href="https://wahano.in"
-            aria-label="Wahano home"
+            href={company?.websiteUrl ?? "/"}
+            aria-label={brand + " home"}
             className="inline-flex items-center"
           >
-            {imageKitAsset("branding/logos/wahano-logo-white.svg") ? (
+            {logo ? (
               <img
-                src={imageKitAsset("branding/logos/wahano-logo-white.svg")}
-                alt="Wahano"
+                src={logo}
+                alt={brand}
                 className="h-12 w-36 object-contain"
               />
             ) : (
-              <span className="font-bold text-2xl">Wahano</span>
+              <span className="font-bold text-2xl">{brand}</span>
             )}
           </a>
         </div>
@@ -221,7 +226,9 @@ function Profile({ code }: { code: string }) {
                           data.phone +
                           "?text=" +
                           encodeURIComponent(
-                            "Hi, I found your driver profile on Wahano and would like to connect.",
+                            "Hi, I found your driver profile on " +
+                              brand +
+                              " and would like to connect.",
                           )
                         }
                         target="_blank"

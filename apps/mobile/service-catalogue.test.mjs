@@ -44,6 +44,7 @@ function load(path, mocks = {}) {
   new Function("exports", "require", code)(exports, (key) => {
     if (Object.hasOwn(mocks, key)) return mocks[key];
     if (Object.hasOwn(shared, key)) return shared[key];
+    if (key.endsWith("/context/CompanyContext")) return { useCompany: () => ({brandName:"Test Brand"}) };
     if (key.endsWith("/theme/cards")) return theme;
     if (key.endsWith("/theme/driver")) return driver;
     if (key.endsWith("/theme/colors")) return { colors };
@@ -233,6 +234,7 @@ test("header distinguishes locked and available coins and never shows guest bala
   globalThis.__DEV__ = false;
   try {
     const props = { userName: "Driver", onLoginPress() {}, availableCoins: 0, lockedCoins: 38 };
+    assert.ok(find(Header(props), n => n.props.accessibilityLabel === "Test Brand home"));
     const rows = list(Header(props), "AppText").map(n => Array.isArray(n.props.children) ? n.props.children.join("") : n.props.children);
     assert.ok(rows.includes("0 available"));
     assert.ok(rows.includes("38 locked"));

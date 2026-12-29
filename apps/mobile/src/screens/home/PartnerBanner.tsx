@@ -1,3 +1,4 @@
+import { useCompany } from "../../context/CompanyContext";
 import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import AppIcon from "../../components/common/AppIcon";
@@ -7,13 +8,14 @@ import { colors } from "../../theme/colors";
 import { radius, spacing } from "../../theme/spacing";
 
 export default function PartnerBanner() {
+  const brand = useCompany()?.brandName ?? "WAHANO";
   const router = useRouter();
   return (
     <WahanoCard
       variant="promotional"
       direction="row"
       style={styles.partner}
-      accessibilityLabel="Become a Wahano Partner. Apply"
+      accessibilityLabel={"Become a " + brand + " Partner. Apply"}
       onPress={() => router.push("/partner-enquiry")}
     >
       <View style={styles.partnerIcon}>
@@ -25,7 +27,7 @@ export default function PartnerBanner() {
         </AppText>
         <View style={styles.yellowChip}>
           <AppText size="md" weight="bold" color={colors.ink}>
-            Wahano Partner
+            {brand} Partner
           </AppText>
         </View>
       </View>

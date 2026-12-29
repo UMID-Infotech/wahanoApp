@@ -1,3 +1,4 @@
+import { useCompany } from "../../context/CompanyContext";
 // apps/mobile/src/screens/auth/MobileLoginScreen.tsx
 import { useRouter } from "expo-router";
 import { useSession } from "../../hooks/useSession";
@@ -64,6 +65,7 @@ const openLink = (url: string) => {
 };
 
 export default function MobileLoginScreen() {
+  const brand = useCompany()?.brandName ?? "WAHANO";
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const heroHeight = Math.max(
@@ -166,7 +168,7 @@ export default function MobileLoginScreen() {
           <View
             accessible
             accessibilityRole="image"
-            accessibilityLabel="Wahano"
+            accessibilityLabel={brand}
             style={[styles.logo, { height: artHeight * 0.4 }]}
           >
             <WahanoLogo />

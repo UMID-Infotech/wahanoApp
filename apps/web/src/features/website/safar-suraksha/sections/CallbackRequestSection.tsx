@@ -1,9 +1,11 @@
+import { useCompany } from "@/shared/api/companySettings";
 import {
   Building2,
   CheckCircle2,
   Mail,
   MapPin,
   PhoneCall,
+  MessageCircle,
   User,
 } from "lucide-react";
 import {
@@ -15,7 +17,6 @@ import {
 } from "react";
 
 import callbackData from "@/features/website/safar-suraksha/data/home/callback.json";
-import siteData from "@/features/website/safar-suraksha/data/common/site.json";
 import { useSafarSurakshaText } from "@/features/website/safar-suraksha/i18n/useSafarSurakshaText";
 import { submitEnquiry } from "@/shared/api/enquiryService";
 
@@ -33,6 +34,7 @@ const SUCCESS_TEXT = {
 };
 
 export function CallbackRequestSection() {
+  const company = useCompany();
   const { getText } = useSafarSurakshaText();
   const sectionRef = useRef<HTMLElement>(null);
 
@@ -98,7 +100,7 @@ export function CallbackRequestSection() {
     }
   };
 
-  const callablePhone = siteData.support.phone.replace(/[^\d+]/g, "");
+  const callablePhone = company?.callingNumber;
 
   return (
     <section
@@ -280,27 +282,40 @@ export function CallbackRequestSection() {
                   <ContactItem
                     icon={<Building2 className="h-4 w-4" />}
                     label={getText(callbackData.contact.businessLabel)}
-                    value={siteData.contact.businessName}
+                    value={company?.brandName ?? "WAHANO"}
                   />
 
                   <ContactItem
                     icon={<PhoneCall className="h-4 w-4" />}
                     label={getText(callbackData.contact.phoneLabel)}
-                    value={siteData.support.phone}
+                    value={company?.callingNumber ?? "—"}
                     href={callablePhone ? `tel:${callablePhone}` : undefined}
                   />
 
                   <ContactItem
                     icon={<Mail className="h-4 w-4" />}
                     label={getText(callbackData.contact.emailLabel)}
-                    value={siteData.support.email}
-                    href={`mailto:${siteData.support.email}`}
+                    value={company?.supportEmail ?? "—"}
+                    href={
+                      company ? `mailto:${company.supportEmail}` : undefined
+                    }
                   />
 
+                  {company && (
+                    <ContactItem
+                      icon={<MessageCircle className="h-4 w-4" />}
+                      label="WhatsApp"
+                      value={company.whatsappNumber}
+                      href={
+                        "https://wa.me/" +
+                        company.whatsappNumber.replace(/\D/g, "")
+                      }
+                    />
+                  )}
                   <ContactItem
                     icon={<MapPin className="h-4 w-4" />}
                     label={getText(callbackData.contact.addressLabel)}
-                    value={siteData.contact.address}
+                    value={company?.address ?? "—"}
                   />
                 </div>
               </div>

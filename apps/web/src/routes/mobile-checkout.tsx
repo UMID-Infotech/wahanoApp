@@ -1,3 +1,4 @@
+import { useCompany } from "@/shared/api/companySettings";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -37,6 +38,7 @@ type Offer = {
 };
 
 function HostedCheckout() {
+  const brand = useCompany()?.brandName ?? "WAHANO";
   const { slug, plan } = Route.useSearch();
   const { status, user } = useAuth();
   const [exchanging, setExchanging] = useState(true);
@@ -107,7 +109,7 @@ function HostedCheckout() {
     <main className="min-h-screen bg-section text-ink">
       <header className="bg-brand-800 px-4 py-5 text-white">
         <div className="mx-auto max-w-3xl">
-          <h1 className="text-xl font-bold">Wahano · Service checkout</h1>
+          <h1 className="text-xl font-bold">{brand} · Service checkout</h1>
         </div>
       </header>
       <div className="mx-auto max-w-3xl space-y-4 p-4">

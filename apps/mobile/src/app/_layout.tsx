@@ -1,3 +1,4 @@
+import { CompanyProvider } from "../context/CompanyContext";
 import { DriverLocationSetup } from "../location/foreground";
 import { useFonts } from "expo-font";
 import { Inter_400Regular } from "@expo-google-fonts/inter/400Regular";
@@ -35,21 +36,23 @@ export default function RootLayout() {
     <SafeAreaProvider>
       {/* AuthProvider starts checking the saved login while the preloader shows. */}
       <AuthProvider>
-        <WalletProvider>
-          {!isLoading && <DriverLocationSetup />}
-          <StatusBar style="light" />
-          <View style={styles.root}>
-            {ready || fontError ? (
-              <Stack screenOptions={{ headerShown: false }} />
-            ) : null}
-            {/* The preloader covers the screens until its time is over. */}
-            {isLoading || (!ready && !fontError) ? (
-              <View style={styles.overlay}>
-                <PreloaderScreen />
-              </View>
-            ) : null}
-          </View>
-        </WalletProvider>
+        <CompanyProvider>
+          <WalletProvider>
+            {!isLoading && <DriverLocationSetup />}
+            <StatusBar style="light" />
+            <View style={styles.root}>
+              {ready || fontError ? (
+                <Stack screenOptions={{ headerShown: false }} />
+              ) : null}
+              {/* The preloader covers the screens until its time is over. */}
+              {isLoading || (!ready && !fontError) ? (
+                <View style={styles.overlay}>
+                  <PreloaderScreen />
+                </View>
+              ) : null}
+            </View>
+          </WalletProvider>
+        </CompanyProvider>
       </AuthProvider>
     </SafeAreaProvider>
   );

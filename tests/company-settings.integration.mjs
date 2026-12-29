@@ -1,0 +1,151 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import mongoose from "mongoose";
+import { randomUUID } from "node:crypto";
+import express from "express";
+import cookieParser from "cookie-parser";
+test("Company settings auto-initialize, authorization, save, public projection and notification recipients", async (t) => {
+  process.argv.push("--demo");
+  process.env.JWT_SECRET = randomUUID();
+  process.env.WAHANO_ADMIN_EMAILS = "old@example.test";
+  const db = "company_test_" + randomUUID().replaceAll("-", "");
+  await mongoose.connect("mongodb://127.0.0.1:27017/" + db, {
+    serverSelectionTimeoutMS: 3000,
+  });
+  t.after(async () => {
+    if (mongoose.connection.name === db)
+      await mongoose.connection.dropDatabase();
+    await mongoose.disconnect();
+  });
+  const { default: admin } =
+    await import("../server/modules/admin/adminRoutes.ts");
+  const { default: auth } =
+    await import("../server/modules/auth/authRoutes.ts");
+  const { default: User } = await import("../server/modules/users/User.ts");
+  const { publicCompany, initializeCompany, readCompany, adminRecipients } =
+    await import("../server/modules/company/settings.ts");
+  const { enqueueEmail, processOne } =
+    await import("../server/modules/notifications/email.ts");
+  const { Email } = await import("../server/modules/operations/models.ts");
+  const server = express()
+    .use(express.json(), cookieParser())
+    .use("/auth", auth)
+    .use("/admin", admin)
+    .get("/public", publicCompany)
+    .listen(0, "127.0.0.1");
+  await new Promise((r) => server.once("listening", r));
+  t.after(() => server.close());
+  async function request(
+    path,
+    method = "GET",
+    body,
+    cookie = "",
+    expected = 200,
+  ) {
+    const res = await fetch(
+      "http://127.0.0.1:" + server.address().port + path,
+      {
+        method,
+        headers: { "Content-Type": "application/json", cookie },
+        body: JSON.stringify(body),
+      },
+    );
+    const result = await res.json().catch(() => ({}));
+    assert.equal(res.status, expected, JSON.stringify(result));
+    return { ...result, cookie: res.headers.get("set-cookie")?.split(";")[0] };
+  }
+  const password = randomUUID();
+  await User.create({
+    name: "Owner",
+    email: "owner@example.test",
+    password,
+    role: "admin",
+  });
+  await User.create({
+    name: "Staff",
+    email: "staff@example.test",
+    password,
+    role: "sub_admin",
+    reviewPermissions: ["reviews"],
+  });
+  const owner = (
+    await request("/auth/login", "POST", {
+      email: "owner@example.test",
+      password,
+    })
+  ).cookie;
+  const staff = (
+    await request("/auth/login", "POST", {
+      email: "staff@example.test",
+      password,
+    })
+  ).cookie;
+  await request("/admin/company-settings", "GET", undefined, "", 401);
+  await request("/admin/company-settings", "GET", undefined, staff, 403);
+  const col = mongoose.connection.db.collection("wahanoAPP");
+  await col.insertOne({ _id: "old-record", untouched: true });
+  assert.equal(await initializeCompany(), null);
+  await request("/admin/company-settings", "GET", undefined, owner, 409);
+  assert.equal((await col.findOne({ _id: "old-record" })).untouched, true);
+  await col.deleteOne({ _id: "old-record" });
+  const initial = (
+    await request("/admin/company-settings", "GET", undefined, owner)
+  ).company;
+  assert.equal(initial.callingNumber, "+919403891081");
+  assert.equal(initial.grievanceNumber, "+917505235045");
+  assert.deepEqual(initial.adminEmails, ["old@example.test"]);
+  assert.equal(await col.countDocuments(), 1);
+  const data = {
+    ...initial,
+    brandName: "Example Brand",
+    callingNumber: "9999999999",
+    whatsappNumber: "+918888888888",
+    adminEmails: ["new@example.test"],
+  };
+  await request(
+    "/admin/company-settings",
+    "PUT",
+    { ...data, logoUrl: "https://example.test/logo.png" },
+    owner,
+    400,
+  );
+  await request("/admin/company-settings", "PUT", data, staff, 403);
+  const saved = (await request("/admin/company-settings", "PUT", data, owner))
+    .company;
+  assert.equal(saved.version, 1);
+  assert.equal(saved.callingNumber, "+919999999999");
+  assert.equal((await initializeCompany()).brandName, "Example Brand");
+  await request("/admin/company-settings", "PUT", data, owner, 409);
+  const publicData = (await request("/public")).company;
+  assert.equal(publicData.brandName, "Example Brand");
+  assert.equal(publicData.whatsappNumber, "+918888888888");
+  assert.equal(publicData.adminEmails, undefined);
+  assert.equal(publicData.updatedBy, undefined);
+  assert.deepEqual(await adminRecipients(["old@example.test"]), [
+    "new@example.test",
+  ]);
+  const delivered = [];
+  const channel = {
+    mode: "smtp",
+    recipients: ["old@example.test"],
+    deliver: async (message) => delivered.push(message),
+  };
+  await enqueueEmail(
+    {
+      event: "admin.test",
+      key: "1",
+      title: "Test",
+      summary: "No real mail",
+      at: new Date(),
+    },
+    channel,
+  );
+  assert.equal(
+    (await Email.findOne({ event: "admin.test" })).recipient,
+    "new@example.test",
+  );
+  await processOne(channel);
+  assert.equal(delivered[0].to, "new@example.test");
+  assert.match(delivered[0].subject, /Example Brand/);
+  assert.equal((await readCompany()).version, 1);
+});

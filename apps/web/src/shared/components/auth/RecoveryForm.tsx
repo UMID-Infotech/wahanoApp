@@ -1,3 +1,4 @@
+import { useCompany } from "@/shared/api/companySettings";
 import { useEffect, useState, type FormEvent } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { apiRequest } from "@/shared/api/api";
@@ -48,6 +49,7 @@ export function RecoveryForm({
   portal?: "admin" | "agent" | "franchise";
   mode: "forgot" | "reset";
 }) {
+  const brand = useCompany()?.brandName ?? "WAHANO";
   const reset = mode === "reset";
   const [token, setToken] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -104,7 +106,9 @@ export function RecoveryForm({
     <main className="flex min-h-screen items-center justify-center bg-background px-4 text-foreground">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <CardDescription>WAHANO · {portal}</CardDescription>
+          <CardDescription>
+            {brand} · {portal}
+          </CardDescription>
           <CardTitle className="text-xl">
             {reset ? "Reset Password" : "Forgot Password?"}
           </CardTitle>

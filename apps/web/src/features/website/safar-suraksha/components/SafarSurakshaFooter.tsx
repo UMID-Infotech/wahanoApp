@@ -1,9 +1,11 @@
+import { useCompany } from "@/shared/api/companySettings";
 import { Link } from "@tanstack/react-router";
 import {
   ArrowUpRight,
   Mail,
   Phone,
   PhoneCall,
+  MessageCircle,
   ShieldCheck,
 } from "lucide-react";
 
@@ -13,6 +15,8 @@ import footerData from "@/features/website/safar-suraksha/data/home/footer.json"
 import { useSafarSurakshaText } from "@/features/website/safar-suraksha/i18n/useSafarSurakshaText";
 
 export function SafarSurakshaFooter() {
+  const company = useCompany();
+  const brand = company?.brandName ?? "WAHANO";
   const { getText } = useSafarSurakshaText();
 
   const footerRef = useRef<HTMLElement>(null);
@@ -62,10 +66,9 @@ export function SafarSurakshaFooter() {
 
   const currentYear = new Date().getFullYear();
 
-  const copyright = getText(footerData.copyright).replace(
-    "{year}",
-    String(currentYear),
-  );
+  const copyright = getText(footerData.copyright)
+    .replace("{year}", String(currentYear))
+    .replace(/Wahano/gi, brand);
 
   return (
     <footer ref={footerRef} className="overflow-hidden bg-footer text-paper">
@@ -95,11 +98,11 @@ export function SafarSurakshaFooter() {
 
               <div>
                 <div className="text-lg font-black tracking-[-0.025em] text-brand-highlight">
-                  WAHANO
+                  {brand}
                 </div>
 
                 <div className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-brand-200">
-                  {getText(footerData.brand.name)}
+                  {getText(footerData.brand.name).replace(/Wahano/gi, brand)}
                 </div>
               </div>
             </div>
@@ -113,27 +116,46 @@ export function SafarSurakshaFooter() {
             ============================= */}
 
             <div className="mt-5 space-y-2.5 text-sm text-brand-200">
-              <p className="font-bold text-paper">{footerData.company.name}</p>
-
-              <a
-                href={`mailto:${footerData.company.email}`}
-                className="flex items-center gap-2 transition-colors duration-300 hover:text-brand-highlight"
-              >
-                <Mail className="h-4 w-4 shrink-0 text-brand-400" />
-                {footerData.company.email}
-              </a>
-
-              <a
-                href={`tel:${footerData.company.phone.replace(/[^+\d]/g, "")}`}
-                className="flex items-center gap-2 transition-colors duration-300 hover:text-brand-highlight"
-              >
-                <Phone className="h-4 w-4 shrink-0 text-brand-400" />
-                {footerData.company.phone}
-              </a>
-
-              <p className="text-xs font-semibold tracking-wide text-brand-highlight">
-                {footerData.company.cin}
+              <p className="font-bold text-paper">
+                {company?.companyName ?? brand}
               </p>
+
+              {company && (
+                <>
+                  <a
+                    href={`mailto:${company.supportEmail}`}
+                    className="flex items-center gap-2 transition-colors duration-300 hover:text-brand-highlight"
+                  >
+                    <Mail className="h-4 w-4 shrink-0 text-brand-400" />
+                    {company.supportEmail}
+                  </a>
+
+                  <a
+                    href={`tel:${company.callingNumber}`}
+                    className="flex items-center gap-2 transition-colors duration-300 hover:text-brand-highlight"
+                  >
+                    <Phone className="h-4 w-4 shrink-0 text-brand-400" />
+                    {company.callingNumber}
+                  </a>
+
+                  <a
+                    href={
+                      "https://wa.me/" +
+                      company.whatsappNumber.replace(/\D/g, "")
+                    }
+                    className="flex items-center gap-2 hover:text-brand-highlight"
+                  >
+                    <MessageCircle className="h-4 w-4 shrink-0 text-brand-400" />
+                    WhatsApp: {company.whatsappNumber}
+                  </a>
+                  <p>{company.address}</p>
+                  {company.cin && (
+                    <p className="text-xs font-semibold tracking-wide text-brand-highlight">
+                      CIN - {company.cin}
+                    </p>
+                  )}
+                </>
+              )}
             </div>
           </div>
 

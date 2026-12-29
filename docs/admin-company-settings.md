@@ -1,0 +1,8 @@
+# ADM-REV-12 — Company Settings Master
+
+- MongoDB collection: exactly `wahanoAPP`, singleton `_id: "company"`. Startup initializes only a missing singleton in an empty collection with previously published business details and configured admin notification recipients. Existing unrelated or incompatible records are retained and require manual review; no migration or remote seed is part of this change.
+- Admin → Overview → Company settings. Full admin only. Versioned save prevents stale edits; public `GET /api/company-settings` exposes an explicit allowlist and no private recipients or audit metadata. Private `GET/PUT /api/admin/company-settings` use existing admin authorization.
+- Public settings drive website header/footer, callback/contact links, policy contact fields, driver profile brand, sign-in/checkout/feedback surfaces and mobile header/partner/support UI. Mobile refreshes on foreground and every 30 seconds; web refetches on focus and every 30 seconds. Service names, product identifiers, driver contact information, static legal operator text, route identity and embedded promotional graphics are not renamed.
+- Existing legal policy identifies a different operator than the prior footer legal name. No legal operator replacement was made. Confirm those details separately.
+- Admin mail recipients are read from the saved company record for new admin SMTP jobs and checked again before delivery. Existing SMTP enable/disable, SMTP credentials, sender address, partner notifications, password reset and demo simulation policies are unchanged. No actual mail was sent by automated tests.
+- The pre-existing privacy/grievance number is retained independently from general calling and WhatsApp numbers in the same settings record.

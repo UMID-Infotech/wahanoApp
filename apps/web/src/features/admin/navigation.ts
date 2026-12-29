@@ -26,6 +26,11 @@ export const groups = [
     title: "Overview",
     links: [
       { label: "Dashboard", path: "/admin/dashboard", icon: LayoutDashboard },
+      {
+        label: "Company settings",
+        path: "/admin/company-settings",
+        icon: SlidersHorizontal,
+      },
       { label: "Tutorials", path: "/admin/tutorials", icon: BookOpen },
       {
         label: "Business rules",

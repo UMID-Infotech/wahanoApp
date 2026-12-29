@@ -1,3 +1,4 @@
+import { useCompany } from "@/shared/api/companySettings";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SafarSurakshaBottomNav } from "@/features/website/safar-suraksha/components/SafarSurakshaBottomNav";
 import { SafarSurakshaLanguageProvider } from "@/features/website/safar-suraksha/i18n/SafarSurakshaLanguageProvider";
@@ -8,6 +9,8 @@ export const Route = createFileRoute("/privacy-policy")({
 });
 
 function PrivacyPolicyPage() {
+  const company = useCompany();
+  const brand = company?.brandName ?? "WAHANO";
   return (
     <SafarSurakshaLanguageProvider>
       <div
@@ -16,11 +19,14 @@ function PrivacyPolicyPage() {
       >
         <header className="border-b border-copy-200">
           <div className="mx-auto flex max-w-3xl items-center justify-between px-5 py-4">
-            <Link to="/" aria-label="Wahano home">
+            <Link to="/" aria-label={brand + " home"}>
               <img
-                src="/images/wahano-logo.jpeg"
-                alt="Wahano"
-                className="h-10 w-auto"
+                src={company?.logoUrl || "/images/wahano-logo.jpeg"}
+                alt={brand}
+                className={
+                  "h-10 w-auto " +
+                  (company?.logoUrl ? "rounded bg-brand-950 px-2" : "")
+                }
               />
             </Link>
             <Link to="/" className="text-sm font-semibold text-brand-800">
@@ -31,7 +37,7 @@ function PrivacyPolicyPage() {
         <main className="mx-auto max-w-3xl px-5 pb-32 pt-8 leading-7 sm:pt-12">
           <article lang="en">
             <h1 className="mb-6 text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-              WAHANO – PRIVACY POLICY
+              {brand} – PRIVACY POLICY
             </h1>
             <p className="my-3">Effective Date: 19 November 2026</p>
             <p className="my-3">Last Updated: 19 November 2026</p>
@@ -39,9 +45,9 @@ function PrivacyPolicyPage() {
               Website:{" "}
               <a
                 className="text-brand-800 underline underline-offset-2"
-                href="https://www.wahano.in"
+                href={company?.websiteUrl}
               >
-                https://www.wahano.in
+                {company?.websiteUrl ?? "—"}
               </a>
             </p>
             <h2 className="mb-3 mt-9 text-xl font-bold text-ink">
@@ -58,9 +64,9 @@ function PrivacyPolicyPage() {
               disclose and protect personal information when you visit{" "}
               <a
                 className="text-brand-800 underline underline-offset-2"
-                href="https://www.wahano.in"
+                href={company?.websiteUrl}
               >
-                www.wahano.in
+                {company?.websiteUrl ?? "—"}
               </a>
               , purchase a membership, contact our support team or use
               associated services.
@@ -646,9 +652,9 @@ function PrivacyPolicyPage() {
               Updated versions will be published on{" "}
               <a
                 className="text-brand-800 underline underline-offset-2"
-                href="https://www.wahano.in"
+                href={company?.websiteUrl}
               >
-                www.wahano.in
+                {company?.websiteUrl ?? "—"}
               </a>{" "}
               with a revised effective date or last- updated date.
             </p>
@@ -676,23 +682,25 @@ function PrivacyPolicyPage() {
               Email:{" "}
               <a
                 className="text-brand-800 underline underline-offset-2"
-                href="mailto:support@wahano.in"
+                href={company ? "mailto:" + company.supportEmail : undefined}
               >
-                support@wahano.in
+                {company?.supportEmail ?? "—"}
               </a>
             </p>
-            <p className="my-3">Phone: 7505235045</p>
             <p className="my-3">
-              Registered Office: 6/121, Pratap Ganj, Behat Road, Saharanpur –
-              247001, Uttar Pradesh, India.
+              Phone:{" "}
+              <a href={company ? "tel:" + company.grievanceNumber : undefined}>
+                {company?.grievanceNumber ?? "—"}
+              </a>
             </p>
+            <p className="my-3">Registered Office: {company?.address ?? "—"}</p>
             <p className="my-3">
               Website:{" "}
               <a
                 className="text-brand-800 underline underline-offset-2"
-                href="https://www.wahano.in"
+                href={company?.websiteUrl}
               >
-                www.wahano.in
+                {company?.websiteUrl ?? "—"}
               </a>
             </p>
             <p className="my-3">
@@ -714,31 +722,28 @@ function PrivacyPolicyPage() {
               and the rules and regulations made thereunder, to the extent
               applicable and in force.
             </p>
-            <p className="my-3">WAHANO</p>
+            <p className="my-3">{brand}</p>
             <p className="my-3">Driver Protection &amp; Digital Dashboard</p>
             <p className="my-3">
               Operated by Sahita CabsWale Innovations Private Limited
             </p>
-            <p className="my-3">
-              6/121, Pratap Ganj, Behat Road, Saharanpur – 247001, Uttar
-              Pradesh, India.
-            </p>
+            <p className="my-3">{company?.address ?? "—"}</p>
             <p className="my-3">
               Website:{" "}
               <a
                 className="text-brand-800 underline underline-offset-2"
-                href="https://www.wahano.in"
+                href={company?.websiteUrl}
               >
-                www.wahano.in
+                {company?.websiteUrl ?? "—"}
               </a>
             </p>
             <p className="my-3">
               Email:{" "}
               <a
                 className="text-brand-800 underline underline-offset-2"
-                href="mailto:support@wahano.in"
+                href={company ? "mailto:" + company.supportEmail : undefined}
               >
-                support@wahano.in
+                {company?.supportEmail ?? "—"}
               </a>
             </p>
           </article>

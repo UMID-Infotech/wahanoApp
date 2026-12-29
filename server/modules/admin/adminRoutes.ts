@@ -1,3 +1,4 @@
+import { getCompany, saveCompany } from "../company/settings.js";
 import { serviceIcons } from "../services/serviceIcons.js";
 import { env } from "../../config/env.js";
 import { updateSafarPrice, priceHistory } from "../services/planPricing.js";
@@ -105,6 +106,8 @@ router.use(
   reviewAccess,
   recordChanges,
 );
+router.get("/company-settings", getCompany);
+router.put("/company-settings", saveCompany);
 router.use("/payment-requests", adminRequests);
 router.use("/complaints", complaints);
 router.use("/payments", payments);

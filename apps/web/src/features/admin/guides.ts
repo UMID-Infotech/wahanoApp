@@ -4,6 +4,12 @@ type Path = (typeof groups)[number]["links"][number]["path"];
 type Section = Exclude<Path, "/admin/tutorials">;
 // Each guide has a task, steps, expected result and troubleshooting advice.
 const entries: Record<Section, Entry> = {
+  "/admin/company-settings": [
+    "Manage company details",
+    "Review the prefilled company identity, website, contact numbers and logo URL. Save to update public website and mobile app.",
+    "Admin notification emails are private. They affect new notifications only, not login or SMTP configuration.",
+    "Reload if another administrator changed the settings. Existing unrelated database records are never overwritten.",
+  ],
   "/admin/dashboard": [
     "Read your business reports",
     "Start with All Services, select a date range and narrow the results by service. In Sales, filter by source, partner or status. Open a transaction or export the CSV.",

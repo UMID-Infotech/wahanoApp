@@ -1,3 +1,4 @@
+import { useCompany } from "@/shared/api/companySettings";
 import { Link } from "@tanstack/react-router";
 import headerData from "@/features/website/safar-suraksha/data/home/header.json";
 import siteData from "@/features/website/safar-suraksha/data/common/site.json";
@@ -5,6 +6,7 @@ import { LanguageSwitcher } from "@/features/website/safar-suraksha/components/L
 import { useSafarSurakshaText } from "@/features/website/safar-suraksha/i18n/useSafarSurakshaText";
 
 export function SafarSurakshaHeader() {
+  const company = useCompany();
   const { getText } = useSafarSurakshaText();
 
   const scrollToSection = (sectionId: string) => {
@@ -21,14 +23,17 @@ export function SafarSurakshaHeader() {
         <Link
           to="/"
           className="flex min-w-0 shrink-0 items-center"
-          aria-label="Wahano Driver Protection - home"
+          aria-label={(company?.brandName ?? "WAHANO") + " home"}
         >
           <img
-            src="/images/wahano-logo.jpeg"
-            alt="Wahano Driver Protection"
+            src={company?.logoUrl || "/images/wahano-logo.jpeg"}
+            alt={company?.brandName ?? "WAHANO"}
             width={600}
             height={196}
-            className="h-9 w-auto object-contain sm:h-10 lg:h-12"
+            className={
+              "h-9 w-auto object-contain sm:h-10 lg:h-12 " +
+              (company?.logoUrl ? "rounded bg-brand-950 px-2" : "")
+            }
           />
         </Link>
 

@@ -1,5 +1,9 @@
 import { publicReviewProfile } from "./modules/reviews/profile.js";
 import { passengerFeedback } from "./modules/reviews/rides.js";
+import {
+  initializeCompany,
+  publicCompany,
+} from "./modules/company/settings.js";
 import { publicWebsite } from "./modules/services/website.js";
 import { baseline } from "./modules/rules/rules.js";
 import { startNotificationWorker } from "./modules/notifications/worker.js";
@@ -90,6 +94,7 @@ app.use("/api/ride-feedback", passengerFeedback);
 app.use("/api/public/driver-profiles", publicReviewProfile);
 app.use("/api/faqs", faqRoutes);
 app.use("/api/safar-suraksha/faqs", faqRoutes);
+app.get("/api/company-settings", publicCompany);
 app.get("/api/services", listServices());
 app.use("/api/website", publicWebsite);
 app.use("/api/about", aboutRoutes);
@@ -415,6 +420,10 @@ const startServer = async (): Promise<void> => {
       throw new Error("Run npm run seed:demo before starting dev:demo.");
   } else await initializeServiceCatalog();
   await baseline();
+  if (!(await initializeCompany()))
+    console.warn(
+      "[company] Existing settings require manual review; no record changed.",
+    );
 
   app.listen(env.PORT, () => {
     console.log(`Wahano API running on port ${env.PORT}`);

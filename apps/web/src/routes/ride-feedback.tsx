@@ -1,3 +1,4 @@
+import { useCompany } from "@/shared/api/companySettings";
 import { VerifiedBadge } from "@/features/driver/components/VerifiedBadge";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -34,6 +35,7 @@ type Details = {
 };
 const path = "/api/ride-feedback";
 function Feedback() {
+  const brand = useCompany()?.brandName ?? "WAHANO";
   const [key, setKey] = useState("");
   useEffect(() => {
     const read = () => setKey(location.hash.slice(1));
@@ -45,17 +47,23 @@ function Feedback() {
     <main className="min-h-screen bg-muted px-3 py-6">
       <div className="mx-auto max-w-lg overflow-hidden rounded-2xl border bg-card shadow-sm">
         <header className="bg-brand-800 p-6 text-primary-foreground">
-          <p className="mb-2 font-bold tracking-widest">WAHANO</p>
+          <p className="mb-2 font-bold tracking-widest">{brand}</p>
           <h1 className="text-2xl font-semibold">Rate your ride</h1>
         </header>
         <div className="p-5">
-          <Form key={key} feedbackToken={key} />
+          <Form key={key} feedbackToken={key} brand={brand} />
         </div>
       </div>
     </main>
   );
 }
-function Form({ feedbackToken }: { feedbackToken: string }) {
+function Form({
+  feedbackToken,
+  brand,
+}: {
+  feedbackToken: string;
+  brand: string;
+}) {
   const [ride, set] = useState<Details>(),
     [error, fail] = useState(""),
     [busy, lock] = useState(false),
@@ -179,8 +187,8 @@ function Form({ feedbackToken }: { feedbackToken: string }) {
         />
       </label>
       <p className="text-sm text-muted-foreground">
-        Wahano may call to verify your feedback. Your name and mobile number are
-        kept private from the driver.
+        {brand} may call to verify your feedback. Your name and mobile number
+        are kept private from the driver.
       </p>
       <label className="block text-sm">
         Your name

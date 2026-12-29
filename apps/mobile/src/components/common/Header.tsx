@@ -1,3 +1,4 @@
+import { useCompany } from "../../context/CompanyContext";
 import { testLocation } from "../../location/foreground";
 import WahanoLogo from "./WahanoLogo";
 import { Image } from "expo-image";
@@ -40,6 +41,7 @@ export default function Header({
   lockedCoins,
   unreadCount = 0,
 }: HeaderProps) {
+  const company = useCompany();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const compact = width - insets.left - insets.right < 380;
@@ -70,7 +72,7 @@ export default function Header({
     >
       <View style={styles.row}>
         <Pressable
-          accessibilityLabel="Wahano home"
+          accessibilityLabel={(company?.brandName ?? "WAHANO") + " home"}
           accessibilityRole={onHomePress ? "button" : "image"}
           onLongPress={__DEV__ ? testLocation : undefined}
           onPress={onHomePress}

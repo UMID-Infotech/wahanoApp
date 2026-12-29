@@ -13,13 +13,6 @@
     }
   },
 
-  "company": {
-    "name": "Wahano Mobility Solutions Private Limited",
-    "email": "support@wahano.in",
-    "phone": "+91-9403891081",
-    "cin": "CIN - U63122UW2026PTC259730"
-  },
-
   "columns": [
     {
       "id": "explore",
