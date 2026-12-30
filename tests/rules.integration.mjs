@@ -71,7 +71,8 @@ test("versioned settings, admin access, trial grants and paid referrals", async 
   const login = async () =>
     (await request("/auth/login-mobile", "POST", { phone, password })).cookie;
   const old = await login();
-  const { baseline, activeRules, safar } =
+  const { baseline } = await import("./service-fixtures.mjs");
+  const { activeRules, safar } =
     await import("../server/modules/rules/rules.ts");
   const { ensureServices } = await import("./service-fixtures.mjs");
   const { priceReferral, partnerSales } =
@@ -88,12 +89,8 @@ test("versioned settings, admin access, trial grants and paid referrals", async 
   ]);
   const url = "/admin/business-rules";
   await request(url, "GET", undefined, old, 403);
-  const { defaults, version } = await request(
-    url,
-    "GET",
-    undefined,
-    adminCookie,
-  );
+  const { version } = await request(url, "GET", undefined, adminCookie);
+  const { testRules: defaults } = await import("./service-fixtures.mjs");
   const rate = {
     scope: "commission",
     values: { ...defaults.commission, aboveTargetPaise: 35000 },
@@ -111,9 +108,9 @@ test("versioned settings, admin access, trial grants and paid referrals", async 
   );
   await request(url, "PUT", rate, adminCookie);
   await request(url, "PUT", rate, adminCookie, 409);
-  assert.equal(
-    (await activeRules("commission", "REVIEW_RATING")).values.aboveTargetPaise,
-    0,
+  await assert.rejects(
+    activeRules("commission", "REVIEW_RATING"),
+    /Configure commission/,
   );
   const at = new Date(),
     partner = new mongoose.Types.ObjectId(),
@@ -224,10 +221,10 @@ test("versioned settings, admin access, trial grants and paid referrals", async 
   };
   await request(url, "PUT", reviewRate, old, 403);
   await request(url, "PUT", reviewRate, adminCookie);
-  const current = await activeRules("commission", serviceCode);
-  assert.equal(current.version, 0);
-  assert.equal(commission(current.values, false, 1), 0);
-  assert.equal(commission(current.values, true, 101), 0);
+  await assert.rejects(
+    activeRules("commission", serviceCode),
+    /Configure commission/,
+  );
   const scheduled = await activeRules(
     "commission",
     serviceCode,
@@ -264,11 +261,11 @@ test("versioned settings, admin access, trial grants and paid referrals", async 
 });
 import {
   commission,
-  defaults as policy,
   walletQuote,
   nextMonth,
   addMonthsIST,
 } from "../server/modules/rules/policy.ts";
+import { testRules as policy } from "./service-fixtures.mjs";
 test("franchise threshold, flat agents and IST calendar", () => {
   for (const i of [99, 100, 101]) {
     assert.equal(

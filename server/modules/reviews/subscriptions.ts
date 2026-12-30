@@ -34,7 +34,7 @@ import {
   requireTerms,
 } from "../finance/models.js";
 import { reserve, releaseCoupon } from "../coupons/redemptions.js";
-import { activeRules } from "../rules/rules.js";
+import { findActiveRule } from "../rules/rules.js";
 import { commission } from "../rules/policy.js";
 
 export const subscriptions = express.Router();
@@ -78,8 +78,8 @@ async function cancel(id: Types.ObjectId, status = "cancelled") {
 }
 async function assignCommission(p: Receipt, at: Date) {
   if (!p.partner || !p.amountPaise) return 0;
-  const rule = await activeRules("commission", "REVIEW_RATING", at);
-  if (!rule.id) return 0;
+  const rule = await findActiveRule("commission", "REVIEW_RATING", at);
+  if (!rule) return 0;
   const month = new Date(+at + 19800000).toISOString().slice(0, 7);
   const filter = { partner: p.partner, month };
   for (let attempt = 0; attempt < 10; attempt++) {

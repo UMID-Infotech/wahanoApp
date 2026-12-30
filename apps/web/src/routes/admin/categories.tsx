@@ -63,7 +63,14 @@ function AdminCategoriesPage() {
       try {
         const loaded = await getAdminEducationCategories();
 
-        if (!cancelled) setCategories(loaded);
+        if (!cancelled)
+          setCategories(
+            loaded.length
+              ? loaded
+              : ["protection", "benefits", "claim-process", "real-stories"].map(
+                  (id) => ({ id, label: { en: "", hi: "", hinglish: "" } }),
+                ),
+          );
       } catch (err) {
         if (!cancelled) {
           setError(

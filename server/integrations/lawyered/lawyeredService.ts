@@ -89,7 +89,7 @@ export interface SubscriberPayload {
   planId: number;
 }
 
-// The exact body sent to Register Subscriber for a driver (also used by seed/checkDriverOnLawyered.ts).
+// The exact body sent to Register Subscriber for a driver (also used by maintenance/checkDriverOnLawyered.ts).
 // The website form collects exactly these fields (firstName, lastName, phone, email, businessName,
 // businessType); planId comes from the chosen plan. Applications made BEFORE the form had these
 // fields only have a single "name" (and no business name), so they are filled in the old way:
@@ -467,7 +467,7 @@ export const checkLawyeredLogin = async (): Promise<{
 // ---------------------------------------------------------------------------------------------
 // Retry of drivers that were not sent (or not accepted) the first time
 // ---------------------------------------------------------------------------------------------
-// The server host gives no shell, so the old CLI script (seed/retryLawyeredSync.ts) cannot be
+// The server host gives no shell, so the old CLI script (maintenance/retryLawyeredSync.ts) cannot be
 // run there. The same retry now runs inside the server:
 //   - automatically: 30 seconds after start-up and then every 10 minutes (see below)
 //   - on demand:     POST /api/admin/lawyered/retry   (admin only)

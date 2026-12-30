@@ -4,7 +4,7 @@
 //
 // There is only ONE About section on the page, so this collection holds a single document
 // (identified by the fixed `key` "home"). The admin edits that document; it is created the first
-// time it is saved (or by `npm run seed:about`).
+// time it is saved.
 //
 // The shape mirrors the old static file apps/web/src/shared/data/about.json:
 //

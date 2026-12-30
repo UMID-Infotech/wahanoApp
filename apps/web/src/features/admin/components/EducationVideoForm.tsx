@@ -158,7 +158,7 @@ export function EducationVideoForm({
 }: EducationVideoFormProps) {
   const isEdit = mode === "edit";
 
-  // Category names come from the admin "Category" page (falls back to education.json)
+  // Category names come from the admin "Category" page
   const { categories: CATEGORY_OPTIONS } = useEducationCategories();
 
   const [category, setCategory] = useState(

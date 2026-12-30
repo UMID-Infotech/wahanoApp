@@ -25,6 +25,7 @@ import {
   type Ticket,
 } from "../finance/wallet.js";
 import { priceReferral } from "../agents/agentCommission.js";
+import { activeRules } from "../rules/rules.js";
 import { isRestricted } from "../operations/accessPolicy.js";
 //
 // Public endpoints behind the "Buy Plan" page (/safar-suraksha/:slug/apply).
@@ -260,7 +261,10 @@ const sendError = (
   error: unknown,
   label: string,
 ): void => {
-  if (error instanceof WalletError) {
+  if (
+    error instanceof WalletError ||
+    (error instanceof Error && (error as { status?: number }).status === 409)
+  ) {
     res.status(409).json({ success: false, message: error.message });
     return;
   }
@@ -605,7 +609,7 @@ const ensureDriverUser = async (
 // Copies the driver to the Lawyered platform. Runs in the background AFTER the response has been
 // sent, so a slow or failing Lawyered API can never break or delay a paid order. The result
 // (synced / failed / skipped) is saved on the application, so a failure can be retried later
-// with: npx tsx server/seed/retryLawyeredSync.ts
+// with: npx tsx server/maintenance/retryLawyeredSync.ts
 const queueLawyeredSync = (
   application: SafarSurakshaApplicationDocument,
 ): void => {
@@ -761,6 +765,16 @@ export const createPaymentOrder: RequestHandler = async (req, res) => {
     if (calc.result.total <= 0) {
       res.status(200).json({ success: true, paymentRequired: false, checkout });
       return;
+    }
+    if (order.couponSnapshot?.agent && order.partnerRole) {
+      try {
+        await activeRules("commission", "SAFAR_SURAKSHA");
+      } catch (error) {
+        if ((error as { status?: number }).status !== 409) throw error;
+        throw new ValidationError(
+          "Partner commission is not configured; contact the administrator before paying.",
+        );
+      }
     }
     if (!isRazorpayConfigured())
       throw new PaymentError(

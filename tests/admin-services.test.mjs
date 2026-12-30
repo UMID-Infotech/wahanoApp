@@ -811,3 +811,22 @@ test("saving Review service pricing creates at most one stable technical record 
   assert.equal(old.pricePaise, 60000);
   assert.equal(writes.mock.callCount(), 1);
 });
+
+test("missing business rules are not synthesized or inserted", async (t) => {
+  const { Rules } = await import("../server/modules/operations/models.ts");
+  const { activeRules, findActiveRule, pick } =
+    await import("../server/modules/rules/rules.ts");
+  const query = t.mock.method(Rules, "findOne", () => ({
+    sort: () => ({ lean: async () => null }),
+  }));
+  const write = t.mock.method(Rules, "updateOne", () =>
+    assert.fail("unexpected implicit rule write"),
+  );
+  assert.equal(await findActiveRule("wallet"), null);
+  await assert.rejects(activeRules("wallet"), /Configure wallet/);
+  assert.deepEqual(pick("commission", { agentPaise: 12345 }), {
+    agentPaise: 12345,
+  });
+  assert.equal(query.mock.callCount(), 2);
+  assert.equal(write.mock.callCount(), 0);
+});

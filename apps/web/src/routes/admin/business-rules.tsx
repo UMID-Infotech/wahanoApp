@@ -225,9 +225,8 @@ function Editor({
     [busy, setBusy] = useState(false),
     [confirm, setConfirm] = useState(false),
     [error, setError] = useState("");
-  const unconfigured = reviewCommission && !active;
-  const initial: Values =
-    active?.values ?? (unconfigured ? {} : data.defaults[scope]);
+  const unconfigured = !active;
+  const initial: Values = active?.values ?? {};
   const emptyDraft = Object.fromEntries(
     Object.keys(data.defaults[scope]).map((key) => [key, ""]),
   );
@@ -245,7 +244,9 @@ function Editor({
     Object.entries(draft).map(([key, value]) => [
       key,
       key === "autoRedeem"
-        ? value === "true"
+        ? value === ""
+          ? null
+          : value === "true"
         : value === ""
           ? null
           : factor(key) === 100
@@ -337,6 +338,9 @@ function Editor({
                   className={select}
                   onChange={(e) => setDraft({ ...draft, [k]: e.target.value })}
                 >
+                  <option value="" disabled>
+                    Select
+                  </option>
                   <option value="true">Enabled</option>
                   <option value="false">Disabled</option>
                 </select>

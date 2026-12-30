@@ -62,3 +62,27 @@ export function resolveTerms(
   const locale = current[requested]?.trim() ? requested : "en";
   return { locale, text: current[locale], version: current._id };
 }
+
+export type SectionText = { en: string; hi: string; hinglish: string };
+export type WebsiteSections = {
+  footerDescription: SectionText;
+  callbackTitle: SectionText;
+  callbackDescription: SectionText;
+  callbackEyebrow: SectionText;
+  benefits: { icon: string; title: SectionText; description: SectionText }[];
+};
+export const websiteSectionsKey = ["website-sections"] as const;
+export const emptySectionText = (): SectionText => ({
+  en: "",
+  hi: "",
+  hinglish: "",
+});
+export function blankWebsiteSections(): WebsiteSections {
+  return {
+    footerDescription: emptySectionText(),
+    callbackTitle: emptySectionText(),
+    callbackDescription: emptySectionText(),
+    callbackEyebrow: emptySectionText(),
+    benefits: [],
+  };
+}

@@ -1,3 +1,4 @@
+import { useWebsiteSections } from "@/shared/hooks/useAbout";
 import { useCompany } from "@/shared/api/companySettings";
 import { Link } from "@tanstack/react-router";
 import {
@@ -16,6 +17,7 @@ import { useSafarSurakshaText } from "@/features/website/safar-suraksha/i18n/use
 
 export function SafarSurakshaFooter() {
   const company = useCompany();
+  const sections = useWebsiteSections();
   const brand = company?.brandName ?? "WAHANO";
   const { getText } = useSafarSurakshaText();
 
@@ -108,7 +110,7 @@ export function SafarSurakshaFooter() {
             </div>
 
             <p className="mt-5 max-w-sm text-sm leading-7 text-brand-200">
-              {getText(footerData.brand.description)}
+              {getText(sections?.footerDescription)}
             </p>
 
             {/* =============================

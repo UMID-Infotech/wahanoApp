@@ -202,8 +202,7 @@ const isDuplicateKeyError = (error: unknown): boolean =>
 
 // GET /api/about        (public — website About section)
 // GET /api/admin/about  (admin — pre-fills the form)
-// Returns `about: null` when nothing has been saved yet; the website then shows its built-in
-// default content (about.json).
+// Returns `about: null` when nothing has been saved yet; the website hides the section.
 export const getAbout: RequestHandler = async (_req, res) => {
   try {
     const about = await AboutSection.findOne({ key: ABOUT_SECTION_KEY });

@@ -83,12 +83,30 @@ test("website content, visibility, pricing, purchase controls and history", asyn
   const adminCookie = (
     await request("/auth/login", "POST", { email: actor.email, password })
   ).cookie;
+  assert.equal((await request("/website/sections")).sections, null);
+  const sectionText = {
+    en: "Test content",
+    hi: "Test content",
+    hinglish: "Test content",
+  };
+  const sections = {
+    footerDescription: sectionText,
+    callbackTitle: sectionText,
+    callbackDescription: sectionText,
+    callbackEyebrow: sectionText,
+    benefits: [
+      { icon: "shield", title: sectionText, description: sectionText },
+    ],
+  };
+  await request("/admin/website-sections", "PUT", { sections }, adminCookie);
+  assert.deepEqual((await request("/website/sections")).sections, sections);
   const login = async () =>
     (await request("/auth/login-mobile", "POST", { phone, password })).cookie;
   const old = await login();
   const { default: Service, initializeServiceCatalog } =
     await import("../server/modules/services/Service.ts");
-  const { ensureServices } = await import("./service-fixtures.mjs");
+  const { ensureServices, baseline } = await import("./service-fixtures.mjs");
+  await baseline();
   const { default: Plan } =
     await import("../server/modules/safar-suraksha/SafarSurakshaPlan.ts");
   const { default: Application } =

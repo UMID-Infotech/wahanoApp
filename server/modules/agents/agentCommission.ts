@@ -5,8 +5,8 @@ import Withdrawal from "../withdrawals/Withdrawal.js";
 import Application, {
   type ISafarSurakshaApplication,
 } from "../safar-suraksha/SafarSurakshaApplication.js";
-import { commission, defaults, nextMonth } from "../rules/policy.js";
-import { activeRules, safar } from "../rules/rules.js";
+import { commission, nextMonth } from "../rules/policy.js";
+import { activeRules, findActiveRule, safar } from "../rules/rules.js";
 
 export const getMonthKey = (date: Date) =>
   new Date(+date + 19800000).toISOString().slice(0, 7);
@@ -168,8 +168,8 @@ export async function partnerSales(
     commissions.map((c) => [String(c.payment) + String(c.partner), c]),
   );
   const counts = new Map<string, number>();
-  return sales
-    .flatMap((s) => {
+  const result = await Promise.all(
+    sales.map(async (s) => {
       const id = String(s._id),
         partner = String(s.coupon!.agent),
         month = getMonthKey(s.payment!.paidAt);
@@ -180,23 +180,36 @@ export async function partnerSales(
         s.commissionOrdinal ?? entry?.ordinal ?? (counts.get(key) ?? 0) + 1;
       counts.set(key, Math.max(ordinal, counts.get(key) ?? 0));
       // Never use legacy coupon.commissionAmount: it held the customer discount.
-      const amount =
+      const saved =
         requests.get(id) ??
         (s.receipt ? s.receipt.commissionPaise / 100 : undefined) ??
-        (s.commissionOrdinal
-          ? s.coupon!.commissionAmount
-          : commission(
-              defaults.commission,
+        (s.commissionOrdinal ? s.coupon!.commissionAmount : undefined);
+      const historical =
+        saved === undefined
+          ? await findActiveRule("commission", safar, s.payment!.paidAt)
+          : null;
+      if (saved === undefined && !historical)
+        throw Object.assign(
+          new Error(
+            "Historical commission requires a saved business rule or verified receipt.",
+          ),
+          { status: 409 },
+        );
+      const amount =
+        saved ??
+        (historical
+          ? commission(
+              historical.values,
               roles.get(partner) === ROLES.OFF_ROLE_AGENT,
               ordinal,
-            ) / 100);
-      return [
-        {
-          ...s,
-          settled: entry?.status === "paid",
-          commission: { amount, month, saleNumberInMonth: ordinal },
-        },
-      ];
-    })
-    .reverse();
+            ) / 100
+          : 0);
+      return {
+        ...s,
+        settled: entry?.status === "paid",
+        commission: { amount, month, saleNumberInMonth: ordinal },
+      };
+    }),
+  );
+  return result.reverse();
 }

@@ -13,7 +13,7 @@ import {
   walletQuote,
   commission,
 } from "./policy.js";
-import { activeRules, baseline, pick } from "./rules.js";
+import { activeRules, findActiveRule, pick } from "./rules.js";
 export const ruleRoutes = express.Router();
 const isScope = (v: unknown): v is Scope =>
   typeof v === "string" && Object.hasOwn(defaults, v);
@@ -111,8 +111,14 @@ ruleRoutes.put("/", async (req, res) => {
   }
   const now = new Date(),
     effectiveAt = timing === "next" ? nextMonth(now) : now;
-  const current = await activeRules(scope, serviceCode, effectiveAt);
+  const current = await findActiveRule(scope, serviceCode, effectiveAt).catch(
+    (error) => {
+      if ((error as { status?: number }).status !== 409) throw error;
+      return null;
+    },
+  );
   if (
+    current &&
     Object.keys(values).every(
       (k) => values[k] === (current.values as Record<string, unknown>)[k],
     )
@@ -122,23 +128,18 @@ ruleRoutes.put("/", async (req, res) => {
   }
   try {
     const row = await Rules.create({
-      ...defaults.commission,
-      ...defaults.wallet,
-      ...defaults.review,
-      bonusTarget: 0,
-      bonusPaise: 0,
       ...values,
       scope,
       serviceCode,
       version: version + 1,
       effectiveAt,
       changedBy: req.user!._id,
-      previous: current.values,
+      previous: current?.values ?? null,
     });
     res.locals.change = {
       target: "Version " + row.version,
       subjectId: row._id,
-      before: current.values,
+      before: current?.values ?? null,
       after: values,
     };
     res.json({ success: true, version: row.version });
@@ -168,7 +169,6 @@ ruleRoutes.post("/trials", async (req, res) => {
       .json({ message: "Select an active driver and enter 1–100,000 rides." });
     return;
   }
-  await baseline();
   const active = await activeRules("review");
   try {
     const grant = await Trial.create({

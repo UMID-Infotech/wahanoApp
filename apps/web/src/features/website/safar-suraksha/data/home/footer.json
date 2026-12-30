@@ -4,25 +4,16 @@
       "hinglish": "Wahano Driver Protection",
       "hi": "Wahano ड्राइवर प्रोटेक्शन",
       "en": "Wahano Driver Protection"
-    },
-
-    "description": {
-      "hinglish": "Drivers ke liye protection plans ko simple language mein samajhne, explore karne aur suitable option choose karne ka ek easy experience.",
-      "hi": "ड्राइवरों के लिए सुरक्षा प्लान को आसान भाषा में समझने, देखने और उपयुक्त विकल्प चुनने का एक सरल अनुभव।",
-      "en": "A simple way for drivers to understand, explore and choose available protection plans."
     }
   },
-
   "columns": [
     {
       "id": "explore",
-
       "title": {
         "hinglish": "Explore",
         "hi": "एक्सप्लोर करें",
         "en": "Explore"
       },
-
       "links": [
         {
           "label": {
@@ -32,7 +23,6 @@
           },
           "href": "#wahano-safar-suraksha-home"
         },
-
         {
           "label": {
             "hinglish": "About",
@@ -41,7 +31,6 @@
           },
           "href": "#wahano-safar-suraksha-about"
         },
-
         {
           "label": {
             "hinglish": "Protection Plans",
@@ -52,16 +41,13 @@
         }
       ]
     },
-
     {
       "id": "help",
-
       "title": {
         "hinglish": "Help & Learn",
         "hi": "मदद और जानकारी",
         "en": "Help & Learn"
       },
-
       "links": [
         {
           "label": {
@@ -71,7 +57,6 @@
           },
           "href": "#wahano-safar-suraksha-education"
         },
-
         {
           "label": {
             "hinglish": "Common Questions",
@@ -80,7 +65,6 @@
           },
           "href": "#wahano-safar-suraksha-faq"
         },
-
         {
           "label": {
             "hinglish": "Request Callback",
@@ -92,35 +76,29 @@
       ]
     }
   ],
-
   "callback": {
     "title": {
       "hinglish": "Plan samajhne mein help chahiye?",
       "hi": "प्लान समझने में मदद चाहिए?",
       "en": "Need Help Understanding a Plan?"
     },
-
     "description": {
       "hinglish": "Apni details share karein aur callback request karein.",
       "hi": "अपनी जानकारी साझा करें और कॉल बैक का अनुरोध करें।",
       "en": "Share your details and request a callback."
     },
-
     "button": {
       "hinglish": "Call Back Request",
       "hi": "कॉल बैक अनुरोध",
       "en": "Call Back Request"
     },
-
     "href": "#callback-request"
   },
-
   "disclaimer": {
     "hinglish": "Coverage, eligibility, benefits, exclusions, limits aur claims applicable plan aur policy terms ke subject mein honge. Purchase se pehle complete plan details zaroor review karein.",
     "hi": "कवरेज, पात्रता, लाभ, अपवर्जन, सीमाएं और क्लेम लागू प्लान और पॉलिसी शर्तों के अधीन होंगे। खरीदने से पहले पूरी प्लान जानकारी ज़रूर देखें।",
     "en": "Coverage, eligibility, benefits, exclusions, limits and claims are subject to the applicable plan and policy terms. Review complete plan details before purchase."
   },
-
   "copyright": {
     "hinglish": "© {year} Wahano. All rights reserved.",
     "hi": "© {year} Wahano. सर्वाधिकार सुरक्षित।",

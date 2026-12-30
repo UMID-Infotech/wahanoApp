@@ -337,7 +337,7 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
   await t.test(
     "request creation, access, capture evidence, retry, notifications and cancellation",
     async () => {
-      const { baseline } = await import("../server/modules/rules/rules.ts");
+      const { baseline } = await import("./service-fixtures.mjs");
       const { default: Service } =
         await import("../server/modules/services/Service.ts");
       const { Request: Bill } =

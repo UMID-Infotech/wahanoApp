@@ -4,7 +4,7 @@ import { releaseCoupon } from "../coupons/redemptions.js";
 import { model, Schema, Types } from "mongoose";
 import { createHash } from "node:crypto";
 import { Wallet, Batch, Ledger, Payment } from "./models.js";
-import { activeRules, baseline, safar } from "../rules/rules.js";
+import { activeRules, safar } from "../rules/rules.js";
 import { walletQuote, addMonthsIST } from "../rules/policy.js";
 import { enqueueEmail } from "../notifications/email.js";
 import { settings } from "../notifications/settings.js";
@@ -109,7 +109,6 @@ export async function calculate(
   commit: boolean,
   expected?: unknown,
 ) {
-  await baseline();
   const rules = await activeRules("wallet");
   const rate = rules.values;
   const id = new Types.ObjectId(),

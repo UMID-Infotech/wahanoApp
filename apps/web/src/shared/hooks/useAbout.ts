@@ -1,20 +1,17 @@
+import { apiRequest } from "@/shared/api/api";
+import { type WebsiteSections, websiteSectionsKey } from "@/shared/api/website";
 //
 // Loads the About section content the admin saved in /admin/about.
 //   - `isLoading`  : true until the first answer (or failure) arrives.
-//   - `about`      : the saved content; if nothing was saved yet, or the request fails, the
-//                    default content of about.json is used, so the section is never empty.
+//   - `about`      : the saved content; null if nothing was saved or the request fails.
 //
 // If the request fails, the reason is written to the browser console.
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 
-import aboutData from "@/shared/data/about.json";
-import { getAbout, type AboutInput } from "@/shared/api/aboutService";
+import { getAbout } from "@/shared/api/aboutService";
 
 export const ABOUT_QUERY_KEY = ["about"] as const;
-
-// about.json has the same shape as the database content
-const FALLBACK_ABOUT: AboutInput = aboutData;
 
 export function useAbout() {
   const { data, isPending, error } = useQuery({
@@ -30,15 +27,24 @@ export function useAbout() {
 
   useEffect(() => {
     if (error) {
-      console.error(
-        "[about] Could not load GET /api/about — showing the default content instead:",
-        error,
-      );
+      console.error("[about] Could not load GET /api/about:", error);
     }
   }, [error]);
 
   return {
-    about: data ?? FALLBACK_ABOUT,
+    about: data ?? null,
     isLoading: isPending,
   };
+}
+
+export function useWebsiteSections() {
+  return useQuery({
+    queryKey: websiteSectionsKey,
+    queryFn: async () =>
+      (
+        await apiRequest<{ sections: WebsiteSections | null }>(
+          "/api/website/sections",
+        )
+      ).sections,
+  }).data;
 }

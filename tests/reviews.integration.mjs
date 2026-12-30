@@ -100,7 +100,7 @@ test("review plans, eligibility, rides, ratings and moderation", async (t) => {
   const { default: Service } =
     await import("../server/modules/services/Service.ts");
   const { ensureServices } = await import("./service-fixtures.mjs");
-  const { baseline } = await import("../server/modules/rules/rules.ts");
+  const { baseline } = await import("./service-fixtures.mjs");
   const { Vehicle, Profile } =
     await import("../server/modules/operations/models.ts");
   const { Trial, Subscription, Review, Ride } =
@@ -665,7 +665,7 @@ test("review plans, eligibility, rides, ratings and moderation", async (t) => {
     perCustomer: 1,
   });
   const { Rules } = await import("../server/modules/operations/models.ts");
-  const { defaults } = await import("../server/modules/rules/policy.ts");
+  const { testRules: defaults } = await import("./service-fixtures.mjs");
   const rules = await Rules.create({
     ...defaults.commission,
     ...defaults.review,

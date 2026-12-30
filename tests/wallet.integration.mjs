@@ -133,8 +133,8 @@ test("wallet checkout, reservations, verified rewards and FIFO redemption", asyn
   const { createHmac } = await import("node:crypto");
   const { Wallet, Batch, Ledger, Payment } =
     await import("../server/modules/finance/models.ts");
-  const { baseline, activeRules } =
-    await import("../server/modules/rules/rules.ts");
+  const { baseline } = await import("./service-fixtures.mjs");
+  const { activeRules } = await import("../server/modules/rules/rules.ts");
   const { default: Coupon } =
     await import("../server/modules/coupons/Coupon.ts");
   const { Checkout } = await import("../server/modules/finance/wallet.ts");

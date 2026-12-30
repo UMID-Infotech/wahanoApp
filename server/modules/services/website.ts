@@ -1,7 +1,7 @@
 import { matchesCommercial, reviewCommercial } from "./publicOffers.js";
 import { Plan as ReviewPlan, Subscription } from "../reviews/models.js";
 import express, { type RequestHandler } from "express";
-import { isObjectIdOrHexString as validId } from "mongoose";
+import mongoose, { isObjectIdOrHexString as validId } from "mongoose";
 
 import {
   Activity,
@@ -46,6 +46,88 @@ function safeLink(v: string) {
     return false;
   }
 }
+// Optional presentation content. Never automatically create a default document.
+type Text = { en: string; hi: string; hinglish: string };
+type Benefit = { icon: string; title: Text; description: Text };
+type Sections = {
+  footerDescription: Text;
+  callbackTitle: Text;
+  callbackDescription: Text;
+  callbackEyebrow: Text;
+  benefits: Benefit[];
+};
+const sectionStore = () =>
+  mongoose.connection.collection<{ _id: string; sections: Sections }>(
+    "websiteSectionSettings",
+  );
+const sectionKey = { _id: "home" };
+const sectionText = (value: unknown): value is Text => {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const fields = value as Record<string, unknown>;
+  return ["en", "hi", "hinglish"].every(
+    (k) => typeof fields[k] === "string" && fields[k].length <= 1000,
+  );
+};
+const readSections: RequestHandler = async (_req, res) => {
+  res.set("Cache-Control", "no-store").json({
+    sections: (await sectionStore().findOne(sectionKey))?.sections ?? null,
+  });
+};
+publicWebsite.get("/sections", readSections);
+websiteAdmin.get("/website-sections", readSections);
+websiteAdmin.put("/website-sections", async (req, res) => {
+  if (req.user?.role !== "admin") {
+    res.sendStatus(403);
+    return;
+  }
+  const raw = req.body?.sections;
+  if (
+    !raw ||
+    ![
+      "footerDescription",
+      "callbackTitle",
+      "callbackDescription",
+      "callbackEyebrow",
+    ].every((k) => sectionText(raw[k])) ||
+    !Array.isArray(raw.benefits) ||
+    raw.benefits.length > 8 ||
+    !raw.benefits.every(
+      (b: Benefit) =>
+        b &&
+        ["shield", "medical", "family", "digital"].includes(b.icon) &&
+        sectionText(b.title) &&
+        sectionText(b.description) &&
+        b.title.en.trim(),
+    )
+  ) {
+    res
+      .status(400)
+      .json({ message: "Check the website text and benefit fields." });
+    return;
+  }
+  const text = (v: Text): Text => ({
+    en: v.en.trim(),
+    hi: v.hi.trim(),
+    hinglish: v.hinglish.trim(),
+  });
+  const sections: Sections = {
+    footerDescription: text(raw.footerDescription),
+    callbackTitle: text(raw.callbackTitle),
+    callbackDescription: text(raw.callbackDescription),
+    callbackEyebrow: text(raw.callbackEyebrow),
+    benefits: raw.benefits.map((b: Benefit) => ({
+      icon: b.icon,
+      title: text(b.title),
+      description: text(b.description),
+    })),
+  };
+  await sectionStore().updateOne(
+    sectionKey,
+    { $set: { sections } },
+    { upsert: true },
+  );
+  res.json({ sections });
+});
 publicWebsite.get("/", async (req, res) => {
   const mobile = req.query["channel"] === "mobile";
   const services = await Service.find(visible(mobile))

@@ -38,8 +38,8 @@ test("checkout registers the OTP driver once, safely transfers the session, and 
     await import("../server/modules/services/Service.ts");
   const { default: Plan } =
     await import("../server/modules/safar-suraksha/SafarSurakshaPlan.ts");
-  const { baseline, activeRules } =
-    await import("../server/modules/rules/rules.ts");
+  const { baseline } = await import("./service-fixtures.mjs");
+  const { activeRules } = await import("../server/modules/rules/rules.ts");
   await baseline();
   await User.init();
   const server = express()

@@ -28,8 +28,8 @@ test("own and public review profile: automatic eligibility, ratings, privacy, ex
     await import("../server/modules/reviews/models.ts");
   const { Profile, Vehicle } =
     await import("../server/modules/operations/models.ts");
-  const { baseline, activeRules } =
-    await import("../server/modules/rules/rules.ts");
+  const { baseline } = await import("./service-fixtures.mjs");
+  const { activeRules } = await import("../server/modules/rules/rules.ts");
   await baseline();
   const { id: rules } = await activeRules("review");
   const password = randomUUID();

@@ -6,7 +6,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
-import quickBenefitsData from "@/features/website/safar-suraksha/data/home/quick-benefits.json";
+import { useWebsiteSections } from "@/shared/hooks/useAbout";
 import { useSafarSurakshaText } from "@/features/website/safar-suraksha/i18n/useSafarSurakshaText";
 
 function getBenefitAppearance(type: string) {
@@ -51,11 +51,13 @@ function getBenefitAppearance(type: string) {
 export function QuickBenefitsSection() {
   const { getText } = useSafarSurakshaText();
 
+  const sections = useWebsiteSections();
+  if (!sections?.benefits.length) return null;
   return (
     <section className="bg-section">
       <div className="mx-auto max-w-7xl px-4 pt-0 pb-10 sm:px-6 sm:pt-8 sm:pb-12 lg:px-8 lg:pt-12 lg:pb-6">
         <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
-          {quickBenefitsData.items.map((item, index) => (
+          {sections.benefits.map((item, index) => (
             <BenefitCard
               key={index}
               icon={item.icon}

@@ -3,9 +3,6 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { mkdtemp, writeFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import mongoose from "mongoose";
 import { validateHosting } from "../server/config/hosting.ts";
 const run = promisify(execFile);
@@ -38,9 +35,7 @@ test("hosted server rejects unsafe or incomplete configuration", () => {
   ])
     assert.throws(() => validateHosting({ ...config, ...bad }));
 });
-test("legacy category import survives file removal, edits, reconnect and history audit", async (t) => {
-  const dir = await mkdtemp(join(tmpdir(), "categories-"));
-  process.env.EDUCATION_CATEGORIES_FILE = join(dir, "old.json");
+test("database categories survive edits, reconnect and history audit", async (t) => {
   const connect = () =>
     mongoose.connect(uri, { serverSelectionTimeoutMS: 3000 });
   await connect();
@@ -48,21 +43,17 @@ test("legacy category import survives file removal, edits, reconnect and history
     if (mongoose.connection.name === name)
       await mongoose.connection.dropDatabase();
     await mongoose.disconnect();
-    await rm(dir, { recursive: true, force: true });
   });
   const { readEducationCategories: read, saveEducationCategories: save } =
     await import("../server/modules/education/educationCategoryStore.ts");
-  await writeFile(
-    process.env.EDUCATION_CATEGORIES_FILE,
-    JSON.stringify({
-      categories: [{ id: "benefits", label: { en: "Original" } }],
-    }),
-  );
-  const labels = await read();
-  assert.equal(labels[1].label.en, "Original");
-  labels[1].label.en = "Updated";
+  assert.deepEqual(await read(), []);
+  const labels = [
+    {
+      id: "benefits",
+      label: { en: "Updated", hi: "Updated", hinglish: "Updated" },
+    },
+  ];
   await save(labels);
-  await rm(process.env.EDUCATION_CATEGORIES_FILE);
   await mongoose.disconnect();
   await connect();
   assert.deepEqual(await read(), labels);

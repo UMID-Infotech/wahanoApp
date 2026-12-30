@@ -247,3 +247,7 @@ Verified mobile TypeScript, 54 mobile tests, Android Expo production export, ser
 The global payment policy remains mandatory. Service terms are optional and share the global revision, history and single checkbox. Admin can create, edit or deactivate a service policy. Mobile and web show the applicable documents and preserve English fallback. A new publication invalidates older approvals across services. Existing payment verification is unchanged. Historical ServiceContent text is retained privately.
 
 Offline coverage includes missing, inactive and wrong-service policies, version conflicts, independent service updates and both mobile links. Real MongoDB, device and gateway checks remain pending.
+
+### WAHANO-CLEANUP-01 — inherited catalogue / content cleanup
+
+Removed two disconnected mobile images (login-hero.jpg and splash-icon.png), preserved Expo-configured and rendered images. Company context now handles an absent database configuration rather than receiving fabricated company data. No APK release or production changes.

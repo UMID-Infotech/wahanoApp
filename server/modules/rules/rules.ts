@@ -1,16 +1,16 @@
 import { Rules } from "../operations/models.js";
-import { defaults, type Scope, type Values } from "./policy.js";
+import { defaults, validate, type Scope, type Values } from "./policy.js";
 export const safar = "SAFAR_SURAKSHA";
 export function pick(scope: Scope, row: object) {
-  const values: Values = { ...defaults[scope] };
-  for (const key of Object.keys(values)) {
+  const values: Values = {};
+  for (const key of Object.keys(defaults[scope])) {
     const value = (row as Values)[key];
     if (typeof value === "boolean" || typeof value === "number")
       values[key] = value;
   }
   return values;
 }
-export async function activeRules<S extends Scope>(
+export async function findActiveRule<S extends Scope>(
   scope: S,
   code = "",
   at = new Date(),
@@ -25,33 +25,35 @@ export async function activeRules<S extends Scope>(
   })
     .sort({ effectiveAt: -1, version: -1 })
     .lean();
+  if (!row) return null;
+  const values = pick(scope, row);
+  if (!validate(scope, values))
+    throw Object.assign(
+      new Error(
+        "Saved business rules are incomplete or invalid. Configure " +
+          scope +
+          " in Business Rules.",
+      ),
+      { status: 409 },
+    );
   return {
-    version: row?.version ?? 0,
-    id: row?._id,
-    values: pick(
-      scope,
-      row ??
-        (reviewCommission
-          ? { agentPaise: 0, franchisePaise: 0, aboveTargetPaise: 0, target: 0 }
-          : {}),
-    ) as (typeof defaults)[S],
+    version: row.version,
+    id: row._id,
+    values: values as (typeof defaults)[S],
   };
 }
-export async function baseline() {
-  await Rules.init();
-  await Rules.updateOne(
-    { version: 1 },
-    {
-      $setOnInsert: {
-        version: 1,
-        effectiveAt: new Date(),
-        ...defaults.commission,
-        ...defaults.wallet,
-        ...defaults.review,
-        bonusTarget: 0,
-        bonusPaise: 0,
-      },
-    },
-    { upsert: true, timestamps: false },
-  );
+export async function activeRules<S extends Scope>(
+  scope: S,
+  code = "",
+  at = new Date(),
+) {
+  const rule = await findActiveRule(scope, code, at);
+  if (!rule)
+    throw Object.assign(
+      new Error(
+        "Configure " + scope + " in Business Rules before using this feature.",
+      ),
+      { status: 409 },
+    );
+  return rule;
 }

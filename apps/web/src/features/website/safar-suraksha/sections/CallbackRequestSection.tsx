@@ -1,3 +1,4 @@
+import { useWebsiteSections } from "@/shared/hooks/useAbout";
 import { useCompany } from "@/shared/api/companySettings";
 import {
   Building2,
@@ -35,6 +36,7 @@ const SUCCESS_TEXT = {
 
 export function CallbackRequestSection() {
   const company = useCompany();
+  const sections = useWebsiteSections();
   const { getText } = useSafarSurakshaText();
   const sectionRef = useRef<HTMLElement>(null);
 
@@ -124,15 +126,15 @@ export function CallbackRequestSection() {
               <div className="relative z-10">
                 <div className="flex items-center gap-2 text-sm font-black uppercase tracking-[0.12em] text-brand-100 lg:text-xs lg:tracking-[0.18em]">
                   <PhoneCall className="h-4 w-4" />
-                  {getText(callbackData.eyebrow)}
+                  {getText(sections?.callbackEyebrow)}
                 </div>
 
                 <h2 className="mt-2.5 max-w-2xl text-[1.7rem] font-black leading-[1.12] tracking-[-0.04em] sm:mt-5 sm:text-4xl lg:text-[2.8rem] lg:leading-[1.08]">
-                  {getText(callbackData.title)}
+                  {getText(sections?.callbackTitle)}
                 </h2>
 
                 <p className="mt-5 hidden max-w-xl text-base leading-7 text-brand-50/90 lg:block">
-                  {getText(callbackData.description)}
+                  {getText(sections?.callbackDescription)}
                 </p>
               </div>
             </div>

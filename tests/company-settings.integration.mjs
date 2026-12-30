@@ -4,7 +4,7 @@ import mongoose from "mongoose";
 import { randomUUID } from "node:crypto";
 import express from "express";
 import cookieParser from "cookie-parser";
-test("Company settings auto-initialize, authorization, save, public projection and notification recipients", async (t) => {
+test("Company settings explicit initialization, authorization, save, public projection and notification recipients", async (t) => {
   process.argv.push("--demo");
   process.env.JWT_SECRET = randomUUID();
   process.env.WAHANO_ADMIN_EMAILS = "old@example.test";
@@ -22,7 +22,7 @@ test("Company settings auto-initialize, authorization, save, public projection a
   const { default: auth } =
     await import("../server/modules/auth/authRoutes.ts");
   const { default: User } = await import("../server/modules/users/User.ts");
-  const { publicCompany, initializeCompany, readCompany, adminRecipients } =
+  const { publicCompany, readCompany, adminRecipients } =
     await import("../server/modules/company/settings.ts");
   const { enqueueEmail, processOne } =
     await import("../server/modules/notifications/email.ts");
@@ -84,15 +84,39 @@ test("Company settings auto-initialize, authorization, save, public projection a
   await request("/admin/company-settings", "GET", undefined, staff, 403);
   const col = mongoose.connection.db.collection("wahanoAPP");
   await col.insertOne({ _id: "old-record", untouched: true });
-  assert.equal(await initializeCompany(), null);
+  assert.equal(await readCompany(), null);
   await request("/admin/company-settings", "GET", undefined, owner, 409);
   assert.equal((await col.findOne({ _id: "old-record" })).untouched, true);
   await col.deleteOne({ _id: "old-record" });
+  const missing = await request(
+    "/admin/company-settings",
+    "GET",
+    undefined,
+    owner,
+  );
+  assert.equal(missing.company, null);
+  assert.equal(await col.countDocuments(), 0);
+  assert.equal((await request("/public")).company, null);
   const initial = (
-    await request("/admin/company-settings", "GET", undefined, owner)
+    await request(
+      "/admin/company-settings",
+      "PUT",
+      {
+        version: -1,
+        brandName: "Test Company",
+        companyName: "Example Test Company",
+        websiteUrl: "https://example.test",
+        callingNumber: "+919001000001",
+        whatsappNumber: "+919001000002",
+        grievanceNumber: "+919001000003",
+        supportEmail: "support@example.test",
+        address: "Example address",
+        cin: "",
+        logoUrl: "https://ik.imagekit.io/wahano/test.png",
+      },
+      owner,
+    )
   ).company;
-  assert.equal(initial.callingNumber, "+919403891081");
-  assert.equal(initial.grievanceNumber, "+917505235045");
   assert.deepEqual(initial.adminEmails, ["old@example.test"]);
   assert.equal(await col.countDocuments(), 1);
   const { adminEmails, ...editable } = initial;
@@ -125,7 +149,7 @@ test("Company settings auto-initialize, authorization, save, public projection a
   assert.equal(saved.version, 1);
   assert.deepEqual(saved.adminEmails, adminEmails);
   assert.equal(saved.callingNumber, "+919999999999");
-  assert.equal((await initializeCompany()).brandName, "Example Brand");
+  assert.equal((await readCompany()).brandName, "Example Brand");
   await request("/admin/company-settings", "PUT", data, owner, 409);
   const publicData = (await request("/public")).company;
   assert.equal(publicData.brandName, "Example Brand");
