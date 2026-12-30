@@ -1,4 +1,4 @@
-import { retryCombo } from "../../api/paymentRequests";
+import { checkPayment, retryCombo } from "../../api/paymentRequests";
 import { useRef, useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
@@ -129,20 +129,43 @@ function Details({ user, id }: { user: SessionUser; id: string }) {
       setBusy(false);
     }
   }
+  const [interrupted, setInterrupted] = useState("");
+  const reference =
+    interrupted || bill?.history?.find((h) => h.orderId)?.orderId;
+  async function check(id: string) {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    setMessage("Checking payment. Do not pay again.");
+    try {
+      const result = await checkPayment(id);
+      if (result.status === "confirmed") {
+        setConfirmed(true);
+        setPending(undefined);
+      }
+      if (
+        result.status === "open" ||
+        result.status === "failed" ||
+        result.status === "confirmed"
+      )
+        setInterrupted("");
+      setMessage(result.message);
+    } catch {
+      setMessage(
+        "Verification pending. Do not pay again. Check Payment History later.",
+      );
+    } finally {
+      await refresh();
+      lock.current = false;
+      setBusy(false);
+    }
+  }
   function finish(e: GatewayEvent) {
     setOrder(undefined);
     if (e.type === "success") void verify(e);
-    else if (e.type === "failed" && e.paymentId && order)
-      void verify({
-        type: "failed",
-        orderId: order.orderId,
-        paymentId: e.paymentId,
-      });
-    else {
-      setMessage(
-        "Checkout interrupted. If money was debited, do not pay again. Check payment history or contact support.",
-      );
-      void refresh();
+    else if (order) {
+      setInterrupted(order.orderId);
+      void check(order.orderId);
     }
   }
   return (
@@ -273,11 +296,18 @@ function Details({ user, id }: { user: SessionUser; id: string }) {
               ))}
             </View>
           ) : null}
-          {!paid && payable(bill) && (
+          {!paid && reference && !order && (
+            <Button
+              label="Check Payment Status"
+              disabled={busy || loading}
+              onPress={() => void check(reference)}
+            />
+          )}
+          {!paid && payable(bill) && !interrupted && (
             <>
               <AppText size="sm">
-                Wallet coins cannot be used for this request. Payment does not
-                activate a service or subscription.
+                Wallet coins cannot be used for this request. If already
+                debited, check payment status before retrying.
               </AppText>
               {!pending && !order && (
                 <PaymentConsent consent={consent} disabled={busy || loading} />

@@ -91,3 +91,13 @@ export async function reconcileBill(id: string, result: Result) {
     throw Error("Confirmation pending");
   return response.status;
 }
+
+export async function checkPayment(orderId: string) {
+  return apiRequest<{
+    status: "confirmed" | "pending" | "failed" | "review" | "open";
+    message: string;
+  }>("/api/driver/payments/" + encodeURIComponent(orderId) + "/check", {
+    method: "POST",
+    timeoutMs: 45000,
+  });
+}

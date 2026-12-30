@@ -18,6 +18,9 @@ export const Payment = model(
   "PaymentTransaction",
   new Schema(
     {
+      recoveryAt: { type: Date, select: false, index: { sparse: true } },
+      recoveryUntil: { type: Date, select: false },
+      checkedAt: { type: Date, select: false },
       termsAcceptances: { type: [acceptanceSchema], default: undefined },
       driver,
       service,
@@ -96,6 +99,7 @@ export const Request = model(
       status: choice("pending", "paid", "failed", "cancelled"),
       combo: { type: Schema.Types.Mixed, select: false },
       comboValidityDays: Number,
+      activatingUntil: Date,
       comboPending: { type: [String], default: undefined },
       requestedBy: ref("User"),
       requestKey: { type: String, unique: true, sparse: true },

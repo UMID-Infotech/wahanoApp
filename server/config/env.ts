@@ -95,6 +95,7 @@ export const env = {
   IMAGEKIT_PRIVATE_KEY: integration("IMAGEKIT_PRIVATE_KEY").trim(),
   IMAGEKIT_PUBLIC_KEY: integration("IMAGEKIT_PUBLIC_KEY").trim(),
   // Razorpay (payments). Optional at startup; payment is unavailable until both are set.
+  RAZORPAY_WEBHOOK_SECRET: integration("RAZORPAY_WEBHOOK_SECRET"),
   RAZORPAY_KEY_ID: integration("RAZORPAY_KEY_ID"),
   RAZORPAY_KEY_SECRET: integration("RAZORPAY_KEY_SECRET"),
   // Lawyered platform (driver is registered there as a subscriber after a successful payment).

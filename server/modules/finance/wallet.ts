@@ -18,7 +18,7 @@ import { toPaise } from "../../integrations/razorpay/razorpayService.js";
 import type { PreparedOrder } from "../safar-suraksha/safarSurakshaApplicationController.js";
 
 export class WalletError extends Error {}
-// Snapshot the server's calculation at checkout. No driver contact data or gateway secrets.
+// Recovery details are excluded from normal reads and removed on settlement.
 const oid = Schema.Types.ObjectId;
 export const Checkout = model(
   "WalletCheckout",
@@ -34,6 +34,10 @@ export const Checkout = model(
       },
       outcomeAt: Date,
       failedPaymentId: String,
+      recoveryAt: { type: Date, select: false, index: { sparse: true } },
+      recoveryUntil: { type: Date, select: false },
+      checkedAt: { type: Date, select: false },
+      recoveryDriver: { type: Schema.Types.Mixed, select: false },
       reportToken: { type: String, select: false },
       fingerprint: { type: String, required: true },
       plan: Schema.Types.Mixed,
@@ -324,7 +328,13 @@ export async function settle(t: Ticket, app: SafarSurakshaApplicationDocument) {
   );
   const spent = await postCoins(t, wallet, at, !!app.payment);
   if (t.coupon) await releaseCoupon(String(t._id));
-  await Checkout.updateOne({ _id: t._id }, { state: "complete" });
+  await Checkout.updateOne(
+    { _id: t._id },
+    {
+      $set: { state: "complete" },
+      $unset: { recoveryDriver: 1, recoveryAt: 1, reportToken: 1 },
+    },
+  );
   await Wallet.updateOne(
     { hold: t._id },
     { $unset: { hold: 1, reserved: 1, holdUntil: 1 } },

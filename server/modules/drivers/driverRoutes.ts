@@ -20,6 +20,10 @@ import { authorizeRoles, protect } from "../../middleware/authMiddleware.js";
 const router = express.Router();
 
 router.use(protect, authorizeRoles(ROLES.DRIVER));
+router.post("/payments/:orderId/check", async (req, res) => {
+  const { checkOrder } = await import("../finance/recovery.js");
+  await checkOrder(req, res, req.user!._id);
+});
 router.use("/notifications", driverNotifications);
 router.use("/complaints", driverComplaints);
 router.use("/payment-requests", driverRequests);

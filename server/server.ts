@@ -74,6 +74,14 @@ app.use((req, _res, next) => {
   next();
 });
 
+app.post(
+  "/api/webhooks/razorpay",
+  express.raw({ type: "application/json", limit: "256kb", inflate: false }),
+  async (req, res) => {
+    const { webhook } = await import("./modules/finance/recovery.js");
+    await webhook(req, res);
+  },
+);
 // Parse JSON only for the API. The website handler reads its own request bodies.
 app.use("/api/admin/global-terms", express.json({ limit: "600kb" }));
 app.use("/api", express.json());
@@ -424,6 +432,10 @@ const startServer = async (): Promise<void> => {
     void selfTestWebsite();
     if (env.jobs === "inline") {
       if (!env.demo) startLawyeredRetryWorker();
+      if (!env.demo)
+        void import("./modules/finance/recovery.js").then((m) =>
+          m.startRecovery(),
+        );
       startNotificationWorker();
       startDriverEvents();
     }

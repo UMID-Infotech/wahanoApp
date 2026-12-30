@@ -366,6 +366,14 @@ function validDay(s: string) {
     new Date(s).toISOString().startsWith(s)
   );
 }
+payments.post("/:orderId/verify", async (req, res) => {
+  if (req.user?.role !== "admin") {
+    res.sendStatus(403);
+    return;
+  }
+  const { checkOrder } = await import("../finance/recovery.js");
+  await checkOrder(req, res);
+});
 payments.get("/balances", async (req, res) => {
   const service = req.query.serviceId;
   const product =

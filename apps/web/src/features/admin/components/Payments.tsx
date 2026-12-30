@@ -123,6 +123,30 @@ export function Payments() {
   );
 }
 function Transactions({ allowExport }: { allowExport: boolean }) {
+  const { user } = useAuth();
+  const [checking, setChecking] = useState("");
+  const [result, setResult] = useState<{ id: string; message: string }>();
+  async function verify(orderId: string) {
+    if (checking) return;
+    setChecking(orderId);
+    setResult(undefined);
+    try {
+      const reply = await apiRequest<{ message: string }>(
+        endpoint + "/" + encodeURIComponent(orderId) + "/verify",
+        { method: "POST" },
+      );
+      setResult({ id: orderId, message: reply.message });
+      await refetch();
+    } catch (error) {
+      setResult({
+        id: orderId,
+        message:
+          error instanceof Error ? error.message : "Verification unavailable.",
+      });
+    } finally {
+      setChecking("");
+    }
+  }
   const [exportError, showError] = useState("");
 
   const [filters, set] = useState(initial);
@@ -425,6 +449,25 @@ function Transactions({ allowExport }: { allowExport: boolean }) {
                     </span>
                   </span>
                 </button>
+                {user?.role === "admin" &&
+                  r.orderId?.startsWith("order_") &&
+                  ["pending", "failed", "cancelled", "unverified"].includes(
+                    r.status,
+                  ) && (
+                    <Button
+                      className="mt-2"
+                      variant="outline"
+                      disabled={!!checking}
+                      onClick={() => void verify(r.orderId!)}
+                    >
+                      {checking === r.orderId ? "Verifying…" : "Verify Payment"}
+                    </Button>
+                  )}
+                {result && result.id === r.orderId && (
+                  <p role="status" className="mt-2">
+                    {result.message}
+                  </p>
+                )}
                 {id === r.id && (
                   <div className="mt-4 space-y-4 rounded-xl bg-muted p-4">
                     <dl className="grid gap-4 sm:grid-cols-3">

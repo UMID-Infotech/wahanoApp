@@ -295,12 +295,10 @@ export function checkoutRoutes(gateway: typeof razorpay) {
         throw error;
       });
       if (!rule?.id) {
-        res
-          .status(409)
-          .json({
-            message:
-              "Wallet rules are missing or invalid. Please contact support.",
-          });
+        res.status(409).json({
+          message:
+            "Wallet rules are missing or invalid. Please contact support.",
+        });
         return;
       }
       const lease = new Date(Date.now() + 120000);
@@ -348,6 +346,7 @@ export function checkoutRoutes(gateway: typeof razorpay) {
           rules: rule.id,
           gateway: "razorpay",
           orderId: order.id,
+          recoveryAt: new Date(Date.now() + 30000),
           status: "pending",
           pricePaise: bill.amountPaise,
           amountPaise: bill.amountPaise,
@@ -433,181 +432,200 @@ export function checkoutRoutes(gateway: typeof razorpay) {
         res.status(400).json({ message: "Invalid payment signature." });
         return;
       }
-      const b = await Bill.findOne({
-        _id: id,
-        driver,
-        status: { $ne: "cancelled" },
-      });
-      const p =
-        b &&
-        (await Payment.findOne({
-          request: id,
-          subscription: null,
-          application: null,
+      try {
+        const status = await settleBill(
           driver,
+          String(id),
           orderId,
-          service: b.service,
-          amountPaise: b.amountPaise,
-          gateway: "razorpay",
-        }));
-      if (!p || !b) {
-        res.status(404).json({ message: "Order unavailable." });
-        return;
-      }
-      if (failureOnly && p.status === "successful") {
-        res
-          .status(409)
-          .json({ message: "Payment already confirmed. Refresh the request." });
-        return;
-      }
-      let status = "paid";
-      if (p.status === "successful") {
-        if (p.paymentId !== paymentId || !p.verifiedAt) {
-          res.status(409).json({ message: "Payment mismatch." });
-          return;
-        }
-      } else {
-        let result;
-        try {
-          result = await gateway.fetchRazorpayPayment(paymentId);
-          if (failureOnly && result.status !== "failed") {
-            res
-              .status(409)
-              .json({ message: "Failure not confirmed. Refresh the request." });
-            return;
-          }
-          // Never call capture until the gateway confirms ownership, currency and amount.
-          if (
-            result.status === "authorized" &&
-            matchesPayment(result, paymentId, orderId, b.amountPaise)
-          ) {
-            const until = new Date(Date.now() + 120000);
-            const lease = await Bill.findOneAndUpdate(
-              {
-                _id: b._id,
-                driver,
-                status: { $in: ["pending", "failed"] },
-                $or: [
-                  { capturingUntil: null },
-                  { capturingUntil: { $lt: new Date() } },
-                ],
-              },
-              { $set: { capturingUntil: until } },
-            );
-            if (!lease) {
-              res
-                .status(409)
-                .json({ message: "Check the current payment status." });
-              return;
-            }
-            try {
-              const current = await gateway.fetchRazorpayPayment(paymentId);
-              result =
-                current.status === "authorized" &&
-                matchesPayment(current, paymentId, orderId, b.amountPaise)
-                  ? await gateway.captureRazorpayPayment(
-                      paymentId,
-                      b.amountPaise,
-                    )
-                  : current;
-            } finally {
-              await Bill.updateOne(
-                { _id: id, capturingUntil: until },
-                { $unset: { capturingUntil: 1 } },
-              );
-            }
-          }
-        } catch {
-          res
-            .status(502)
-            .json({ message: "Verification unavailable. Retry later." });
-          return;
-        }
-        if (
-          !matchesPayment(result, paymentId, orderId, b.amountPaise) ||
-          !["captured", "failed"].includes(result.status)
-        ) {
-          res.status(409).json({ message: "Payment not confirmed." });
-          return;
-        }
-        status = result.status === "captured" ? "paid" : "failed";
-        const updated = await Payment.updateOne(
-          { _id: p._id, status: { $in: ["pending", "failed"] } },
-          {
-            $set:
-              status === "paid"
-                ? { status: "successful", paymentId, verifiedAt: new Date() }
-                : { status: "failed" },
-          },
+          paymentId,
+          failureOnly,
+          gateway,
         );
-        if (
-          !updated.matchedCount &&
-          !(await Payment.exists({
-            _id: p._id,
-            status: "successful",
-            paymentId,
-            verifiedAt: { $ne: null },
-          }))
-        ) {
-          res.status(409).json({ message: "Payment changed. Refresh." });
-          return;
-        }
+        res.json({ status });
+      } catch (error) {
+        if (!(error instanceof BillCheckError)) throw error;
+        res.status(error.status).json({ message: error.message });
       }
-      const changed = await dispatch(p, {
-        request: () =>
-          Bill.findOneAndUpdate(
-            {
-              _id: id,
-              driver,
-              status: { $in: ["pending", "failed"] },
-              ...(status === "failed"
-                ? { "history.paymentId": { $ne: paymentId } }
-                : {}),
-            },
-            {
-              $set: { status },
-              $push: {
-                history: {
-                  paymentId,
-                  orderId,
-                  ...event(
-                    status,
-                    driver,
-                    status === "paid"
-                      ? "Verified capture"
-                      : "Gateway confirmed failure",
-                  ),
-                },
-              },
-            },
-            { returnDocument: "after" },
-          ),
-      });
-      const latest = changed ?? (await Bill.findById(id).orFail());
-      if (latest.status === "paid" && latest.comboPending?.length) {
-        const { activateCombo } = await import("../services/combo.js");
-        await activateCombo(String(id), driver).catch(() =>
-          console.warn("Combo activation pending", id),
-        );
-      }
-      if (changed)
-        await alertAdmin(
-          "request." + status,
-          String(id) + ":" + paymentId,
-          status === "paid"
-            ? "Payment request verified"
-            : "Payment request failed",
-          "Payments · Request " +
-            id +
-            " · ₹" +
-            (latest.amountPaise / 100).toFixed(2),
-          { service: latest.service },
-        );
-      await notify(latest);
-      res.json({ status: latest.status });
     };
   router.post("/:id/verify", reconcile(false));
   router.post("/:id/failure", reconcile(true));
   return router;
 }
 driverRequests.use(checkoutRoutes(razorpay));
+
+class BillCheckError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+export async function settleBill(
+  driver: Types.ObjectId,
+  id: string,
+  orderId: string,
+  paymentId: string,
+  failureOnly = false,
+  gateway: typeof razorpay = razorpay,
+) {
+  const b = await Bill.findOne({
+    _id: id,
+    driver,
+    status: { $ne: "cancelled" },
+  });
+  const p =
+    b &&
+    (await Payment.findOne({
+      request: id,
+      subscription: null,
+      application: null,
+      driver,
+      orderId,
+      service: b.service,
+      amountPaise: b.amountPaise,
+      gateway: "razorpay",
+    }));
+  if (!p || !b) {
+    throw new BillCheckError(404, "Order unavailable.");
+  }
+  if (failureOnly && p.status === "successful") {
+    throw new BillCheckError(
+      409,
+      "Payment already confirmed. Refresh the request.",
+    );
+  }
+  let status = "paid";
+  if (p.status === "successful") {
+    if (p.paymentId !== paymentId || !p.verifiedAt) {
+      throw new BillCheckError(409, "Payment mismatch.");
+    }
+  } else {
+    let result;
+    try {
+      result = await gateway.fetchRazorpayPayment(paymentId);
+      if (failureOnly && result.status !== "failed") {
+        throw new BillCheckError(
+          409,
+          "Failure not confirmed. Refresh the request.",
+        );
+      }
+      // Never call capture until the gateway confirms ownership, currency and amount.
+      if (
+        result.status === "authorized" &&
+        matchesPayment(result, paymentId, orderId, b.amountPaise)
+      ) {
+        const until = new Date(Date.now() + 120000);
+        const lease = await Bill.findOneAndUpdate(
+          {
+            _id: b._id,
+            driver,
+            status: { $in: ["pending", "failed"] },
+            $or: [
+              { capturingUntil: null },
+              { capturingUntil: { $lt: new Date() } },
+            ],
+          },
+          { $set: { capturingUntil: until } },
+        );
+        if (!lease) {
+          throw new BillCheckError(409, "Check the current payment status.");
+        }
+        try {
+          const current = await gateway.fetchRazorpayPayment(paymentId);
+          result =
+            current.status === "authorized" &&
+            matchesPayment(current, paymentId, orderId, b.amountPaise)
+              ? await gateway.captureRazorpayPayment(paymentId, b.amountPaise)
+              : current;
+        } finally {
+          await Bill.updateOne(
+            { _id: id, capturingUntil: until },
+            { $unset: { capturingUntil: 1 } },
+          );
+        }
+      }
+    } catch (error) {
+      if (error instanceof BillCheckError) throw error;
+      throw new BillCheckError(502, "Verification unavailable. Retry later.");
+    }
+    if (
+      !matchesPayment(result, paymentId, orderId, b.amountPaise) ||
+      result.amount_refunded ||
+      !["captured", "failed"].includes(result.status)
+    ) {
+      throw new BillCheckError(409, "Payment not confirmed.");
+    }
+    status = result.status === "captured" ? "paid" : "failed";
+    const updated = await Payment.updateOne(
+      { _id: p._id, status: { $in: ["pending", "failed"] } },
+      {
+        $set:
+          status === "paid"
+            ? { status: "successful", paymentId, verifiedAt: new Date() }
+            : { status: "failed" },
+      },
+    );
+    if (
+      !updated.matchedCount &&
+      !(await Payment.exists({
+        _id: p._id,
+        status: "successful",
+        paymentId,
+        verifiedAt: { $ne: null },
+      }))
+    ) {
+      throw new BillCheckError(409, "Payment changed. Refresh.");
+    }
+  }
+  const changed = await dispatch(p, {
+    request: () =>
+      Bill.findOneAndUpdate(
+        {
+          _id: id,
+          driver,
+          status: { $in: ["pending", "failed"] },
+          ...(status === "failed"
+            ? { "history.paymentId": { $ne: paymentId } }
+            : {}),
+        },
+        {
+          $set: { status },
+          $push: {
+            history: {
+              paymentId,
+              orderId,
+              ...event(
+                status,
+                driver,
+                status === "paid"
+                  ? "Verified capture"
+                  : "Gateway confirmed failure",
+              ),
+            },
+          },
+        },
+        { returnDocument: "after" },
+      ),
+  });
+  const latest = changed ?? (await Bill.findById(id).orFail());
+  if (latest.status === "paid" && latest.comboPending?.length) {
+    const { activateCombo } = await import("../services/combo.js");
+    await activateCombo(String(id), driver).catch(() =>
+      console.warn("Combo activation pending", id),
+    );
+  }
+  if (changed)
+    await alertAdmin(
+      "request." + status,
+      String(id) + ":" + paymentId,
+      status === "paid" ? "Payment request verified" : "Payment request failed",
+      "Payments · Request " +
+        id +
+        " · ₹" +
+        (latest.amountPaise / 100).toFixed(2),
+      { service: latest.service },
+    );
+  await notify(latest);
+  return latest.status;
+}

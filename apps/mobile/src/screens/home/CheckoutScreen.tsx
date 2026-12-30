@@ -1,3 +1,4 @@
+import { checkPayment } from "../../api/paymentRequests";
 import { useEffect, useRef, useState } from "react";
 import {
   ScrollView,
@@ -21,7 +22,6 @@ import RazorpayModal from "../../components/payments/RazorpayModal";
 import type { GatewayEvent } from "../../components/payments/gatewayBridge";
 import {
   beginPurchase,
-  dismissPurchase,
   previewPurchase,
   saveCheckoutContact,
   validQuote,
@@ -535,38 +535,32 @@ function PurchaseForm({
       await confirm(active, event.proof);
       return;
     }
+    await checkOriginal(active);
+  }
+  async function checkOriginal(active: PaymentAttempt) {
+    setGatewayOpen(false);
+    setFailedAttempt(true);
     await run(async () => {
-      if (event.type === "failed") {
-        setFailedAttempt(true);
-        if (
-          !event.paymentId ||
-          !(await dismissPurchase(active, event.paymentId))
-        ) {
-          setMessage(
-            "Payment status could not be confirmed. Do not pay again. Check this order with support.",
-          );
-          return;
+      setMessage("Verifying your payment. Do not pay again.");
+      try {
+        const result = await checkPayment(active.order.orderId);
+        if (result.status === "open" && !proof) setFailedAttempt(false);
+        if (result.status === "confirmed") {
+          setReceipt({ providerPending: active.input.kind === "safar" });
+          setAttempt(undefined);
+          setProof(undefined);
+        } else if (result.status === "failed") {
+          setQuoted(undefined);
+          setAttempt(undefined);
+          setProof(undefined);
+          setFailedAttempt(false);
         }
-      } else {
-        setFailedAttempt(true);
-        const released = await dismissPurchase(active);
-        if (!released) {
-          setMessage(
-            "Payment status could not be confirmed. Check the order reference.",
-          );
-          return;
-        }
+        setMessage(result.message);
+      } catch {
+        setMessage(
+          "Payment confirmation pending. Do not pay again. You can close this screen and check Payment History later.",
+        );
       }
-      setAttempt(undefined);
-      setQuoted(undefined);
-      setFailedAttempt(false);
-      setMessage(
-        event.type === "failed"
-          ? "Payment failed. Review your total to try again."
-          : event.type === "dismiss"
-            ? "Payment cancelled."
-            : "Razorpay could not open. Review your total to retry.",
-      );
     });
   }
   const prefill = {
@@ -777,6 +771,21 @@ function PurchaseForm({
                 disabled={busy || gatewayOpen}
               />
             )}
+            {attempt && !gatewayOpen && (
+              <>
+                <Button
+                  fullWidth
+                  label={busy ? "Checking…" : "Check Payment Status"}
+                  disabled={busy}
+                  onPress={() => void checkOriginal(attempt)}
+                />
+                <Button
+                  variant="light"
+                  label="Payment History"
+                  onPress={() => router.push("/payment-history")}
+                />
+              </>
+            )}
             {proof && attempt ? (
               <Button
                 fullWidth
@@ -860,8 +869,7 @@ function PurchaseForm({
           prefill={prefill}
           onResult={(e) => void result(e)}
           onInterrupted={() => {
-            setGatewayOpen(false);
-            setMessage("Payment status unknown. Do not create another order.");
+            void checkOriginal(attempt);
           }}
         />
       )}

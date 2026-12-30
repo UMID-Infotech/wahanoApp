@@ -16,6 +16,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { env } from "../../config/env.js";
 import {
   captureRazorpayPayment,
+  orderAttempts,
   createRazorpayOrder,
   fetchRazorpayPayment,
   isRazorpayConfigured,
@@ -56,7 +57,7 @@ const unlock = async (id: Types.ObjectId) => {
   );
   await releaseCoupon(String(id));
 };
-async function cancel(id: Types.ObjectId, status = "cancelled") {
+export async function cancel(id: Types.ObjectId, status = "cancelled") {
   const result = await Subscription.updateOne(
     { _id: id, status: "pending", settlingAt: null, verifyingUntil: null },
     { $set: { status }, $unset: { pendingDriver: 1 } },
@@ -295,7 +296,24 @@ subscriptions.post("/order", requireTerms, async (req, res) => {
       expires: { $lte: new Date() },
       settlingAt: null,
     });
-    if (stale) await cancel(stale._id);
+    if (stale) {
+      const original = await Payment.findOne({
+        _id: stale._id,
+        driver,
+        gateway: "razorpay",
+      });
+      if (
+        original &&
+        (original.status === "successful" ||
+          (await orderAttempts(original.orderId)).some(
+            (a) => a.status !== "failed",
+          ))
+      )
+        throw new QuoteError(
+          "Check the earlier order in Payment History before starting another purchase.",
+        );
+      await cancel(stale._id);
+    }
     const {
       snapshot: s,
       summary,
@@ -392,6 +410,7 @@ subscriptions.post("/order", requireTerms, async (req, res) => {
       amountPaise: summary.total,
       costPaise: s.terms.costPaise,
       commissionPaise: 0,
+      recoveryAt: order ? new Date(Date.now() + 30000) : undefined,
       orderId: order?.id ?? "review_free_" + id,
       gateway: order ? "razorpay" : "wallet",
     });
@@ -446,7 +465,7 @@ subscriptions.post("/dismiss", async (req, res) => {
         failure(e, res);
         return;
       }
-    } else await cancel(p.subscription);
+    } // Closing a window is not proof of failure.
   }
   const released = Boolean(
     p &&
@@ -464,7 +483,6 @@ subscriptions.post("/verify", async (req, res) => {
     razorpaySignature: signature,
   } = req.body ?? {};
   const driver = req.user!._id;
-  let lease: Sub | null = null;
   try {
     if (
       typeof orderId !== "string" ||
@@ -475,6 +493,20 @@ subscriptions.post("/verify", async (req, res) => {
       res.status(400).json({ message: "Invalid payment signature." });
       return;
     }
+    await settleReview(driver, orderId, paymentId);
+    res.json({ activated: true });
+  } catch (e) {
+    failure(e, res);
+  }
+});
+
+export async function settleReview(
+  driver: Types.ObjectId,
+  orderId: string,
+  paymentId: string,
+) {
+  let lease: Sub | null = null;
+  try {
     const p = await Payment.findOne({
       driver,
       orderId,
@@ -494,7 +526,7 @@ subscriptions.post("/verify", async (req, res) => {
     if (!row) throw conflict();
     if (row.status === "active" || row.status === "expired") {
       if (p.paymentId !== paymentId) throw conflict();
-      res.json({ activated: true });
+
       return;
     }
     lease = await Subscription.findOneAndUpdate(
@@ -515,7 +547,7 @@ subscriptions.post("/verify", async (req, res) => {
     let payment = await fetchRazorpayPayment(paymentId);
     const matches = () =>
       matchesPayment(payment, paymentId, orderId, p.amountPaise);
-    if (!matches())
+    if (!matches() || payment.amount_refunded || payment.status === "refunded")
       throw new QuoteError("Payment details do not match this order.");
     if (payment.status === "failed" && !lease.settlingAt) {
       await Subscription.updateOne(
@@ -532,7 +564,7 @@ subscriptions.post("/verify", async (req, res) => {
       lease.expires > new Date()
     )
       payment = await captureRazorpayPayment(paymentId, p.amountPaise);
-    if (!matches() || payment.status !== "captured")
+    if (!matches() || payment.amount_refunded || payment.status !== "captured")
       throw new QuoteError("Payment has not been confirmed.");
     if (lease.status !== "pending")
       await Subscription.updateOne(
@@ -540,7 +572,6 @@ subscriptions.post("/verify", async (req, res) => {
         { $set: { pendingDriver: driver, status: "pending" } },
       );
     await finish(lease, p, paymentId);
-    res.json({ activated: true });
   } catch (e) {
     // Release before responding so an immediate corrected retry can acquire the lease.
     if (lease)
@@ -548,9 +579,9 @@ subscriptions.post("/verify", async (req, res) => {
         { _id: lease._id, verifyingUntil: lease.verifyingUntil },
         { $unset: { verifyingUntil: 1 } },
       );
-    failure(e, res);
+    throw e;
   }
-});
+}
 
 export async function grantSubscription(
   id: Sub["_id"],

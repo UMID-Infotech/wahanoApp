@@ -173,11 +173,9 @@ export async function checkCombo(b: InstanceType<typeof Bill>, res: Response) {
     total(s) !== b.amountPaise ||
     !b.requestKey?.endsWith(":" + s.updatedAt.getTime())
   ) {
-    res
-      .status(409)
-      .json({
-        message: "Combo changed or unavailable. Please reopen the service.",
-      });
+    res.status(409).json({
+      message: "Combo changed or unavailable. Please reopen the service.",
+    });
     return false;
   }
   try {
@@ -319,6 +317,36 @@ function comboFailure(e: unknown, res: Response) {
   });
 }
 export async function activateCombo(id: string, driver: Types.ObjectId) {
+  const until = new Date(Date.now() + 180000);
+  const claim = await Bill.findOneAndUpdate(
+    {
+      _id: id,
+      driver,
+      status: "paid",
+      "comboPending.0": { $exists: true },
+      $or: [
+        { activatingUntil: null },
+        { activatingUntil: { $lt: new Date() } },
+      ],
+    },
+    { $set: { activatingUntil: until } },
+  );
+  if (!claim)
+    return (
+      await Bill.findOne({ _id: id, driver, status: "paid" }).select(
+        "comboPending",
+      )
+    )?.comboPending;
+  try {
+    return await provisionCombo(id, driver);
+  } finally {
+    await Bill.updateOne(
+      { _id: id, activatingUntil: until },
+      { $unset: { activatingUntil: 1 } },
+    );
+  }
+}
+async function provisionCombo(id: string, driver: Types.ObjectId) {
   const b = await Bill.findOne({
     _id: id,
     driver,
