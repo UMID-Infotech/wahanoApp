@@ -1,4 +1,4 @@
-import type { RequestHandler } from "express";
+import type { RequestHandler, Response } from "express";
 import { isRestricted } from "../modules/operations/accessPolicy.js";
 import jwt from "jsonwebtoken";
 
@@ -11,6 +11,19 @@ export const AUTH_COOKIE_NAME = "token";
 export interface AuthTokenPayload {
   userId: string;
   version?: number;
+  driverOtp?: true;
+}
+
+// Apply only to new purchases. Already charged payments must remain verifiable.
+export function hasDriverOtp(res: Response) {
+  if (res.locals.driverOtp === true) return true;
+  res
+    .status(403)
+    .json({
+      message:
+        "Sign out and log in with your mobile OTP to continue this purchase.",
+    });
+  return false;
 }
 
 // Verifies the JWT cookie and attaches the user to req.user
@@ -46,6 +59,7 @@ export const protect: RequestHandler = async (req, res, next) => {
       return;
     }
 
+    res.locals.driverOtp = decoded.driverOtp === true && !!user.phone;
     req.user = user;
 
     next();

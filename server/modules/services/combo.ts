@@ -9,6 +9,8 @@ import User from "../users/User.js";
 import { integration } from "../finance/paymentController.js";
 import { realisedMargin } from "#wahano-pricing";
 
+class ComboSelectionError extends Error {}
+
 type Product = InstanceType<typeof Service>;
 type Item = { serviceId: string; planId?: string | null };
 type Candidate = {
@@ -70,7 +72,9 @@ export async function resolveItems(
     ) ||
     new Set(items.map((i) => i.serviceId)).size !== items.length
   )
-    throw Error("Choose at least two different individual services.");
+    throw new ComboSelectionError(
+      "Choose at least two different individual services.",
+    );
   const members = await Service.find({
     _id: { $in: items.map((i) => i.serviceId) },
     serviceType: { $ne: "combo" },
@@ -83,7 +87,9 @@ export async function resolveItems(
   return items.map((i) => {
     const s = services.find((s) => String(s._id) === i.serviceId);
     if (!s || s.serviceType === "combo")
-      throw Error("Select existing individual services only.");
+      throw new ComboSelectionError(
+        "An included service is no longer available.",
+      );
     const workflow = integration(s);
     // Preserve existing explicit bindings. New combos store only service IDs.
     const requiresPlan = workflow === "lawyered" || workflow === "subscription";
@@ -93,7 +99,11 @@ export async function resolveItems(
         ? s.comboPlans[0]
         : undefined;
     if (!plan && (i.planId || (selling && requiresPlan)))
-      throw Error("No unambiguous active plan for " + s.name + ".");
+      throw new ComboSelectionError(
+        !i.planId && s.comboPlans.length > 1
+          ? "Multiple active plans found for " + s.name + ". Contact support."
+          : "The included plan for " + s.name + " is inactive or unavailable.",
+      );
     if (
       selling &&
       (!s.isActive ||
@@ -101,7 +111,7 @@ export async function resolveItems(
         !s.purchaseEnabled ||
         (!workflow && s.serviceType === "third_party"))
     )
-      throw Error(s.name + " is unavailable for activation.");
+      throw new ComboSelectionError(s.name + " is unavailable for activation.");
     return {
       serviceId: i.serviceId,
       planId: plan?.id,
@@ -156,14 +166,20 @@ const available = (id: Types.ObjectId | string) =>
     purchaseEnabled: true,
     comingSoon: false,
   }).select("+costPaise");
-export async function checkCombo(b: InstanceType<typeof Bill>) {
+export async function checkCombo(b: InstanceType<typeof Bill>, res: Response) {
   const s = await available(b.service);
   if (
     !s ||
     total(s) !== b.amountPaise ||
     !b.requestKey?.endsWith(":" + s.updatedAt.getTime())
-  )
+  ) {
+    res
+      .status(409)
+      .json({
+        message: "Combo changed or unavailable. Please reopen the service.",
+      });
     return false;
+  }
   try {
     const items = await resolveItems(s.comboItems, true);
     const review = items.find((i) => i.workflow === "subscription");
@@ -172,7 +188,8 @@ export async function checkCombo(b: InstanceType<typeof Bill>) {
       await eligibleReviewPlan(String(b.driver), String(review.planId));
     }
     return true;
-  } catch {
+  } catch (error) {
+    comboFailure(error, res);
     return false;
   }
 }
@@ -286,15 +303,20 @@ export async function startCombo(req: Request, res: Response) {
     ).orFail();
     res.json({ id: bill.id });
   } catch (e) {
-    res.status(409).json({
-      message:
-        e instanceof Error &&
-        ["ValidationError", "QuoteError"].includes(e.constructor.name) &&
-        !("errors" in e)
+    comboFailure(e, res);
+  }
+}
+function comboFailure(e: unknown, res: Response) {
+  res.status(409).json({
+    message:
+      e instanceof ComboSelectionError
+        ? e.message
+        : e instanceof Error &&
+            ["ValidationError", "QuoteError"].includes(e.constructor.name) &&
+            !("errors" in e)
           ? e.message
           : "Combo unavailable. Please refresh.",
-    });
-  }
+  });
 }
 export async function activateCombo(id: string, driver: Types.ObjectId) {
   const b = await Bill.findOne({

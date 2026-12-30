@@ -27,9 +27,11 @@ const createToken = (
   userId: Types.ObjectId,
   version = 0,
   expiresIn: SignOptions["expiresIn"] = env.JWT_EXPIRES_IN as SignOptions["expiresIn"],
+  driverOtp = false,
 ): string => {
   const payload: AuthTokenPayload = { userId: userId.toString(), version };
 
+  if (driverOtp) payload.driverOtp = true;
   return jwt.sign(payload, env.JWT_SECRET, {
     expiresIn,
   });
@@ -360,7 +362,7 @@ export const verifyDriverOtp: RequestHandler = async (req, res) => {
     await user.save();
     res.cookie(
       AUTH_COOKIE_NAME,
-      createToken(user._id, user.sessionVersion, driverSeconds),
+      createToken(user._id, user.sessionVersion, driverSeconds, true),
       {
         ...cookieOptions(),
         maxAge: driverSeconds * 1000,
@@ -392,7 +394,10 @@ export const issueCheckoutGrant: RequestHandler = async (req, res) => {
     { _id: user._id },
     {
       $set: {
-        checkoutGrantHash: checkoutDigest(secret),
+        // Preserve the original sign-in method across a one-use browser transfer.
+        checkoutGrantHash: checkoutDigest(
+          res.locals.driverOtp === true ? "otp:" + secret : secret,
+        ),
         checkoutGrantExpiresAt: new Date(Date.now() + 120_000),
         checkoutGrantVersion: user.sessionVersion ?? 0,
       },
@@ -409,13 +414,14 @@ export const exchangeCheckoutGrant: RequestHandler = async (req, res) => {
     return;
   }
   const [id, secret] = grant.split(".");
+  const otpDigest = checkoutDigest("otp:" + secret);
   const user = await User.findOneAndUpdate(
     {
       _id: id,
       role: ROLES.DRIVER,
       status: USER_STATUS.ACTIVE,
       blockedAt: null,
-      checkoutGrantHash: checkoutDigest(secret!),
+      checkoutGrantHash: { $in: [checkoutDigest(secret!), otpDigest] },
       checkoutGrantExpiresAt: { $gt: new Date() },
       $expr: {
         $eq: ["$checkoutGrantVersion", { $ifNull: ["$sessionVersion", 0] }],
@@ -428,20 +434,23 @@ export const exchangeCheckoutGrant: RequestHandler = async (req, res) => {
         checkoutGrantVersion: 1,
       },
     },
-    { new: true },
-  ).select("+sessionVersion +blockedAt");
+    { returnDocument: "before" },
+  ).select("+sessionVersion +blockedAt +checkoutGrantHash");
   if (!user || !eligibleDriver(user) || (await isRestricted(user.phone))) {
-    res
-      .status(401)
-      .json({
-        message: "Checkout session expired. Return to the app and try again.",
-      });
+    res.status(401).json({
+      message: "Checkout session expired. Return to the app and try again.",
+    });
     return;
   }
   const seconds = 3600;
   res.cookie(
     AUTH_COOKIE_NAME,
-    createToken(user._id, user.sessionVersion, seconds),
+    createToken(
+      user._id,
+      user.sessionVersion,
+      seconds,
+      user.checkoutGrantHash === otpDigest,
+    ),
     { ...cookieOptions(), maxAge: seconds * 1000 },
   );
   res.json({ success: true });

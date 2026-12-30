@@ -1,3 +1,4 @@
+import { hasDriverOtp } from "../../middleware/authMiddleware.js";
 import { marginQuote } from "#wahano-pricing";
 import {
   dispatch,
@@ -122,6 +123,7 @@ const list: RequestHandler = async (req, res) => {
 adminRequests.get("/", list);
 driverRequests.get("/", list);
 driverRequests.post("/combo/:id", async (req, res) => {
+  if (!hasDriverOtp(res)) return;
   const { startCombo } = await import("../services/combo.js");
   await startCombo(req, res);
 });
@@ -269,13 +271,9 @@ export function checkoutRoutes(gateway: typeof razorpay) {
     }
     if (!acceptServiceTerms(req, res, String(bill.service))) return;
     if (bill.comboPending?.length) {
+      if (!hasDriverOtp(res)) return;
       const { checkCombo } = await import("../services/combo.js");
-      if (!(await checkCombo(bill))) {
-        res.status(409).json({
-          message: "Combo changed or unavailable. Please reopen the service.",
-        });
-        return;
-      }
+      if (!(await checkCombo(bill, res))) return;
     }
     if (!gateway.isRazorpayConfigured()) {
       res.status(503).json({ message: "Payment gateway unavailable." });
@@ -291,9 +289,18 @@ export function checkoutRoutes(gateway: typeof razorpay) {
     }
     let p = await Payment.findOne({ request: id });
     if (!p) {
-      const rule = await activeRules("wallet");
-      if (!rule.id) {
-        res.status(409).json({ message: "Service rules unavailable." });
+      const rule = await activeRules("wallet").catch((error: unknown) => {
+        if (error instanceof Error && "status" in error && error.status === 409)
+          return null;
+        throw error;
+      });
+      if (!rule?.id) {
+        res
+          .status(409)
+          .json({
+            message:
+              "Wallet rules are missing or invalid. Please contact support.",
+          });
         return;
       }
       const lease = new Date(Date.now() + 120000);

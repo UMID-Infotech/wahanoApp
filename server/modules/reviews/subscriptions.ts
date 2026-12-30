@@ -10,6 +10,7 @@ import {
 } from "../finance/paymentController.js";
 import { alertAdmin, review, purchase } from "../notifications/business.js";
 import express from "express";
+import { hasDriverOtp } from "../../middleware/authMiddleware.js";
 import { Types } from "mongoose";
 import { createHash, randomUUID } from "node:crypto";
 import { env } from "../../config/env.js";
@@ -246,6 +247,7 @@ subscriptions.get("/", async (req, res) => {
   });
 });
 subscriptions.post("/preview", async (req, res) => {
+  if (!hasDriverOtp(res)) return;
   try {
     res.json({
       ...(await quote(req.user!.id, req.body?.plan, req.body?.coupon)).summary,
@@ -287,6 +289,7 @@ subscriptions.post("/order", requireTerms, async (req, res) => {
       }
       throw conflict();
     }
+    if (!hasDriverOtp(res)) return;
     const stale = await Subscription.findOne({
       pendingDriver: driver,
       expires: { $lte: new Date() },
