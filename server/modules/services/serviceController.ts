@@ -41,9 +41,16 @@ export const listServices =
           .json({ success: false, message: "Service slug required." });
         return;
       }
-      const service = await Service.findOne({ ...visible(true), slug });
+      const service = await Service.findOne({ ...visible(true), slug }).select(
+        "+costPaise",
+      );
       if (!service) {
         res.json({ success: true, services: [] });
+        return;
+      }
+      if (service.serviceType === "combo") {
+        const { comboPage } = await import("./combo.js");
+        res.json({ success: true, services: [await comboPage(service)] });
         return;
       }
       const { default: Plan } =
@@ -202,7 +209,13 @@ export const listServices =
                 : [],
           }
         : {}),
-      services: admin ? services.map(adminService) : services,
+      services: admin
+        ? req.query.include === "comboPlans"
+          ? await (
+              await import("./combo.js")
+            ).withPlans(services.map(adminService))
+          : services.map(adminService)
+        : services,
     });
   };
 export const saveService: RequestHandler = async (req, res) => {
@@ -305,12 +318,10 @@ export const saveService: RequestHandler = async (req, res) => {
     }
     if (creatingBuiltIn) {
       if (isActive || flags.purchaseEnabled === true) {
-        res
-          .status(400)
-          .json({
-            message:
-              "Create the built-in service inactive with purchases disabled; activate it separately.",
-          });
+        res.status(400).json({
+          message:
+            "Create the built-in service inactive with purchases disabled; activate it separately.",
+        });
         return;
       }
       flags.purchaseEnabled = false;
@@ -374,7 +385,7 @@ export const saveService: RequestHandler = async (req, res) => {
         ? (req.body.externalServiceId ?? current?.externalServiceId ?? "")
         : "";
     if (
-      !["third_party", "wahano"].includes(serviceType) ||
+      !["third_party", "wahano", "combo"].includes(serviceType) ||
       (builtin && serviceType !== serviceKind(nextCode)) ||
       typeof externalServiceId !== "string" ||
       externalServiceId.trim().length > 100
@@ -418,7 +429,32 @@ export const saveService: RequestHandler = async (req, res) => {
       flags.purchaseEnabled === undefined
     )
       flags.purchaseEnabled = false;
+    if (
+      current &&
+      (current.serviceType === "combo") !== (serviceType === "combo")
+    ) {
+      res.status(400).json({
+        message: "Create a new service to change between individual and combo.",
+      });
+      return;
+    }
+    const items =
+      serviceType === "combo"
+        ? (req.body.comboItems ?? current?.comboItems)
+        : undefined;
+    if (serviceType === "combo") {
+      const { resolveItems } = await import("./combo.js");
+      try {
+        await resolveItems(items, false);
+      } catch (e) {
+        res
+          .status(400)
+          .json({ message: e instanceof Error ? e.message : "Invalid combo." });
+        return;
+      }
+    }
     const fields = {
+      ...(items ? { comboItems: items } : {}),
       serviceType,
       externalServiceId: externalServiceId.trim(),
       ...pricing,

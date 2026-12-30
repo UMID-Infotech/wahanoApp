@@ -2,7 +2,16 @@ import { integration } from "../finance/paymentController.js";
 import mongoose from "mongoose";
 const schema = new mongoose.Schema(
   {
-    serviceType: { type: String, enum: ["third_party", "wahano"] },
+    serviceType: { type: String, enum: ["third_party", "wahano", "combo"] },
+    comboItems: {
+      type: [
+        new mongoose.Schema(
+          { serviceId: { type: String, required: true }, planId: String },
+          { _id: false },
+        ),
+      ],
+      default: undefined,
+    },
     externalServiceId: {
       type: String,
       trim: true,

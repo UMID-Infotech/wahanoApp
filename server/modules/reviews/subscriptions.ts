@@ -156,23 +156,7 @@ async function activateSubscription(sub: Sub, p: Receipt, paymentId?: string) {
   await postCoins({ ...s, _id: id }, wallet, at, !!paymentId);
   p.commissionPaise = await assignCommission(p, at);
   await p.save();
-  const previous = await Subscription.findOne({
-    driver,
-    status: { $in: ["active", "expired"] },
-    endsAt: { $ne: null },
-  }).sort({ endsAt: -1 });
-  const startsAt = new Date(Math.max(+at, previous?.endsAt?.getTime() ?? 0));
-  const endsAt = new Date(+startsAt + s.terms.days * 86400000);
-  await Subscription.updateOne(
-    { _id: id, status: "pending" },
-    {
-      $set: { startsAt, endsAt, status: "active", previous: previous?._id },
-      $unset: { pendingDriver: 1, verifyingUntil: 1 },
-    },
-  );
-  await ensurePublicReviewCode(driver).catch(() =>
-    console.warn("Public driver link will be provisioned on profile read."),
-  );
+  const startsAt = await grantSubscription(id, driver, at, s.terms.days);
   await unlock(id);
   await purchase(
     String(id),
@@ -556,3 +540,29 @@ subscriptions.post("/verify", async (req, res) => {
     failure(e, res);
   }
 });
+
+export async function grantSubscription(
+  id: Sub["_id"],
+  driver: Sub["driver"],
+  at: Date,
+  days: number,
+) {
+  const previous = await Subscription.findOne({
+    driver,
+    status: { $in: ["active", "expired"] },
+    endsAt: { $ne: null },
+  }).sort({ endsAt: -1 });
+  const startsAt = new Date(Math.max(+at, previous?.endsAt?.getTime() ?? 0));
+  const endsAt = new Date(+startsAt + days * 86400000);
+  await Subscription.updateOne(
+    { _id: id, status: "pending" },
+    {
+      $set: { startsAt, endsAt, status: "active", previous: previous?._id },
+      $unset: { pendingDriver: 1, verifyingUntil: 1 },
+    },
+  );
+  await ensurePublicReviewCode(driver).catch(() =>
+    console.warn("Public driver link will be provisioned on profile read."),
+  );
+  return startsAt;
+}

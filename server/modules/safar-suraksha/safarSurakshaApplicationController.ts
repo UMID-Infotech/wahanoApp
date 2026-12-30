@@ -333,7 +333,7 @@ export interface PreparedOrder {
 // Validates the driver, the plan and the coupon and works out the amount to pay.
 // The price and GST rate come from the database and the discount from the coupon
 // — nothing money-related is taken from the browser. Total = (price - discount) + GST.
-const prepareOrder = async (
+export const prepareOrder = async (
   body: Record<string, unknown>,
   authenticated?: UserDocument,
 ): Promise<PreparedOrder> => {
@@ -594,7 +594,7 @@ const queueLawyeredSync = (
   });
 };
 
-const saveApplication = async (
+export const saveApplication = async (
   order: PreparedOrder,
   payment: { provider: "razorpay"; orderId: string; paymentId: string } | null,
   freeKey?: string,

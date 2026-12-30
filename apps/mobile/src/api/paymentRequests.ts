@@ -2,7 +2,18 @@ import type { TermsAcceptance } from "./legal";
 import { apiRequest } from "./apiClient";
 import type { GatewayOrder, PaymentProof } from "./checkoutApi";
 
+export const startCombo = (id: string, driver?: unknown) =>
+  apiRequest<{ id: string }>(base + "/combo/" + encodeURIComponent(id), {
+    method: "POST",
+    body: { driver },
+  });
+export const retryCombo = (id: string) =>
+  apiRequest<{ pending: string[] }>(
+    base + "/" + encodeURIComponent(id) + "/activate",
+    { method: "POST" },
+  );
 export type Bill = {
+  comboPending?: string[];
   _id: string;
   driver: string;
   service: { _id: string; name: string } | null;

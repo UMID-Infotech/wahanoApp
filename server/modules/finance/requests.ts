@@ -80,7 +80,7 @@ const list: RequestHandler = async (req, res) => {
   const driver = req.user!.role === "driver" ? req.user!._id : undefined;
   const rows = await Bill.find(driver ? { driver } : {})
     .select(
-      "driver service purpose amountPaise status instructions createdAt history.at history.status history.note history.paymentId history.orderId orderReady",
+      "comboPending driver service purpose amountPaise status instructions createdAt history.at history.status history.note history.paymentId history.orderId orderReady",
     )
     .populate("service", "name")
     .sort({ createdAt: -1 })
@@ -121,6 +121,19 @@ const list: RequestHandler = async (req, res) => {
 };
 adminRequests.get("/", list);
 driverRequests.get("/", list);
+driverRequests.post("/combo/:id", async (req, res) => {
+  const { startCombo } = await import("../services/combo.js");
+  await startCombo(req, res);
+});
+driverRequests.post("/:id/activate", async (req, res) => {
+  const { activateCombo } = await import("../services/combo.js");
+  const pending = await activateCombo(String(req.params.id), req.user!._id);
+  if (!pending) {
+    res.status(404).json({ message: "Paid combo unavailable." });
+    return;
+  }
+  res.json({ pending });
+});
 adminRequests.post("/", async (req, res) => {
   const {
     driver,
@@ -255,6 +268,15 @@ export function checkoutRoutes(gateway: typeof razorpay) {
       return;
     }
     if (!acceptServiceTerms(req, res, String(bill.service))) return;
+    if (bill.comboPending?.length) {
+      const { checkCombo } = await import("../services/combo.js");
+      if (!(await checkCombo(bill))) {
+        res.status(409).json({
+          message: "Combo changed or unavailable. Please reopen the service.",
+        });
+        return;
+      }
+    }
     if (!gateway.isRazorpayConfigured()) {
       res.status(503).json({ message: "Payment gateway unavailable." });
       return;
@@ -552,6 +574,12 @@ export function checkoutRoutes(gateway: typeof razorpay) {
           ),
       });
       const latest = changed ?? (await Bill.findById(id).orFail());
+      if (latest.status === "paid" && latest.comboPending?.length) {
+        const { activateCombo } = await import("../services/combo.js");
+        await activateCombo(String(id), driver).catch(() =>
+          console.warn("Combo activation pending", id),
+        );
+      }
       if (changed)
         await alertAdmin(
           "request." + status,

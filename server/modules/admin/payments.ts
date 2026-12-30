@@ -65,7 +65,7 @@ const key = (value: unknown) => (value ? String(value) : undefined);
 export async function report() {
   const [ledger, apps, tickets, products] = await Promise.all([
     Payment.find().lean(),
-    Application.find()
+    Application.find({ freeKey: { $not: /^combo:/ } })
       .select(
         "createdAt user driver.name driver.phone plan.name plan.planId plan.priceAmount plan.purchaseCostPaise payment.orderId payment.paymentId payment.amount payment.paidAt walletCheckout status totalAmount subtotalAmount gstPercent gstAmount walletDiscountPaise coupon commissionRole",
       )

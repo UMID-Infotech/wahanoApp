@@ -61,7 +61,9 @@ export const purchaseHistory: RequestHandler = async (req, res) => {
     Service.find().lean(),
     SafarPlan.find().lean(),
     Plan.find().lean(),
-    Request.find({ driver }).select("purpose service").lean(),
+    Request.find({ driver })
+      .select("purpose service comboPending +combo")
+      .lean(),
   ]);
   const serviceById = new Map(services.map((s) => [String(s._id), s]));
   const safar = services.find((s) => s.code === "SAFAR_SURAKSHA");
@@ -151,14 +153,16 @@ export const purchaseHistory: RequestHandler = async (req, res) => {
         };
     if (row.orderId) consumedOrders.add(row.orderId);
     if (p) paymentLabels.set(String(p._id), row);
-    else history.push(row);
+    else if (!a.freeKey?.startsWith("combo:")) history.push(row);
     const status = a.status === "confirmed" ? d.activationStatus : a.status;
     planKeys.set(String(a._id), "safar:" + a.plan.slug);
     purchases.push({
       ...row,
       id: String(a._id),
       status,
-      paymentStatus: row.status,
+      paymentStatus: a.freeKey?.startsWith("combo:")
+        ? "successful"
+        : row.status,
       reference: a.applicationNumber,
       providerStatus: a.lawyered.status,
       startsAt: a.activatedAt ?? (d.isActive ? d.startDate : null),
@@ -206,7 +210,9 @@ export const purchaseHistory: RequestHandler = async (req, res) => {
       ...row,
       id: String(s._id),
       status,
-      paymentStatus: p?.status ?? "unknown",
+      paymentStatus: s.requestKey?.startsWith("combo:")
+        ? "successful"
+        : (p?.status ?? "unknown"),
       startsAt: s.startsAt,
       endsAt: s.endsAt,
       renewal:
@@ -215,6 +221,30 @@ export const purchaseHistory: RequestHandler = async (req, res) => {
           ? renewal("review", String(s.plan))
           : undefined,
     });
+  }
+  const paidCombos = new Map(
+    payments
+      .filter((p) => p.request && p.status === "successful" && p.verifiedAt)
+      .map((p) => [String(p.request), p]),
+  );
+  for (const b of requests) {
+    const payment = paidCombos.get(String(b._id));
+    if (!payment?.verifiedAt || !Array.isArray(b.combo)) continue;
+    for (const item of b.combo) {
+      if (item.workflow || b.comboPending?.includes(item.serviceId)) continue;
+      const endsAt = new Date(+payment.verifiedAt + item.days * 86400000);
+      purchases.push({
+        id: b._id + ":" + item.serviceId,
+        service: item.name,
+        plan: b.purpose,
+        status: endsAt > now ? "active" : "expired",
+        paymentStatus: "successful",
+        at: payment.verifiedAt,
+        startsAt: payment.verifiedAt,
+        endsAt,
+        amountPaise: null,
+      });
+    }
   }
   const requestNames = new Map(requests.map((r) => [String(r._id), r.purpose]));
   for (const p of payments) {

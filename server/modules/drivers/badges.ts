@@ -33,31 +33,7 @@ export const requestBadge: RequestHandler = async (req, res) => {
     return;
   }
   try {
-    const badge = await DriverBadge.findOneAndUpdate(
-      { driver, state: { $nin: ["pending", "verified"] } },
-      {
-        $set: { state: "pending" },
-        $inc: { revision: 1 },
-        $push: {
-          history: {
-            state: "pending",
-            by: driver,
-            at: new Date(),
-            service: service._id,
-            serviceName: service.name,
-          },
-        },
-      },
-      { upsert: true, returnDocument: "after", runValidators: true },
-    );
-    if (badge)
-      await alertAdmin(
-        "badge.requested",
-        badge.id + ":" + badge.revision,
-        "Verified Driver request",
-        "Drivers → Open driver " + String(driver),
-        { name: service.name },
-      );
+    const badge = await submitBadge(driver, service);
     res.status(201).json({ state: badge?.state });
   } catch (e) {
     if ((e as { code?: number }).code !== 11000) throw e;
@@ -118,3 +94,35 @@ export const decideBadge: RequestHandler = async (req, res) => {
     res.status(409).json(conflict);
   }
 };
+
+export async function submitBadge(
+  driver: Types.ObjectId,
+  service: { _id: Types.ObjectId; name: string },
+) {
+  const badge = await DriverBadge.findOneAndUpdate(
+    { driver, state: { $nin: ["pending", "verified"] } },
+    {
+      $set: { state: "pending" },
+      $inc: { revision: 1 },
+      $push: {
+        history: {
+          state: "pending",
+          by: driver,
+          at: new Date(),
+          service: service._id,
+          serviceName: service.name,
+        },
+      },
+    },
+    { upsert: true, returnDocument: "after", runValidators: true },
+  );
+  if (badge)
+    await alertAdmin(
+      "badge.requested",
+      badge.id + ":" + badge.revision,
+      "Verified Driver request",
+      "Drivers → Open driver " + String(driver),
+      { name: service.name },
+    );
+  return badge;
+}

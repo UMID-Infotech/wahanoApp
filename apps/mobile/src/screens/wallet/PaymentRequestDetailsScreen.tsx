@@ -1,3 +1,4 @@
+import { retryCombo } from "../../api/paymentRequests";
 import { useRef, useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
@@ -169,7 +170,7 @@ function Details({ user, id }: { user: SessionUser; id: string }) {
           weight="semibold"
           color={paid ? colors.link : colors.heading}
         >
-          {paid ? "Payment received." : message}
+          {paid && !bill?.comboPending?.length ? "Payment received." : message}
         </AppText>
       ) : null}
       {error ? (
@@ -209,6 +210,36 @@ function Details({ user, id }: { user: SessionUser; id: string }) {
             {bill.instructions ? (
               <Field label="Instructions" value={bill.instructions} />
             ) : null}
+            {paid && !!bill.comboPending?.length && (
+              <>
+                <AppText>
+                  Payment received. Some services are awaiting activation.
+                </AppText>
+                <Button
+                  disabled={busy}
+                  label="Retry activation"
+                  onPress={async () => {
+                    if (busy) return;
+                    setBusy(true);
+                    try {
+                      const result = await retryCombo(bill._id);
+                      setMessage(
+                        result.pending.length
+                          ? "Activation still pending. Please check again later."
+                          : "Activation complete.",
+                      );
+                      await refresh();
+                    } catch {
+                      setMessage(
+                        "Unable to check activation. Try again later.",
+                      );
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                />
+              </>
+            )}
             <Field label="Request ID" value={bill._id} />
             <Field label="Requested on" value={when(bill.createdAt)} />
             <Field label="Driver" value={user.name} />

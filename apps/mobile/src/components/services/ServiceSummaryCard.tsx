@@ -57,7 +57,8 @@ export default function ServiceSummaryCard({
   const review = service.code === "REVIEW_RATING";
   const rates = service.reviewPlans ?? [];
   const selectedRate = rates.find((r) => r.id === reviewId) ?? rates[0];
-  const supported = review || service.code === "SAFAR_SURAKSHA";
+  const supported =
+    !!service.combo || review || service.code === "SAFAR_SURAKSHA";
   const price = plan?.price;
   const validDays =
     Number.isSafeInteger(plan?.validityDays) && (plan?.validityDays ?? 0) > 0;

@@ -180,6 +180,7 @@ export function ServiceManager({
           key={editing._id || editing.code || "new"}
           initial={editing}
           options={options}
+          services={services}
           cancel={() => {
             clear();
             edit(null);
@@ -189,7 +190,14 @@ export function ServiceManager({
           saved={(service, pricingSaved) => {
             scope.refresh();
             update((old) =>
-              [...old.filter((s) => s._id !== service._id), service].sort(
+              [
+                ...old.filter((s) => s._id !== service._id),
+                {
+                  ...service,
+                  comboPlans:
+                    old.find((s) => s._id === service._id)?.comboPlans ?? [],
+                },
+              ].sort(
                 (a, b) =>
                   a.displayOrder - b.displayOrder ||
                   a.name.localeCompare(b.name),
@@ -242,11 +250,13 @@ export function ServiceManager({
                       <p className="font-semibold">{s.name}</p>
                       <p className="text-xs text-muted-foreground">{s.slug}</p>
                       <p className="text-xs text-muted-foreground">
-                        {options.find((o) => o.workflow === s.integration)
-                          ?.label ??
-                          (s.serviceType === "third_party"
-                            ? "Provider not connected"
-                            : "No automatic activation")}
+                        {s.serviceType === "combo"
+                          ? "Combo · " + s.comboItems?.length + " services"
+                          : (options.find((o) => o.workflow === s.integration)
+                              ?.label ??
+                            (s.serviceType === "third_party"
+                              ? "Provider not connected"
+                              : "No automatic activation"))}
                       </p>
                     </TableCell>
                     <TableCell className="font-mono text-xs">
@@ -327,11 +337,13 @@ export function ServiceManager({
 }
 
 function ServiceEditor({
+  services,
   options,
   initial,
   cancel,
   saved,
 }: {
+  services: Service[];
   options: IntegrationOption[];
   initial: Service;
   cancel: () => void;
@@ -384,6 +396,13 @@ function ServiceEditor({
         if (busy || iconBusy || pricing.saving) return;
         if (!item.serviceType) {
           fail("Choose a service type.");
+          return;
+        }
+        if (
+          item.serviceType === "combo" &&
+          (item.comboItems?.length ?? 0) < 2
+        ) {
+          fail("Choose at least two different services for this combo.");
           return;
         }
         if (blocked && item.purchaseEnabled) {
@@ -453,19 +472,24 @@ function ServiceEditor({
         <fieldset className="space-y-2 sm:col-span-2">
           <legend className="text-sm font-medium">Service type *</legend>
           <div className="flex flex-wrap gap-5">
-            {(["third_party", "wahano"] as const).map((type) => (
+            {(["third_party", "wahano", "combo"] as const).map((type) => (
               <label className="flex items-center gap-2 text-sm" key={type}>
                 <input
                   type="radio"
                   name="serviceType"
                   value={type}
                   required
-                  disabled={!!item.builtIn}
+                  disabled={
+                    !!item.builtIn ||
+                    (!!initial._id &&
+                      (initial.serviceType === "combo" || type === "combo"))
+                  }
                   checked={item.serviceType === type}
                   onChange={() =>
                     set({
                       ...item,
                       serviceType: type,
+                      comboItems: [],
                       integration: null,
                       badgeRequests: false,
                       externalServiceId: "",
@@ -475,49 +499,83 @@ function ServiceEditor({
                 />
                 {type === "third_party"
                   ? "Third Party Service"
-                  : "WAHANO Service"}
+                  : type === "combo"
+                    ? "Combo Service"
+                    : "WAHANO Service"}
               </label>
             ))}
           </div>
           {item.serviceType && (
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <label className="grid content-start gap-1 text-sm">
-                Service integration
-                <select
-                  className="h-10 w-full rounded-md border bg-card px-3 disabled:opacity-80"
-                  value={binding?.workflow ?? ""}
-                  disabled={item.builtIn || !compatible.length}
-                  onChange={(e) =>
-                    set({
-                      ...item,
-                      integration: e.target.value || null,
-                      badgeRequests: e.target.value === "manual_badge",
-                    })
-                  }
-                >
-                  {!item.builtIn && (
-                    <option value="">
-                      {compatible.length
-                        ? "No automatic activation"
-                        : "No compatible integration available"}
-                    </option>
-                  )}
-                  {compatible.map((o) => (
-                    <option key={o.workflow} value={o.workflow}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
-                <span className="text-xs text-muted-foreground">
-                  {item.builtIn
-                    ? "Linked to the existing service workflow."
-                    : blocked
-                      ? "Save as a listing. Purchases stay off until a provider is connected."
-                      : item.badgeRequests
-                        ? "Admin approval is required after a driver applies."
-                        : "Manual payment requests only settle the bill."}
-                </span>
-              </label>
+              {item.serviceType === "combo" && (
+                <fieldset className="sm:col-span-2 space-y-3 rounded-xl border p-4">
+                  <legend className="px-1 text-sm font-medium">
+                    Included services
+                  </legend>
+                  <p className="text-xs text-muted-foreground">
+                    Choose at least two services. Select an active plan where
+                    available.
+                  </p>
+                  {services
+                    .filter(
+                      (s) => s.serviceType !== "combo" && s._id !== item._id,
+                    )
+                    .map((s) => {
+                      const items = item.comboItems ?? [],
+                        selected = items.find((i) => i.serviceId === s._id),
+                        plans = s.comboPlans ?? [];
+                      return (
+                        <div key={s._id} className="grid gap-2 sm:grid-cols-2">
+                          <label className="flex items-center gap-2 text-sm">
+                            <input
+                              type="checkbox"
+                              checked={!!selected}
+                              onChange={(e) =>
+                                set({
+                                  ...item,
+                                  comboItems: e.target.checked
+                                    ? [...items, { serviceId: s._id }]
+                                    : items.filter((i) => i !== selected),
+                                })
+                              }
+                            />
+                            {s.name}
+                            {!s.isActive ? " (inactive)" : ""}
+                          </label>
+                          {selected && (plans.length > 0 || s.builtIn) && (
+                            <select
+                              required
+                              aria-label={"Plan for " + s.name}
+                              className="rounded-lg border bg-card p-2 text-sm"
+                              value={selected.planId ?? ""}
+                              onChange={(e) =>
+                                set({
+                                  ...item,
+                                  comboItems: items.map((i) =>
+                                    i === selected
+                                      ? { ...i, planId: e.target.value }
+                                      : i,
+                                  ),
+                                })
+                              }
+                            >
+                              <option value="">
+                                {plans.length
+                                  ? "Select plan"
+                                  : "No active plan"}
+                              </option>
+                              {plans.map((p) => (
+                                <option key={p.id} value={p.id}>
+                                  {p.name}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                        </div>
+                      );
+                    })}
+                </fieldset>
+              )}
               {item.serviceType === "third_party" && (
                 <label className="grid gap-1 text-sm">
                   Service ID

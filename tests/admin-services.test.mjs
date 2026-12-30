@@ -222,11 +222,11 @@ function planHandlers(plan) {
     "../services/Service.js": Service,
     "./planContent.js": require("../server/modules/safar-suraksha/planContent.ts"),
   };
+  return loadController("safar-suraksha/safarSurakshaPlanController", mocks);
+}
+function loadController(path, mocks) {
   const js = ts.transpileModule(
-    readFileSync(
-      "server/modules/safar-suraksha/safarSurakshaPlanController.ts",
-      "utf8",
-    ),
+    readFileSync("server/modules/" + path + ".ts", "utf8"),
     { compilerOptions: { target: 9, module: 1, esModuleInterop: true } },
   ).outputText;
   const api = {};
@@ -269,4 +269,227 @@ test("existing Safar edit and status toggle retain ID 157 without assigning it t
       .data.plan.providerPlanId,
     158,
   );
+});
+
+function comboHandlers(extra = {}) {
+  const Plan = { find() {} },
+    Rate = { find() {} },
+    Subscription = { findOneAndUpdate() {} },
+    Application = { findOne() {} },
+    Payment = { findOne() {} },
+    Bill = {
+      findOne() {},
+      findById() {},
+      updateOne() {},
+      findOneAndUpdate() {},
+    };
+  const api = loadController("services/combo", {
+    "./Service.js": { __esModule: true, default: Service, visible: () => ({}) },
+    "../safar-suraksha/SafarSurakshaPlan.js": Plan,
+    "../safar-suraksha/SafarSurakshaApplication.js": Application,
+    "../finance/models.js": { Payment, Request: Bill },
+    "../reviews/models.js": { Plan: Rate, Subscription },
+    "../finance/paymentController.js": require("../server/modules/finance/paymentController.ts"),
+    "../users/User.js": {},
+    "../reviews/subscriptions.js": {},
+    "../safar-suraksha/safarSurakshaApplicationController.js": {},
+    "../../integrations/lawyered/lawyeredService.js": {},
+    "#wahano-pricing": require("../packages/utils/pricing.js"),
+    ...extra,
+  });
+  return { ...api, Plan, Rate, Subscription, Application, Payment, Bill };
+}
+test("combos bind two different individual services to their own active plans", async (t) => {
+  const { resolveItems, comboPage, Plan, Rate } = comboHandlers();
+  const a = "1".repeat(24),
+    b = "2".repeat(24),
+    p = "3".repeat(24),
+    q = "4".repeat(24);
+  const services = [
+    {
+      _id: a,
+      code: "SAFAR_SURAKSHA",
+      name: "Cover",
+      isActive: true,
+      purchaseEnabled: true,
+    },
+    {
+      _id: b,
+      code: "REVIEW_RATING",
+      name: "Review",
+      isActive: true,
+      purchaseEnabled: true,
+    },
+  ];
+  for (const [model, rows] of [
+    [Service, services],
+    [Plan, [{ _id: p, serviceId: a, name: { en: "Gold" } }]],
+    [Rate, [{ _id: q, service: b, name: "Pro", days: 30 }]],
+  ]) {
+    t.mock.method(model, "find", () => ({
+      select() {
+        return this;
+      },
+      lean: async () => rows,
+    }));
+  }
+  const items = [
+    { serviceId: a, planId: p },
+    { serviceId: b, planId: q },
+  ];
+  for (const invalid of [
+    [items[0]],
+    [items[0], items[0]],
+    [items[0], { serviceId: b, planId: p }],
+    [items[0], { serviceId: b }],
+  ]) {
+    await assert.rejects(resolveItems(invalid, false));
+  }
+  assert.deepEqual(
+    (await resolveItems(items, true)).map((i) => i.workflow),
+    ["lawyered", "subscription"],
+  );
+  const s = new Service({
+    ...blank,
+    serviceType: "combo",
+    comboItems: items,
+    pricePaise: 10000,
+    costPaise: 7000,
+    gstPercent: 18,
+    validityDays: 30,
+    purchaseEnabled: true,
+  });
+  const page = await comboPage(s);
+  assert.equal(page.plans[0].price.totalAmount, 118);
+  assert.equal(page.combo.includes.length, 2);
+  assert.equal(page.purchaseEnabled, true);
+  assert.equal("costPaise" in page, false);
+  services[1].isActive = false;
+  assert.equal((await comboPage(s)).purchaseEnabled, false);
+  services[1].serviceType = "combo";
+  await assert.rejects(resolveItems(items, false));
+});
+
+test("combo activation verifies payment and retries only pending items", async (t) => {
+  const { activateCombo, Payment, Bill, Application, Subscription } =
+    comboHandlers({
+      "../reviews/subscriptions.js": {
+        grantSubscription: async (...args) => grants.push(args),
+      },
+      "../../integrations/lawyered/lawyeredService.js": {
+        syncApplicationToLawyered: async () => {
+          attempts++;
+          return offline ? "failed" : "synced";
+        },
+      },
+    });
+  const grants = [];
+  let attempts = 0;
+  const b = {
+    service: "combo",
+    amountPaise: 11800,
+    combo: [
+      { serviceId: "a", workflow: "lawyered" },
+      { serviceId: "b", workflow: "subscription", rate: { days: 90 } },
+    ],
+    comboPending: ["a", "b"],
+  };
+  t.mock.method(Bill, "findOne", (filter) => {
+    assert.equal(filter.status, "paid");
+    assert.equal(filter.driver, "driver");
+    return { select: async () => b };
+  });
+  t.mock.method(Bill, "findById", () => ({ orFail: async () => b }));
+  t.mock.method(Bill, "updateOne", async (_, update) => {
+    b.comboPending = b.comboPending.filter(
+      (i) => i !== update.$pull.comboPending,
+    );
+  });
+  let paid = false,
+    offline = true;
+  t.mock.method(Payment, "findOne", async (f) => {
+    assert.equal(f.status, "successful");
+    assert.equal(f.amountPaise, 11800);
+    return paid ? { verifiedAt: new Date(), paymentId: "proof" } : null;
+  });
+  const review = t.mock.method(Subscription, "findOneAndUpdate", () => ({
+    orFail: async () => ({ status: "pending", _id: "review" }),
+  }));
+  t.mock.method(Application, "findOne", async () => {
+    return { _id: "app", lawyered: { status: "pending" } };
+  });
+  const run = () => activateCombo("bill", "driver");
+  assert.equal(await run(), undefined);
+  assert.equal(review.mock.callCount(), 0);
+  paid = true;
+  assert.deepEqual(await run(), ["a"]);
+  offline = false;
+  assert.deepEqual(await run(), []);
+  assert.deepEqual(await run(), []);
+  assert.equal(review.mock.callCount(), 1);
+  assert.equal(grants.length, 1);
+  assert.equal(grants[0][3], 90);
+  assert.equal(attempts, 2);
+});
+
+test("combo checkout ignores client pricing and reuses the unpaid bill", async (t) => {
+  const { startCombo, Plan, Rate, Bill } = comboHandlers();
+  const ids = ["1".repeat(24), "2".repeat(24)];
+  const s = new Service({
+    ...blank,
+    updatedAt: new Date(),
+    serviceType: "combo",
+    validityDays: 60,
+    pricePaise: 10000,
+    costPaise: 5000,
+    gstPercent: 18,
+    comboItems: ids.map((serviceId) => ({ serviceId })),
+  });
+  t.mock.method(Service, "findOne", () => ({ select: async () => s }));
+  t.mock.method(Service, "find", () => ({
+    lean: async () =>
+      ids.map((_id) => ({
+        _id,
+        code: "CUSTOM" + _id,
+        name: _id,
+        serviceType: "wahano",
+        isActive: true,
+        purchaseEnabled: true,
+      })),
+  }));
+  for (const model of [Plan, Rate])
+    t.mock.method(model, "find", () => ({
+      select() {
+        return this;
+      },
+      lean: async () => [],
+    }));
+  let bill = null;
+  t.mock.method(Bill, "findOne", (f) =>
+    f.status ? { sort: async () => null } : bill,
+  );
+  const created = t.mock.method(Bill, "findOneAndUpdate", (_, change) => ({
+    orFail: async () => (bill = { ...change.$setOnInsert, id: "only" }),
+  }));
+  const res = {
+    json(v) {
+      this.data = v;
+    },
+    status() {
+      return this;
+    },
+  };
+  for (let i = 0; i < 2; i++)
+    await startCombo(
+      {
+        params: { id: s.id },
+        user: { _id: "driver" },
+        body: { amountPaise: 1 },
+      },
+      res,
+    );
+  assert.equal(res.data.id, "only");
+  assert.equal(created.mock.callCount(), 1);
+  assert.equal(bill.amountPaise, 11800);
+  assert.deepEqual(bill.comboPending, ids);
 });

@@ -69,7 +69,7 @@ quotes.put("/:driver", async (req, res) => {
   res.json({ percent });
 });
 export class QuoteError extends Error {}
-export async function quote(driver: string, plan: string, code: unknown) {
+export async function eligibleReviewPlan(driver: string, plan: string) {
   if (!valid(driver) || !valid(plan))
     throw new QuoteError("Invalid selection.");
   const service = await Service.findOne({
@@ -98,6 +98,10 @@ export async function quote(driver: string, plan: string, code: unknown) {
       "Check service availability, active plan and driver approval.",
     );
   }
+  return { user, row };
+}
+export async function quote(driver: string, plan: string, code: unknown) {
+  const { user, row } = await eligibleReviewPlan(driver, plan);
   const percent = (await ReviewDiscount.findOne({ driver }))?.percent ?? 0;
   const price = row.pricePaise,
     individual = Math.round((price * percent) / 100);
