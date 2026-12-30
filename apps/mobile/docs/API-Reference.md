@@ -88,3 +88,11 @@ Menu → Payment Requests and in-app alerts open the dedicated request page. The
 POST /api/driver/payment-requests/:id/order accepts an empty body. The server owns the total and reuses an existing payable order. POST /:id/verify requires the signed Razorpay order ID, payment ID and signature. POST /:id/failure accepts the order ID and payment ID only to check a reported failure against the gateway. It cannot capture funds or mark a request paid. Payment History uses the existing driver transaction records.
 
 The displayed amount includes GST. No extra GST, wallet redemption, service activation or commission is added. There is no tax-rate input or separate tax allocation on this workflow. Verification retries use the original proof in memory while the details page remains open. After an interruption, refresh and reconcile any debit with support before attempting another payment.
+
+### MOBILE-16 · Global Terms & Conditions
+
+GET `/api/website/terms` returns `{current}`. The current revision has a numeric `_id`, publication time and en, hi and hinglish text. A null current revision blocks new payments. Use English when the selected translation is blank. The legal screen and checkout use this endpoint independently of service visibility.
+
+Send `termsAcceptance` with `accepted: true`, the current numeric `version` and the actual displayed `locale` on Safar payment-order and free application creation, review subscription orders and custom request orders. HTTP 412 requires a refresh and fresh acceptance. Existing gateway verification and reconciliation do not require another acceptance. The server records the version, language and acceptance time with the order or application. The parent record identifies the driver or applicant and payment reference.
+
+Admin GET `/api/admin/global-terms` lists revisions newest first. Use `?before=VERSION` for prior pages. PUT to this endpoint with `baseVersion` (0 for first publication), en, hi and hinglish. Send an empty string for an unavailable translation. Conflicting edits return 409. Legacy service-specific content remains in storage.

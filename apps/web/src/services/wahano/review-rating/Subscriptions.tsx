@@ -1,3 +1,4 @@
+import { usePaymentTerms } from "@/features/website/ServiceContent";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/shared/context/AuthContext";
@@ -81,6 +82,7 @@ export function Subscriptions({
   initialPlan = "",
 }: { initialPlan?: string } = {}) {
   const { user } = useAuth();
+  const terms = usePaymentTerms();
   const { data, error, refetch } = useQuery({
     queryKey: ["my-review-plans", user?.id],
     queryFn: () => apiRequest<{ plans: Plan[]; items: RecordRow[] }>(base),
@@ -96,6 +98,7 @@ export function Subscriptions({
     (r) => r.status === "active" || r.status === "scheduled",
   );
   function reset() {
+    terms.reset();
     show(undefined);
     tell("");
   }
@@ -111,7 +114,9 @@ export function Subscriptions({
           show({ ...result, requestKey: requestKey() });
           return;
         }
+        if (!terms.value) return;
         const order = await post<Order>("/order", {
+          termsAcceptance: terms.value,
           plan: id,
           coupon,
           version: summary.version,
@@ -265,7 +270,11 @@ export function Subscriptions({
                   </dl>
                 </>
               )}
-              <Button disabled={busy} onClick={() => void run()}>
+              {summary && !proof && terms.field}
+              <Button
+                disabled={busy || (!!summary && !proof && !terms.value)}
+                onClick={() => void run()}
+              >
                 {busy
                   ? "Please wait…"
                   : proof

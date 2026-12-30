@@ -146,10 +146,10 @@ const entries: Record<Section, Entry> = {
   ],
 
   "/admin/terms": [
-    "Publish service terms",
-    "Select the service, compare the existing terms with the approved wording and save the update.",
-    "Confirm the new wording on the public service page.",
-    "If the wrong terms appear, check the selected service and public slug.",
+    "Publish global terms",
+    "Enter English terms for every service. Hindi and Hinglish are optional and fall back to English.",
+    "Preview each language, publish and check the version history.",
+    "New purchases and custom payments require acceptance of the current version.",
   ],
   "/admin/education": [
     "Publish an education video",

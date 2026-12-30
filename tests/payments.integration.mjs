@@ -16,6 +16,14 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
       await mongoose.connection.dropDatabase();
     await mongoose.disconnect();
   });
+  const { GlobalTerms } =
+    await import("../server/modules/operations/models.ts");
+  await GlobalTerms.create({
+    _id: 1,
+    en: "Synthetic policy",
+    publishedBy: new mongoose.Types.ObjectId(),
+  });
+  const termsAcceptance = { accepted: true, version: 1, locale: "en" };
   const { default: auth } =
     await import("../server/modules/auth/authRoutes.ts");
   const { default: admin } =
@@ -375,16 +383,45 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
         (await request(mine, "GET", undefined, otherCookie)).rows.length,
         0,
       );
-      await request(mine + "/" + created.id + "/order", "POST", {}, old, 503);
+      await request(
+        mine + "/" + created.id + "/order",
+        "POST",
+        { termsAcceptance },
+        old,
+        503,
+      );
       const inbox = await request(mine, "GET", undefined, old);
       assert.equal(inbox.notifications[0].request, created.id);
-      assert.match(inbox.notifications[0].body, /Review · ₹10.55 · Service charge/);
+      assert.match(
+        inbox.notifications[0].body,
+        /Review · ₹10.55 · Service charge/,
+      );
       const checkout = "/mock/" + created.id;
-      await request(checkout + "/order", "POST", {}, otherCookie, 404);
-      const first = await request(checkout + "/order", "POST", {}, old);
+      await request(
+        checkout + "/order",
+        "POST",
+        { termsAcceptance },
+        otherCookie,
+        404,
+      );
+      await request(checkout + "/order", "POST", {}, old, 412);
+      await request(
+        checkout + "/order",
+        "POST",
+        { termsAcceptance: { ...termsAcceptance, version: 2 } },
+        old,
+        412,
+      );
+      const first = await request(
+        checkout + "/order",
+        "POST",
+        { termsAcceptance },
+        old,
+      );
       assert.equal(first.amount, 1055);
       assert.equal(
-        (await request(checkout + "/order", "POST", {}, old)).orderId,
+        (await request(checkout + "/order", "POST", { termsAcceptance }, old))
+          .orderId,
         first.orderId,
       );
       assert.equal(orders, 1);
@@ -429,7 +466,8 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
       await verify("pay_wait", 409);
       assert.equal((await failure("pay_fail", 200)).status, "failed");
       assert.equal(
-        (await request(checkout + "/order", "POST", {}, old)).orderId,
+        (await request(checkout + "/order", "POST", { termsAcceptance }, old))
+          .orderId,
         first.orderId,
       );
       assert.equal((await verify("pay_fail")).status, "failed");
@@ -455,7 +493,7 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
         (await request(mine, "GET", undefined, old)).notifications.length,
         3,
       );
-      await request(checkout + "/order", "POST", {}, old, 404);
+      await request(checkout + "/order", "POST", { termsAcceptance }, old, 404);
       await failure("pay_fail");
       const collected = await Payment.findById(created.id);
       assert.equal(collected.walletPaise, 0);
@@ -467,7 +505,12 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
       assert.equal(paid.driver, String(driver));
       assert.equal(paid.status, "paid");
       assert.equal(paid.history.at(-1).paymentId, "pay_ok");
-      const history = await request("/driver/purchase-history", "GET", undefined, old);
+      const history = await request(
+        "/driver/purchase-history",
+        "GET",
+        undefined,
+        old,
+      );
       const receipt = history.payments.find((p) => p.id === created.id);
       assert.equal(receipt.plan, input.purpose);
       assert.equal(receipt.paymentId, "pay_ok");
@@ -481,7 +524,13 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
         {},
         adminCookie,
       );
-      await request("/mock/" + second.id + "/order", "POST", {}, old, 404);
+      await request(
+        "/mock/" + second.id + "/order",
+        "POST",
+        { termsAcceptance },
+        old,
+        404,
+      );
       for (const comingSoon of [false, true]) {
         const code = comingSoon ? "COMING_COLLECTION" : "INACTIVE_COLLECTION";
         const svc = await Service.create({
@@ -503,10 +552,14 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
         const order = await request(
           "/mock/" + bill.id + "/order",
           "POST",
-          { amountPaise: 1, walletPaise: 500 },
+          { termsAcceptance, amountPaise: 1, walletPaise: 500 },
           old,
         );
         assert.equal(order.amount, 20000);
+        const accepted = (await Payment.findById(bill.id)).termsAcceptances[0];
+        assert.equal(accepted.version, 1);
+        assert.equal(accepted.locale, "en");
+        assert.ok(accepted.acceptedAt instanceof Date);
         assert.equal((await Payment.findById(bill.id)).walletPaise, 0);
         assert.equal((await Service.findById(svc.id)).isActive, false);
       }

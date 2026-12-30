@@ -17,6 +17,14 @@ test("review plans, eligibility, rides, ratings and moderation", async (t) => {
       await mongoose.connection.dropDatabase();
     await mongoose.disconnect();
   });
+  const { GlobalTerms } =
+    await import("../server/modules/operations/models.ts");
+  await GlobalTerms.create({
+    _id: 1,
+    en: "Synthetic policy",
+    publishedBy: new mongoose.Types.ObjectId(),
+  });
+  const termsAcceptance = { accepted: true, version: 1, locale: "en" };
   const { default: auth } =
     await import("../server/modules/auth/authRoutes.ts");
   const { default: admin } =
@@ -621,7 +629,7 @@ test("review plans, eligibility, rides, ratings and moderation", async (t) => {
   const preview = (coupon = "", code = 200) =>
     request(root + "/preview", "POST", { plan: row._id, coupon }, old, code);
   const buy = (body, code = 200) =>
-    request(root + "/order", "POST", body, old, code);
+    request(root + "/order", "POST", { termsAcceptance, ...body }, old, code);
   const order = async (coupon = "") => ({
     plan: row._id,
     coupon,

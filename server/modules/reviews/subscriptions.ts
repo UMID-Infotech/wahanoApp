@@ -21,7 +21,13 @@ import { quote, QuoteError, quoteFailure } from "./quotes.js";
 import { Subscription, Plan } from "./models.js";
 import Service from "../services/Service.js";
 import { account, postCoins, locked } from "../finance/wallet.js";
-import { Payment, Wallet, Commission, Batch } from "../finance/models.js";
+import {
+  Payment,
+  Wallet,
+  Commission,
+  Batch,
+  requireTerms,
+} from "../finance/models.js";
 import { reserve, releaseCoupon } from "../coupons/redemptions.js";
 import { activeRules } from "../rules/rules.js";
 import { commission } from "../rules/policy.js";
@@ -256,7 +262,7 @@ subscriptions.post("/preview", async (req, res) => {
     failure(e, res);
   }
 });
-subscriptions.post("/order", async (req, res) => {
+subscriptions.post("/order", requireTerms, async (req, res) => {
   const driver = req.user!._id;
   const { requestKey, plan, coupon, version } = req.body ?? {};
   let created: Sub | undefined;
@@ -373,6 +379,7 @@ subscriptions.post("/order", async (req, res) => {
     )
       throw new PaymentError();
     const p = await Payment.create({
+      termsAcceptances: [res.locals.termsAcceptance],
       _id: id,
       subscription: id,
       driver,

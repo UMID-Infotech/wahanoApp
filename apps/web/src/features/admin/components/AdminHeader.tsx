@@ -126,23 +126,25 @@ export function AdminHeader({
       {!staff && (
         <>
           <PageHelp path={page.link.path} />
-          <select
-            aria-label="Business service"
-            className={
-              "mx-2 h-10 w-[38vw] max-w-60 shrink-0 truncate rounded-lg border bg-surface px-2 text-sm font-semibold text-primary " +
-              (dashboard ? "xl:w-40" : "")
-            }
-            value={scope.id}
-            onChange={(e) => scope.choose(e.target.value)}
-          >
-            <option value="">All Services</option>
-            {scope.services.map((s) => (
-              <option key={s._id} value={s._id}>
-                {s.name}
-                {s.isActive ? "" : " (inactive)"}
-              </option>
-            ))}
-          </select>
+          {page.link.path !== "/admin/terms" && (
+            <select
+              aria-label="Business service"
+              className={
+                "mx-2 h-10 w-[38vw] max-w-60 shrink-0 truncate rounded-lg border bg-surface px-2 text-sm font-semibold text-primary " +
+                (dashboard ? "xl:w-40" : "")
+              }
+              value={scope.id}
+              onChange={(e) => scope.choose(e.target.value)}
+            >
+              <option value="">All Services</option>
+              {scope.services.map((s) => (
+                <option key={s._id} value={s._id}>
+                  {s.name}
+                  {s.isActive ? "" : " (inactive)"}
+                </option>
+              ))}
+            </select>
+          )}
         </>
       )}
       <DropdownMenu>

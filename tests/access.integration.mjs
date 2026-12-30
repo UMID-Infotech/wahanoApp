@@ -16,6 +16,14 @@ test("admin access, session revocation, restrictions and history", async (t) => 
       await mongoose.connection.dropDatabase();
     await mongoose.disconnect();
   });
+  const { GlobalTerms } =
+    await import("../server/modules/operations/models.ts");
+  await GlobalTerms.create({
+    _id: 1,
+    en: "Synthetic policy",
+    publishedBy: new mongoose.Types.ObjectId(),
+  });
+  const termsAcceptance = { accepted: true, version: 1, locale: "en" };
   const { default: auth } =
     await import("../server/modules/auth/authRoutes.ts");
   const { default: admin } =
@@ -102,6 +110,7 @@ test("admin access, session revocation, restrictions and history", async (t) => 
     "/orders/payment-order",
     "POST",
     {
+      termsAcceptance,
       driver: {
         firstName: "Test",
         lastName: "Driver",

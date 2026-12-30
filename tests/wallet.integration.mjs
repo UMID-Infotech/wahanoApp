@@ -17,6 +17,14 @@ test("wallet checkout, reservations, verified rewards and FIFO redemption", asyn
       await mongoose.connection.dropDatabase();
     await mongoose.disconnect();
   });
+  const { GlobalTerms } =
+    await import("../server/modules/operations/models.ts");
+  await GlobalTerms.create({
+    _id: 1,
+    en: "Synthetic policy",
+    publishedBy: new mongoose.Types.ObjectId(),
+  });
+  const termsAcceptance = { accepted: true, version: 1, locale: "en" };
   const { default: auth } =
     await import("../server/modules/auth/authRoutes.ts");
   const { default: admin } =
@@ -111,6 +119,7 @@ test("wallet checkout, reservations, verified rewards and FIFO redemption", asyn
     },
   });
   const order = {
+    termsAcceptance,
     planId: p.id,
     driver: {
       firstName: "Test",

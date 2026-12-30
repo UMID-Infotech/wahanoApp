@@ -69,7 +69,7 @@ function Details({ user, id }: { user: SessionUser; id: string }) {
   const inbox = useInbox();
   const { data, error, loading, refresh } = useAccountData(listBills);
   const bill = data?.find((r) => r._id === id && r.driver === user.id);
-  const consent = usePaymentConsent({ id: bill?.service?._id ?? "" });
+  const consent = usePaymentConsent();
   const [order, setOrder] = useState<GatewayOrder>();
   const [pending, setPending] = useState<Result>();
   const [busy, setBusy] = useState(false);
@@ -92,8 +92,8 @@ function Details({ user, id }: { user: SessionUser; id: string }) {
     setBusy(true);
     setMessage("");
     try {
-      await consent.requireCurrent();
-      setOrder(await openBill(row));
+      const termsAcceptance = await consent.requireCurrent();
+      setOrder(await openBill(row, termsAcceptance));
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Unable to open payment.");
       await refresh();

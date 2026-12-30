@@ -2,7 +2,13 @@ import { Plan as ReviewPlan, Subscription } from "../reviews/models.js";
 import express, { type RequestHandler } from "express";
 import { isObjectIdOrHexString as validId } from "mongoose";
 
-import { Activity, Banner, Content } from "../operations/models.js";
+import {
+  Activity,
+  Banner,
+  Content,
+  GlobalTerms,
+  latestTerms,
+} from "../operations/models.js";
 import Service, { visible } from "./Service.js";
 
 export const publicWebsite = express.Router(),
@@ -10,7 +16,7 @@ export const publicWebsite = express.Router(),
 const bannerFields =
   "service title image mobileImage link active order placement startsAt endsAt cta updatedAt";
 const textFields =
-  "service locale instructions terms promotion features benefits updatedAt";
+  "service locale instructions promotion features benefits updatedAt";
 const scheduled = (now: Date) => ({
   active: true,
   $and: [
@@ -18,7 +24,7 @@ const scheduled = (now: Date) => ({
     { $or: [{ endsAt: null }, { endsAt: { $gt: now } }] },
   ],
 });
-const locales = ["en", "hi", "hinglish"];
+
 const safeText = (v: unknown, max: number) =>
   typeof v === "string" && v.length <= max;
 function safeLink(v: string) {
@@ -92,62 +98,83 @@ publicWebsite.get("/media/:id/:size", async (req, res) => {
     .type(mime)
     .send(data);
 });
-websiteAdmin.get("/service-content", async (_req, res) => {
-  res.set("Cache-Control", "no-store").json({
-    content: await Content.find()
-      .select(textFields)
-      .sort({ service: 1, locale: 1 })
-      .lean(),
-  });
+publicWebsite.get("/terms", async (_req, res) => {
+  res.set("Cache-Control", "no-store").json({ current: await latestTerms() });
 });
-websiteAdmin.put("/service-content/:id", async (req, res) => {
-  const { id } = req.params;
-  const { locale, section, terms } = req.body ?? {};
+websiteAdmin.get("/global-terms", async (req, res) => {
+  const before = Number(req.query.before);
+  const history = await GlobalTerms.find(
+    Number.isSafeInteger(before) && before > 0 ? { _id: { $lt: before } } : {},
+  )
+    .select("-publishedBy")
+    .sort({ _id: -1 })
+    .limit(10)
+    .lean();
+  res.set("Cache-Control", "private, no-store").json({ history });
+});
+websiteAdmin.put("/global-terms", async (req, res) => {
+  const { baseVersion, en, hi, hinglish } = req.body ?? {};
   if (
-    !validId(id) ||
-    !locales.includes(locale) ||
-    !(await Service.exists({ _id: id })) ||
-    section !== "terms" ||
-    !safeText(terms, 30000)
+    !Number.isSafeInteger(baseVersion) ||
+    baseVersion < 0 ||
+    ![en, hi, hinglish].every((x) => safeText(x, 30000)) ||
+    !en.trim()
   ) {
     res
       .status(400)
-      .json({ message: "Check service, language and content lengths." });
-    return;
-  }
-  const filter = { service: id, locale };
-  const fields = { terms };
-  const previous = await Content.findOne(filter).select(textFields).lean();
-  const row = await Content.findOneAndUpdate(
-    filter,
-    { $set: fields },
-    { upsert: true, returnDocument: "after", runValidators: true },
-  )
-    .select(textFields)
-    .lean();
-  if (
-    !row ||
-    String(row.service) !== String(id) ||
-    row.locale !== locale ||
-    row.terms !== terms
-  ) {
-    res
-      .status(500)
       .json({
-        message: "Unable to confirm the saved terms. Refresh before retrying.",
+        message:
+          "Enter English terms and keep each language within 30,000 characters.",
       });
     return;
   }
-  res.locals.change = {
-    subjectId: row._id,
-    target: id + " · " + locale + " · " + section,
-    before: { updatedAt: (previous as { updatedAt?: Date } | null)?.updatedAt },
-    after: { updatedAt: (row as { updatedAt?: Date }).updatedAt },
-  };
-  res.json({ content: row });
+  const previous = await latestTerms();
+  const conflict = () =>
+    res
+      .status(409)
+      .json({
+        message:
+          "Terms have changed. Reload the latest version before editing.",
+      });
+  if ((previous?._id ?? 0) !== baseVersion) {
+    conflict();
+    return;
+  }
+  const text = { en: en.trim(), hi: hi.trim(), hinglish: hinglish.trim() };
+  if (
+    previous &&
+    previous.en === text.en &&
+    previous.hi === text.hi &&
+    previous.hinglish === text.hinglish
+  ) {
+    res.status(400).json({ message: "No changes to publish." });
+    return;
+  }
+  const version = baseVersion + 1;
+  try {
+    const row = await GlobalTerms.create({
+      ...text,
+      _id: version,
+      publishedBy: req.user!._id,
+    });
+    res.locals.change = {
+      target: "Global Terms & Conditions",
+      before: { version: baseVersion },
+      after: { version },
+    };
+    res
+      .status(201)
+      .json({
+        current: { ...text, _id: version, publishedAt: row.publishedAt },
+      });
+  } catch (e) {
+    if ((e as { code?: number }).code === 11000) {
+      conflict();
+      return;
+    }
+    throw e;
+  }
 });
-
-// Review pricing has its own durations. A Safar purchase is never a recurring tier.
 websiteAdmin.get("/review-prices", async (_req, res) => {
   const review = await Service.findOne({ code: "REVIEW_RATING" });
   const plans = review
@@ -259,11 +286,9 @@ const savePrice: RequestHandler = async (req, res) => {
     await row.save();
   } catch (error) {
     if (error instanceof Error && error.name === "DocumentNotFoundError") {
-      res
-        .status(409)
-        .json({
-          message: "Plan changed. Reopen it to review the latest price.",
-        });
+      res.status(409).json({
+        message: "Plan changed. Reopen it to review the latest price.",
+      });
       return;
     }
     throw error;

@@ -78,6 +78,7 @@ app.use((req, _res, next) => {
 });
 
 // Parse JSON only for the API. The website handler reads its own request bodies.
+app.use("/api/admin/global-terms", express.json({ limit: "600kb" }));
 app.use("/api", express.json());
 app.use(cookieParser());
 

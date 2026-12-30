@@ -235,3 +235,9 @@ Production profile produces a signed installable Android APK (not Expo Go or a d
 ### MOBILE-15 — Source cleanup
 
 Removed 89 empty mobile source files and nine disconnected fixture-related files. Preserved test suites and seed tools. Compared with ede5d620 in a disposable workspace using Node 24.24.0. Mobile `tsc --noEmit` and `node --import tsx --test *.test.mjs` passed (54/54). Production-profile `expo export --platform android` matched baseline assets and Hermes bytecode after accounting for temporary compiler paths, lengths and checksums. Web build, server compilation and 85 offline route comparisons passed. Root suite retained two existing theme failures (95/97). No physical device, signed APK, database integration or live transaction checks were run.
+
+### MOBILE-16 — Global Terms & Conditions
+
+Supersedes the service-specific consent flow above. Publish the first approved English policy in Admin → Global Terms & Conditions before enabling checkout. Coordinate the web, server and mobile release. Older clients cannot initiate new payments under the new validation rules. Build from source before deploying. Never substitute a service policy automatically.
+
+Verified mobile TypeScript, 54 mobile tests, Android Expo production export, server compilation, web build and web TypeScript. The root test run passed 95/97 with the existing two theme failures. An isolated React DOM and Express check with synthetic records verified publication, update, fallback and stale consent. MongoDB integration, signed device builds and live payments remain unverified.

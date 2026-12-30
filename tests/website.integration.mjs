@@ -153,91 +153,57 @@ test("website content, visibility, pricing, purchase controls and history", asyn
   const service = await Service.findOne({ code: "SAFAR_SURAKSHA" });
   const edit = "/admin/services/" + service.id;
   const data = service.toObject();
-  const url = "/admin/service-content/" + service.id;
-  const terms = { section: "terms", locale: "hi", terms: "परीक्षण की शर्तें" };
-  await request(url, "PUT", terms, old, 403);
-  await request(url, "PUT", terms, adminCookie);
-  await request(
-    url,
-    "PUT",
-    {
-      section: "instructions",
-      locale: "hi",
-      promotion: "Offer",
-      features: ["Support"],
-      benefits: [],
-      instructions: "Read this",
-    },
-    adminCookie,
-    400,
-  );
-  assert.equal((await request("/website")).content[0].terms, terms.terms);
+  const { Content } = await import("../server/modules/operations/models.ts");
+  const legacy = await Content.create({
+    service: service.id,
+    locale: "hi",
+    terms: "Historical wording",
+  });
+  const url = "/admin/global-terms";
+  const first = {
+    baseVersion: 0,
+    en: "Global policy",
+    hi: "परीक्षण की शर्तें",
+    hinglish: "",
+  };
+  assert.equal((await request("/website/terms")).current, null);
+  await request(url, "PUT", first, old, 403);
+  await request(url, "PUT", { ...first, en: " " }, adminCookie, 400);
+  await request(url, "PUT", first, adminCookie, 201);
   await t.test(
-    "terms save persists, updates the same record and reaches the exact mobile locale",
+    "global terms retain immutable history and preserve old service records",
     async () => {
-      const { Content } =
-        await import("../server/modules/operations/models.ts");
-      const { publishedLegalServices, applicableTerms } =
-        await import("../apps/mobile/src/api/legal.ts");
-      const before = (
-        await request("/admin/service-content", "GET", undefined, adminCookie)
-      ).content.find((c) => c.service === service.id && c.locale === "hi");
-      assert.equal(before.terms, terms.terms);
-      const english = {
-        section: "terms",
-        locale: "en",
-        terms: "Synthetic English terms",
-      };
-      const first = (await request(url, "PUT", english, adminCookie)).content;
-      const changed = {
-        ...english,
-        terms: "Updated synthetic terms\nSecond line",
-      };
-      const updated = (await request(url, "PUT", changed, adminCookie)).content;
-      assert.equal(first._id, updated._id);
+      await request(url, "PUT", first, adminCookie, 409);
+      const second = { ...first, baseVersion: 1, en: "Revised policy" };
+      await request(url, "PUT", second, adminCookie, 201);
+      const { history } = await request(url, "GET", undefined, adminCookie);
+      assert.deepEqual(
+        history.map((x) => x._id),
+        [2, 1],
+      );
+      assert.equal(history[1].en, first.en);
+      const { current } = await request("/website/terms");
+      assert.equal(current._id, 2);
+      assert.equal(current.en, second.en);
+      assert.equal(current.hi, first.hi);
+      assert.equal(current.publishedBy, undefined);
       assert.equal(
-        await Content.countDocuments({ service: service.id, locale: "en" }),
-        1,
+        (await Content.findById(legacy._id)).terms,
+        "Historical wording",
       );
-      assert.equal((await Content.findById(updated._id)).terms, changed.terms);
-      const list = (
-        await request("/admin/service-content", "GET", undefined, adminCookie)
-      ).content;
-      assert.equal(
-        list.find((c) => c._id === updated._id).terms,
-        changed.terms,
-      );
-      const mobile = publishedLegalServices(
-        await request("/website?channel=mobile"),
-      );
-      assert.equal(
-        applicableTerms(mobile, { id: service.id }, "en").text,
-        changed.terms,
-      );
-      assert.equal(
-        applicableTerms(mobile, { id: service.id }, "hi").text,
-        terms.terms,
-      );
-      assert.equal(
-        applicableTerms(mobile, { id: service.id }, "hinglish"),
-        undefined,
-      );
-      await request(
-        url,
-        "PUT",
-        { ...english, locale: "unknown" },
-        adminCookie,
-        400,
-      );
-      // Remove only the additional synthetic fixture in this isolated database to preserve the original test counts.
-      await Content.deleteOne({
-        _id: updated._id,
-        service: service.id,
-        locale: "en",
-      });
+      assert.equal((await request("/website")).content[0].terms, undefined);
+      for (const route of ["/orders", "/orders/payment-order"]) {
+        await request(route, "POST", {}, "", 412);
+        await request(
+          route,
+          "POST",
+          { termsAcceptance: { accepted: true, version: 1, locale: "en" } },
+          "",
+          412,
+        );
+      }
     },
   );
-
   const b = {
     service: service._id,
     active: true,
@@ -291,12 +257,11 @@ test("website content, visibility, pricing, purchase controls and history", asyn
   );
   assert.equal(visible.costPaise, undefined);
   assert.equal(visible.pricePaise, 199900);
-  await request(
-    "/admin/service-content/" + custom._id,
-    "PUT",
-    terms,
-    adminCookie,
-  );
+  await Content.create({
+    service: custom._id,
+    locale: "en",
+    terms: "Legacy custom service",
+  });
   await request(
     "/admin/services/" + custom._id,
     "DELETE",
@@ -411,6 +376,7 @@ test("website content, visibility, pricing, purchase controls and history", asyn
     9000,
   );
   const order = {
+    termsAcceptance: { accepted: true, version: 2, locale: "en" },
     planId: p.id,
     driver: {
       firstName: "Test",

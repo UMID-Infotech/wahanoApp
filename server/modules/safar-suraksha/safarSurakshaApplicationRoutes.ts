@@ -1,3 +1,4 @@
+import { requireTerms } from "../finance/models.js";
 import { protect } from "../../middleware/authMiddleware.js";
 //
 // Public routes (no login needed) for the "Buy Plan" flow at /safar-suraksha/:slug/apply.
@@ -30,8 +31,8 @@ const optionalWallet: express.RequestHandler = (req, res, next) => {
 router.post("/wallet-quote", optionalWallet, previewWallet);
 router.post("/cancel-wallet", protect, cancelWallet);
 router.post("/payment-attempt", reportAttempt);
-router.post("/payment-order", optionalWallet, createPaymentOrder);
+router.post("/payment-order", optionalWallet, requireTerms, createPaymentOrder);
 router.post("/verify-payment", verifyPaymentAndCreateApplication);
-router.post("/", optionalWallet, createSafarSurakshaApplication);
+router.post("/", optionalWallet, requireTerms, createSafarSurakshaApplication);
 
 export default router;

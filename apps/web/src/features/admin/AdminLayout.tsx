@@ -50,6 +50,7 @@ export function AdminLayout() {
   const general = ["enquiries", "agent-requests"].includes(path);
   const globalPage = [
     "company-settings",
+    "terms",
     "tutorials",
     "users",
     "services",
@@ -82,7 +83,7 @@ export function AdminLayout() {
               )}
             </div>
           )}
-          {selected && !query.data ? (
+          {!globalPage && selected && !query.data ? (
             <button onClick={() => choose("")}>Clear service selection</button>
           ) : incompatible ? (
             <div className="rounded-xl border bg-surface p-6">

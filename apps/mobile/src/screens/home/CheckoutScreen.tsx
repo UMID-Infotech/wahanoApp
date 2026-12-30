@@ -200,7 +200,6 @@ export default function CheckoutScreen({
                   <PurchaseForm
                     key={user.id + ":" + plan}
                     user={user}
-                    serviceSlug={service.slug}
                     kind={service.code === "REVIEW_RATING" ? "review" : "safar"}
                     planId={rate?.id ?? safar?._id ?? ""}
                     planName={
@@ -356,16 +355,15 @@ function PurchaseForm({
   kind,
   planId,
   planName,
-  serviceSlug,
 }: {
   user: SessionUser;
-  serviceSlug: string;
+
   kind: "safar" | "review";
   planId: string;
   planName: string;
 }) {
   const router = useRouter();
-  const consent = usePaymentConsent({ slug: serviceSlug });
+  const consent = usePaymentConsent();
   const names = user.name === "Driver" ? [] : user.name.trim().split(/\s+/);
   const [driver, setDriver] = useState<DriverDetails>({
     firstName: names[0] || "",
@@ -467,7 +465,7 @@ function PurchaseForm({
     if (!quoted || attempt || proof || receipt || unknown || !consent.checked)
       return;
     await run(async () => {
-      await consent.requireCurrent();
+      const termsAcceptance = await consent.requireCurrent();
       if (
         quoted.quote.total > 0 &&
         !__DEV__ &&
@@ -475,13 +473,22 @@ function PurchaseForm({
       )
         throw new Error("Secure payment origin is not configured.");
       try {
-        const result = await beginPurchase(quoted.input, quoted.quote);
+        const result = await beginPurchase(
+          quoted.input,
+          quoted.quote,
+          termsAcceptance,
+        );
         if ("receipt" in result) setReceipt(result.receipt);
         else {
           setAttempt(result.attempt);
           setGatewayOpen(true);
         }
       } catch (e) {
+        // Terms rejection happens before order creation. Keep the quote available for re-acceptance.
+        if (e instanceof ApiError && e.status === 412) {
+          void consent.refresh();
+          throw e;
+        }
         // A free purchase or gateway-order response can be lost after backend commit.
         if (
           quoted.quote.total > 0 &&

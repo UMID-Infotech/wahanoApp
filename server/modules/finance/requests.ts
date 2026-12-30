@@ -9,7 +9,7 @@ import { Types } from "mongoose";
 import { createHash } from "node:crypto";
 import { env } from "../../config/env.js";
 import * as razorpay from "../../integrations/razorpay/razorpayService.js";
-import { Request as Bill, Payment } from "./models.js";
+import { Request as Bill, Payment, requireTerms } from "./models.js";
 import { Notification } from "../operations/models.js";
 import { isRestricted } from "../operations/accessPolicy.js";
 import { activeRules } from "../rules/rules.js";
@@ -218,7 +218,7 @@ export function checkoutRoutes(gateway: typeof razorpay) {
     if (valid(id)) next();
     else res.status(400).json({ message: "Invalid request." });
   });
-  router.post("/:id/order", async (req, res) => {
+  router.post("/:id/order", requireTerms, async (req, res) => {
     const driver = req.user!._id,
       id = req.params.id;
     const bill = await Bill.findOne({
@@ -337,6 +337,15 @@ export function checkoutRoutes(gateway: typeof razorpay) {
       res.status(409).json({ message: "Order unavailable." });
       return;
     }
+    await Payment.updateOne(
+      {
+        _id: p._id,
+        driver,
+        request: id,
+        status: { $in: ["pending", "failed"] },
+      },
+      { $push: { termsAcceptances: res.locals.termsAcceptance } },
+    ).orFail();
     res.json({
       orderId: p.orderId,
       keyId: env.RAZORPAY_KEY_ID,

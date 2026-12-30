@@ -17,6 +17,14 @@ test("checkout registers the OTP driver once, safely transfers the session, and 
       await mongoose.connection.dropDatabase();
     await mongoose.disconnect();
   });
+  const { GlobalTerms } =
+    await import("../server/modules/operations/models.ts");
+  await GlobalTerms.create({
+    _id: 1,
+    en: "Synthetic policy",
+    publishedBy: new mongoose.Types.ObjectId(),
+  });
+  const termsAcceptance = { accepted: true, version: 1, locale: "en" };
   const { default: User } = await import("../server/modules/users/User.ts");
   const { default: auth } =
     await import("../server/modules/auth/authRoutes.ts");
@@ -154,6 +162,7 @@ test("checkout registers the OTP driver once, safely transfers the session, and 
   assert.equal((await request("/plans")).body.plans.length, 0);
   assert.equal((await request("/plans?channel=mobile")).body.plans.length, 1);
   const input = {
+    termsAcceptance,
     channel: "mobile",
     useWallet: true,
     planId: plan.id,

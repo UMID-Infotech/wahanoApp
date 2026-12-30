@@ -20,8 +20,7 @@ export const OTP_PATTERN = /^\d{4}$/;
 // Links. An empty value means "no destination confirmed yet".
 // Privacy policy: public website page /privacy-policy (WEB_BASE_URL + path).
 export const PRIVACY_POLICY_PATH = "/privacy-policy";
-// TODO: set once the backend owner confirms a public Terms page.
-export const TERMS_URL = "";
+
 // TODO: set once the support contact (phone, email or page) is confirmed.
 export const SUPPORT_URL = "";
 
@@ -31,7 +30,8 @@ export const LOGIN_TITLE = "Sign In / Sign Up";
 export const LOGIN_SUBTITLE = "Every ride builds your reputation.";
 export const LOGIN_PHONE_LABEL = "Mobile number";
 export const LOGIN_PHONE_PLACEHOLDER = "Enter mobile number";
-export const LOGIN_PHONE_HELPER = "Use your mobile number to sign in or create a driver account.";
+export const LOGIN_PHONE_HELPER =
+  "Use your mobile number to sign in or create a driver account.";
 export const LOGIN_BUTTON_LABEL = "Get OTP";
 export const LOGIN_TERMS_PREFIX = "By continuing, you agree to our";
 export const LOGIN_TERMS_LABEL = "Terms & Conditions";

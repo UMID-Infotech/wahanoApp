@@ -36,6 +36,14 @@ export default function PaymentConsent({
           </Pressable>
         ))}
       </View>
+      {consent.current && (
+        <AppText size="sm">
+          Version {consent.current.version}
+          {consent.current.locale !== consent.locale
+            ? " · English fallback"
+            : ""}
+        </AppText>
+      )}
       <Pressable
         accessibilityRole="button"
         disabled={disabled || !consent.current}
@@ -44,7 +52,6 @@ export default function PaymentConsent({
           router.push({
             pathname: "/terms",
             params: {
-              service: consent.current.serviceId,
               locale: consent.locale,
             },
           })

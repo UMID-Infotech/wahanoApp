@@ -1,3 +1,4 @@
+import type { TermsAcceptance } from "@/shared/api/website";
 //
 // The "Buy Plan" form opened from the "Buy Plan" button on a plan card:
 //   1. Your details (the fields of Lawyered's Register Subscriber API: first name, last name,
@@ -224,6 +225,7 @@ export function SafarSurakshaCheckout({
   const handlePlaceOrder = async (
     walletVersion: string,
     useWallet: boolean,
+    termsAcceptance: TermsAcceptance,
   ) => {
     if (!selectedPlan || isPlacing || pendingProof) return;
 
@@ -237,6 +239,7 @@ export function SafarSurakshaCheckout({
 
     try {
       const payload = {
+        termsAcceptance,
         ...(checkoutUser ? { channel: "mobile" as const } : {}),
         driver: cleanDriver(driver),
         walletVersion,

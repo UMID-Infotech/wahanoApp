@@ -278,3 +278,30 @@ export const Email = model(
     .index({ status: 1, createdAt: -1 })
     .index({ mode: 1, status: 1, nextAt: 1, _id: 1 }),
 );
+
+// Append-only policy revisions. The numeric primary key also serializes concurrent publishes.
+export const GlobalTerms = model(
+  "GlobalTerms",
+  new Schema(
+    {
+      _id: { type: Number, required: true, min: 1 },
+      en: { type: String, required: true, trim: true, maxlength: 30000 },
+      hi: { type: String, default: "", trim: true, maxlength: 30000 },
+      hinglish: { type: String, default: "", trim: true, maxlength: 30000 },
+      publishedAt: { type: Date, required: true, default: Date.now },
+      publishedBy: ref("User"),
+    },
+    { versionKey: false },
+  ),
+);
+export const latestTerms = () =>
+  GlobalTerms.findOne().sort({ _id: -1 }).select("-publishedBy").lean();
+
+export const acceptanceSchema = new Schema(
+  {
+    version: { type: Number, required: true },
+    locale: { type: String, required: true, enum: ["en", "hi", "hinglish"] },
+    acceptedAt: { type: Date, required: true },
+  },
+  { _id: false },
+);

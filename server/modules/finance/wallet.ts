@@ -1,3 +1,4 @@
+import { acceptanceSchema } from "../operations/models.js";
 import { purchase, safar as safarContext } from "../notifications/business.js";
 import { releaseCoupon } from "../coupons/redemptions.js";
 import { model, Schema, Types } from "mongoose";
@@ -23,6 +24,7 @@ export const Checkout = model(
   "WalletCheckout",
   new Schema(
     {
+      termsAcceptance: acceptanceSchema,
       driver: oid,
       wallet: oid,
       orderId: { type: String, unique: true, sparse: true },
@@ -196,6 +198,7 @@ export async function calculate(
     if (held)
       await Wallet.updateOne({ hold: id }, { reserved: quote.spent }).orFail();
     const ticket = await Checkout.create({
+      termsAcceptance: order.termsAcceptance,
       _id: id,
       driver,
       wallet: held ? wallet?._id : undefined,
@@ -289,6 +292,7 @@ export async function settle(t: Ticket, app: SafarSurakshaApplicationDocument) {
   const service = await Service.findOne({ code: safar }).select("_id").orFail();
   const partner = app.coupon?.agent;
   const receipt = {
+    termsAcceptances: app.termsAcceptance ? [app.termsAcceptance] : undefined,
     _id: t._id,
     driver: app.user,
     service: service._id,

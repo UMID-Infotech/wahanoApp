@@ -1,3 +1,4 @@
+import { acceptanceSchema, latestTerms } from "../operations/models.js";
 import { Schema, model } from "mongoose";
 import {
   choice,
@@ -17,6 +18,7 @@ export const Payment = model(
   "PaymentTransaction",
   new Schema(
     {
+      termsAcceptances: { type: [acceptanceSchema], default: undefined },
       driver,
       service,
       source: choice("direct", "agent", "franchise"),
@@ -194,3 +196,38 @@ export const Ledger = model(
     .index({ payment: 1, batch: 1, kind: 1 }, { unique: true })
     .index({ wallet: 1, createdAt: -1 }),
 );
+
+export const requireTerms: import("express").RequestHandler = async (
+  req,
+  res,
+  next,
+) => {
+  const claim = req.body?.termsAcceptance;
+  const current = await latestTerms();
+  if (!current?.en?.trim()) {
+    res
+      .status(412)
+      .json({ message: "Global terms are unavailable. Payment cannot start." });
+    return;
+  }
+  const locale = claim?.locale;
+  if (
+    claim?.accepted !== true ||
+    claim.version !== current._id ||
+    (locale !== "en" && locale !== "hi" && locale !== "hinglish") ||
+    !current[locale as "en" | "hi" | "hinglish"]?.trim()
+  ) {
+    res
+      .status(412)
+      .json({
+        message: "Read and accept the latest Terms & Conditions before paying.",
+      });
+    return;
+  }
+  res.locals.termsAcceptance = {
+    version: current._id,
+    locale,
+    acceptedAt: new Date(),
+  };
+  next();
+};

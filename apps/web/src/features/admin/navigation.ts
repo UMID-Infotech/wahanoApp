@@ -106,7 +106,11 @@ export const groups = [
       },
       { label: "About us", path: "/admin/about", icon: Info },
       { label: "FAQs", path: "/admin/faqs", icon: CircleHelp },
-      { label: "Terms & conditions", path: "/admin/terms", icon: FileText },
+      {
+        label: "Global Terms & Conditions",
+        path: "/admin/terms",
+        icon: FileText,
+      },
       { label: "Education videos", path: "/admin/education", icon: Video },
       { label: "Categories", path: "/admin/categories", icon: Tags },
     ],

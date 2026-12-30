@@ -310,6 +310,7 @@ export const validateCoupon: RequestHandler = async (req, res) => {
 // ---------------------------------------------------------------------------------------
 
 export interface PreparedOrder {
+  termsAcceptance?: SafarSurakshaApplicationDocument["termsAcceptance"];
   ticket?: Ticket;
   driver: DriverFields;
   existingUser: UserDocument | null; // the driver's account if they already have one
@@ -611,6 +612,7 @@ const saveApplication = async (
         : undefined;
     try {
       return await SafarSurakshaApplication.create({
+        termsAcceptance: order.termsAcceptance,
         freeKey,
         commissionOrdinal: snapshot?.commissionOrdinal,
         commissionVersion: snapshot?.commissionVersion,
@@ -716,6 +718,7 @@ export const createPaymentOrder: RequestHandler = async (req, res) => {
   try {
     const body = asRecord(req.body),
       order = await prepareOrder(body, req.user);
+    order.termsAcceptance = res.locals.termsAcceptance;
     const calc = await calculate(
       order,
       req.user?.role === "driver" ? String(req.user._id) : undefined,
@@ -819,6 +822,7 @@ async function restore(
     driver,
     existingUser,
     plan,
+    termsAcceptance: t.termsAcceptance ?? undefined,
     couponSnapshot: t.coupon ?? null,
     partnerRole: t.partnerRole as PreparedOrder["partnerRole"],
     subtotalAmount: plan.price.amount,
@@ -1031,6 +1035,7 @@ export const createSafarSurakshaApplication: RequestHandler = async (
     const order = ticket
       ? await restore(ticket, body)
       : await prepareOrder(body, req.user);
+    order.termsAcceptance = res.locals.termsAcceptance;
     if (order.totalAmount > 0)
       throw new ValidationError("Payment is required to place this order.");
     const freeKey = readString(body.freeKey);

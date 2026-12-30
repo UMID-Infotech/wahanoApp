@@ -1,3 +1,4 @@
+import { acceptanceSchema } from "../operations/models.js";
 import { collections } from "../../config/safarSurakshaCollections.js";
 //
 // One document per completed "Buy Plan" checkout (/safar-suraksha/:slug/apply).
@@ -71,6 +72,11 @@ export const PAN_PATTERN = /^[A-Z]{5}\d{4}[A-Z]$/;
 
 export interface ISafarSurakshaApplication {
   freeKey?: string;
+  termsAcceptance?: {
+    version: number;
+    locale: "en" | "hi" | "hinglish";
+    acceptedAt: Date;
+  };
   walletCheckout?: Types.ObjectId;
   walletDiscountPaise?: number;
   activatedAt?: Date;
@@ -148,6 +154,7 @@ const safarSurakshaApplicationSchema = new mongoose.Schema<
   SafarSurakshaApplicationModel
 >(
   {
+    termsAcceptance: acceptanceSchema,
     commissionOrdinal: Number,
     commissionVersion: Number,
     commissionRole: String,
