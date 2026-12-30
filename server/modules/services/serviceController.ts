@@ -1,24 +1,22 @@
 import {
   integration,
   integrationOptions,
+  registeredAdapter,
+  configuredServiceType,
   validBinding,
 } from "../finance/paymentController.js";
 import { Rules } from "../operations/models.js";
 import type { RequestHandler } from "express";
 import { validIcon } from "./serviceIcons.js";
 import { publicOffers, publicReviewRates } from "./publicOffers.js";
-import Service, { defaults, visible, serviceKind } from "./Service.js";
+import Service, { visible } from "./Service.js";
 import mongoose from "mongoose";
 import { ROLES } from "../../constants/roles.js";
-const isBuiltIn = (code: string) => defaults.some((item) => item.code === code);
 function adminService(s: InstanceType<typeof Service>) {
-  const serviceType =
-    serviceKind(s.code, s.serviceType) ??
-    (s.badgeRequests ? "wahano" : undefined);
+  const serviceType = configuredServiceType(s);
   return {
     ...s.toObject(),
     serviceType,
-    builtIn: isBuiltIn(s.code),
     integration: integration({
       code: s.code,
       serviceType,
@@ -190,27 +188,7 @@ export const listServices =
     }
     res.json({
       success: true,
-      ...(admin
-        ? {
-            integrationOptions,
-            builtInTemplates:
-              req.user?.role === ROLES.ADMIN
-                ? defaults
-                    .filter(
-                      (template) =>
-                        !services.some((s) => s.code === template.code),
-                    )
-                    .map(({ code, slug, name, displayOrder }) => ({
-                      code,
-                      slug,
-                      name,
-                      displayOrder,
-                      serviceType: serviceKind(code),
-                      integration: integration({ code }),
-                    }))
-                : [],
-          }
-        : {}),
+      ...(admin ? { integrationOptions } : {}),
       services: admin ? services.map(adminService) : services,
     });
   };
@@ -287,43 +265,36 @@ export const saveService: RequestHandler = async (req, res) => {
       res.status(400).json({ message: "Enter a valid service code." });
       return;
     }
-    const template = defaults.find((item) => item.code === nextCode);
-    const templateCode = req.body.templateCode;
-    const creatingBuiltIn = !current && !!template && templateCode === nextCode;
+    const existingAdapter = current && registeredAdapter(current.code);
+    const adapter = registeredAdapter(nextCode);
+    // The payment/ride routes use these stable identifiers; never rebind an
+    // existing service to a different adapter or break a public service URL.
     if (
-      templateCode !== undefined &&
-      (!creatingBuiltIn || req.user?.role !== ROLES.ADMIN)
-    ) {
-      res.status(req.user?.role !== ROLES.ADMIN ? 403 : 400).json({
-        message:
-          "Only the owner admin can explicitly add a missing built-in service.",
-      });
-      return;
-    }
-    const builtin = (current && isBuiltIn(current.code)) || creatingBuiltIn;
-    if (
-      (current &&
-        builtin &&
-        (current.slug !== slug || current.code !== nextCode)) ||
-      (!builtin && isBuiltIn(nextCode)) ||
-      (creatingBuiltIn && slug !== template?.slug)
+      current &&
+      (existingAdapter || adapter) &&
+      (current.code !== nextCode || (existingAdapter && current.slug !== slug))
     ) {
       res
         .status(409)
-        .json({ message: "This service code or URL is reserved." });
+        .json({ message: "Keep the identity of an integrated service." });
       return;
     }
-    if (creatingBuiltIn) {
-      if (isActive || flags.purchaseEnabled === true) {
-        res.status(400).json({
-          message:
-            "Create the built-in service inactive with purchases disabled; activate it separately.",
+    if (!current && adapter && req.user?.role !== ROLES.ADMIN) {
+      res
+        .status(403)
+        .json({
+          message: "Only an admin can configure a deployed integration.",
         });
-        return;
-      }
-      flags.purchaseEnabled = false;
-      flags.webVisible ??= false;
-      flags.mobileVisible ??= false;
+      return;
+    }
+    if (!current && adapter && isActive) {
+      res
+        .status(400)
+        .json({
+          message:
+            "Create the service inactive, configure its plans, then activate it.",
+        });
+      return;
     }
     if (
       current &&
@@ -336,7 +307,7 @@ export const saveService: RequestHandler = async (req, res) => {
       return;
     }
     if (
-      builtin &&
+      adapter &&
       ["pricePaise", "costPaise", "validityDays", "gstPercent"].some(
         (k) => req.body[k] !== undefined,
       )
@@ -345,7 +316,7 @@ export const saveService: RequestHandler = async (req, res) => {
       return;
     }
     const pricing: Record<string, number> = {};
-    if (!builtin) {
+    if (!adapter) {
       for (const key of [
         "pricePaise",
         "costPaise",
@@ -375,15 +346,14 @@ export const saveService: RequestHandler = async (req, res) => {
       }
     }
     const serviceType =
-      req.body.serviceType ??
-      (current && serviceKind(current.code, current.serviceType));
+      req.body.serviceType ?? (current && configuredServiceType(current));
     const externalServiceId =
       serviceType === "third_party"
         ? (req.body.externalServiceId ?? current?.externalServiceId ?? "")
         : "";
     if (
       !["third_party", "wahano", "combo"].includes(serviceType) ||
-      (builtin && serviceType !== serviceKind(nextCode)) ||
+      (adapter && serviceType !== adapter.kind) ||
       typeof externalServiceId !== "string" ||
       externalServiceId.trim().length > 100
     ) {
@@ -396,9 +366,6 @@ export const saveService: RequestHandler = async (req, res) => {
     const badgeRequests =
       flags.badgeRequests ?? current?.badgeRequests ?? false;
     if (
-      (creatingBuiltIn &&
-        req.body.integration !==
-          integration({ code: nextCode, serviceType })) ||
       !validBinding(
         { code: nextCode, serviceType, badgeRequests },
         req.body.integration,
@@ -410,7 +377,7 @@ export const saveService: RequestHandler = async (req, res) => {
       return;
     }
     if (
-      !builtin &&
+      !adapter &&
       serviceType === "third_party" &&
       req.body.purchaseEnabled === true &&
       !integration({ code: nextCode, serviceType })
@@ -457,12 +424,10 @@ export const saveService: RequestHandler = async (req, res) => {
         ...(id ? { _id: { $ne: id } } : {}),
       })
     ) {
-      res
-        .status(409)
-        .json({
-          message:
-            "This display order is already in use. Choose a different number.",
-        });
+      res.status(409).json({
+        message:
+          "This display order is already in use. Choose a different number.",
+      });
       return;
     }
     const fields = {
@@ -539,10 +504,6 @@ export const deleteService: RequestHandler = async (req, res) => {
   const item = await Service.findById(id).select("code updatedAt archived");
   if (!item || item.archived) {
     res.status(404).json({ message: "Service unavailable." });
-    return;
-  }
-  if (isBuiltIn(item.code)) {
-    res.status(409).json({ message: "Deactivate built-in services instead." });
     return;
   }
   if (req.query.confirm !== item.code) {

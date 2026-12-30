@@ -42,7 +42,7 @@ const schema = new mongoose.Schema(
       min: 0,
       validate: Number.isSafeInteger,
     },
-    // Custom services can publish one fixed offer. Built-in plans own their own prices.
+    // Fixed offers use these fields; integrated plans retain their own prices.
     pricePaise: { type: Number, min: 0, validate: Number.isSafeInteger },
     costPaise: {
       type: Number,
@@ -72,42 +72,14 @@ schema.index(
 );
 const Service = mongoose.model("Service", schema);
 export default Service;
-export const defaults = [
-  {
-    code: "SAFAR_SURAKSHA",
-    name: "Wahano Safar Suraksha",
-    slug: "wahano-safar-suraksha",
-    isActive: true,
-    displayOrder: 1,
-  },
-  {
-    code: "REVIEW_RATING",
-    name: "Wahano Review & Rating",
-    slug: "wahano-review-rating",
-    isActive: false,
-    displayOrder: 2,
-  },
-];
-// Runtime initialization must not create missing service master records.
+// Catalogue initialization only prepares indexes; records are managed by admins.
 export async function initializeServiceCatalog() {
   await Service.init();
 }
 
-// Explicit legacy migration and disposable test fixture only; never call on startup.
-export async function ensureServices() {
-  await initializeServiceCatalog();
-  for (const item of defaults)
-    await Service.updateOne(
-      { code: item.code },
-      {
-        $setOnInsert: { ...item, createdAt: new Date(), updatedAt: new Date() },
-      },
-      { upsert: true, timestamps: false },
-    );
-}
-
 export function visible(mobile = false) {
   return {
+    archived: { $ne: true },
     isActive: true,
     [mobile ? "mobileVisible" : "webVisible"]: { $ne: false },
   };
@@ -122,12 +94,4 @@ export async function safarAvailability(mobile = false) {
     comingSoon: record.comingSoon,
     purchaseEnabled: record.purchaseEnabled && !record.comingSoon,
   };
-}
-
-export function serviceKind(code: string, saved?: string | null) {
-  return code === "SAFAR_SURAKSHA"
-    ? "third_party"
-    : code === "REVIEW_RATING"
-      ? "wahano"
-      : saved;
 }

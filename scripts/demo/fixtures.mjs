@@ -10,7 +10,7 @@ import Application from "../../server/modules/safar-suraksha/SafarSurakshaApplic
 import SafarPlan from "../../server/modules/safar-suraksha/SafarSurakshaPlan.ts";
 import Withdrawal from "../../server/modules/withdrawals/Withdrawal.ts";
 import Enquiry from "../../server/modules/enquiries/CallbackEnquiry.ts";
-import Service, { defaults } from "../../server/modules/services/Service.ts";
+import Service from "../../server/modules/services/Service.ts";
 import { getMonthKey } from "../../server/modules/agents/agentCommission.ts";
 import {
   Rules,
@@ -199,7 +199,24 @@ export async function generate(source, names) {
   for (const c of coupons.filter((c) => !c.agent))
     await add(Coupon, c, c.createdAt);
   const services = [];
-  for (const d of defaults) {
+  for (const d of [
+    {
+      code: "SAFAR_SURAKSHA",
+      name: "Wahano Safar Suraksha",
+      slug: "wahano-safar-suraksha",
+      serviceType: "third_party",
+      isActive: true,
+      displayOrder: 1,
+    },
+    {
+      code: "REVIEW_RATING",
+      name: "Wahano Review & Rating",
+      slug: "wahano-review-rating",
+      serviceType: "wahano",
+      isActive: false,
+      displayOrder: 2,
+    },
+  ]) {
     const old = await source.collection("services").findOne({ code: d.code });
     services.push(
       (await add(Service, old ?? d, old?.createdAt ?? ago(600)))._id,

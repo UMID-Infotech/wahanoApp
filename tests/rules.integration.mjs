@@ -73,8 +73,7 @@ test("versioned settings, admin access, trial grants and paid referrals", async 
   const old = await login();
   const { baseline, activeRules, safar } =
     await import("../server/modules/rules/rules.ts");
-  const { ensureServices } =
-    await import("../server/modules/services/Service.ts");
+  const { ensureServices } = await import("./service-fixtures.mjs");
   const { priceReferral, partnerSales } =
     await import("../server/modules/agents/agentCommission.ts");
   const { default: Application } =

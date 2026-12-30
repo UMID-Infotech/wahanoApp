@@ -56,8 +56,13 @@ export function describe(t: Terms) {
         : " · Final price")
   );
 }
-async function load(code: string): Promise<Plan[]> {
-  if (code === "SAFAR_SURAKSHA")
+export function usesPlanPricing(service: Service) {
+  return (
+    service.integration === "lawyered" || service.integration === "subscription"
+  );
+}
+async function load(service: Service): Promise<Plan[]> {
+  if (service.integration === "lawyered")
     return (await getAdminSafarSurakshaPlans())
       .filter((p) => !p.serviceCode || p.serviceCode === "SAFAR_SURAKSHA")
       .map((p) => ({
@@ -83,7 +88,7 @@ async function load(code: string): Promise<Plan[]> {
           p.price.gstPercent == null ||
           p.purchaseCostPaise == null,
       }));
-  if (code !== "REVIEW_RATING") return [];
+  if (service.integration !== "subscription") return [];
   const { plans } = await apiRequest<{ plans: Rate[] }>(review);
   return plans.map((p) => ({
     ...p,
@@ -94,9 +99,9 @@ async function load(code: string): Promise<Plan[]> {
 }
 export function useServicePlans(initial: Service) {
   return useQuery({
-    queryKey: ["service-terms", initial.code],
-    enabled: !!initial.builtIn && !!initial._id,
-    queryFn: () => load(initial.code),
+    queryKey: ["service-terms", initial._id, initial.integration],
+    enabled: usesPlanPricing(initial) && !!initial._id,
+    queryFn: () => load(initial),
     retry: false,
     gcTime: 0,
     refetchOnWindowFocus: false,
@@ -113,7 +118,7 @@ export function useServiceTerms(initial: Service, canCreateReview = true) {
   const [failure, fail] = useState("");
   const [refreshRequired, requireRefresh] = useState(false);
   const plans = query.data ?? [];
-  const reviewService = initial.builtIn && initial.code === "REVIEW_RATING";
+  const reviewService = initial.integration === "subscription";
   const newPlan = !!(
     reviewService &&
     canCreateReview &&
@@ -126,7 +131,7 @@ export function useServiceTerms(initial: Service, canCreateReview = true) {
     : (plans.find((p) => p.id === id) ??
       plans.find((p) => p.active) ??
       plans[0]);
-  const base = initial.builtIn ? plan : initial;
+  const base = usesPlanPricing(initial) ? plan : initial;
   const terms: Draft = draft ?? base ?? {};
   const margin =
     terms.marginText ??
@@ -168,9 +173,9 @@ export function useServiceTerms(initial: Service, canCreateReview = true) {
           !!plan &&
           ((terms.name ?? plan.name) !== plan.name ||
             (terms.active ?? plan.active) !== plan.active)));
-  const module = !initial.builtIn
+  const module = !usesPlanPricing(initial)
     ? "services"
-    : initial.code === "SAFAR_SURAKSHA"
+    : initial.integration === "lawyered"
       ? "plans"
       : "review-prices";
   const needsConfirmation =
@@ -181,7 +186,7 @@ export function useServiceTerms(initial: Service, canCreateReview = true) {
   const active = terms.active ?? plan?.active ?? false;
   function validatePricing(explicitCreate = false) {
     if (
-      (refreshRequired || (initial.builtIn && query.error)) &&
+      (refreshRequired || (usesPlanPricing(initial) && query.error)) &&
       (shouldSavePricing || explicitCreate)
     )
       throw new Error("Reload plans before retrying pricing.");
@@ -213,7 +218,7 @@ export function useServiceTerms(initial: Service, canCreateReview = true) {
         throw new Error("Check the pricing amounts, GST and validity.");
     }
   }
-  const target = initial.builtIn ? plan?.id : initial._id;
+  const target = usesPlanPricing(initial) ? plan?.id : initial._id;
   function confirmPrice(explicitCreate = false) {
     return (
       (!shouldSavePricing && !explicitCreate) ||
@@ -237,7 +242,7 @@ export function useServiceTerms(initial: Service, canCreateReview = true) {
     );
   }
   async function savePlan(explicitCreate = false) {
-    if ((!shouldSavePricing && !explicitCreate) || !initial.builtIn)
+    if ((!shouldSavePricing && !explicitCreate) || !usesPlanPricing(initial))
       return false;
     if (!plan && !newPlan)
       throw new Error("Select a plan before saving pricing.");
@@ -380,7 +385,7 @@ export function useServiceTerms(initial: Service, canCreateReview = true) {
   }
   const editor = (
     <>
-      {initial.builtIn && (
+      {usesPlanPricing(initial) && (
         <div className="sm:col-span-2">
           {query.isPending ? (
             <p>Loading plans…</p>
@@ -490,7 +495,8 @@ export function useServiceTerms(initial: Service, canCreateReview = true) {
               }
               required={
                 (shouldSavePricing && !newPlan) ||
-                (!initial.builtIn && fields.some(([k]) => terms[k] != null))
+                (!usesPlanPricing(initial) &&
+                  fields.some(([k]) => terms[k] != null))
               }
               value={
                 key === "pricePaise"

@@ -91,8 +91,7 @@ test("wallet checkout, reservations, verified rewards and FIFO redemption", asyn
   const login = async () =>
     (await request("/auth/login-mobile", "POST", { phone, password })).cookie;
   const old = await login();
-  const { ensureServices } =
-    await import("../server/modules/services/Service.ts");
+  const { ensureServices } = await import("./service-fixtures.mjs");
   const { default: Plan } =
     await import("../server/modules/safar-suraksha/SafarSurakshaPlan.ts");
   const { default: Application } =

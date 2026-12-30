@@ -12,6 +12,7 @@
     "demo:server": "node --import tsx server/server.ts --local --demo",
     "dev": "vite dev --host localhost --port 5173 --strictPort",
     "migrate:safar-suraksha": "node --import tsx server/migrations/safarSuraksha.ts",
+    "migrate:service-catalog": "node --import tsx server/migrations/safarSuraksha.ts --catalog-types",
     "migrate:faqs": "node --import tsx server/migrations/faqs.ts",
     "server": "node --import tsx server/server.ts --local",
     "dev:server": "tsx watch server/server.ts",

@@ -16,7 +16,8 @@ function load(path, mocks) {
   });
   const api = {};
   new Function("exports", "require", outputText)(api, (key) => {
-    if(key.endsWith("/utils/pricing.js"))return load("packages/utils/pricing.js",{});
+    if (key.endsWith("/utils/pricing.js"))
+      return load("packages/utils/pricing.js", {});
     if (Object.hasOwn(mocks, key)) return mocks[key];
     throw Error("Unexpected module: " + key);
   });
@@ -109,7 +110,12 @@ async function editor(
     "@/shared/components/ui/button": { Button: () => null },
     "../purchases": { money: (n) => String(n) },
   });
-  const service = { _id: id, builtIn: true, code, name: "Service" };
+  const service = {
+    _id: id,
+    integration: code === "SAFAR_SURAKSHA" ? "lawyered" : "subscription",
+    code,
+    name: "Service",
+  };
   api.useServiceTerms(service);
   data = await options.queryFn();
   const form = api.useServiceTerms(service);
@@ -439,7 +445,7 @@ function reviewEditor({
   });
   const service = {
     _id: id,
-    builtIn: true,
+    integration: "subscription",
     code: "REVIEW_RATING",
     name: "Review",
   };

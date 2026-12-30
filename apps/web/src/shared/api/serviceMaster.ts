@@ -5,15 +5,10 @@ export interface IntegrationOption {
   workflow: string;
   label: string;
 }
-export type BuiltInServiceTemplate = Pick<
-  Service,
-  "code" | "slug" | "name" | "displayOrder" | "serviceType" | "integration"
->;
 export async function getAdminCatalog() {
   return apiRequest<{
     services: Service[];
     integrationOptions: IntegrationOption[];
-    builtInTemplates?: BuiltInServiceTemplate[];
   }>("/api/admin/services");
 }
 export interface Service {
@@ -23,7 +18,6 @@ export interface Service {
   serviceType?: "third_party" | "wahano" | "combo";
   comboItems?: { serviceId: string; planId?: string }[];
   externalServiceId?: string;
-  builtIn?: boolean;
   badgeRequests?: boolean;
   name: string;
   code: string;
@@ -50,12 +44,12 @@ export async function getServices(admin = false) {
   ).services;
 }
 export async function saveService(item: Service) {
-  const { _id, builtIn: _builtIn, purchaseEnabled: _sales, ...body } = item;
+  const { _id, purchaseEnabled: _sales, ...body } = item;
   const result = await apiRequest<{ service: Service }>(
     "/api/admin/services" + (_id ? "/" + _id : ""),
     {
       method: _id ? "PUT" : "POST",
-      body: !_id && _builtIn ? { ...body, templateCode: body.code } : body,
+      body,
     },
   );
   const saved = result?.service;

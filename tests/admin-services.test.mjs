@@ -71,29 +71,17 @@ test("catalog initialization only initializes indexes and never creates defaults
   assert.equal(update.mock.callCount(), 0);
   assert.equal(create.mock.callCount(), 0);
 });
-test("missing built-in templates are not service rows and only owner receives them", async (t) => {
+test("catalogue has only database records, no built-in templates", async (t) => {
   const record = new Service({ ...blank, code: "SAFAR_SURAKSHA" });
   t.mock.method(Service, "find", () => ({
     select: () => ({ sort: async () => [record] }),
   }));
   const { data } = await call(listServices(true), {}, undefined, "admin");
   assert.equal(data.services.length, 1);
-  assert.deepEqual(
-    data.builtInTemplates.map((t) => t.code),
-    ["REVIEW_RATING"],
-  );
-  assert.equal(data.builtInTemplates[0].integration, "subscription");
-  assert.deepEqual(
-    (await call(listServices(true), {}, undefined, "sub_admin")).data
-      .builtInTemplates,
-    [],
-  );
-  assert.equal(
-    (await call(listServices(false))).data.builtInTemplates,
-    undefined,
-  );
+  assert.equal(data.builtInTemplates, undefined);
+  assert.equal(data.services[0].builtIn, undefined);
 });
-test("owner can create a missing built-in only explicitly, inactive and with fixed identity", async (t) => {
+test("integrated services use the ordinary create action, inactive and with compatible type", async (t) => {
   t.mock.method(Service, "exists", async () => null);
   const create = t.mock.method(
     Service,
@@ -102,19 +90,14 @@ test("owner can create a missing built-in only explicitly, inactive and with fix
   );
   const review = {
     ...blank,
-    name: "Wahano Review & Rating",
     code: "REVIEW_RATING",
+    name: "Wahano Review & Rating",
     slug: "wahano-review-rating",
     serviceType: "wahano",
-    integration: "subscription",
-    templateCode: "REVIEW_RATING",
   };
   for (const [body, role, status] of [
-    [{ ...review, templateCode: undefined }, "admin", 409],
     [review, "sub_admin", 403],
-    [{ ...review, slug: "wrong" }, "admin", 409],
     [{ ...review, isActive: true }, "admin", 400],
-    [{ ...review, purchaseEnabled: true }, "admin", 400],
     [{ ...review, serviceType: "third_party" }, "admin", 400],
     [{ ...review, integration: "lawyered" }, "admin", 400],
     [{ ...review, pricePaise: 100 }, "admin", 400],
@@ -123,11 +106,9 @@ test("owner can create a missing built-in only explicitly, inactive and with fix
   assert.equal(create.mock.callCount(), 0);
   const { code, data } = await call(saveService, review, undefined, "admin");
   assert.equal(code, 201);
-  assert.equal(data.service.builtIn, true);
+  assert.equal(data.service.builtIn, undefined);
   assert.equal(data.service.isActive, false);
   assert.equal(data.service.purchaseEnabled, false);
-  assert.equal(data.service.webVisible, false);
-  assert.equal(data.service.mobileVisible, false);
   assert.equal(data.service.integration, "subscription");
 });
 test("new external services stay unconnected and cannot impersonate Lawyered", async (t) => {
@@ -149,7 +130,7 @@ test("new external services stay unconnected and cannot impersonate Lawyered", a
     { ...ext, badgeRequests: true },
     { ...ext, code: " SAFAR_SURAKSHA " },
   ]) {
-    assert.ok([400, 409].includes((await call(saveService, body)).code));
+    assert.ok([400, 403, 409].includes((await call(saveService, body)).code));
   }
   assert.equal(create.mock.callCount(), 0);
   const { data, code } = await call(saveService, ext);
@@ -178,7 +159,7 @@ test("internal verification requires an explicit manual workflow and does not ke
   assert.equal(data.service.integration, "manual_badge");
   assert.equal(data.service.externalServiceId, "");
 });
-test("Safar can be paused but cannot be deleted, renamed by code or rebound", async (t) => {
+test("Safar can be paused, but its adapter identity cannot be renamed or rebound", async (t) => {
   t.mock.method(Service, "exists", async () => null);
   const old = new Service({ ...blank, code: "SAFAR_SURAKSHA", isActive: true });
   const input = {
@@ -192,7 +173,7 @@ test("Safar can be paused but cannot be deleted, renamed by code or rebound", as
     select: async () => new Service(patch.$set),
   }));
   const id = String(old._id);
-  assert.equal((await call(deleteService, {}, id, "admin")).code, 409);
+  assert.equal((await call(deleteService, {}, id, "admin")).code, 400);
   assert.equal(
     (await call(saveService, { ...input, code: "OTHER" }, id)).code,
     409,
@@ -549,8 +530,8 @@ test("duplicate display orders are rejected before write", async (t) => {
   assert.equal(result.code, 409);
   assert.match(result.data.message, /display order/i);
 });
-test("delete requires admin confirmation, protects combo members and retains history", async (t) => {
-  const item = new Service(blank),
+test("delete requires admin confirmation, protects combo members and retains history (including integrated services)", async (t) => {
+  const item = new Service({ ...blank, code: "SAFAR_SURAKSHA" }),
     id = String(item._id);
   t.mock.method(Service, "findById", () => ({ select: async () => item }));
   let linked = true;
@@ -568,4 +549,58 @@ test("delete requires admin confirmation, protects combo members and retains his
   assert.equal((await remove("admin", item.code)).code, 200);
   assert.equal(write.mock.calls[0].arguments[1].$set.archived, true);
   assert.equal(write.mock.calls[0].arguments[1].$set.isActive, false);
+});
+
+test("catalogue migration previews and updates only missing service types, keeping IDs, prices and flags", async () => {
+  const { reconcileServiceTypes } =
+    await import("../server/migrations/safarSurakshaPlans.ts");
+  const rows = [
+    { _id: "1", code: "SAFAR_SURAKSHA", pricePaise: 123, isActive: true },
+    { _id: "2", code: "REVIEW_RATING", serviceType: "wahano", isActive: false },
+    { _id: "3", code: "CUSTOM", pricePaise: 456 },
+  ];
+  const writes = [];
+  const db = {
+    collection(name) {
+      assert.equal(name, "services");
+      return {
+        find(query) {
+          return {
+            toArray: async () =>
+              rows.filter((row) => query.code.$in.includes(row.code)),
+          };
+        },
+        async updateOne(query, patch) {
+          writes.push([query, patch]);
+          const row = rows.find(
+            (r) =>
+              r._id === query._id &&
+              r.code === query.code &&
+              r.serviceType == null,
+          );
+          if (!row) return { matchedCount: 0, modifiedCount: 0 };
+          Object.assign(row, patch.$set);
+          return { matchedCount: 1, modifiedCount: 1 };
+        },
+      };
+    },
+  };
+  const before = structuredClone(rows);
+  const preview = await reconcileServiceTypes(db, false);
+  assert.deepEqual(preview.changes, [
+    { code: "SAFAR_SURAKSHA", serviceType: "third_party" },
+  ]);
+  assert.deepEqual(rows, before);
+  assert.equal(writes.length, 0);
+  assert.equal((await reconcileServiceTypes(db, true)).updated, 1);
+  assert.deepEqual(rows[0], { ...before[0], serviceType: "third_party" });
+  assert.deepEqual(rows.slice(1), before.slice(1));
+  assert.equal((await reconcileServiceTypes(db, true)).updated, 0);
+  delete rows[0].serviceType;
+  rows[1].serviceType = "third_party";
+  await assert.rejects(
+    reconcileServiceTypes(db, true),
+    /Conflicting service type/,
+  );
+  assert.equal(writes.length, 1);
 });

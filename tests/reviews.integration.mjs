@@ -97,8 +97,9 @@ test("review plans, eligibility, rides, ratings and moderation", async (t) => {
   const login = async () =>
     (await request("/auth/login-mobile", "POST", { phone, password })).cookie;
   const old = await login();
-  const { default: Service, ensureServices } =
+  const { default: Service } =
     await import("../server/modules/services/Service.ts");
+  const { ensureServices } = await import("./service-fixtures.mjs");
   const { baseline } = await import("../server/modules/rules/rules.ts");
   const { Vehicle, Profile } =
     await import("../server/modules/operations/models.ts");

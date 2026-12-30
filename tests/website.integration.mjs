@@ -86,11 +86,9 @@ test("website content, visibility, pricing, purchase controls and history", asyn
   const login = async () =>
     (await request("/auth/login-mobile", "POST", { phone, password })).cookie;
   const old = await login();
-  const {
-    default: Service,
-    ensureServices,
-    initializeServiceCatalog,
-  } = await import("../server/modules/services/Service.ts");
+  const { default: Service, initializeServiceCatalog } =
+    await import("../server/modules/services/Service.ts");
+  const { ensureServices } = await import("./service-fixtures.mjs");
   const { default: Plan } =
     await import("../server/modules/safar-suraksha/SafarSurakshaPlan.ts");
   const { default: Application } =
@@ -103,14 +101,22 @@ test("website content, visibility, pricing, purchase controls and history", asyn
       const catalog = "/admin/services";
       const initial = await request(catalog, "GET", undefined, adminCookie);
       assert.deepEqual(initial.services, []);
-      assert.equal(initial.builtInTemplates.length, 2);
-      const [safar, review] = initial.builtInTemplates;
-      const input = (template) => ({
-        ...template,
-        templateCode: template.code,
-        isActive: false,
-        purchaseEnabled: false,
-      });
+      assert.equal(initial.builtInTemplates, undefined);
+      const safar = {
+        code: "SAFAR_SURAKSHA",
+        slug: "wahano-safar-suraksha",
+        name: "Wahano Safar Suraksha",
+        serviceType: "third_party",
+        displayOrder: 1,
+      };
+      const review = {
+        code: "REVIEW_RATING",
+        slug: "wahano-review-rating",
+        name: "Wahano Review & Rating",
+        serviceType: "wahano",
+        displayOrder: 2,
+      };
+      const input = (service) => ({ ...service, isActive: false });
       const { service: first } = await request(
         catalog,
         "POST",
@@ -138,10 +144,7 @@ test("website content, visibility, pricing, purchase controls and history", asyn
         after.services.map((s) => s._id),
         [first._id],
       );
-      assert.deepEqual(
-        after.builtInTemplates.map((s) => s.code),
-        ["REVIEW_RATING"],
-      );
+      assert.equal(after.builtInTemplates, undefined);
       assert.equal((await Service.findById(first._id)).isActive, false);
       assert.equal(await Service.findOne({ code: "REVIEW_RATING" }), null);
       assert.deepEqual((await request("/services")).services, []);
@@ -267,7 +270,7 @@ test("website content, visibility, pricing, purchase controls and history", asyn
     "DELETE",
     undefined,
     adminCookie,
-    409,
+    400,
   );
   async function updateService(id, changes, expected = 200) {
     const current = await Service.findById(id).select(

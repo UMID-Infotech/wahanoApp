@@ -27,9 +27,22 @@ type Service = {
   serviceType?: string | null;
   badgeRequests?: boolean | null;
 };
+// This registry identifies deployed payment adapters, not catalogue defaults.
+export function registeredAdapter(code: string) {
+  return Object.hasOwn(registry, code)
+    ? registry[code as keyof typeof registry]
+    : undefined;
+}
+export function configuredServiceType(s: Service) {
+  return (
+    s.serviceType ??
+    registeredAdapter(s.code)?.kind ??
+    (s.badgeRequests ? "wahano" : undefined)
+  );
+}
 export function integration(s: Service) {
-  if (Object.prototype.hasOwnProperty.call(registry, s.code)) {
-    const entry = registry[s.code as keyof typeof registry];
+  const entry = registeredAdapter(s.code);
+  if (entry) {
     return !s.serviceType || s.serviceType === entry.kind
       ? entry.workflow
       : null;

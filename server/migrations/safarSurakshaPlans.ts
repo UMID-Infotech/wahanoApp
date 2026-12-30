@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import mongoose from "mongoose";
+import { registry } from "../modules/finance/paymentController.js";
 type Db = ReturnType<mongoose.mongo.MongoClient["db"]>;
 import {
   canonicalPlanCollection,
@@ -102,4 +103,47 @@ export async function reconcileSafarPlans(db: Db, apply: boolean) {
     }
   }
   console.log("Local collection check complete.");
+}
+
+// Explicit offline catalogue normalization. No creation, no reassignment.
+export async function reconcileServiceTypes(db: Db, apply: boolean) {
+  const services = db.collection("services");
+  const rows = await services
+    .find({ code: { $in: Object.keys(registry) } })
+    .toArray();
+  for (const row of rows) {
+    const kind = registry[row.code as keyof typeof registry].kind;
+    if (row.serviceType != null && row.serviceType !== kind)
+      throw Error(
+        "Conflicting service type for " + row.code + "; no records changed.",
+      );
+  }
+  const missing = rows.filter((row) => row.serviceType == null);
+  const changes = missing.map((row) => ({
+    code: row.code,
+    serviceType: registry[row.code as keyof typeof registry].kind,
+  }));
+  console.log(apply ? "Apply" : "Preview", changes);
+  let updated = 0;
+  if (apply)
+    for (const row of missing) {
+      const result = await services.updateOne(
+        { _id: row._id, code: row.code, serviceType: null },
+        {
+          $set: {
+            serviceType: registry[row.code as keyof typeof registry].kind,
+          },
+        },
+      );
+      if (!result.matchedCount)
+        throw Error(
+          "Service changed during migration. Stop and repeat preview.",
+        );
+      updated += result.modifiedCount;
+    }
+  console.log(
+    "No service records created; prices and references unchanged. Updated:",
+    updated,
+  );
+  return { changes, updated };
 }

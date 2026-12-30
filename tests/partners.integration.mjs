@@ -86,8 +86,7 @@ test("registration review, partner balances, permissions, withdrawal retries and
   const { Email } = await import("../server/modules/operations/models.ts");
   const { findUsableCoupon } =
     await import("../server/modules/coupons/couponService.ts");
-  const { ensureServices } =
-    await import("../server/modules/services/Service.ts");
+  const { ensureServices } = await import("./service-fixtures.mjs");
   await Promise.all([ensureServices(), Withdrawal.init(), App.init()]);
   const fields = {
     email: "partner@example.test",
