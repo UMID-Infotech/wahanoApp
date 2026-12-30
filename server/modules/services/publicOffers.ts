@@ -1,6 +1,7 @@
-// Catalogue pricing overrides legacy technical-plan fields only for explicitly linked records.
+// Public content uses master pricing; Safar keeps its explicitly linked technical checkout identity.
 export type Commercial = {
   commercePlanId?: unknown;
+  code?: string;
   pricePaise?: number | null;
   gstPercent?: number | null;
   validityDays?: number | null;
@@ -14,14 +15,30 @@ export function matchesCommercial(service: Commercial, id: unknown) {
 export function safarCommercial<
   T extends { _id?: unknown; price: any; validityDays?: number | null },
 >(service: Commercial, plan: T): T {
+  const safar = !service.code || service.code === "SAFAR_SURAKSHA";
   if (
-    !service.commercePlanId ||
-    !matchesCommercial(service, plan._id) ||
+    safar &&
+    (!service.commercePlanId || !matchesCommercial(service, plan._id))
+  )
+    return plan;
+  if (
     service.pricePaise == null ||
     service.gstPercent == null ||
     service.validityDays == null
   )
-    return plan;
+    return safar
+      ? plan
+      : {
+          ...plan,
+          validityDays: service.validityDays ?? undefined,
+          price: {
+            ...plan.price,
+            amount: undefined,
+            gstPercent: undefined,
+            totalAmount: undefined,
+            isPlaceholder: true,
+          },
+        };
   return {
     ...plan,
     validityDays: service.validityDays,
@@ -88,7 +105,8 @@ export function publicOffers<
   if (!service.isActive || !visible || service.comingSoon) return [];
   return plans.filter(
     (plan) =>
-      matchesCommercial(service, plan._id) &&
+      (service.code !== "SAFAR_SURAKSHA" ||
+        matchesCommercial(service, plan._id)) &&
       plan.status === "active" &&
       (plan.serviceCode ?? "SAFAR_SURAKSHA") === service.code &&
       (plan.serviceId == null ||

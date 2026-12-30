@@ -1,6 +1,7 @@
+import { getServices, type Service } from "@/shared/api/serviceMaster";
 import { useScope } from "@/features/admin/scope";
 //
-// /admin/safar-suraksha/plans — table of all protection plans with an "Create Services & Plan" button above it,
+// /admin/safar-suraksha/plans — table of all protection plans with an "Add Service Content" button above it,
 // a status toggle (Active / Inactive), a Delete button (with confirmation) and an Edit button
 // (opens /admin/safar-suraksha/plans/:id/edit) per plan.
 import { Link, createFileRoute } from "@tanstack/react-router";
@@ -56,12 +57,27 @@ export const Route = createFileRoute("/admin/wahano-safar-suraksha-plans/")({
 function AdminSafarSurakshaPlansPage() {
   const scope = useScope();
   const [allPlans, setPlans] = useState<SafarSurakshaPlan[]>([]);
+  const [services, setServices] = useState<Service[]>([]);
+  const master = (plan: SafarSurakshaPlan) =>
+    services.find((s) =>
+      plan.serviceId
+        ? s._id === plan.serviceId
+        : s.code === (plan.serviceCode ?? "SAFAR_SURAKSHA"),
+    );
   const plans = allPlans.filter(
     (plan) =>
       !scope.id ||
       (plan.serviceId
         ? plan.serviceId === scope.id
-        : scope.code === "SAFAR_SURAKSHA"),
+        : scope.code === (plan.serviceCode ?? "SAFAR_SURAKSHA")),
+  );
+  const canAddContent = services.some(
+    (s) =>
+      !allPlans.some((p) =>
+        p.serviceId
+          ? p.serviceId === s._id || p.serviceCode === s.code
+          : (p.serviceCode ?? "SAFAR_SURAKSHA") === s.code,
+      ),
   );
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
@@ -77,7 +93,12 @@ function AdminSafarSurakshaPlansPage() {
 
   const loadPlans = useCallback(async () => {
     try {
-      setPlans(await getAdminSafarSurakshaPlans());
+      const [plans, rows] = await Promise.all([
+        getAdminSafarSurakshaPlans(),
+        getServices(true),
+      ]);
+      setPlans(plans);
+      setServices(rows);
       setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load plans.");
@@ -137,7 +158,7 @@ function AdminSafarSurakshaPlansPage() {
           Plans &amp; Services
         </h1>
         <p className="mt-1 text-muted-foreground">
-          Manage service plans and content for the website and mobile app.
+          Manage website and mobile content for existing services.
         </p>
       </div>
 
@@ -151,7 +172,7 @@ function AdminSafarSurakshaPlansPage() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
           <CardTitle>
-            All plans{" "}
+            Service content{" "}
             {!isLoading && (
               <span className="font-normal text-muted-foreground">
                 ({plans.length})
@@ -159,13 +180,14 @@ function AdminSafarSurakshaPlansPage() {
             )}
           </CardTitle>
 
-          {/* Add button: goes to the "add plan" form page */}
-          <Button asChild>
-            <Link to="/admin/wahano-safar-suraksha-plans/new">
-              <Plus />
-              Create Services & Plan
-            </Link>
-          </Button>
+          {!isLoading && canAddContent && (
+            <Button asChild>
+              <Link to="/admin/wahano-safar-suraksha-plans/new">
+                <Plus />
+                Add Service Content
+              </Link>
+            </Button>
+          )}
         </CardHeader>
 
         <CardContent>
@@ -178,8 +200,9 @@ function AdminSafarSurakshaPlansPage() {
           ) : plans.length === 0 ? (
             <div className="flex min-h-40 items-center justify-center rounded-lg border border-dashed">
               <p className="text-sm text-muted-foreground">
-                No plans yet. Click “Create Services & Plan” to create the first
-                one.
+                {canAddContent
+                  ? "No content here yet. Add content for an existing service."
+                  : "No service content available. Create a service in Manage Services first."}
               </p>
             </div>
           ) : (
@@ -187,9 +210,9 @@ function AdminSafarSurakshaPlansPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-28">Image</TableHead>
-                  <TableHead>Plan</TableHead>
+                  <TableHead>Service</TableHead>
                   <TableHead>Provider</TableHead>
-                  <TableHead>Price</TableHead>
+                  <TableHead>Final selling price</TableHead>
                   <TableHead>Highlights / Benefits</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="w-80 text-right">Action</TableHead>
@@ -209,7 +232,9 @@ function AdminSafarSurakshaPlansPage() {
                     </TableCell>
 
                     <TableCell className="min-w-56">
-                      <p className="font-medium">{plan.name.en}</p>
+                      <p className="font-medium">
+                        {master(plan)?.name ?? plan.name.en}
+                      </p>
                       <p className="text-xs text-muted-foreground">
                         {plan.name.hinglish}
                       </p>
@@ -232,18 +257,28 @@ function AdminSafarSurakshaPlansPage() {
 
                     <TableCell className="whitespace-nowrap">
                       <span className="font-medium">
-                        ₹{plan.price.amount.toLocaleString("en-IN")}
+                        {master(plan)?.pricePaise == null ||
+                        master(plan)?.gstPercent == null
+                          ? "Not configured"
+                          : "₹" +
+                            (
+                              (master(plan)!.pricePaise! +
+                                Math.round(
+                                  (master(plan)!.pricePaise! *
+                                    master(plan)!.gstPercent!) /
+                                    100,
+                                )) /
+                              100
+                            ).toLocaleString("en-IN", {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })}
                       </span>
                       <span className="text-sm text-muted-foreground">
-                        {plan.validityDays
-                          ? " · " + plan.validityDays + " days"
+                        {master(plan)?.validityDays
+                          ? " · " + master(plan)!.validityDays + " days"
                           : ""}
                       </span>
-                      {plan.price.isPlaceholder && (
-                        <p className="text-[11px] text-muted-foreground">
-                          Indicative
-                        </p>
-                      )}
                     </TableCell>
 
                     <TableCell className="whitespace-nowrap text-sm text-muted-foreground">

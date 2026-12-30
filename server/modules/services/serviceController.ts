@@ -53,7 +53,43 @@ export const listServices =
       }
       if (service.serviceType === "combo") {
         const { comboPage } = await import("./combo.js");
-        res.json({ success: true, services: [await comboPage(service)] });
+        const { default: Plan } =
+          await import("../safar-suraksha/SafarSurakshaPlan.js");
+        const page = await comboPage(service);
+        const candidates = await Plan.find({
+          serviceCode: service.code,
+          status: "active",
+        })
+          .select(
+            "serviceId serviceCode status slug featured image media name tagline summary longDescription highlights benefits price validityDays",
+          )
+          .sort({ createdAt: 1 });
+        const content = publicOffers(service, candidates, "mobile")[0];
+        // Checkout still uses the combo service's identity, not the public
+        // content document ID. Its existing commercial and activation logic stays intact.
+        if (content && page.plans[0]) {
+          const technical = page.plans[0];
+          const publicContent = safarCommercial(service, content.toJSON());
+          res.json({
+            success: true,
+            services: [
+              {
+                ...page,
+                plans: [
+                  {
+                    ...publicContent,
+                    _id: technical._id,
+                    slug: technical.slug,
+                    validityDays: technical.validityDays,
+                    price: { ...publicContent.price, ...technical.price },
+                  },
+                ],
+              },
+            ],
+          });
+          return;
+        }
+        res.json({ success: true, services: [page] });
         return;
       }
       const { default: Plan } =
@@ -307,6 +343,21 @@ export const saveService: RequestHandler = async (req, res) => {
       });
       return;
     }
+    if (current && current.code !== nextCode) {
+      const { default: Plan } =
+        await import("../safar-suraksha/SafarSurakshaPlan.js");
+      if (
+        await Plan.exists({
+          $or: [{ serviceId: current._id }, { serviceCode: current.code }],
+        })
+      ) {
+        res.status(409).json({
+          message:
+            "Existing public content references this service code. Keep the existing code.",
+        });
+        return;
+      }
+    }
     const pricing: Record<string, number> = {};
     {
       for (const key of [
@@ -440,21 +491,28 @@ export const saveService: RequestHandler = async (req, res) => {
       if (adapter.workflow === "lawyered") {
         const { default: Plan } =
           await import("../safar-suraksha/SafarSurakshaPlan.js");
-        const candidates = await Plan.find({
-          status: "active",
+        const filter = {
           serviceCode: { $in: [current.code, null] },
           $or: [{ serviceId: current._id }, { serviceId: null }],
-        })
+        };
+        const active = await Plan.find({ ...filter, status: "active" })
           .select("_id")
           .limit(2);
-        if (candidates.length !== 1) {
-          res.status(409).json({
-            message:
-              "Exactly one active provider-linked plan is required. Existing links were not changed.",
-          });
+        const candidates = active.length
+          ? active
+          : await Plan.find(filter).select("_id").limit(2);
+        if (candidates.length > 1) {
+          res
+            .status(409)
+            .json({
+              message:
+                "Multiple provider-linked plans; reconcile before saving. Existing links were not changed.",
+            });
           return;
         }
-        commercePlanId = candidates[0]!._id;
+        // The master may be configured before its first public content record.
+        // Checkout still requires an active provider-linked plan.
+        commercePlanId = candidates[0]?._id;
       } else {
         const { Plan } = await import("../reviews/models.js");
         const candidates = await Plan.find({ service: current._id })

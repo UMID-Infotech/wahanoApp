@@ -80,30 +80,19 @@ export interface SafarSurakshaPlan {
 }
 
 export interface CreateSafarSurakshaPlanInput {
-  serviceId?: string;
+  serviceId: string;
   providerPlanId?: number;
   updatedAt?: string;
   webVideo?: string;
   mobileVideo?: string;
   mediaFiles?: MediaFiles;
   longDescription?: LocalizedInput;
-  validityDays?: number;
-  purchaseCostPaise?: number;
-  slug?: string;
   status: PlanStatus;
   showOnHomepageSlider?: boolean;
   featured: boolean;
-  provider: { name: string };
-  name: LocalizedInput;
   tagline: LocalizedInput;
   audience: LocalizedInput;
   summary: LocalizedInput;
-  price: {
-    amount: number;
-    gstPercent: number;
-    period?: PricePeriod;
-    isPlaceholder: boolean;
-  };
   highlights: PlanHighlight[];
   benefits: Array<{ title: LocalizedInput; icon?: string }>;
   ctas: {

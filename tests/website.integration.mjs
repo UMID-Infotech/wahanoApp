@@ -426,7 +426,7 @@ test("website content, visibility, pricing, purchase controls and history", asyn
   const result = await request("/orders", "POST", order, "", 201);
   assert.ok(!JSON.stringify(result).includes("purchaseCostPaise"));
   await t.test(
-    "Safar pricing changes use the existing plan, validate version and recalculate GST",
+    "Safar master pricing uses the existing plan identity and preserves legacy terms",
     async () => {
       const path = "/admin/safar-suraksha/plans/" + p.id;
       // Reproduce the legacy production shape after creating the historical sale.
@@ -460,21 +460,28 @@ test("website content, visibility, pricing, purchase controls and history", asyn
         adminCookie,
         400,
       );
-      const confirmed = await request(
+      await request(
         path + "/pricing",
         "PATCH",
         { ...body, confirmFinalPrice: true },
         adminCookie,
+        409,
       );
-      assert.equal(confirmed.plan.price.totalAmount, 236);
-      assert.equal(confirmed.plan.price.isPlaceholder, false);
-      assert.equal(confirmed.plan.purchaseCostPaise, 8000);
-      assert.equal(confirmed.plan.validityDays, 5);
-      await request(path + "/pricing", "PATCH", body, adminCookie, 409);
+      const confirmed = await updateService(service.id, {
+        pricePaise: body.pricePaise,
+        costPaise: body.costPaise,
+        gstPercent: body.gstPercent,
+        validityDays: body.validityDays,
+      });
+      assert.equal(String(confirmed.service.commercePlanId), p.id);
+      assert.equal(confirmed.service.pricePaise, 20000);
+      assert.equal(confirmed.service.costPaise, 8000);
+      assert.equal(confirmed.service.validityDays, 5);
       const saved = (await request(path, "GET", undefined, adminCookie)).plan;
-      assert.equal(saved.price.totalAmount, 236);
-      assert.equal(saved.purchaseCostPaise, 8000);
-      assert.equal(saved.validityDays, 5);
+      // The old technical plan and its original purchase terms are not rewritten.
+      assert.equal(saved.price.totalAmount, 0);
+      assert.equal(saved.purchaseCostPaise, 9000);
+      assert.equal(saved.validityDays, undefined);
       assert.equal(saved.name.en, "Demo cover");
       const published = (await request(catalogue)).services[0].plans[0];
       assert.equal(published.price.isPlaceholder, false);
@@ -483,13 +490,13 @@ test("website content, visibility, pricing, purchase controls and history", asyn
       assert.equal(published.purchaseCostPaise, undefined);
       const entry = (
         await request(
-          "/admin/price-history/plans/" + p.id,
+          "/admin/price-history/services/" + service.id,
           "GET",
           undefined,
           adminCookie,
         )
       ).history[0];
-      assert.equal(entry.before.costPaise, 9000);
+      assert.equal(entry.before.costPaise, undefined);
       assert.equal(entry.after.costPaise, 8000);
       assert.equal(
         (await request("/plans/demo-cover")).plan.purchaseCostPaise,

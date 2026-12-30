@@ -34,6 +34,7 @@ import {
 } from "../../integrations/imagekit/imagekitService.js";
 
 class ValidationError extends Error {}
+class ContentConflictError extends Error {}
 
 interface UploadedFile {
   url: string;
@@ -47,19 +48,6 @@ const slugify = (text: string, maxLength = 60): string =>
     .slice(0, maxLength)
     .replace(/-+$/g, "");
 
-const generateUniqueSlug = async (name: string): Promise<string> => {
-  const base = slugify(name) || "plan";
-  let candidate = RESERVED_PLAN_SLUGS.includes(base) ? `${base}-plan` : base;
-  let counter = 2;
-
-  while (await SafarSurakshaPlan.exists({ slug: candidate })) {
-    candidate = `${base}-${counter}`;
-    counter += 1;
-  }
-
-  return candidate;
-};
-
 const isDuplicateKeyError = (error: unknown): boolean =>
   typeof error === "object" &&
   error !== null &&
@@ -72,25 +60,6 @@ const asRecord = (value: unknown): Record<string, unknown> =>
 
 const readString = (value: unknown): string =>
   typeof value === "string" ? value.trim() : "";
-
-// Reads the GST percentage (0-100). A blank value means "no GST" (0).
-const readGstPercent = (value: unknown): number => {
-  if (value === undefined || value === null || value === "") return 0;
-
-  const gstPercent = Number(value);
-
-  if (
-    !Number.isFinite(gstPercent) ||
-    gstPercent < PLAN_LIMITS.GST_MIN ||
-    gstPercent > PLAN_LIMITS.GST_MAX
-  ) {
-    throw new ValidationError(
-      `GST must be a number between ${PLAN_LIMITS.GST_MIN} and ${PLAN_LIMITS.GST_MAX}.`,
-    );
-  }
-
-  return gstPercent;
-};
 
 // Reads { hinglish, hi, en } and makes sure all three are filled in.
 const readLocalized = (
@@ -156,14 +125,12 @@ async function contentFields(
   old?: ExistingPlan,
 ) {
   const id = body["serviceId"];
-  if (
-    id !== undefined &&
-    (typeof id !== "string" || !mongoose.isObjectIdOrHexString(id))
-  )
-    throw new ValidationError("Invalid service.");
-  const service = await Service.findOne(
-    id ? { _id: id } : { code: "SAFAR_SURAKSHA" },
-  );
+  if (typeof id !== "string" || !mongoose.isObjectIdOrHexString(id))
+    throw new ValidationError("Select an existing service.");
+  const service = await Service.findOne({
+    _id: id,
+    archived: { $ne: true },
+  }).select("+costPaise");
   if (
     !service ||
     (old &&
@@ -171,7 +138,7 @@ async function contentFields(
         ? String(old.serviceId) !== String(service._id)
         : service.code !== (old.serviceCode ?? "SAFAR_SURAKSHA")))
   )
-    throw new ValidationError("Select the original service.");
+    throw new ValidationError("Select the original existing service.");
   const raw = asRecord(body["longDescription"]);
   const content: Record<string, unknown> = {};
   for (const locale of ["hi", "en", "hinglish"]) {
@@ -185,10 +152,14 @@ async function contentFields(
   if (service.code === "SAFAR_SURAKSHA") {
     if (integration(service) !== "lawyered")
       throw new ValidationError("Check the Safar service configuration.");
-    const id =
-      rawId === undefined && old
-        ? mappedProduct(old.slug, old.providerPlanId, env.LAWYERED_PLAN_MAP)
-        : productId(rawId);
+    const previous = old
+      ? mappedProduct(old.slug, old.providerPlanId, env.LAWYERED_PLAN_MAP)
+      : null;
+    if (previous && rawId !== undefined && productId(rawId) !== previous)
+      throw new ValidationError(
+        "Existing Lawyered product mapping cannot be changed in content.",
+      );
+    const id = previous ?? productId(rawId);
     if (!id)
       throw new ValidationError("Enter a positive integer Lawyered Plan ID.");
     content["providerPlanId"] = id;
@@ -417,7 +388,14 @@ export const getAdminSafarSurakshaPlans: RequestHandler = async (_req, res) => {
 // POST /api/admin/safar-suraksha/plans
 // JSON plan fields and verified ImageKit references.
 export const createSafarSurakshaPlan: RequestHandler = async (req, res) => {
-  const uploadedFileIds: string[] = [];
+  const uploadedFileIds = [
+    ...new Set(
+      Object.values(
+        (req as { verifiedPlanImages?: Record<string, UploadedFile> })
+          .verifiedPlanImages ?? {},
+      ).map((file) => file.fileId),
+    ),
+  ];
 
   try {
     // ---- 1. Read + validate the text fields ----
@@ -432,15 +410,26 @@ export const createSafarSurakshaPlan: RequestHandler = async (req, res) => {
     }
 
     const extra = await contentFields(body);
-    const providerName = readString(asRecord(body["provider"])["name"]);
-
-    if (!providerName || providerName.length > PLAN_LIMITS.PROVIDER_MAX) {
-      throw new ValidationError(
-        `Provider name is required (max ${PLAN_LIMITS.PROVIDER_MAX} characters).`,
+    const service = extra.service;
+    const duplicate = await SafarSurakshaPlan.exists({
+      $or: [
+        { serviceId: service._id },
+        { serviceCode: service.code },
+        ...(service.code === "SAFAR_SURAKSHA"
+          ? [{ serviceId: null, serviceCode: null }]
+          : []),
+      ],
+    });
+    if (duplicate)
+      throw new ContentConflictError(
+        "This service already has content. Edit the existing record.",
       );
-    }
-
-    const name = readLocalized(body["name"], "Name", PLAN_LIMITS.NAME_MAX);
+    if (service.code === "SAFAR_SURAKSHA" && service.commercePlanId)
+      throw new ContentConflictError(
+        "An existing Lawyered checkout record is linked. Reconcile the existing reference before adding content.",
+      );
+    const providerName = service.name;
+    const name = { en: service.name, hi: service.name, hinglish: service.name };
     const tagline = readLocalized(
       body["tagline"],
       "Tagline",
@@ -465,38 +454,22 @@ export const createSafarSurakshaPlan: RequestHandler = async (req, res) => {
 
     const featured = body["featured"] === true;
 
-    const priceRecord = asRecord(body["price"]);
-    const amount = Number(priceRecord["amount"]);
-    const cost = body["purchaseCostPaise"],
-      days = body["validityDays"];
+    const {
+      pricePaise,
+      costPaise: cost,
+      gstPercent,
+      validityDays: days,
+    } = service;
     if (
-      cost === undefined ||
-      typeof cost !== "number" ||
-      !Number.isSafeInteger(cost) ||
-      cost < 0 ||
-      cost > PLAN_LIMITS.PRICE_MAX * 100
+      pricePaise == null ||
+      cost == null ||
+      gstPercent == null ||
+      days == null
     )
-      throw new ValidationError("Invalid purchase cost.");
-    if (
-      typeof days !== "number" ||
-      !Number.isSafeInteger(days) ||
-      days < 1 ||
-      days > 36500
-    )
-      throw new ValidationError("Validity must be 1–36500 days.");
-
-    if (
-      priceRecord["amount"] === "" ||
-      priceRecord["amount"] === null ||
-      !Number.isFinite(amount) ||
-      amount < 0 ||
-      amount > PLAN_LIMITS.PRICE_MAX
-    ) {
-      throw new ValidationError("Please enter a valid price.");
-    }
-
-    const gstPercent = readGstPercent(priceRecord["gstPercent"]);
-
+      throw new ValidationError(
+        "Configure pricing and validity in Manage Services before creating content.",
+      );
+    const amount = pricePaise / 100;
     const highlights = readHighlights(body["highlights"]);
     const benefits = readBenefits(body["benefits"]);
 
@@ -512,25 +485,13 @@ export const createSafarSurakshaPlan: RequestHandler = async (req, res) => {
       PLAN_LIMITS.CTA_LABEL_MAX,
     );
 
-    const providedSlug = readString(body["slug"]).toLowerCase();
-
-    if (providedSlug) {
-      if (
-        providedSlug.length > PLAN_LIMITS.SLUG_MAX ||
-        !PLAN_SLUG_PATTERN.test(providedSlug)
-      ) {
-        throw new ValidationError(
-          "Slug may only contain lowercase letters, numbers and hyphens.",
-        );
-      }
-
-      if (RESERVED_PLAN_SLUGS.includes(providedSlug)) {
-        throw new ValidationError(
-          "This slug is reserved. Please choose another one.",
-        );
-      }
-    }
-
+    const slug = service.slug;
+    if (
+      slug.length > PLAN_LIMITS.SLUG_MAX ||
+      !PLAN_SLUG_PATTERN.test(slug) ||
+      RESERVED_PLAN_SLUGS.includes(slug)
+    )
+      throw new ValidationError("Set a valid service slug in Manage Services.");
     const { cardImage, heroImage } = readUploadedFiles(req);
 
     if (!cardImage) {
@@ -541,22 +502,13 @@ export const createSafarSurakshaPlan: RequestHandler = async (req, res) => {
       throw new ImageKitConfigError();
     }
 
-    // ---- 2. Make sure the slug is free (before uploading anything) ----
-    if (
-      providedSlug &&
-      (await SafarSurakshaPlan.exists({ slug: providedSlug }))
-    ) {
-      res.status(409).json({
-        success: false,
-        message: "A plan with this slug already exists.",
-      });
-      return;
-    }
-
-    const slug = providedSlug || (await generateUniqueSlug(name.en));
-
+    // Existing public URLs are never renamed or overwritten.
+    if (await SafarSurakshaPlan.exists({ slug }))
+      throw new ContentConflictError(
+        "The service slug is already used by existing content.",
+      );
+    await SafarSurakshaPlan.init();
     const trackImage = async (file: UploadedFile) => {
-      uploadedFileIds.push(file.fileId);
       return file;
     };
     const card = await trackImage(cardImage);
@@ -565,6 +517,7 @@ export const createSafarSurakshaPlan: RequestHandler = async (req, res) => {
     // ---- 4. Save to MongoDB ----
     const plan = await SafarSurakshaPlan.create({
       serviceId: extra.service._id,
+      catalogueContentKey: extra.service._id,
       serviceCode: extra.service.code,
       ...extra.content,
       ...(await extraMedia(req, trackImage)),
@@ -593,7 +546,7 @@ export const createSafarSurakshaPlan: RequestHandler = async (req, res) => {
         totalAmount: calculateTotalWithGst(amount, gstPercent),
         currency: "INR",
 
-        isPlaceholder: priceRecord["isPlaceholder"] === true,
+        isPlaceholder: false,
       },
       highlights,
       benefits,
@@ -616,6 +569,10 @@ export const createSafarSurakshaPlan: RequestHandler = async (req, res) => {
       });
     }
 
+    if (error instanceof ContentConflictError) {
+      res.status(409).json({ success: false, message: error.message });
+      return;
+    }
     if (error instanceof ValidationError) {
       res.status(400).json({ success: false, message: error.message });
       return;
@@ -633,7 +590,8 @@ export const createSafarSurakshaPlan: RequestHandler = async (req, res) => {
     if (isDuplicateKeyError(error)) {
       res.status(409).json({
         success: false,
-        message: "A plan with this slug already exists.",
+        message:
+          "Service content or its URL already exists. Edit the existing record.",
       });
       return;
     }
@@ -749,15 +707,6 @@ export const updateSafarSurakshaPlan: RequestHandler = async (req, res) => {
       });
       return;
     }
-    const providerName = readString(asRecord(body["provider"])["name"]);
-
-    if (!providerName || providerName.length > PLAN_LIMITS.PROVIDER_MAX) {
-      throw new ValidationError(
-        `Provider name is required (max ${PLAN_LIMITS.PROVIDER_MAX} characters).`,
-      );
-    }
-
-    const name = readLocalized(body["name"], "Name", PLAN_LIMITS.NAME_MAX);
     const tagline = readLocalized(
       body["tagline"],
       "Tagline",
@@ -782,62 +731,6 @@ export const updateSafarSurakshaPlan: RequestHandler = async (req, res) => {
 
     const featured = body["featured"] === true;
 
-    const priceRecord = asRecord(body["price"]);
-    const amount = Number(priceRecord["amount"]);
-    const cost = body["purchaseCostPaise"],
-      days = body["validityDays"];
-    if (
-      cost !== undefined &&
-      (typeof cost !== "number" ||
-        !Number.isSafeInteger(cost) ||
-        cost < 0 ||
-        cost > PLAN_LIMITS.PRICE_MAX * 100)
-    )
-      throw new ValidationError("Invalid purchase cost.");
-    if (
-      days !== undefined &&
-      (typeof days !== "number" ||
-        !Number.isSafeInteger(days) ||
-        days < 1 ||
-        days > 36500)
-    )
-      throw new ValidationError("Validity must be 1–36500 days.");
-
-    if (
-      priceRecord["amount"] === "" ||
-      priceRecord["amount"] === null ||
-      !Number.isFinite(amount) ||
-      amount < 0 ||
-      amount > PLAN_LIMITS.PRICE_MAX
-    ) {
-      throw new ValidationError("Please enter a valid price.");
-    }
-
-    const gstPercent = readGstPercent(priceRecord["gstPercent"]);
-    const indicative =
-      typeof priceRecord["isPlaceholder"] === "boolean"
-        ? priceRecord["isPlaceholder"]
-        : plan.price.isPlaceholder;
-    const commercialChanged =
-      amount !== plan.price.amount ||
-      gstPercent !== plan.price.gstPercent ||
-      indicative !== plan.price.isPlaceholder ||
-      (days !== undefined && days !== plan.validityDays) ||
-      (cost !== undefined && cost !== plan.purchaseCostPaise);
-    if (
-      commercialChanged &&
-      (await Service.exists({ commercePlanId: plan._id }))
-    )
-      throw new ValidationError("Manage commercial terms in Manage Services.");
-    if (
-      commercialChanged &&
-      ((days ?? plan.validityDays) == null ||
-        (cost ?? plan.purchaseCostPaise) == null)
-    )
-      throw new ValidationError(
-        "Confirm the purchase cost and validity before changing pricing.",
-      );
-
     const highlights = readHighlights(body["highlights"]);
     const benefits = readBenefits(body["benefits"]);
 
@@ -852,32 +745,6 @@ export const updateSafarSurakshaPlan: RequestHandler = async (req, res) => {
       "Purchase button label",
       PLAN_LIMITS.CTA_LABEL_MAX,
     );
-
-    // Blank slug keeps the current one. A changed slug must be valid and not used by another plan.
-    const providedSlug = readString(body["slug"]).toLowerCase();
-    const slug = providedSlug || plan.slug;
-
-    if (slug !== plan.slug) {
-      if (slug.length > PLAN_LIMITS.SLUG_MAX || !PLAN_SLUG_PATTERN.test(slug)) {
-        throw new ValidationError(
-          "Slug may only contain lowercase letters, numbers and hyphens.",
-        );
-      }
-
-      if (RESERVED_PLAN_SLUGS.includes(slug)) {
-        throw new ValidationError(
-          "This slug is reserved. Please choose another one.",
-        );
-      }
-
-      if (await SafarSurakshaPlan.exists({ slug, _id: { $ne: plan._id } })) {
-        res.status(409).json({
-          success: false,
-          message: "A plan with this slug already exists.",
-        });
-        return;
-      }
-    }
 
     const { cardImage, heroImage } = readUploadedFiles(req);
     const removeHero = body["removeHero"] === true;
@@ -902,27 +769,14 @@ export const updateSafarSurakshaPlan: RequestHandler = async (req, res) => {
     plan.set({
       ...extra.content,
       ...(await extraMedia(req, trackImage, plan, replacedFileIds)),
-      slug,
-      ...(cost !== undefined ? { purchaseCostPaise: cost } : {}),
-      ...(days !== undefined ? { validityDays: days } : {}),
       status: status as PlanStatus,
       ...(typeof body["showOnHomepageSlider"] === "boolean"
         ? { showOnHomepageSlider: body["showOnHomepageSlider"] }
         : {}),
       featured,
-      provider: { name: providerName },
-      name,
       tagline,
       audience,
       summary,
-      price: {
-        amount,
-        gstPercent,
-        totalAmount: calculateTotalWithGst(amount, gstPercent),
-        currency: "INR",
-        period: plan.price.period, // Retain legacy metadata only.
-        isPlaceholder: indicative,
-      },
       highlights,
       benefits,
       ctas: {
@@ -1001,7 +855,8 @@ export const updateSafarSurakshaPlan: RequestHandler = async (req, res) => {
     if (isDuplicateKeyError(error)) {
       res.status(409).json({
         success: false,
-        message: "A plan with this slug already exists.",
+        message:
+          "Service content or its URL already exists. Edit the existing record.",
       });
       return;
     }
