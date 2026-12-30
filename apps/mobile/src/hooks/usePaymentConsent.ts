@@ -51,10 +51,18 @@ export function usePaymentConsent(selector: LegalSelector) {
           selector,
           locale,
         );
-        if (!sameTerms(accepted, latest))
+        if (!latest || !sameTerms(accepted, latest))
           throw Error(
             "Terms changed or are unavailable. Refresh and accept them again.",
           );
+        const { serviceId, paymentVersion, serviceVersion } = latest;
+        return {
+          accepted: true,
+          locale,
+          serviceId,
+          paymentVersion,
+          serviceVersion,
+        };
       } catch (e) {
         setAccepted(undefined);
         void resource.refresh();

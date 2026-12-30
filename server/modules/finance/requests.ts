@@ -1,3 +1,4 @@
+import { allowPayment } from "../services/website.js";
 import {
   dispatch,
   openOrder,
@@ -230,6 +231,8 @@ export function checkoutRoutes(gateway: typeof razorpay) {
       res.status(404).json({ message: "Request unavailable." });
       return;
     }
+    if (!(await allowPayment(res, { _id: bill.service }, req.body?.consent)))
+      return;
     if (!gateway.isRazorpayConfigured()) {
       res.status(503).json({ message: "Payment gateway unavailable." });
       return;

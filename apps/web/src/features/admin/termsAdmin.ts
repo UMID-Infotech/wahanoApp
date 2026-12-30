@@ -26,7 +26,10 @@ export function findTerms(
   return matches.length === 1 ? matches[0] : undefined;
 }
 
-export function savedTermsRows(services: Service[], content: Copy[]) {
+export function savedTermsRows(
+  services: Pick<Service, "_id" | "name">[],
+  content: Copy[],
+) {
   return services.flatMap((service) =>
     termLanguages.flatMap((language) => {
       const row = findTerms(content, service._id, language.id);
@@ -58,6 +61,7 @@ export async function saveAndVerifyTerms(
   service: string,
   locale: TermLocale,
   terms: string,
+  termsActive?: boolean,
 ): Promise<Copy[]> {
   const normalized = terms.trim();
   if (
@@ -73,7 +77,12 @@ export async function saveAndVerifyTerms(
     serviceContentPath + "/" + encodeURIComponent(service),
     {
       method: "PUT",
-      body: { section: "terms", locale, terms: normalized },
+      body: {
+        section: "terms",
+        locale,
+        terms: normalized,
+        ...(termsActive === undefined ? {} : { termsActive }),
+      },
     },
   )) as { content?: Copy } | null;
   const confirmed = result?.content;
@@ -95,7 +104,11 @@ export async function saveAndVerifyTerms(
     );
   }
   const saved = findTerms(rows, service, locale);
-  if (saved?._id !== confirmed._id || saved.terms !== normalized)
+  if (
+    saved?._id !== confirmed._id ||
+    saved.terms !== normalized ||
+    (termsActive !== undefined && saved.termsActive !== termsActive)
+  )
     throw Error(
       "The saved terms could not be confirmed. Refresh and review the existing record before retrying.",
     );

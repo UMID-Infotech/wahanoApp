@@ -460,7 +460,7 @@ test("custom requests keep the full amount, lock double taps and retry verificat
     },
     "expo-router":{useLocalSearchParams:()=>({id:"req1"}),useRouter:()=>router},
     "../../api/paymentRequests":api,
-    "../../hooks/usePaymentConsent":{usePaymentConsent:()=>({checked:accepted && available, requireCurrent:async()=>{if(!accepted || !available)throw Error("Terms unavailable");}})},
+    "../../hooks/usePaymentConsent":{usePaymentConsent:()=>({checked:accepted && available, requireCurrent:async()=>{if(!accepted || !available)throw Error("Terms unavailable");return {accepted:true};}})},
     "../../hooks/useSession":{useSession:()=>({status:"authenticated",user:{id:"driver1",name:"Test"}})},
     "../../hooks/useAccountData":{useAccountData:()=>({data:[bill],refresh:async()=>{}})},
     "../../context/InboxContext":{useInbox:()=>({refresh:async()=>{}})},
@@ -486,7 +486,7 @@ test("custom requests keep the full amount, lock double taps and retry verificat
   assert.equal(pay.disabled,false);
   pay.onPress();pay.onPress();
   await flush();
-  assert.deepEqual(requests,[{path:"/api/driver/payment-requests/req1/order",body:{}}]);
+  assert.deepEqual(requests,[{path:"/api/driver/payment-requests/req1/order",body:{consent:{accepted:true}}}]);
   const proof={razorpayPaymentId:"pay_1",razorpayOrderId:order.orderId,razorpaySignature:"synthetic"};
   list(render(),"RazorpayModal")[0].props.onResult({type:"success",proof});
   await flush();
@@ -556,7 +556,7 @@ test("Chalan Pay opens the form and submits the matched service ID after loading
 function legalFixture() {
   return {
     services: [{_id:"a",slug:"safar",name:"Safar"},{_id:"b",slug:"review",name:"Review"},{_id:"c",slug:"other",name:"Other"}],
-    content:[{service:"a",locale:"en",terms:"Synthetic English terms\nLine two"},{service:"a",locale:"hi",terms:"Synthetic Hindi terms"},{service:"b",locale:"en",terms:" "},{service:"unpublished",locale:"en",terms:"Not visible"}],
+    content:[{service:"a",locale:"en",terms:"Synthetic English terms\nLine two"},{service:"a",locale:"hi",terms:"Synthetic Hindi terms"},{service:"b",locale:"en",terms:" "},{service:"unpublished",locale:"en",terms:"Not visible"},{service:"payment",locale:"en",terms:"Payment"},{service:"payment",locale:"hi",terms:"Hindi payment"}].map(row=>({...row,updatedAt:"v1"})),
   };
 }
 function stateHarness() {
@@ -576,11 +576,13 @@ test("legal API joins exact mobile service IDs and languages, rejects missing/du
   const legal=load("./src/api/legal.ts",{"./apiClient":{apiRequest:async path=>{paths.push(path);return data;}}});
   const rows=await legal.fetchLegalServices();
   assert.deepEqual(paths,["/api/website?channel=mobile"]);
-  assert.deepEqual(rows.map(r=>r.id),["a","b","c"]);
+  assert.deepEqual(rows.map(r=>r.id),["a","b","c","payment"]);
   assert.equal(legal.applicableTerms(rows,{slug:"safar"},"en").text,data.content[0].terms);
   assert.equal(legal.applicableTerms(rows,{id:"a"},"hi").text,data.content[1].terms);
   for(const [id,locale] of [["a","hinglish"],["b","en"],["unpublished","en"],["c","en"]])
     assert.equal(legal.applicableTerms(rows,{id},locale),undefined);
+  for(const content of [data.content.slice(0,4),data.content.map(c=>({...c,termsActive:c.service!=="payment"})),data.content.map(c=>({...c,termsActive:c.service!=="a"}))])
+    assert.equal(legal.applicableTerms(legal.publishedLegalServices({...data,content}),{id:"a"},"en"),undefined);
   data.content.push({...data.content[0]});
   assert.equal(legal.applicableTerms(await legal.fetchLegalServices(),{id:"a"},"en"),undefined);
   assert.throws(()=>legal.publishedLegalServices({services:[]}),/published terms/);
@@ -603,7 +605,7 @@ test("terms browser defaults to all, filters service and locale, shows full publ
   const labels=tree=>list(tree,"AppText").map(n=>n.props.children);
   const press=label=>find(render(),n=>n.type==="Pressable" && labels(n).includes(label)).props.onPress();
   assert.ok(labels(render()).includes("All Services"));
-  assert.deepEqual(list(render(),"Catalogue")[0].props.services.map(s=>s.id),["a"]);
+  assert.deepEqual(list(render(),"Catalogue")[0].props.services.map(s=>s.id),["a","payment"]);
   list(render(),"Catalogue")[0].props.onServicePress(rows[0]);
   assert.ok(labels(render()).includes(data.content[0].terms));
   press("Hindi");
@@ -646,7 +648,8 @@ test("consent starts unchecked, is tied to exact text, blocks stale or missing t
   render().toggle();assert.equal(render().checked,false);
   render().selectLocale("hi");assert.equal(render().checked,false);
   render().toggle();await render().requireCurrent();
-  data.content=[];await assert.rejects(render().requireCurrent(),/unavailable/);
+  data.content[5].terms="Changed payment";await assert.rejects(render().requireCurrent(),/changed/);
+  render().toggle();data.content=[];await assert.rejects(render().requireCurrent(),/unavailable/);
 });
 test("consent checkbox and applicable terms link are real actions without automatic acceptance",()=>{
   const legal=load("./src/api/legal.ts",{"./apiClient":{}});
@@ -659,7 +662,9 @@ test("consent checkbox and applicable terms link are real actions without automa
   const view=Consent({consent:state});
   const checkbox=find(view,n=>n.props.accessibilityRole==="checkbox");
   assert.equal(checkbox.props.accessibilityState.checked,false);
-  find(view,n=>n.type==="Pressable" && n.props.children?.props?.children==="Read Terms & Conditions").props.onPress();
+  find(view,n=>n.props.accessibilityRole==="link" && n.props.children?.props?.children==="Payment Terms & Conditions").props.onPress();
+  assert.deepEqual(calls.pop(),{pathname:"/terms",params:{service:"payment",locale:"hi"}});
+  find(view,n=>n.props.accessibilityRole==="link" && n.props.children?.props?.children==="Service Terms & Conditions").props.onPress();
   assert.deepEqual(calls.pop(),{pathname:"/terms",params:{service:"a",locale:"hi"}});
   assert.equal(toggles,0);
   checkbox.props.onPress();assert.equal(toggles,1);

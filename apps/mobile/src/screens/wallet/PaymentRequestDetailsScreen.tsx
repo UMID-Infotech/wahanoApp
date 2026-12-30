@@ -92,8 +92,8 @@ function Details({ user, id }: { user: SessionUser; id: string }) {
     setBusy(true);
     setMessage("");
     try {
-      await consent.requireCurrent();
-      setOrder(await openBill(row));
+      const acceptance = await consent.requireCurrent();
+      setOrder(await openBill(row, acceptance));
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Unable to open payment.");
       await refresh();

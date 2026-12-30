@@ -1,3 +1,4 @@
+import { allowPayment } from "../services/website.js";
 import jwt from "jsonwebtoken";
 import { coverage } from "../../integrations/lawyered/planMapping.js";
 import {
@@ -716,6 +717,11 @@ export const createPaymentOrder: RequestHandler = async (req, res) => {
   try {
     const body = asRecord(req.body),
       order = await prepareOrder(body, req.user);
+    if (
+      body.channel === "mobile" &&
+      !(await allowPayment(res, { code: "SAFAR_SURAKSHA" }, body.consent))
+    )
+      return;
     const calc = await calculate(
       order,
       req.user?.role === "driver" ? String(req.user._id) : undefined,
@@ -1033,6 +1039,11 @@ export const createSafarSurakshaApplication: RequestHandler = async (
       : await prepareOrder(body, req.user);
     if (order.totalAmount > 0)
       throw new ValidationError("Payment is required to place this order.");
+    if (
+      body.channel === "mobile" &&
+      !(await allowPayment(res, { code: "SAFAR_SURAKSHA" }, body.consent))
+    )
+      return;
     const freeKey = readString(body.freeKey);
     if (freeKey && !/^[a-f0-9-]{36}$/.test(freeKey))
       throw new ValidationError("Invalid checkout key.");

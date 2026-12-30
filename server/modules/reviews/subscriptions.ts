@@ -1,3 +1,4 @@
+import { allowPayment } from "../services/website.js";
 import { ensurePublicReviewCode } from "./publicLink.js";
 import {
   dispatch,
@@ -299,6 +300,8 @@ subscriptions.post("/order", async (req, res) => {
       phone,
     } = await quote(String(driver), plan, coupon);
     if (version !== summary.version) throw conflict();
+    if (!(await allowPayment(res, { _id: s.service }, req.body?.consent)))
+      return;
     if (summary.total && !isRazorpayConfigured()) {
       res.status(503).json({
         message: "Online checkout is unavailable in this environment.",

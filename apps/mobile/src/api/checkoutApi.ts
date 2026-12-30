@@ -135,10 +135,11 @@ export function validQuote(quote: PriceQuote) {
 export async function beginPurchase(
   input: PurchaseInput,
   quote: PriceQuote,
+  consent: import("./legal").PaymentAcceptance,
 ): Promise<{ receipt: Receipt } | { attempt: PaymentAttempt }> {
   if (!validQuote(quote)) throw new Error("Refresh the payment summary.");
   if (input.kind === "safar") {
-    const body = { ...payload(input), walletVersion: quote.version };
+    const body = { ...payload(input), consent, walletVersion: quote.version };
     const result = await post<{
       paymentRequired: boolean;
       payment?: GatewayOrder;
@@ -180,6 +181,7 @@ export async function beginPurchase(
   const order = await post<GatewayOrder & { activated?: boolean }>(
     review + "/order",
     {
+      consent,
       plan: input.planId,
       coupon: input.coupon,
       version: quote.version,

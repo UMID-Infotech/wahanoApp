@@ -1,6 +1,6 @@
 import { Plan as ReviewPlan, Subscription } from "../reviews/models.js";
 import express, { type RequestHandler } from "express";
-import { isObjectIdOrHexString as validId } from "mongoose";
+import { Types, isObjectIdOrHexString as validId } from "mongoose";
 
 import { Activity, Banner, Content } from "../operations/models.js";
 import Service, { visible } from "./Service.js";
@@ -10,7 +10,7 @@ export const publicWebsite = express.Router(),
 const bannerFields =
   "service title image mobileImage link active order placement startsAt endsAt cta updatedAt";
 const textFields =
-  "service locale instructions terms promotion features benefits updatedAt";
+  "service locale instructions terms termsActive promotion features benefits updatedAt";
 const scheduled = (now: Date) => ({
   active: true,
   $and: [
@@ -19,6 +19,79 @@ const scheduled = (now: Date) => ({
   ],
 });
 const locales = ["en", "hi", "hinglish"];
+// One immutable document identity across all payment languages. Service
+// translations retain the existing unique (service, locale) index.
+const paymentKey = {
+  _id: new Types.ObjectId("000000000000000000000001"),
+  service: null,
+  locale: "en",
+};
+async function paymentRows() {
+  const doc = await Content.findOne(paymentKey)
+    .select("paymentTranslations termsActive updatedAt")
+    .lean();
+  if (!doc) return [];
+  const translations = doc.paymentTranslations as unknown as
+    | Record<string, string>
+    | undefined;
+  return locales.flatMap((locale) =>
+    translations?.[locale]
+      ? [
+          {
+            _id: doc._id,
+            service: "payment",
+            locale,
+            terms: translations[locale],
+            termsActive: doc.termsActive,
+            updatedAt: (doc as { updatedAt?: Date }).updatedAt,
+          },
+        ]
+      : [],
+  );
+}
+export async function allowPayment(
+  res: express.Response,
+  identity: { code: string } | { _id: unknown },
+  consent: unknown,
+) {
+  const c = consent as Record<string, unknown> | undefined;
+  if (
+    c?.accepted === true &&
+    typeof c.locale === "string" &&
+    locales.includes(c.locale)
+  ) {
+    const service = await Service.exists({ ...identity, ...visible(true) });
+    if (service && String(service._id) === c.serviceId) {
+      const [payments, rows] = await Promise.all([
+        paymentRows(),
+        Content.find({ service: service._id, locale: c.locale })
+          .select(textFields)
+          .lean(),
+      ]);
+      const payment = payments.find((p) => p.locale === c.locale),
+        row = rows[0] as (typeof rows)[number] & { updatedAt?: Date };
+      if (
+        rows.length === 1 &&
+        row?.terms?.trim() &&
+        payment?.terms?.trim() &&
+        row.termsActive !== false &&
+        payment.termsActive !== false &&
+        row.updatedAt &&
+        payment.updatedAt &&
+        row.updatedAt.toISOString() === c.serviceVersion &&
+        payment.updatedAt.toISOString() === c.paymentVersion
+      )
+        return true;
+    }
+  }
+  res
+    .status(403)
+    .json({
+      message:
+        "Payment temporarily unavailable. Refresh and accept both current Terms & Conditions. If unavailable, contact support.",
+    });
+  return false;
+}
 const safeText = (v: unknown, max: number) =>
   typeof v === "string" && v.length <= max;
 function safeLink(v: string) {
@@ -57,7 +130,11 @@ publicWebsite.get("/", async (req, res) => {
   res.set("Cache-Control", "no-store").json({
     services,
     banners: banners.filter((b) => safeLink(b.link ?? "")),
-    content,
+    content: mobile
+      ? [...content, ...(await paymentRows())].map(({ termsActive, ...row }) =>
+          termsActive === false ? { ...row, terms: undefined } : row,
+        )
+      : content.map(({ termsActive, ...row }) => row),
   });
 });
 publicWebsite.get("/media/:id/:size", async (req, res) => {
@@ -94,48 +171,58 @@ publicWebsite.get("/media/:id/:size", async (req, res) => {
 });
 websiteAdmin.get("/service-content", async (_req, res) => {
   res.set("Cache-Control", "no-store").json({
-    content: await Content.find()
-      .select(textFields)
-      .sort({ service: 1, locale: 1 })
-      .lean(),
+    content: [
+      ...(await paymentRows()),
+      ...(await Content.find({ service: { $ne: null } })
+        .select(textFields)
+        .sort({ service: 1, locale: 1 })
+        .lean()),
+    ],
   });
 });
 websiteAdmin.put("/service-content/:id", async (req, res) => {
   const { id } = req.params;
-  const { locale, section, terms } = req.body ?? {};
+  const payment = id === "payment";
+  const { locale, section, terms, termsActive } = req.body ?? {};
   if (
-    !validId(id) ||
+    (!payment && !validId(id)) ||
     !locales.includes(locale) ||
-    !(await Service.exists({ _id: id })) ||
+    (!payment && !(await Service.exists({ _id: id }))) ||
+    (termsActive !== undefined && typeof termsActive !== "boolean") ||
     section !== "terms" ||
-    !safeText(terms, 30000)
+    !safeText(terms, 30000) ||
+    !terms.trim()
   ) {
     res
       .status(400)
       .json({ message: "Check service, language and content lengths." });
     return;
   }
-  const filter = { service: id, locale };
-  const fields = { terms };
+  const filter = payment ? paymentKey : { service: id, locale };
+  const fields = {
+    ...(payment ? { ["paymentTranslations." + locale]: terms } : { terms }),
+    ...(termsActive === undefined ? {} : { termsActive }),
+  };
   const previous = await Content.findOne(filter).select(textFields).lean();
-  const row = await Content.findOneAndUpdate(
+  const saved = await Content.findOneAndUpdate(
     filter,
     { $set: fields },
     { upsert: true, returnDocument: "after", runValidators: true },
   )
     .select(textFields)
     .lean();
+  const row = payment
+    ? (await paymentRows()).find((p) => p.locale === locale)
+    : saved;
   if (
     !row ||
     String(row.service) !== String(id) ||
     row.locale !== locale ||
     row.terms !== terms
   ) {
-    res
-      .status(500)
-      .json({
-        message: "Unable to confirm the saved terms. Refresh before retrying.",
-      });
+    res.status(500).json({
+      message: "Unable to confirm the saved terms. Refresh before retrying.",
+    });
     return;
   }
   res.locals.change = {
@@ -259,11 +346,9 @@ const savePrice: RequestHandler = async (req, res) => {
     await row.save();
   } catch (error) {
     if (error instanceof Error && error.name === "DocumentNotFoundError") {
-      res
-        .status(409)
-        .json({
-          message: "Plan changed. Reopen it to review the latest price.",
-        });
+      res.status(409).json({
+        message: "Plan changed. Reopen it to review the latest price.",
+      });
       return;
     }
     throw error;

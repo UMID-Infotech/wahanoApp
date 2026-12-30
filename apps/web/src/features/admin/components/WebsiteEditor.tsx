@@ -44,6 +44,8 @@ export function WebsiteEditor({ page }: { page: "terms" }) {
   });
   const client = useQueryClient();
   const scope = useScope();
+  const [creating, setCreating] = useState(false);
+  const [active, setActive] = useState<boolean>();
   const [id, choose] = useState("");
   const [locale, language] = useState<TermLocale>("en");
   const [draft, setDraft] = useState<Draft>();
@@ -56,14 +58,28 @@ export function WebsiteEditor({ page }: { page: "terms" }) {
     (s) => !scope.id || scope.id === s._id,
   );
   // A prior local selection must never point outside the current global scope.
-  const service = selectedService(services, id);
   const records = query.data?.content ?? [];
+  const payment = { _id: "payment", name: "Payment (all services)" };
+  const hasTerms = (key: string) =>
+    records.some((c) => c.service === key && c.terms?.trim());
+  const unused = services.filter((s) => !hasTerms(s._id));
+  const options = creating ? unused : services;
+  const global = id === "payment" || !services.length;
+  const service = global ? "payment" : selectedService(options, id);
+  const paymentRow = findTerms(records, "payment", locale);
+  const isActive =
+    active ??
+    (global
+      ? records.find((r) => r.service === "payment")
+      : findTerms(records, service, locale)
+    )?.termsActive ??
+    true;
   const row = findTerms(records, service, locale);
   const terms =
     draft?.service === service && draft.locale === locale
       ? draft.terms
       : (row?.terms ?? "");
-  const savedRows = savedTermsRows(services, records);
+  const savedRows = savedTermsRows([payment, ...services], records);
 
   function clear() {
     notice("");
@@ -72,6 +88,7 @@ export function WebsiteEditor({ page }: { page: "terms" }) {
   function changeSelection(nextId: string, nextLocale: TermLocale) {
     if (pending.current) return;
     clear();
+    setActive(undefined);
     choose(nextId);
     language(nextLocale);
     setDraft(undefined);
@@ -87,12 +104,15 @@ export function WebsiteEditor({ page }: { page: "terms" }) {
         service,
         locale,
         terms,
+        isActive,
       );
       // Authoritative read-back updates the list and controlled editor together.
       await client.cancelQueries({ queryKey });
       client.setQueryData<EditorData>(queryKey, (previous) =>
         previous ? { ...previous, content } : previous,
       );
+      setCreating(false);
+      setActive(undefined);
       setDraft(undefined);
       void client.invalidateQueries({ queryKey: ["website-content"] });
       notice("Terms & conditions saved.");
@@ -112,7 +132,8 @@ export function WebsiteEditor({ page }: { page: "terms" }) {
       <div>
         <h1 className="text-2xl font-bold">Terms &amp; conditions</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Edit the terms for the selected service and language.
+          Manage global payment terms and service terms. Both must be active in
+          the checkout language.
         </p>
       </div>
       {query.isPending ? (
@@ -128,10 +149,51 @@ export function WebsiteEditor({ page }: { page: "terms" }) {
             Retry
           </Button>
         </div>
-      ) : !service ? (
-        <p>Create or select a service first.</p>
       ) : (
         <>
+          <div className="flex flex-wrap gap-3">
+            <Button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setCreating(false);
+                changeSelection("payment", locale);
+              }}
+            >
+              {hasTerms("payment") ? "Edit Payment T&C" : "Create Payment T&C"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy || !unused.length}
+              onClick={() => {
+                setCreating(true);
+                changeSelection(unused[0]!._id, locale);
+              }}
+            >
+              Create Service T&amp;C
+            </Button>
+          </div>
+          <div role="status" className="space-y-1 text-sm text-destructive">
+            {(!paymentRow?.terms?.trim() ||
+              paymentRow.termsActive === false) && (
+              <p>
+                Payment Terms &amp; Conditions are missing or inactive for this
+                language.
+              </p>
+            )}
+            {services
+              .filter((s) => {
+                const r = findTerms(records, s._id, locale);
+                return !r?.terms?.trim() || r.termsActive === false;
+              })
+              .map((s) => (
+                <p key={s._id}>
+                  {s.name} — Service Terms &amp; Conditions are missing or
+                  inactive for this language.
+                </p>
+              ))}
+          </div>
           <form
             ref={editor}
             className={card}
@@ -141,21 +203,25 @@ export function WebsiteEditor({ page }: { page: "terms" }) {
             }}
           >
             <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
-              <label className={label}>
-                Service
-                <select
-                  required
-                  value={service}
-                  className={select + " w-full min-w-0"}
-                  onChange={(e) => changeSelection(e.target.value, locale)}
-                >
-                  {services.map((s) => (
-                    <option value={s._id} key={s._id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              {global ? (
+                <strong>Global Payment T&amp;C</strong>
+              ) : (
+                <label className={label}>
+                  Service
+                  <select
+                    required
+                    value={service}
+                    className={select + " w-full min-w-0"}
+                    onChange={(e) => changeSelection(e.target.value, locale)}
+                  >
+                    {options.map((s) => (
+                      <option value={s._id} key={s._id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <label className={label}>
                 Language
                 <select
@@ -173,6 +239,16 @@ export function WebsiteEditor({ page }: { page: "terms" }) {
                 </select>
               </label>
             </fieldset>
+            <label className="flex gap-2 text-sm">
+              <input
+                disabled={busy}
+                type="checkbox"
+                checked={isActive}
+                onChange={(e) => setActive(e.target.checked)}
+              />
+              Active for mobile payments{" "}
+              {global ? "(all payment translations)" : "(selected language)"}
+            </label>
             <label className={label}>
               Terms &amp; conditions
               <Textarea
@@ -193,7 +269,10 @@ export function WebsiteEditor({ page }: { page: "terms" }) {
                 Mobile payments require saved terms for the selected service and
                 language.
               </p>
-              <Button type="submit" disabled={busy || !terms.trim()}>
+              <Button
+                type="submit"
+                disabled={busy || !service || !terms.trim()}
+              >
                 {busy ? "Saving…" : "Save changes"}
               </Button>
             </div>
@@ -249,6 +328,7 @@ export function WebsiteEditor({ page }: { page: "terms" }) {
                       <TableRow key={item._id + ":" + lang.id}>
                         <TableCell className="font-medium">
                           {item.name}
+                          {saved.termsActive === false ? " (inactive)" : ""}
                         </TableCell>
                         <TableCell>{lang.label}</TableCell>
                         <TableCell>
@@ -280,6 +360,7 @@ export function WebsiteEditor({ page }: { page: "terms" }) {
                               "Edit " + item.name + " " + lang.label + " terms"
                             }
                             onClick={() => {
+                              setCreating(false);
                               changeSelection(item._id, lang.id);
                               editor.current?.scrollIntoView({
                                 behavior: "smooth",

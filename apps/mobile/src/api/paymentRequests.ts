@@ -40,11 +40,14 @@ export const billRoute = (id: string) => ({
   pathname: "/payment-request" as const,
   params: { id },
 });
-export async function openBill(bill: Bill) {
+export async function openBill(
+  bill: Bill,
+  consent: import("./legal").PaymentAcceptance,
+) {
   if (!payable(bill)) throw Error("This request is no longer payable.");
   const order = await apiRequest<GatewayOrder>(
     base + "/" + encodeURIComponent(bill._id) + "/order",
-    { method: "POST", body: {}, timeoutMs: 30000 },
+    { method: "POST", body: { consent }, timeoutMs: 30000 },
   );
   if (
     !order?.keyId ||

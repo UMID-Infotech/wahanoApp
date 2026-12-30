@@ -1,3 +1,4 @@
+import {paymentConsent} from "./payment-consent.fixture.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -375,16 +376,18 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
         (await request(mine, "GET", undefined, otherCookie)).rows.length,
         0,
       );
-      await request(mine + "/" + created.id + "/order", "POST", {}, old, 503);
+      await request(mine + "/" + created.id + "/order", "POST", {}, old, 403);
+      const consent=await paymentConsent(service.id);
+      await request(mine + "/" + created.id + "/order", "POST", {consent}, old, 503);
       const inbox = await request(mine, "GET", undefined, old);
       assert.equal(inbox.notifications[0].request, created.id);
       assert.match(inbox.notifications[0].body, /Review · ₹10.55 · Service charge/);
       const checkout = "/mock/" + created.id;
       await request(checkout + "/order", "POST", {}, otherCookie, 404);
-      const first = await request(checkout + "/order", "POST", {}, old);
+      const first = await request(checkout + "/order", "POST", {consent}, old);
       assert.equal(first.amount, 1055);
       assert.equal(
-        (await request(checkout + "/order", "POST", {}, old)).orderId,
+        (await request(checkout + "/order", "POST", {consent}, old)).orderId,
         first.orderId,
       );
       assert.equal(orders, 1);
@@ -429,7 +432,7 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
       await verify("pay_wait", 409);
       assert.equal((await failure("pay_fail", 200)).status, "failed");
       assert.equal(
-        (await request(checkout + "/order", "POST", {}, old)).orderId,
+        (await request(checkout + "/order", "POST", {consent}, old)).orderId,
         first.orderId,
       );
       assert.equal((await verify("pay_fail")).status, "failed");
@@ -500,15 +503,15 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
           amountPaise: 20000,
           requestKey: randomUUID(),
         });
-        const order = await request(
-          "/mock/" + bill.id + "/order",
-          "POST",
-          { amountPaise: 1, walletPaise: 500 },
-          old,
-        );
+        const endpoint = "/mock/" + bill.id + "/order";
+        const body = { consent: await paymentConsent(svc.id), amountPaise: 1, walletPaise: 500 };
+        await request(endpoint, "POST", body, old, 403);
+        assert.equal(await Payment.findById(bill.id), null);
+        await Service.updateOne({ _id: svc.id }, { isActive: true });
+        const order = await request(endpoint, "POST", body, old);
         assert.equal(order.amount, 20000);
         assert.equal((await Payment.findById(bill.id)).walletPaise, 0);
-        assert.equal((await Service.findById(svc.id)).isActive, false);
+        await Service.updateOne({ _id: svc.id }, { isActive: false });
       }
       assert.equal((await Bill.findById(second.id)).status, "cancelled");
     },
