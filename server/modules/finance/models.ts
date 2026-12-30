@@ -87,6 +87,9 @@ export const Request = model(
     {
       driver,
       service,
+      costPaise: Number,
+      marginPaise: Number,
+      marginRate: Number,
       amountPaise: count(1),
       purpose: label,
       instructions: String,
@@ -244,11 +247,9 @@ export function acceptServiceTerms(
   const claim = req.body.termsAcceptance;
   if (!policy?.en?.trim() && claim.serviceId === undefined) return true;
   if (!policy?.en?.trim() || claim.serviceId !== policy.serviceId) {
-    res
-      .status(412)
-      .json({
-        message: "Refresh and accept the terms for this service before paying.",
-      });
+    res.status(412).json({
+      message: "Refresh and accept the terms for this service before paying.",
+    });
     return false;
   }
   Object.assign(res.locals.termsAcceptance, {

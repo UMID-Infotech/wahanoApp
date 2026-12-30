@@ -1,3 +1,4 @@
+import { validRate, realisedMargin } from "#wahano-pricing";
 import { Schema, model } from "mongoose";
 import type { Request, Response } from "express";
 import type { Row } from "./payments.js";
@@ -14,6 +15,7 @@ const schema = new Schema({
       _id: false,
       key: { type: String, required: true },
       reference: String,
+      marginRate: Number,
       plan: String,
       service: String,
       orderedAt: Date,
@@ -28,11 +30,61 @@ const schema = new Schema({
 });
 schema.index({ "entries.key": 1 }, { unique: true });
 const Corrections = model("ProcurementCorrection", schema);
-const eligible = (row: Row) =>
-  !row.custom && ["successful", "free"].includes(row.status);
+export const paid = (r: Row) => r.status === "successful";
+export const sale = (r: Row) => paid(r) || (!r.custom && r.status === "free");
+const revenue = (r: Row) => (paid(r) ? r.amount : 0);
+const commission = (r: Row) => (paid(r) ? (r.commission ?? 0) : 0);
+export const sum = <T>(rows: T[], value: (r: T) => number) =>
+  rows.reduce((n, r) => n + value(r), 0);
+export const unique = (ids: (string | null | undefined)[]) =>
+  new Set(ids.filter(Boolean)).size;
+export function metrics(rows: Row[], showProfit: boolean) {
+  const orders = rows.filter(sale);
+  const net = sum(orders, revenue),
+    earned = sum(orders, commission);
+  const settled = sum(orders, (r) => (r.paidOut ? commission(r) : 0));
+  const missing = orders.filter((r) => r.cost == null).length;
+  const cost = sum(orders, (r) => r.cost ?? 0);
+  const spread = missing || !orders.length ? null : net - cost;
+  const estimate = sum(orders, (r) => {
+    if (r.cost == null || !paid(r)) return 0;
+    // For old sales without a rate snapshot retain the original recorded tax.
+    return r.marginRate == null
+      ? r.tax
+      : r.amount - r.cost - realisedMargin(r.amount, r.cost, r.marginRate);
+  });
+  const gross = spread == null ? null : spread - estimate;
+  return {
+    orders: orders.length,
+    customers: unique(orders.map((r) => r.driver)),
+    collection: net,
+    custom: sum(rows, (r) => (paid(r) && r.custom ? r.amount : 0)),
+    revenue: net,
+    discount: sum(orders, (r) => r.discount),
+    wallet: sum(orders, (r) => r.wallet),
+    tax: sum(orders, (r) => r.tax),
+    commission: earned,
+    paid: settled,
+    pending: earned - settled,
+    ...(showProfit
+      ? {
+          missing,
+          cost,
+          spread,
+          estimatedTax: spread == null ? null : estimate,
+          gross,
+          afterCommission: gross == null ? null : gross - earned,
+          margin:
+            gross != null && net > 0
+              ? Math.round((gross * 10000) / net) / 100
+              : null,
+        }
+      : {}),
+  };
+}
 const identity = (row: Row) => row.costKey ?? row.id;
 export async function resolveCosts(rows: Row[]) {
-  const gaps = rows.filter((r) => eligible(r) && r.cost == null);
+  const gaps = rows.filter((r) => sale(r) && r.cost == null);
   if (!gaps.length) return;
   const batches = await Corrections.find({
     "entries.key": { $in: gaps.map(identity) },
@@ -40,12 +92,13 @@ export async function resolveCosts(rows: Row[]) {
     .select("entries")
     .lean();
   const amounts = new Map(
-    batches.flatMap((b) => b.entries.map((e) => [e.key, e.paise] as const)),
+    batches.flatMap((b) => b.entries.map((e) => [e.key, e] as const)),
   );
   for (const row of gaps) {
     const amount = amounts.get(identity(row));
     if (amount != null) {
-      row.cost = amount;
+      row.cost = amount.paise;
+      if (amount.marginRate != null) row.marginRate = amount.marginRate;
       row.costSource = "Correction";
     }
   }
@@ -56,13 +109,16 @@ export async function costScreen(
   rows: Row[],
   names: Map<string, string>,
 ) {
-  const orders = rows.filter(eligible);
+  const orders = rows.filter(sale);
   const missing = orders
     .filter((r) => r.cost == null)
     .map((r) => ({
       key: identity(r),
       reference: r.orderId || r.id,
-      plan: r.plan || "Unknown plan",
+      plan: r.plan || r.request || "Unknown plan",
+      custom: !!r.custom,
+      amount: r.amount,
+      marginRate: r.marginRate,
       planKey: r.planKey,
       service: names.get(r.service) ?? r.service,
       code: r.service,
@@ -125,7 +181,17 @@ export async function costScreen(
       return;
     }
     available.delete(item.key);
-    entries.push({ ...row, paise: item.paise });
+    if (row.custom && !validRate(item.marginRate)) {
+      res.status(400).json({
+        message: "Enter a GST rate for each historical payment request.",
+      });
+      return;
+    }
+    entries.push({
+      ...row,
+      paise: item.paise,
+      marginRate: row.custom ? item.marginRate : row.marginRate,
+    });
   }
   try {
     await Corrections.init();

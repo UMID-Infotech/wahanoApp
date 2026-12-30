@@ -92,7 +92,7 @@ const entries: Record<Section, Entry> = {
   ],
   "/admin/payments": [
     "Check a payment and its recorded cost",
-    "Search by order ID. Check the service, amount, gateway status and Recorded cost. The CSV lists the cost in Cost INR.",
+    "For a payment request, select a driver and service. Check Cost to Wahano including GST, enter the margin before GST and the rate, then verify the driver total. Search by order ID to check collection and cost.",
     "Successful indicates verified collection. Free means nothing was payable. Pending and unverified attempts do not count as collections.",
     "If cost is blank, open Dashboard → Finance → Update missing cost. Check gateway evidence before asking for a second payment.",
   ],
@@ -118,11 +118,11 @@ const entries: Record<Section, Entry> = {
     "Verify coupon usage",
     "Filter by code and service. Match the order, discount and partner to the payment record.",
     "The number of uses and the total rupee discount are different measures. Check earnings under Partner commissions.",
-    "Match the dates and order status. The discount has already been deducted from net revenue.",
+    "Match the dates and order status. The received amount already reflects the discount.",
   ],
   "/admin/services": [
     "Add, edit or pause a service",
-    "Choose WAHANO Service or Third Party Service. Check the service integration. Safar and Review have fixed workflows. For an internal verification service select Verified Driver and approve requests manually. Enter a provider service ID only if assigned. Enter the name and review the generated code and slug. Set the description, display order and website and app visibility. Add price, cost, GST and validity for a fixed offer.",
+    "Choose WAHANO Service or Third Party Service. Check the service integration. Safar and Review have fixed workflows. For an internal verification service select Verified Driver and approve requests manually. Enter a provider service ID only if assigned. Enter the name and review the generated code and slug. Set the description, display order and website and app visibility. Enter cost including GST, margin before GST, GST rate and validity for a fixed offer. Confirm the calculated final price.",
     "The slug controls the public URL. The code identifies the service in integrations. For plan-based services, edit the plan directly in Manage Services, including Review subscription durations and price history. Turn off Allow new purchases to pause sales.",
     "Coming soon also pauses sales. Keep existing customer access in mind. Protected codes and slugs may be locked.",
   ],
@@ -193,8 +193,8 @@ export const extra: {
     path: "/admin/dashboard",
     content: [
       "Understand gross profit, margin and missing costs",
-      "In Dashboard → Finance, select a service and date range. Net revenue equals base sales less coupons and wallet discounts, excluding GST. Estimated gross profit equals net revenue less procurement and earned commission.",
-      "For ₹1,000 in sales, a ₹100 coupon and ₹50 wallet discount leave ₹850 net. Subtract ₹400 cost and ₹100 commission for ₹350 profit. Margin is ₹350 ÷ ₹850 × 100 = 41.18%. Gateway fees and other expenses are excluded.",
+      "In Dashboard → Finance, select a service and date range. Total revenue includes successful payments and custom requests. Gross profit deducts Cost to Wahano and estimated GST on positive margin. Subtract earned commission separately. These estimates do not replace invoice tax.",
+      "For ₹14,160 received and ₹11,800 cost, the difference is ₹2,360. At 18%, estimated GST is ₹360 and gross profit is ₹2,000. After ₹400 commission, ₹1,600 remains. Gateway fees and other expenses are excluded.",
       "If any order lacks a cost, the subtotal covers known orders only. Profit and margin stay pending. Use Update missing cost to review the affected orders.",
     ],
   },
@@ -227,7 +227,7 @@ export const extra: {
     content: [
       "Record a historical procurement cost",
       "Select a service and period in Dashboard → Finance. Choose Update missing cost. Match each reference to a supplier record. Enter rupees per order or use Fill blank costs for one plan. Check each date and override individual amounts when rates changed.",
-      "Leave unknown costs blank. Confirm any genuine zero, enter the invoice reference and preview the subtotal. Save & recalculate records the administrator, time and reason separately from the original sale. Check Cost history and the refreshed report.",
+      "For older payment requests enter the historical GST rate as well. Leave unknown costs blank. Confirm any genuine zero, enter the invoice reference and preview the subtotal. Save & recalculate records the administrator, time and reason separately from the original sale. Check Cost history and the refreshed report.",
       "Save up to 100 orders at once. If another administrator saved first, reopen the list. Never substitute today’s plan price or zero for an unknown cost. Contact support if a saved correction is wrong.",
     ],
   },

@@ -51,6 +51,9 @@ type Row = {
   tax: number;
   commission?: number;
   cost?: number;
+  estimatedTax?: number | null;
+  gross?: number | null;
+  afterCommission?: number | null;
   costSource?: string;
   request?: string;
   observed?: string;
@@ -63,7 +66,10 @@ type Report = {
     discount: number;
     wallet: number;
     tax: number;
-    cost: number;
+    cost?: number;
+    estimatedTax?: number | null;
+    gross?: number | null;
+    afterCommission?: number | null;
     commission: number;
     paid: number;
     missingCost: number;
@@ -72,7 +78,7 @@ type Report = {
   collected: number;
   counts: Record<string, number>;
 };
-const format = (v?: number) => money(v == null ? undefined : v / 100);
+const format = (v?: number | null) => money(v == null ? undefined : v / 100);
 const field = "rounded-lg border bg-card px-3 py-2 text-sm min-w-0";
 const initial = {
   q: "",
@@ -164,6 +170,9 @@ function Transactions({ allowExport }: { allowExport: boolean }) {
           "GST INR",
           "Cost INR",
           "Cost source",
+          "Estimated margin GST INR",
+          "Gross profit INR",
+          "Profit after commission INR",
           "Commission INR",
           "Verified IST",
           "Reason",
@@ -185,6 +194,9 @@ function Transactions({ allowExport }: { allowExport: boolean }) {
           r.tax / 100,
           r.cost == null ? "" : r.cost / 100,
           r.costSource,
+          ...[r.estimatedTax, r.gross, r.afterCommission].map((v) =>
+            v == null ? "" : v / 100,
+          ),
           (r.commission ?? 0) / 100,
           date(r.verified),
           r.reason,
@@ -342,7 +354,14 @@ function Transactions({ allowExport }: { allowExport: boolean }) {
                 Discounts: data.totals.discount,
                 "Wallet redeemed": data.totals.wallet,
                 Tax: data.totals.tax,
-                "Recorded cost": data.totals.cost,
+                ...(data.totals.cost === undefined
+                  ? {}
+                  : {
+                      "Recorded cost": data.totals.cost,
+                      "Estimated GST on margin": data.totals.estimatedTax,
+                      "Gross profit": data.totals.gross,
+                      "Profit after commission": data.totals.afterCommission,
+                    }),
                 "Commission generated": data.totals.commission,
                 "Commission paid": data.totals.paid,
                 "Commission outstanding":
@@ -408,8 +427,17 @@ function Transactions({ allowExport }: { allowExport: boolean }) {
                         "Last update (IST)": date(
                           r.observed ?? r.verified ?? r.created,
                         ),
-                        "Recorded cost": format(r.cost),
-                        "Cost source": r.costSource,
+                        ...(r.gross === undefined
+                          ? {}
+                          : {
+                              "Recorded cost": format(r.cost),
+                              "Cost source": r.costSource,
+                              "Estimated GST on margin": format(r.estimatedTax),
+                              "Gross profit": format(r.gross),
+                              "Profit after commission": format(
+                                r.afterCommission,
+                              ),
+                            }),
                         "Commission status":
                           r.commission && r.status === "successful"
                             ? r.paidOut

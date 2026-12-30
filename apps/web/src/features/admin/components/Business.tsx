@@ -41,10 +41,13 @@ const labels = {
   customers: "Unique buyers",
   collection: "Collected",
   custom: "Of which requests",
-  revenue: "Net revenue",
+  revenue: "Total revenue",
   discount: "Coupons",
   wallet: "Wallet discount",
-  tax: "GST",
+  tax: "Recorded GST",
+  spread: "Margin incl. GST",
+  estimatedTax: "Estimated GST on margin",
+  afterCommission: "Profit after commission",
   commission: "Commission",
   paid: "Paid commission",
   pending: "Outstanding commission",
@@ -88,7 +91,17 @@ const keys = Object.keys(labels) as (keyof typeof labels)[];
 const cash = (n: number) => money(n / 100);
 function format(m: Metrics, k: keyof Metrics, raw = false) {
   const n = m[k];
-  if (m.missing && ["cost", "gross", "margin"].includes(k))
+  if (
+    m.missing &&
+    [
+      "cost",
+      "spread",
+      "estimatedTax",
+      "afterCommission",
+      "gross",
+      "margin",
+    ].includes(k)
+  )
     return raw ? "" : k === "cost" ? "Cost pending" : "Calculation pending";
   if (n == null) return "—";
   if (["orders", "customers", "missing"].includes(k)) return String(n);
@@ -177,7 +190,7 @@ function Trend({
             value={key}
             onChange={(e) => set(e.target.value === "gross")}
           >
-            <option value="revenue">Net revenue</option>
+            <option value="revenue">Total revenue</option>
             <option value="gross">Gross profit</option>
           </select>
         )}
@@ -459,7 +472,7 @@ function Ranking({ d, open }: { d: Data; open: () => void }) {
         </button>
       </div>
       <p className="my-2 text-xs text-copy-500">
-        Partner sales · share of net revenue
+        Partner sales · share of total revenue
       </p>
       {!top.length && (
         <p className="py-10 text-center text-sm">No partner sales.</p>
@@ -894,7 +907,8 @@ export function Business({ extra }: { extra?: React.ReactNode } = {}) {
                     <p className="text-sm text-muted-foreground">
                       IST · Verified collections use payment date. Other
                       attempts use creation date. Orders include zero-payable
-                      plans. Custom requests count only towards collections.
+                      plans. Successful payment requests count towards orders
+                      and revenue.
                     </p>
                   </section>
                 )}
@@ -908,13 +922,26 @@ export function Business({ extra }: { extra?: React.ReactNode } = {}) {
                       orders={d.totals.orders ?? 0}
                       missing={d.totals.missing ?? 0}
                       cost={d.totals.cost ?? 0}
-                      net={d.totals.revenue ?? 0}
-                      commission={d.totals.commission ?? 0}
                     />
                   )}
                 {tab === "Overview" && (
                   <>
                     <Highlights data={d} period={period} />
+                    {d.totals?.gross !== undefined && (
+                      <Cards
+                        title="Profit breakdown"
+                        stats={Object.fromEntries(
+                          (
+                            [
+                              "cost",
+                              "spread",
+                              "estimatedTax",
+                              "afterCommission",
+                            ] as const
+                          ).map((k) => [labels[k], format(d.totals!, k)]),
+                        )}
+                      />
+                    )}
                     <People d={d} />
                     <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
                       <Trend
@@ -947,10 +974,10 @@ export function Business({ extra }: { extra?: React.ReactNode } = {}) {
                       )}
                     />
                     <p className="text-sm">
-                      Net revenue excludes GST and deducts coupons and wallet
-                      discounts once.{" "}
+                      Total revenue includes verified payments and custom
+                      requests. Discounts are already reflected in receipts.{" "}
                       {d.totals.gross !== undefined &&
-                        "Estimated gross profit deducts procurement and commission. Gateway fees and other expenses unavailable. Missing costs make profit incomplete."}
+                        "Gross profit deducts cost and estimated GST on positive margin. Commission is deducted separately. Estimates exclude gateway fees and other expenses and are not invoice tax. Missing costs keep profit pending."}
                     </p>
                     <Cards
                       title="Wallet coins · service & period only"
@@ -964,7 +991,7 @@ export function Business({ extra }: { extra?: React.ReactNode } = {}) {
                 )}
                 {tab === "Partners" && (
                   <Breakdown
-                    title="Agents & franchises · net revenue"
+                    title="Agents & franchises · total revenue"
                     rows={d.byPartner.map((r) => ({
                       ...r,
                       label:
@@ -976,11 +1003,11 @@ export function Business({ extra }: { extra?: React.ReactNode } = {}) {
                   <>
                     <div className="grid gap-4 lg:grid-cols-2">
                       <Breakdown
-                        title="Net revenue by service"
+                        title="Total revenue by service"
                         rows={d.byService}
                       />
                       <Breakdown
-                        title="Net revenue by source"
+                        title="Total revenue by source"
                         rows={d.bySource}
                       />
                     </div>

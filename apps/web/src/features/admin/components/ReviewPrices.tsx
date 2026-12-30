@@ -1,3 +1,7 @@
+import {
+  marginInput,
+  marginQuote,
+} from "../../../../../../packages/utils/pricing.js";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/shared/api/api";
@@ -58,12 +62,14 @@ export function ReviewPrices({ back }: { back?: () => void }) {
         active: false,
       },
     );
-    setPrice(row ? String(row.pricePaise / 100) : "");
+    setPrice(marginInput(row?.pricePaise, row?.costPaise, row?.gstPercent));
     setCost(row ? String(row.costPaise / 100) : "");
     fail("");
   }
-  const paise = Math.round(Number(price) * 100),
-    vendor = Math.round(Number(cost) * 100);
+  const vendor = Math.round(Number(cost) * 100),
+    margin = Math.round(Number(price) * 100);
+  const quote = marginQuote(vendor, margin, rate?.gstPercent ?? NaN);
+  const paise = quote?.base ?? NaN;
   return (
     <section className="space-y-5">
       <div className="flex flex-wrap gap-3">
@@ -76,8 +82,8 @@ export function ReviewPrices({ back }: { back?: () => void }) {
       </div>
       <h1 className="text-2xl font-bold">Review & rating pricing</h1>
       <p className="text-sm text-muted-foreground">
-        Each plan has its own validity. Prices exclude GST. These settings do
-        not start subscriptions.
+        Each plan has its own validity. Enter margin before GST and supplier
+        cost including GST. These settings do not start subscriptions.
       </p>
       {!rate && data && (
         <>
@@ -127,9 +133,7 @@ export function ReviewPrices({ back }: { back?: () => void }) {
               paise > 1000000000 ||
               vendor > 1000000000
             ) {
-              fail(
-                "Enter valid selling price, purchase cost, GST and validity.",
-              );
+              fail("Enter valid margin, cost, GST and validity.");
               return;
             }
             const previous = data?.plans.find((p) => p._id === rate._id);
@@ -143,7 +147,7 @@ export function ReviewPrices({ back }: { back?: () => void }) {
                 "Save pricing for " +
                   rate.name +
                   "? " +
-                  money(paise) +
+                  money(paise + Math.round((paise * rate.gstPercent) / 100)) +
                   " · Cost " +
                   money(vendor) +
                   " · GST " +
@@ -231,7 +235,7 @@ export function ReviewPrices({ back }: { back?: () => void }) {
               />
             </label>
             <label>
-              Selling price (₹)
+              Wahano margin (₹)
               <Input
                 type="number"
                 required
@@ -242,7 +246,7 @@ export function ReviewPrices({ back }: { back?: () => void }) {
               />
             </label>
             <label>
-              Service purchase cost (₹)
+              Cost to Wahano (₹, GST included)
               <Input
                 type="number"
                 required
@@ -300,7 +304,9 @@ export function ReviewPrices({ back }: { back?: () => void }) {
               ? "Payable " +
                 money(paise + Math.round((paise * rate.gstPercent) / 100)) +
                 " · Margin before commission " +
-                money(paise - vendor)
+                money(margin) +
+                " · Estimated GST on margin " +
+                money(quote?.estimatedTax ?? 0)
               : "Enter pricing to calculate payable amount and margin."}
           </div>
           {error && <p role="alert">{error}</p>}

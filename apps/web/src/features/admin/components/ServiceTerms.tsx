@@ -1,3 +1,7 @@
+import {
+  marginInput,
+  marginQuote,
+} from "../../../../../../packages/utils/pricing.js";
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { Button } from "@/shared/components/ui/button";
@@ -7,8 +11,8 @@ import type { Service } from "@/shared/api/serviceMaster";
 import { Input } from "@/shared/components/ui/input";
 import { money } from "../purchases";
 const fields = [
-  ["pricePaise", "Selling price (₹)", 100],
-  ["costPaise", "Service purchase cost (₹)", 100],
+  ["pricePaise", "Wahano margin (₹)", 100],
+  ["costPaise", "Cost to Wahano (₹, GST included)", 100],
   ["gstPercent", "GST (%)", 1],
   ["validityDays", "Validity (days)", 1],
 ] as const;
@@ -23,7 +27,7 @@ type Plan = Terms & {
   active: boolean;
   updatedAt: string;
 };
-type Draft = Terms & { name?: string; active?: boolean };
+type Draft = Terms & { marginText?: string; name?: string; active?: boolean };
 const NEW_PLAN = "__new_review_plan__";
 type Rate = Terms & {
   _id: string;
@@ -36,7 +40,7 @@ const safar = "/api/admin/safar-suraksha/plans/";
 const review = "/api/admin/review-prices";
 export function describe(t: Terms) {
   return (
-    "Price " +
+    "Invoice base " +
     money(t.pricePaise == null ? undefined : t.pricePaise / 100) +
     " · Cost " +
     money(t.costPaise == null ? undefined : t.costPaise / 100) +
@@ -121,6 +125,38 @@ export function useServiceTerms(initial: Service, canCreateReview = true) {
       plans[0]);
   const base = initial.builtIn ? plan : initial;
   const terms: Draft = draft ?? base ?? {};
+  const margin =
+    terms.marginText ??
+    marginInput(terms.pricePaise, terms.costPaise, terms.gstPercent);
+  function changePricing(key: (typeof fields)[number][0], value: string) {
+    const next = { ...terms };
+    if (key === "validityDays") {
+      if (value === "") delete next.validityDays;
+      else next.validityDays = Number(value);
+      set(next);
+      return;
+    }
+    next.marginText = key === "pricePaise" ? value : margin;
+    if (key === "costPaise") {
+      if (value === "") delete next.costPaise;
+      else next.costPaise = Math.round(Number(value) * 100);
+    }
+    if (key === "gstPercent") {
+      if (value === "") delete next.gstPercent;
+      else next.gstPercent = Number(value);
+    }
+    const quote =
+      next.marginText && next.costPaise != null && next.gstPercent != null
+        ? marginQuote(
+            next.costPaise,
+            Math.round(Number(next.marginText) * 100),
+            next.gstPercent,
+          )
+        : undefined;
+    if (quote) next.pricePaise = quote.base;
+    else delete next.pricePaise;
+    set(next);
+  }
   const changed = newPlan
     ? draft !== null
     : !!base &&
@@ -155,7 +191,7 @@ export function useServiceTerms(initial: Service, canCreateReview = true) {
       throw new Error("Enter a plan name (up to 120 characters).");
     if (!complete)
       throw new Error(
-        "Enter selling price, purchase cost, GST and validity before saving pricing.",
+        "Enter margin, cost, GST and validity before saving pricing.",
       );
     for (const [key] of fields) {
       const value = terms[key]!;
@@ -453,19 +489,17 @@ export function useServiceTerms(initial: Service, canCreateReview = true) {
                 (shouldSavePricing && !newPlan) ||
                 (!initial.builtIn && fields.some(([k]) => terms[k] != null))
               }
-              value={terms[key] == null ? "" : terms[key] / factor}
-              placeholder="Not configured"
-              onChange={(e) =>
-                set({
-                  ...terms,
-                  [key]:
-                    e.target.value === ""
-                      ? undefined
-                      : factor === 100
-                        ? Math.round(Number(e.target.value) * 100)
-                        : Number(e.target.value),
-                })
+              value={
+                key === "pricePaise"
+                  ? margin === ""
+                    ? ""
+                    : Number(margin)
+                  : terms[key] == null
+                    ? ""
+                    : terms[key] / factor
               }
+              placeholder="Not configured"
+              onChange={(e) => changePricing(key, e.target.value)}
             />
           </label>
         ))}
@@ -480,10 +514,26 @@ export function useServiceTerms(initial: Service, canCreateReview = true) {
                 100,
             )}{" "}
             · Margin before commission{" "}
-            {money(
-              terms.costPaise == null
-                ? undefined
-                : (terms.pricePaise - terms.costPaise) / 100,
+            {money(terms.costPaise == null ? undefined : Number(margin))}
+            {terms.costPaise != null && margin !== "" && (
+              <>
+                {" "}
+                · Estimated GST on margin{" "}
+                {money(
+                  (marginQuote(
+                    terms.costPaise,
+                    Math.round(Number(margin) * 100),
+                    terms.gstPercent,
+                  )?.estimatedTax ?? 0) / 100,
+                )}{" "}
+                · Margin including GST{" "}
+                {money(
+                  (terms.pricePaise +
+                    Math.round((terms.pricePaise * terms.gstPercent) / 100) -
+                    terms.costPaise) /
+                    100,
+                )}
+              </>
             )}
           </p>
         )}

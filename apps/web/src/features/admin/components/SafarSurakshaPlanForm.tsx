@@ -1,3 +1,7 @@
+import {
+  marginInput,
+  marginQuote,
+} from "../../../../../../packages/utils/pricing.js";
 import { IconPicker, remote } from "./IconPicker";
 import { ImageHint } from "@/shared/components/ImageGuidance";
 import { validVideo } from "./PlanMedia";
@@ -321,7 +325,7 @@ export function SafarSurakshaPlanForm({
     setProviderName(
       row?.code === "SAFAR_SURAKSHA" ? "Powered By LOTS247" : (row?.name ?? ""),
     );
-    setPriceAmount(row?.pricePaise == null ? "" : String(row.pricePaise / 100));
+    setMargin(marginInput(row?.pricePaise, row?.costPaise, row?.gstPercent));
     setCost(row?.costPaise == null ? "" : String(row.costPaise / 100));
     setGstPercent(String(row?.gstPercent ?? ""));
     setDays(String(row?.validityDays ?? ""));
@@ -352,9 +356,14 @@ export function SafarSurakshaPlanForm({
   );
   const [featured, setFeatured] = useState(initialPlan?.featured ?? false);
 
-  const [priceAmount, setPriceAmount] = useState(
-    initialPlan ? String(initialPlan.price.amount) : "",
-  );
+  const oldMargin = initialPlan
+    ? marginInput(
+        Math.round(initialPlan.price.amount * 100),
+        initialPlan.purchaseCostPaise,
+        initialPlan.price.gstPercent,
+      )
+    : "";
+  const [margin, setMargin] = useState(oldMargin);
   // GST in percent. New plans require an explicit value; edit mode shows saved data.
   const [gstPercent, setGstPercent] = useState(
     String(initialPlan?.price.gstPercent ?? ""),
@@ -427,6 +436,27 @@ export function SafarSurakshaPlanForm({
   const isSaving = saving || iconBusy;
 
   // Total = price + GST, shown live while the admin types
+  const quote =
+    margin && cost && gstPercent
+      ? marginQuote(
+          Math.round(Number(cost) * 100),
+          Math.round(Number(margin) * 100),
+          Number(gstPercent),
+        )
+      : undefined;
+  const unchanged =
+    initialPlan &&
+    margin === oldMargin &&
+    cost ===
+      (initialPlan.purchaseCostPaise == null
+        ? ""
+        : String(initialPlan.purchaseCostPaise / 100)) &&
+    gstPercent === String(initialPlan.price.gstPercent ?? "");
+  const priceAmount = unchanged
+    ? String(initialPlan.price.amount)
+    : quote
+      ? String(quote.base / 100)
+      : "";
   const priceNumber = Number(priceAmount);
   const gstNumber = Number(gstPercent);
   const hasValidTotal =
@@ -742,7 +772,7 @@ export function SafarSurakshaPlanForm({
         "Save pricing for " +
           name.en +
           "? ₹" +
-          priceAmount +
+          totalPreview +
           " · Cost ₹" +
           cost +
           " · GST " +
@@ -1007,15 +1037,15 @@ export function SafarSurakshaPlanForm({
 
             <div className="grid gap-5 sm:grid-cols-3">
               <div className="space-y-2">
-                <Label htmlFor="price-amount">Price (₹)</Label>
+                <Label htmlFor="price-amount">Wahano margin (₹)</Label>
                 <Input
                   id="price-amount"
                   type="number"
                   min={0}
                   max={LIMITS.priceMax}
                   step="any"
-                  value={priceAmount}
-                  onChange={(event) => setPriceAmount(event.target.value)}
+                  value={margin}
+                  onChange={(event) => setMargin(event.target.value)}
                   placeholder="e.g. 1500"
                   disabled={isSaving}
                   required
@@ -1036,7 +1066,7 @@ export function SafarSurakshaPlanForm({
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="cost">Service purchase cost (₹)</Label>
+                <Label htmlFor="cost">Cost to Wahano (₹, GST included)</Label>
                 <Input
                   id="cost"
                   type="number"
@@ -1052,10 +1082,7 @@ export function SafarSurakshaPlanForm({
                 <p className="text-xs text-muted-foreground">
                   Admin only · Margin before commission and discounts{" "}
                   {cost !== "" && priceAmount !== ""
-                    ? "₹" +
-                      roundMoney(priceNumber - Number(cost)).toLocaleString(
-                        "en-IN",
-                      )
+                    ? "₹" + Number(margin).toLocaleString("en-IN")
                     : "—"}
                 </p>
               </div>
@@ -1105,7 +1132,7 @@ export function SafarSurakshaPlanForm({
                       ? ""
                       : totalPreview.toLocaleString("en-IN")
                   }
-                  placeholder="Price + GST"
+                  placeholder="Final selling price"
                   readOnly
                   tabIndex={-1}
                   className="bg-muted font-semibold"
@@ -1114,8 +1141,8 @@ export function SafarSurakshaPlanForm({
 
               <p className="text-xs text-muted-foreground sm:pt-7">
                 {totalPreview === null
-                  ? "Total = price + GST. It is calculated automatically."
-                  : `₹${priceNumber.toLocaleString("en-IN")} + GST ₹${gstAmountPreview.toLocaleString("en-IN")} (${gstNumber}%)`}
+                  ? "Enter cost, margin and GST to calculate the selling price."
+                  : `Estimated GST on margin ₹${(quote?.estimatedTax ?? 0) / 100} · Invoice ₹${priceNumber.toLocaleString("en-IN")} + GST ₹${gstAmountPreview.toLocaleString("en-IN")} (${gstNumber}%)`}
               </p>
             </div>
 

@@ -259,7 +259,7 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
       const m = metrics([row, { ...row, status: "failed" }], true);
       assert.deepEqual(
         [m.revenue, m.gross, m.margin, m.pending, m.paid],
-        [9000, 1800, 20, 700, 0],
+        [10000, 2500, 25, 700, 0],
       );
       const free = metrics(
         [{ ...row, status: "free", discount: 9500, amount: 0 }],
@@ -358,13 +358,20 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
         service: service.id,
         driver,
         amountPaise: 1055,
+        costPaise: 555,
+        marginPaise: 500,
+        marginRate: 0,
         requestKey: randomUUID(),
       };
       await post({ ...input, amountPaise: 0 }, 400);
       await post({ ...input, driver: actor.id }, 409);
       const created = await post(input);
       assert.equal((await post(input)).id, created.id);
-      await post({ ...input, amountPaise: 200 }, 409);
+      await post({ ...input, amountPaise: 200 }, 400);
+      await post(
+        { ...input, amountPaise: 200, costPaise: 0, marginPaise: 200 },
+        409,
+      );
       const other = await User.create({
         role: "driver",
         name: "Other",
@@ -547,6 +554,7 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
           ...input,
           service: svc.id,
           amountPaise: 20000,
+          marginPaise: 19445,
           requestKey: randomUUID(),
         });
         const order = await request(
@@ -605,7 +613,7 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
       await assign(["finance", "dashboard", "profit", "export"]);
       const output = await business("/export", 200, await signIn());
       assert.equal(output.totals.custom, 1055);
-      assert.equal(output.totals.orders, 3);
+      assert.equal(output.totals.orders, 4);
       assert.equal(output.totals.gross, null);
       await assign(["export"], 400);
       await assign(["finance"]);
@@ -769,7 +777,7 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
       assert.equal(after.totals.missing, 0);
       assert.equal(
         after.totals.gross,
-        after.totals.revenue - after.totals.cost - after.totals.commission,
+        after.totals.revenue - after.totals.cost - after.totals.estimatedTax,
       );
       assert.equal(after.totals.cost, before.totals.cost + 9500);
       assert.equal(after.totals.collection, before.totals.collection);

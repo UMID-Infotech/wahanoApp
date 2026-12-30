@@ -1,4 +1,4 @@
-import { costScreen } from "./costs.js";
+import { costScreen, metrics, paid, sale, sum, unique } from "./costs.js";
 import { display } from "./complaints.js";
 import { membership } from "./membership.js";
 import type { RequestHandler } from "express";
@@ -12,49 +12,9 @@ import Service from "../services/Service.js";
 import Enquiry from "../enquiries/CallbackEnquiry.js";
 import { coverage } from "./purchases.js";
 
-const paid = (r: Row) => r.status === "successful";
-const sale = (r: Row) => !r.custom && (paid(r) || r.status === "free");
-const revenue = (r: Row) => r.price - r.discount - r.wallet;
-const commission = (r: Row) => (paid(r) ? (r.commission ?? 0) : 0);
-const sum = <T>(rows: T[], value: (r: T) => number) =>
-  rows.reduce((n, r) => n + value(r), 0);
+export { metrics };
 const timestamp = (r: Row) => (paid(r) && r.verified ? r.verified : r.created);
 const day = (at: Date) => new Date(+at + 19800000).toISOString().slice(0, 10);
-const unique = (ids: (string | null | undefined)[]) =>
-  new Set(ids.filter(Boolean)).size;
-export function metrics(rows: Row[], showProfit: boolean) {
-  const orders = rows.filter(sale);
-  const net = sum(orders, revenue),
-    earned = sum(orders, commission);
-  const settled = sum(orders, (r) => (r.paidOut ? commission(r) : 0));
-  const missing = orders.filter((r) => r.cost == null).length;
-  const cost = sum(orders, (r) => r.cost ?? 0);
-  const gross = missing || !orders.length ? null : net - cost - earned;
-  return {
-    orders: orders.length,
-    customers: unique(orders.map((r) => r.driver)),
-    collection: sum(rows, (r) => (paid(r) ? r.amount : 0)),
-    custom: sum(rows, (r) => (paid(r) && r.custom ? r.amount : 0)),
-    revenue: net,
-    discount: sum(orders, (r) => r.discount),
-    wallet: sum(orders, (r) => r.wallet),
-    tax: sum(orders, (r) => r.tax),
-    commission: earned,
-    paid: settled,
-    pending: earned - settled,
-    ...(showProfit
-      ? {
-          missing,
-          cost,
-          gross,
-          margin:
-            gross != null && net > 0
-              ? Math.round((gross * 10000) / net) / 100
-              : null,
-        }
-      : {}),
-  };
-}
 function groups(rows: Row[], key: (r: Row) => string) {
   const map = new Map<string, Row[]>();
   for (const row of rows) {

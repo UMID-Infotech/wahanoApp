@@ -1,3 +1,7 @@
+import {
+  realisedMargin,
+  validRate,
+} from "../../../../../../packages/utils/pricing.js";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -20,12 +24,15 @@ type Order = {
   planKey?: string;
   orderedAt: string;
   price: number;
+  amount: number;
+  custom?: boolean;
 };
 type History = {
   admin: string;
   reason: string;
   at: string;
   paise: number;
+  marginRate?: number;
   reference: string;
   service: string;
   plan: string;
@@ -37,8 +44,7 @@ type Props = {
   orders: number;
   missing: number;
   cost: number;
-  net: number;
-  commission: number;
+
   finance: boolean;
 };
 const field = "rounded-lg border bg-surface px-3 py-2 text-sm min-w-0";
@@ -132,8 +138,7 @@ function Editor({
   saving,
   save,
   done,
-  net,
-  commission,
+
   cost,
   missing,
 }: Props & {
@@ -152,6 +157,7 @@ function Editor({
     refetchOnWindowFocus: false,
   });
   const [values, set] = useState<Record<string, string>>({});
+  const [rates, rate] = useState<Record<string, string>>({});
   const [bulk, fill] = useState<Record<string, string>>({});
   const [reason, explain] = useState("");
   const [zero, confirm] = useState(false);
@@ -173,6 +179,7 @@ function Editor({
           >
             <strong>
               {h.service} · {h.plan} · {cash(h.paise)}
+              {h.marginRate != null ? " · GST rate " + h.marginRate + "%" : ""}
             </strong>
             <p>{h.reference} · Previously missing</p>
             <p>{h.reason}</p>
@@ -191,14 +198,20 @@ function Editor({
   }
   const items = rows
     .filter((r) => values[r.key])
-    .map((r) => ({ ...r, paise: amount(values[r.key]!) }));
+    .map((r) => ({
+      ...r,
+      paise: amount(values[r.key]!),
+      marginRate: rates[r.key] ? Number(rates[r.key]) : undefined,
+    }));
   const total = items.reduce((sum, i) => sum + i.paise, 0);
-  const gross = net - cost - total - commission;
+
   const hasZero = items.some((i) => i.paise === 0);
   const valid =
     items.length > 0 &&
     items.length <= 100 &&
-    items.every((i) => i.paise >= 0) &&
+    items.every(
+      (i) => i.paise >= 0 && (!i.custom || validRate(i.marginRate ?? NaN)),
+    ) &&
     reason.trim().length >= 3 &&
     (!hasZero || zero);
   async function submit() {
@@ -209,12 +222,15 @@ function Editor({
       const result = await apiRequest<{ count: number }>(path, {
         method: "POST",
         body: {
-          items: items.map(({ key, reference, planKey, paise }) => ({
-            key,
-            reference,
-            planKey,
-            paise,
-          })),
+          items: items.map(
+            ({ key, reference, planKey, paise, marginRate }) => ({
+              marginRate,
+              key,
+              reference,
+              planKey,
+              paise,
+            }),
+          ),
           reason,
           confirmZero: zero,
         },
@@ -240,6 +256,10 @@ function Editor({
             <div key={r.key} className="break-words border-b py-2">
               <strong>
                 {r.reference} · {cash(r.paise)}
+                {r.custom && r.marginRate != null
+                  ? " · Estimated gross profit " +
+                    cash(realisedMargin(r.amount, r.paise, r.marginRate))
+                  : ""}
               </strong>
               <p>
                 {r.service} · {r.plan} · {date(r.orderedAt)}
@@ -252,11 +272,7 @@ function Editor({
             <p>Recorded subtotal · {cash(cost + total)}</p>
             {missing === items.length && rows.length === missing ? (
               <>
-                <strong>Estimated gross profit · {cash(gross)}</strong>
-                <p>
-                  Margin ·{" "}
-                  {net > 0 ? ((gross * 100) / net).toFixed(2) + "%" : "—"}
-                </p>
+                <strong>Profit will be recalculated after saving.</strong>
               </>
             ) : (
               <p>Profit stays pending until all costs are recorded.</p>
@@ -310,7 +326,7 @@ function Editor({
                 </div>
               )}
               {list.map((r) => (
-                <label
+                <div
                   key={r.key}
                   className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3"
                 >
@@ -320,6 +336,22 @@ function Editor({
                       {date(r.orderedAt)} · Price {cash(r.price)}
                     </small>
                   </span>
+                  {r.custom && (
+                    <label>
+                      GST on margin (%)
+                      <input
+                        className={field + " w-24"}
+                        type="number"
+                        min="0"
+                        max="100"
+                        step=".01"
+                        value={rates[r.key] ?? ""}
+                        onChange={(e) =>
+                          rate({ ...rates, [r.key]: e.target.value })
+                        }
+                      />
+                    </label>
+                  )}
                   <input
                     className={field + " w-32"}
                     aria-label={"Cost for " + r.reference}
@@ -331,7 +363,7 @@ function Editor({
                       confirm(false);
                     }}
                   />
-                </label>
+                </div>
               ))}
             </section>
           ))}

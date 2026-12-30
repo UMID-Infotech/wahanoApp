@@ -1,3 +1,4 @@
+import { marginQuote } from "#wahano-pricing";
 import {
   dispatch,
   openOrder,
@@ -97,7 +98,15 @@ const list: RequestHandler = async (req, res) => {
   }
   const [drivers, services, existing] = await Promise.all([
     User.find(active).select("name phone").sort({ name: 1 }).lean(),
-    Service.find().select("name isActive comingSoon").sort({ name: 1 }).lean(),
+    Service.find()
+      .select(
+        req.user!.role === "admin" ||
+          req.user!.reviewPermissions?.includes("profit")
+          ? "name isActive comingSoon pricePaise +costPaise gstPercent"
+          : "name isActive comingSoon",
+      )
+      .sort({ name: 1 })
+      .lean(),
     Payment.distinct("request", { request: { $ne: null } }),
   ]);
   const ordered = new Set(existing.map(String));
@@ -117,11 +126,17 @@ adminRequests.post("/", async (req, res) => {
     driver,
     service,
     amountPaise,
+    costPaise,
+    marginPaise,
+    marginRate,
     purpose,
     instructions = "",
     requestKey,
   } = req.body ?? {};
+  const quote = marginQuote(costPaise, marginPaise, marginRate);
   if (
+    !quote ||
+    quote.amount !== amountPaise ||
     !valid(driver) ||
     !valid(service) ||
     !Number.isSafeInteger(amountPaise) ||
@@ -135,7 +150,8 @@ adminRequests.post("/", async (req, res) => {
     !/^[a-zA-Z0-9_-]{16,80}$/.test(requestKey)
   ) {
     res.status(400).json({
-      message: "Choose a driver, service, positive amount and purpose.",
+      message:
+        "Check the driver, service, cost, margin, GST rate, positive total and purpose.",
     });
     return;
   }
@@ -153,7 +169,10 @@ adminRequests.post("/", async (req, res) => {
   const values = {
     driver,
     service,
-    amountPaise,
+    amountPaise: quote.amount,
+    costPaise,
+    marginPaise,
+    marginRate,
     purpose: purpose.trim(),
     instructions: instructions.trim(),
   };
@@ -303,7 +322,7 @@ export function checkoutRoutes(gateway: typeof razorpay) {
           discountPaise: 0,
           walletPaise: 0,
           taxPaise: 0,
-          costPaise: 0,
+          costPaise: bill.costPaise ?? 0,
           commissionPaise: 0,
         });
         await Bill.updateOne(

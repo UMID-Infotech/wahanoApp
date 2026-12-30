@@ -16,6 +16,7 @@ function load(path, mocks) {
   });
   const api = {};
   new Function("exports", "require", outputText)(api, (key) => {
+    if(key.endsWith("/utils/pricing.js"))return load("packages/utils/pricing.js",{});
     if (Object.hasOwn(mocks, key)) return mocks[key];
     throw Error("Unexpected module: " + key);
   });
@@ -216,7 +217,7 @@ test("missing input and incomplete mutation responses fail closed", async () => 
       validityDays: undefined,
       pricePaise: 200000,
     }),
-    /Enter selling price/,
+    /Enter margin/,
   );
   await assert.rejects(
     editor(legacy, true, terms, "SAFAR_SURAKSHA", true),
@@ -468,8 +469,8 @@ function reviewEditor({
   const fill = (name, price, cost, gst, days) => {
     for (const [label, value] of [
       ["Plan name", name],
-      ["Selling price (₹)", price],
-      ["Service purchase cost (₹)", cost],
+      ["Wahano margin (₹)", price],
+      ["Cost to Wahano (₹, GST included)", cost],
       ["GST (%)", gst],
       ["Validity (days)", days],
     ]) {
@@ -511,8 +512,8 @@ test("inline Review editor creates first and additional plans, reloads and edits
     await e.ready();
     for (const label of [
       "Plan name",
-      "Selling price (₹)",
-      "Service purchase cost (₹)",
+      "Wahano margin (₹)",
+      "Cost to Wahano (₹, GST included)",
       "GST (%)",
       "Validity (days)",
     ])
@@ -543,13 +544,13 @@ test("inline Review editor creates first and additional plans, reloads and edits
     await e.click("Create plan");
     assert.equal(e.rows.length, 2);
     assert.equal(e.input("Plan name").props.value, "Quarterly");
-    e.input("Selling price (₹)").props.onChange({ target: { value: "259" } });
+    e.input("Wahano margin (₹)").props.onChange({ target: { value: "259" } });
     await e.click("Save plan pricing");
     assert.equal(e.calls[2].method, "PUT");
     assert.equal(e.calls[2].url, "/api/admin/review-prices/" + e.rows[1]._id);
     assert.equal(e.rows[0].pricePaise, 9900);
-    assert.equal(e.rows[1].pricePaise, 25900);
-    assert.equal(e.input("Selling price (₹)").props.value, 259);
+    assert.equal(e.rows[1].pricePaise, 30137);
+    assert.equal(e.input("Wahano margin (₹)").props.value, 259);
   } finally {
     global.window = old;
   }

@@ -3,6 +3,7 @@
   "private": true,
   "sideEffects": false,
   "type": "module",
+  "imports": { "#wahano-pricing": "./packages/utils/pricing.js" },
   "scripts": {
     "seed:demo": "node --import tsx scripts/demo/run.mjs seed --demo",
     "seed:demo:verify": "node --import tsx scripts/demo/run.mjs verify --demo",

@@ -219,8 +219,8 @@ export function ServiceManager({
                   {[
                     "Service",
                     "Code",
-                    "Selling price",
-                    "Purchase cost",
+                    "Final selling price",
+                    "Cost to Wahano",
                     "GST",
                     "Status",
                     "Order",
@@ -258,7 +258,11 @@ export function ServiceManager({
                         : money(
                             s.pricePaise == null
                               ? undefined
-                              : s.pricePaise / 100,
+                              : (s.pricePaise +
+                                  Math.round(
+                                    (s.pricePaise * (s.gstPercent ?? 0)) / 100,
+                                  )) /
+                                  100,
                           )}
                     </TableCell>
                     <TableCell>
