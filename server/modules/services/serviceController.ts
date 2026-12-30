@@ -209,13 +209,7 @@ export const listServices =
                 : [],
           }
         : {}),
-      services: admin
-        ? req.query.include === "comboPlans"
-          ? await (
-              await import("./combo.js")
-            ).withPlans(services.map(adminService))
-          : services.map(adminService)
-        : services,
+      services: admin ? services.map(adminService) : services,
     });
   };
 export const saveService: RequestHandler = async (req, res) => {
@@ -415,7 +409,7 @@ export const saveService: RequestHandler = async (req, res) => {
     if (
       !builtin &&
       serviceType === "third_party" &&
-      (req.body.purchaseEnabled ?? current?.purchaseEnabled ?? false) &&
+      req.body.purchaseEnabled === true &&
       !integration({ code: nextCode, serviceType })
     ) {
       res.status(400).json({
@@ -423,12 +417,12 @@ export const saveService: RequestHandler = async (req, res) => {
       });
       return;
     }
-    if (
-      !current &&
-      serviceType === "third_party" &&
-      flags.purchaseEnabled === undefined
-    )
-      flags.purchaseEnabled = false;
+    // Retain the stored flag for existing checkout clients. Availability controls sales.
+    flags.purchaseEnabled =
+      isActive &&
+      !(flags.comingSoon ?? current?.comingSoon) &&
+      (serviceType !== "third_party" ||
+        !!integration({ code: nextCode, serviceType }));
     if (
       current &&
       (current.serviceType === "combo") !== (serviceType === "combo")

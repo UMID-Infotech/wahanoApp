@@ -14,7 +14,7 @@ export async function getAdminCatalog() {
     services: Service[];
     integrationOptions: IntegrationOption[];
     builtInTemplates?: BuiltInServiceTemplate[];
-  }>("/api/admin/services?include=comboPlans");
+  }>("/api/admin/services");
 }
 export interface Service {
   integration?: string | null;
@@ -22,7 +22,6 @@ export interface Service {
   updatedAt?: string;
   serviceType?: "third_party" | "wahano" | "combo";
   comboItems?: { serviceId: string; planId?: string }[];
-  comboPlans?: { id: string; name: string }[];
   externalServiceId?: string;
   builtIn?: boolean;
   badgeRequests?: boolean;
@@ -51,7 +50,7 @@ export async function getServices(admin = false) {
   ).services;
 }
 export async function saveService(item: Service) {
-  const { _id, builtIn: _builtIn, comboPlans: _plans, ...body } = item;
+  const { _id, builtIn: _builtIn, purchaseEnabled: _sales, ...body } = item;
   const result = await apiRequest<{ service: Service }>(
     "/api/admin/services" + (_id ? "/" + _id : ""),
     {

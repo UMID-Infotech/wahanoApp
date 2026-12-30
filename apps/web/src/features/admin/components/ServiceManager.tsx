@@ -91,7 +91,7 @@ export function ServiceManager({
             Manage Services
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Control availability, visibility and new purchases.
+            Control service availability and visibility.
           </p>
         </div>
         {create && !editing && !choosing && (
@@ -179,7 +179,6 @@ export function ServiceManager({
         <ServiceEditor
           key={editing._id || editing.code || "new"}
           initial={editing}
-          options={options}
           services={services}
           cancel={() => {
             clear();
@@ -190,14 +189,7 @@ export function ServiceManager({
           saved={(service, pricingSaved) => {
             scope.refresh();
             update((old) =>
-              [
-                ...old.filter((s) => s._id !== service._id),
-                {
-                  ...service,
-                  comboPlans:
-                    old.find((s) => s._id === service._id)?.comboPlans ?? [],
-                },
-              ].sort(
+              [...old.filter((s) => s._id !== service._id), service].sort(
                 (a, b) =>
                   a.displayOrder - b.displayOrder ||
                   a.name.localeCompare(b.name),
@@ -338,13 +330,11 @@ export function ServiceManager({
 
 function ServiceEditor({
   services,
-  options,
   initial,
   cancel,
   saved,
 }: {
   services: Service[];
-  options: IntegrationOption[];
   initial: Service;
   cancel: () => void;
   saved: (item: Service, pricingSaved: boolean) => void;
@@ -356,13 +346,6 @@ function ServiceEditor({
     initial,
     user?.role === "admin" || !!user?.reviewPermissions?.includes("pricing"),
   );
-  const compatible = options.filter(
-    (o) =>
-      o.kind === item.serviceType &&
-      (item.builtIn ? o.code === item.code : o.code === null),
-  );
-  const binding = compatible.find((o) => o.workflow === item.integration);
-  const blocked = item.serviceType === "third_party" && !binding;
   const [persisted, remember] = useState(initial);
   const [manual, mark] = useState({
     code: !!initial._id || !!initial.builtIn,
@@ -403,10 +386,6 @@ function ServiceEditor({
           (item.comboItems?.length ?? 0) < 2
         ) {
           fail("Choose at least two different services for this combo.");
-          return;
-        }
-        if (blocked && item.purchaseEnabled) {
-          fail("Turn off new purchases until an integration is available.");
           return;
         }
         try {
@@ -513,8 +492,8 @@ function ServiceEditor({
                     Included services
                   </legend>
                   <p className="text-xs text-muted-foreground">
-                    Choose at least two services. Select an active plan where
-                    available.
+                    Choose at least two services. Inactive services pause combo
+                    sales.
                   </p>
                   {services
                     .filter(
@@ -522,56 +501,36 @@ function ServiceEditor({
                     )
                     .map((s) => {
                       const items = item.comboItems ?? [],
-                        selected = items.find((i) => i.serviceId === s._id),
-                        plans = s.comboPlans ?? [];
+                        selected = items.find((i) => i.serviceId === s._id);
                       return (
-                        <div key={s._id} className="grid gap-2 sm:grid-cols-2">
-                          <label className="flex items-center gap-2 text-sm">
-                            <input
-                              type="checkbox"
-                              checked={!!selected}
-                              onChange={(e) =>
-                                set({
-                                  ...item,
-                                  comboItems: e.target.checked
-                                    ? [...items, { serviceId: s._id }]
-                                    : items.filter((i) => i !== selected),
-                                })
-                              }
-                            />
-                            {s.name}
-                            {!s.isActive ? " (inactive)" : ""}
-                          </label>
-                          {selected && (plans.length > 0 || s.builtIn) && (
-                            <select
-                              required
-                              aria-label={"Plan for " + s.name}
-                              className="rounded-lg border bg-card p-2 text-sm"
-                              value={selected.planId ?? ""}
-                              onChange={(e) =>
-                                set({
-                                  ...item,
-                                  comboItems: items.map((i) =>
-                                    i === selected
-                                      ? { ...i, planId: e.target.value }
-                                      : i,
-                                  ),
-                                })
-                              }
-                            >
-                              <option value="">
-                                {plans.length
-                                  ? "Select plan"
-                                  : "No active plan"}
-                              </option>
-                              {plans.map((p) => (
-                                <option key={p.id} value={p.id}>
-                                  {p.name}
-                                </option>
-                              ))}
-                            </select>
-                          )}
-                        </div>
+                        <label
+                          key={s._id}
+                          className="flex items-center gap-3 text-sm"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={!!selected}
+                            onChange={(e) =>
+                              set({
+                                ...item,
+                                comboItems: e.target.checked
+                                  ? [...items, { serviceId: s._id }]
+                                  : items.filter((i) => i !== selected),
+                              })
+                            }
+                          />
+                          {s.name}
+                          <span
+                            className={
+                              "rounded-full px-2 py-1 text-xs font-medium " +
+                              (s.isActive
+                                ? "bg-success-50 text-success-800"
+                                : "bg-muted text-muted-foreground")
+                            }
+                          >
+                            {s.isActive ? "Active" : "Inactive"}
+                          </span>
+                        </label>
                       );
                     })}
                 </fieldset>
@@ -672,7 +631,6 @@ function ServiceEditor({
           [
             ["webVisible", "Show on website"],
             ["mobileVisible", "Show on mobile app"],
-            ["purchaseEnabled", "Allow new purchases"],
             ["comingSoon", "Coming soon"],
           ] as const
         ).map(([key, label]) => (
@@ -680,10 +638,6 @@ function ServiceEditor({
             <input
               type="checkbox"
               checked={item[key]}
-              disabled={
-                key === "purchaseEnabled" &&
-                (creatingBuiltIn || (blocked && !item.purchaseEnabled))
-              }
               onChange={(e) => set({ ...item, [key]: e.target.checked })}
             />
             {label}

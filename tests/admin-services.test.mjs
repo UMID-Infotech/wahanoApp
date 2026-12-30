@@ -321,10 +321,11 @@ test("combos bind two different individual services to their own active plans", 
       purchaseEnabled: true,
     },
   ];
+  const rates = [{ _id: q, service: b, name: "Pro", days: 30 }];
   for (const [model, rows] of [
     [Service, services],
     [Plan, [{ _id: p, serviceId: a, name: { en: "Gold" } }]],
-    [Rate, [{ _id: q, service: b, name: "Pro", days: 30 }]],
+    [Rate, rates],
   ]) {
     t.mock.method(model, "find", () => ({
       select() {
@@ -341,7 +342,6 @@ test("combos bind two different individual services to their own active plans", 
     [items[0]],
     [items[0], items[0]],
     [items[0], { serviceId: b, planId: p }],
-    [items[0], { serviceId: b }],
   ]) {
     await assert.rejects(resolveItems(invalid, false));
   }
@@ -359,7 +359,22 @@ test("combos bind two different individual services to their own active plans", 
     validityDays: 30,
     purchaseEnabled: true,
   });
+  const simple = items.map(({ serviceId }) => ({ serviceId }));
+  assert.deepEqual(
+    (await resolveItems(simple, false)).map((i) => i.planId),
+    [undefined, undefined],
+  );
+  assert.deepEqual(
+    (await resolveItems(simple, true)).map((i) => i.planId),
+    [p, q],
+  );
+  rates.push({ ...rates[0], _id: "5".repeat(24) });
+  await assert.rejects(resolveItems(simple, true), /unambiguous/);
   const page = await comboPage(s);
+  rates.length = 0;
+  await resolveItems(simple, false);
+  await assert.rejects(resolveItems(simple, true), /unambiguous/);
+  rates.push({ _id: q, service: b, name: "Pro", days: 30 });
   assert.equal(page.plans[0].price.totalAmount, 118);
   assert.equal(page.combo.includes.length, 2);
   assert.equal(page.purchaseEnabled, true);
@@ -492,4 +507,27 @@ test("combo checkout ignores client pricing and reuses the unpaid bill", async (
   assert.equal(created.mock.callCount(), 1);
   assert.equal(bill.amountPaise, 11800);
   assert.deepEqual(bill.comboPending, ids);
+});
+
+test("service availability controls new sales without a separate switch", async (t) => {
+  t.mock.method(Service, "create", async (fields) => new Service(fields));
+  for (const [isActive, comingSoon, enabled] of [
+    [true, false, true],
+    [true, true, false],
+    [false, false, false],
+  ]) {
+    const result = await call(saveService, {
+      ...blank,
+      serviceType: "wahano",
+      isActive,
+      comingSoon,
+    });
+    assert.equal(result.data.service.purchaseEnabled, enabled);
+  }
+  const external = await call(saveService, {
+    ...blank,
+    isActive: true,
+    serviceType: "third_party",
+  });
+  assert.equal(external.data.service.purchaseEnabled, false);
 });

@@ -12,7 +12,7 @@ import { realisedMargin } from "#wahano-pricing";
 type Product = InstanceType<typeof Service>;
 type Item = { serviceId: string; planId?: string | null };
 type Candidate = { _id: Types.ObjectId; code: string };
-export async function withPlans<T extends Candidate>(services: T[]) {
+async function withPlans<T extends Candidate>(services: T[]) {
   const [plans, rates] = await Promise.all([
     Plan.find({ status: "active" })
       .select("serviceId serviceCode name validityDays")
@@ -57,26 +57,28 @@ export async function resolveItems(
     new Set(items.map((i) => i.serviceId)).size !== items.length
   )
     throw Error("Choose at least two different individual services.");
-  const services = await withPlans(
-    await Service.find({
-      _id: { $in: items.map((i) => i.serviceId) },
-      serviceType: { $ne: "combo" },
-    }).lean(),
-  );
+  const members = await Service.find({
+    _id: { $in: items.map((i) => i.serviceId) },
+    serviceType: { $ne: "combo" },
+  }).lean();
+  const services =
+    selling || items.some((i) => i.planId)
+      ? await withPlans(members)
+      : members.map((s) => ({ ...s, comboPlans: [] }));
   return items.map((i) => {
     const s = services.find((s) => String(s._id) === i.serviceId);
     if (!s || s.serviceType === "combo")
       throw Error("Select existing individual services only.");
     const workflow = integration(s);
-    const plan = s.comboPlans.find((p) => p.id === i.planId);
-    if (
-      !plan &&
-      (i.planId ||
-        s.comboPlans.length ||
-        workflow === "lawyered" ||
-        workflow === "subscription")
-    )
-      throw Error("Select an active plan for " + s.name + ".");
+    // Preserve existing explicit bindings. New combos store only service IDs.
+    const requiresPlan = workflow === "lawyered" || workflow === "subscription";
+    const plan = i.planId
+      ? s.comboPlans.find((p) => p.id === i.planId)
+      : selling && requiresPlan && s.comboPlans.length === 1
+        ? s.comboPlans[0]
+        : undefined;
+    if (!plan && (i.planId || (selling && requiresPlan)))
+      throw Error("No unambiguous active plan for " + s.name + ".");
     if (
       selling &&
       (!s.isActive ||
@@ -87,7 +89,7 @@ export async function resolveItems(
       throw Error(s.name + " is unavailable for activation.");
     return {
       serviceId: i.serviceId,
-      planId: i.planId,
+      planId: plan?.id,
       workflow,
       name: s.name,
       label: s.name + (plan ? " — " + plan.name : ""),

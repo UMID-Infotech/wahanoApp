@@ -68,11 +68,12 @@ async function access(
   );
   const vehicle =
     preferred?._id ?? (vehicles.length === 1 ? vehicles[0]?._id : undefined);
-  const reason = !service
-    ? "Review & Rating is currently unavailable."
-    : !subscription && !trials.length
-      ? "An active Review & Rating subscription or remaining trial review rides are required."
-      : null;
+  const reason =
+    !service && !subscription
+      ? "Review & Rating is currently unavailable."
+      : !subscription && !trials.length
+        ? "An active Review & Rating subscription or remaining trial review rides are required."
+        : null;
   return {
     vehicle,
     subscription,
