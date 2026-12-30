@@ -241,3 +241,7 @@ Removed 89 empty mobile source files and nine disconnected fixture-related files
 Admin maintains one global payment document with translations and existing service terms by language. The mobile menu and checkout share the terms reader. A single unchecked checkbox covers both links. Missing, inactive, stale or changed terms block new mobile orders. The API checks acceptance, service identity, language and both versions. Verification of existing charges remains separate.
 
 53 mobile tests, 7 native checkout tests and 7 admin and consent tests passed with local doubles. Web and server builds and mobile TypeScript passed. Local MongoDB integration, physical devices and live gateway checks remain unverified. Publish both documents in each supported checkout language before enabling payments.
+
+### MOBILE-24 · Optional service terms · 30 December 2026
+
+Payment terms and explicit acceptance remain mandatory in the selected language. When active service terms exist, the same checkbox covers both links. Missing, blank or inactive service terms allow payment with payment terms alone. The service itself must remain eligible.

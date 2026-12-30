@@ -132,8 +132,8 @@ export function WebsiteEditor({ page }: { page: "terms" }) {
       <div>
         <h1 className="text-2xl font-bold">Terms &amp; conditions</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Manage global payment terms and service terms. Both must be active in
-          the checkout language.
+          Payment terms are required in the checkout language. Service terms are
+          optional.
         </p>
       </div>
       {query.isPending ? (
@@ -182,17 +182,6 @@ export function WebsiteEditor({ page }: { page: "terms" }) {
                 language.
               </p>
             )}
-            {services
-              .filter((s) => {
-                const r = findTerms(records, s._id, locale);
-                return !r?.terms?.trim() || r.termsActive === false;
-              })
-              .map((s) => (
-                <p key={s._id}>
-                  {s.name} — Service Terms &amp; Conditions are missing or
-                  inactive for this language.
-                </p>
-              ))}
           </div>
           <form
             ref={editor}
@@ -266,8 +255,8 @@ export function WebsiteEditor({ page }: { page: "terms" }) {
             </label>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm text-muted-foreground">
-                Mobile payments require saved terms for the selected service and
-                language.
+                Drivers accept active service terms together with payment terms
+                when available.
               </p>
               <Button
                 type="submit"

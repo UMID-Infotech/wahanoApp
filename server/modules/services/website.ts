@@ -71,25 +71,23 @@ export async function allowPayment(
       const payment = payments.find((p) => p.locale === c.locale),
         row = rows[0] as (typeof rows)[number] & { updatedAt?: Date };
       if (
-        rows.length === 1 &&
-        row?.terms?.trim() &&
+        rows.length <= 1 &&
         payment?.terms?.trim() &&
-        row.termsActive !== false &&
         payment.termsActive !== false &&
-        row.updatedAt &&
         payment.updatedAt &&
-        row.updatedAt.toISOString() === c.serviceVersion &&
+        (!row?.terms?.trim() ||
+          row.termsActive === false ||
+          (row.updatedAt &&
+            row.updatedAt.toISOString() === c.serviceVersion)) &&
         payment.updatedAt.toISOString() === c.paymentVersion
       )
         return true;
     }
   }
-  res
-    .status(403)
-    .json({
-      message:
-        "Payment temporarily unavailable. Refresh and accept both current Terms & Conditions. If unavailable, contact support.",
-    });
+  res.status(403).json({
+    message:
+      "Payment temporarily unavailable. Refresh and accept the applicable Terms & Conditions. If unavailable, contact support.",
+  });
   return false;
 }
 const safeText = (v: unknown, max: number) =>

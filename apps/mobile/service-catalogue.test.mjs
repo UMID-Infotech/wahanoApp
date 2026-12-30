@@ -579,11 +579,14 @@ test("legal API joins exact mobile service IDs and languages, rejects missing/du
   assert.deepEqual(rows.map(r=>r.id),["a","b","c","payment"]);
   assert.equal(legal.applicableTerms(rows,{slug:"safar"},"en").text,data.content[0].terms);
   assert.equal(legal.applicableTerms(rows,{id:"a"},"hi").text,data.content[1].terms);
-  for(const [id,locale] of [["a","hinglish"],["b","en"],["unpublished","en"],["c","en"]])
+  for(const [id,locale] of [["a","hinglish"],["unpublished","en"]])
     assert.equal(legal.applicableTerms(rows,{id},locale),undefined);
-  for(const content of [data.content.slice(0,4),data.content.map(c=>({...c,termsActive:c.service!=="payment"})),data.content.map(c=>({...c,termsActive:c.service!=="a"}))])
+  for(const content of [data.content.slice(0,4),data.content.map(c=>({...c,termsActive:c.service!=="payment"}))])
     assert.equal(legal.applicableTerms(legal.publishedLegalServices({...data,content}),{id:"a"},"en"),undefined);
-  data.content.push({...data.content[0]});
+  for(const id of ["b","c"]) assert.equal(legal.applicableTerms(rows,{id},"en").paymentText,"Payment");
+  const inactive=data.content.map(c=>({...c,termsActive:c.service!=="a"}));
+  assert.equal(legal.applicableTerms(legal.publishedLegalServices({...data,content:inactive}),{id:"a"},"en").text,undefined);
+  data.content.push({...data.content[4]});
   assert.equal(legal.applicableTerms(await legal.fetchLegalServices(),{id:"a"},"en"),undefined);
   assert.throws(()=>legal.publishedLegalServices({services:[]}),/published terms/);
 });
@@ -639,7 +642,13 @@ test("consent starts unchecked, is tied to exact text, blocks stale or missing t
   await render().requireCurrent();
   resource={...resource,isStale:true};assert.equal(render().checked,false);
   resource={...resource,isStale:false};
-  data.content[0].terms="Changed after acceptance";
+  const serviceTerm=data.content[0].terms;
+  data.content[0].terms="";
+  resource={...resource,data:legal.publishedLegalServices(data)};
+  assert.equal(render().checked,false);
+  render().toggle();
+  assert.equal((await render().requireCurrent()).serviceVersion,undefined);
+  data.content[0].terms=serviceTerm;
   await assert.rejects(render().requireCurrent(),/changed/);
   assert.equal(render().checked,false);
   resource={...resource,data:legal.publishedLegalServices(data)};
@@ -659,6 +668,9 @@ test("consent checkbox and applicable terms link are real actions without automa
     "../../theme/colors":{colors:{...colors,accent:{yellow:"yellow"}}},
   });
   const state={locale:"hi",current:{serviceId:"a",locale:"hi",text:"Test"},available:true,checked:false,toggle:()=>toggles++,refresh,selectLocale(){}};
+  const only=Consent({consent:{...state,current:{...state.current,text:undefined}}});
+  assert.equal(list(only,"Pressable").filter(n=>n.props.accessibilityRole==="link").length,1);
+  assert.equal(find(only,n=>n.props.accessibilityRole==="checkbox").props.disabled,false);
   const view=Consent({consent:state});
   const checkbox=find(view,n=>n.props.accessibilityRole==="checkbox");
   assert.equal(checkbox.props.accessibilityState.checked,false);

@@ -98,7 +98,7 @@ export function applicableTerms(
   const paymentText = payment?.terms[locale],
     paymentVersion = payment?.versions[locale],
     serviceVersion = service?.versions[locale];
-  return service && text && paymentText && paymentVersion && serviceVersion
+  return service && paymentText && paymentVersion && (!text || serviceVersion)
     ? {
         serviceId: service.id,
         locale,

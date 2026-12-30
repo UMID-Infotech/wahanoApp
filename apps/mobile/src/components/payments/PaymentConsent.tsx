@@ -36,33 +36,34 @@ export default function PaymentConsent({
           </Pressable>
         ))}
       </View>
-      {["Payment Terms & Conditions", "Service Terms & Conditions"].map(
-        (title, index) => (
-          <Pressable
-            key={title}
-            accessibilityRole="link"
-            disabled={disabled || !consent.current}
-            onPress={() =>
-              consent.current &&
-              router.push({
-                pathname: "/terms",
-                params: {
-                  service: index === 0 ? "payment" : consent.current.serviceId,
-                  locale: consent.locale,
-                },
-              })
-            }
+      {(consent.current?.text
+        ? ["Payment Terms & Conditions", "Service Terms & Conditions"]
+        : ["Payment Terms & Conditions"]
+      ).map((title, index) => (
+        <Pressable
+          key={title}
+          accessibilityRole="link"
+          disabled={disabled || !consent.current}
+          onPress={() =>
+            consent.current &&
+            router.push({
+              pathname: "/terms",
+              params: {
+                service: index === 0 ? "payment" : consent.current.serviceId,
+                locale: consent.locale,
+              },
+            })
+          }
+        >
+          <AppText
+            weight="semibold"
+            color={colors.link}
+            style={{ textDecorationLine: "underline" }}
           >
-            <AppText
-              weight="semibold"
-              color={colors.link}
-              style={{ textDecorationLine: "underline" }}
-            >
-              {title}
-            </AppText>
-          </Pressable>
-        ),
-      )}
+            {title}
+          </AppText>
+        </Pressable>
+      ))}
       <Pressable
         accessibilityRole="checkbox"
         accessibilityState={{
@@ -84,8 +85,8 @@ export default function PaymentConsent({
           color={colors.heading}
         />
         <AppText style={{ flex: 1 }}>
-          I have read and agree to the Payment Terms &amp; Conditions and
-          Service Terms &amp; Conditions.
+          I have read and agree to the Payment Terms &amp; Conditions
+          {consent.current?.text ? " and Service Terms & Conditions" : ""}.
         </AppText>
       </Pressable>
       {!consent.available && (
@@ -95,7 +96,7 @@ export default function PaymentConsent({
               ? "Checking published terms…"
               : consent.error
                 ? "Unable to verify published terms. Payment is unavailable."
-                : "Payment temporarily unavailable. Both payment and service terms must be published in the selected language. Please contact support for assistance."}
+                : "Payment temporarily unavailable. Payment Terms & Conditions are unavailable in the selected language. Please contact support for assistance."}
           </AppText>
           {!consent.loading && (
             <Button

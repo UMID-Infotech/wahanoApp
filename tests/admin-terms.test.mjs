@@ -313,7 +313,7 @@ test("editor submits controlled content, lists verified records, edits saved lan
   );
 });
 
-test("order guard requires current, active payment and service translations for the server-selected service", async (t) => {
+test("order guard requires payment terms and any published service terms for the server-selected service", async (t) => {
   process.argv.push("--demo");
   const { allowPayment } =
     await import("../server/modules/services/website.ts");
@@ -371,13 +371,19 @@ test("order guard requires current, active payment and service translations for 
   ])
     assert.equal(await check(), false);
   global = payment;
+  assert.equal(await check({ serviceVersion: undefined }), false);
+  rows = [row, row];
+  assert.equal(await check(), false);
   for (rows of [
     [],
-    [row, row],
+
     [{ ...row, termsActive: false }],
     [{ ...row, terms: " " }],
-  ])
-    assert.equal(await check(), false);
+  ]) {
+    assert.equal(await check({ serviceVersion: undefined }), true);
+    assert.equal(await check({ accepted: false }), false);
+    assert.equal(await check({ paymentVersion: "old" }), false);
+  }
 });
 
 test("payment translations share a single document across repeated admin saves", async (t) => {
