@@ -32,6 +32,10 @@ import { isRestricted } from "../operations/accessPolicy.js";
 // 3 checkout / payment. After the payment the driver is registered on Lawyered (lawyeredService.ts).
 import { randomBytes, randomUUID } from "node:crypto";
 
+import {
+  matchesCommercial,
+  safarCommercial,
+} from "../services/publicOffers.js";
 import Service, { safarAvailability } from "../services/Service.js";
 import type { RequestHandler } from "express";
 import mongoose from "mongoose";
@@ -180,6 +184,25 @@ const findActivePlan = async (
     !(await Service.exists({ _id: plan.serviceId, code: "SAFAR_SURAKSHA" }))
   )
     throw new ValidationError("Wrong service for this plan.");
+  const catalogue = await Service.findOne({ code: "SAFAR_SURAKSHA" }).select(
+    "+costPaise",
+  );
+  if (catalogue?.commercePlanId) {
+    if (
+      !matchesCommercial(catalogue, plan._id) ||
+      catalogue.costPaise == null ||
+      catalogue.pricePaise == null ||
+      catalogue.gstPercent == null ||
+      catalogue.validityDays == null
+    )
+      throw new ValidationError("Service pricing is unavailable.");
+    const effective = safarCommercial(catalogue, plan.toObject());
+    plan.set({
+      price: effective.price,
+      validityDays: effective.validityDays,
+      purchaseCostPaise: catalogue.costPaise,
+    });
+  }
   const product = resolveLawyeredPlanId(plan.slug, plan.providerPlanId);
   if (!product)
     throw new ValidationError(

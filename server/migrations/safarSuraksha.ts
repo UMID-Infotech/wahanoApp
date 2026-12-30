@@ -4,6 +4,8 @@ import mongoose from "mongoose";
 import {
   reconcileSafarPlans,
   reconcileServiceTypes,
+  reconcileCommercialTerms,
+  reconcileServiceBindings,
 } from "./safarSurakshaPlans.js";
 
 const client = new mongoose.mongo.MongoClient(
@@ -13,9 +15,12 @@ const client = new mongoose.mongo.MongoClient(
 try {
   await client.connect();
   const apply = process.argv.includes("--apply");
-  if (process.argv.includes("--catalog-types"))
+  if (process.argv.includes("--catalog-types")) {
+    await reconcileCommercialTerms(client.db(), false);
     await reconcileServiceTypes(client.db(), apply);
-  else await reconcileSafarPlans(client.db(), apply);
+    if (apply) await reconcileCommercialTerms(client.db(), true);
+    await reconcileServiceBindings(client.db(), apply);
+  } else await reconcileSafarPlans(client.db(), apply);
 } finally {
   await client.close();
 }

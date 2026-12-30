@@ -42,7 +42,12 @@ export function ReviewPrices({ back }: { back?: () => void }) {
   const { data, refetch, isError, isPending } = useQuery({
     queryKey: ["review-prices"],
     gcTime: 0,
-    queryFn: () => apiRequest<{ plans: Rate[]; available: boolean }>(base),
+    queryFn: () =>
+      apiRequest<{
+        plans: Rate[];
+        available: boolean;
+        catalogueManaged?: boolean;
+      }>(base),
   });
   const [rate, edit] = useState<Rate | null>(null),
     [price, setPrice] = useState(""),
@@ -78,12 +83,15 @@ export function ReviewPrices({ back }: { back?: () => void }) {
             ← Services
           </Button>
         )}
-        {!rate && <Button onClick={() => open()}>Add duration</Button>}
+        {!rate && data && !data.catalogueManaged && (
+          <Button onClick={() => open()}>Add duration</Button>
+        )}
       </div>
       <h1 className="text-2xl font-bold">Review & rating pricing</h1>
       <p className="text-sm text-muted-foreground">
-        Each plan has its own validity. Enter margin before GST and supplier
-        cost including GST. These settings do not start subscriptions.
+        {data?.catalogueManaged
+          ? "Pricing is shared with Manage Services. These settings do not start subscriptions."
+          : "Enter margin before GST and supplier cost including GST. These settings do not start subscriptions."}
       </p>
       {!rate && data && (
         <>
@@ -217,6 +225,7 @@ export function ReviewPrices({ back }: { back?: () => void }) {
               <Input
                 required
                 value={rate.name}
+                disabled={data?.catalogueManaged}
                 maxLength={120}
                 onChange={(e) => edit({ ...rate, name: e.target.value })}
               />
@@ -278,6 +287,7 @@ export function ReviewPrices({ back }: { back?: () => void }) {
               <input
                 type="checkbox"
                 checked={rate.active}
+                disabled={data?.catalogueManaged}
                 onChange={(e) => edit({ ...rate, active: e.target.checked })}
               />
               Active plan
@@ -291,6 +301,7 @@ export function ReviewPrices({ back }: { back?: () => void }) {
                 <textarea
                   className="block w-full rounded-md border p-2"
                   rows={4}
+                  disabled={data?.catalogueManaged}
                   value={rate[k]?.join("\n") ?? ""}
                   onChange={(e) =>
                     edit({ ...rate, [k]: e.target.value.split("\n") })

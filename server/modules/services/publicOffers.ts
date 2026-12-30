@@ -1,8 +1,79 @@
+// Catalogue pricing overrides legacy technical-plan fields only for explicitly linked records.
+export type Commercial = {
+  commercePlanId?: unknown;
+  pricePaise?: number | null;
+  gstPercent?: number | null;
+  validityDays?: number | null;
+  costPaise?: number | null;
+};
+export function matchesCommercial(service: Commercial, id: unknown) {
+  return (
+    !service.commercePlanId || String(service.commercePlanId) === String(id)
+  );
+}
+export function safarCommercial<
+  T extends { _id?: unknown; price: any; validityDays?: number | null },
+>(service: Commercial, plan: T): T {
+  if (
+    !service.commercePlanId ||
+    !matchesCommercial(service, plan._id) ||
+    service.pricePaise == null ||
+    service.gstPercent == null ||
+    service.validityDays == null
+  )
+    return plan;
+  return {
+    ...plan,
+    validityDays: service.validityDays,
+    price: {
+      ...plan.price,
+      amount: service.pricePaise / 100,
+      gstPercent: service.gstPercent,
+      totalAmount:
+        (service.pricePaise +
+          Math.round((service.pricePaise * service.gstPercent) / 100)) /
+        100,
+      isPlaceholder: false,
+    },
+  };
+}
+export function reviewCommercial<
+  T extends {
+    _id?: unknown;
+    pricePaise: number;
+    gstPercent: number;
+    days: number;
+  },
+>(service: Commercial, rate: T): T {
+  if (
+    !service.commercePlanId ||
+    !matchesCommercial(service, rate._id) ||
+    service.pricePaise == null ||
+    service.gstPercent == null ||
+    service.validityDays == null
+  )
+    return rate;
+  return {
+    ...rate,
+    pricePaise: service.pricePaise,
+    gstPercent: service.gstPercent,
+    days: service.validityDays,
+  };
+}
 export function publicOffers<
-  T extends { serviceId?: unknown; serviceCode?: string; status: string },
+  T extends {
+    _id?: unknown;
+    serviceId?: unknown;
+    serviceCode?: string;
+    status: string;
+  },
 >(
   service: {
     _id: unknown;
+    commercePlanId?: unknown;
+    pricePaise?: number | null;
+    gstPercent?: number | null;
+    validityDays?: number | null;
     code: string;
     isActive: boolean;
     webVisible: boolean;
@@ -17,6 +88,7 @@ export function publicOffers<
   if (!service.isActive || !visible || service.comingSoon) return [];
   return plans.filter(
     (plan) =>
+      matchesCommercial(service, plan._id) &&
       plan.status === "active" &&
       (plan.serviceCode ?? "SAFAR_SURAKSHA") === service.code &&
       (plan.serviceId == null ||
@@ -29,6 +101,10 @@ export function publicOffers<
 export function publicReviewRates(
   service: {
     _id: unknown;
+    commercePlanId?: unknown;
+    pricePaise?: number | null;
+    gstPercent?: number | null;
+    validityDays?: number | null;
     code: string;
     isActive: boolean;
     webVisible: boolean;
@@ -56,6 +132,8 @@ export function publicReviewRates(
   )
     return [];
   return rates
+    .filter((rate) => matchesCommercial(service, rate._id))
+    .map((rate) => reviewCommercial(service, rate))
     .filter(
       (rate) =>
         rate.active === true &&

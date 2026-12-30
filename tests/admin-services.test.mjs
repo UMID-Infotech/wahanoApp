@@ -205,6 +205,7 @@ function planHandlers(plan) {
     "../../integrations/lawyered/planMapping.js": require("../server/integrations/lawyered/planMapping.ts"),
     "../finance/paymentController.js": require("../server/modules/finance/paymentController.ts"),
     "../services/Service.js": Service,
+    "../services/publicOffers.js": require("../server/modules/services/publicOffers.ts"),
     "./planContent.js": require("../server/modules/safar-suraksha/planContent.ts"),
   };
   return loadController("safar-suraksha/safarSurakshaPlanController", mocks);
@@ -603,4 +604,210 @@ test("catalogue migration previews and updates only missing service types, keepi
     /Conflicting service type/,
   );
   assert.equal(writes.length, 1);
+});
+
+test("catalogue terms migration copies an existing plan without overwriting references or creating services", async () => {
+  const { reconcileCommercialTerms } =
+    await import("../server/migrations/safarSurakshaPlans.ts");
+  const services = [
+    { _id: "service", code: "SAFAR_SURAKSHA" },
+    { _id: "review", code: "REVIEW_RATING" },
+  ];
+  const plans = [
+    {
+      _id: "plan",
+      providerPlanId: 157,
+      price: { amount: 1999, gstPercent: 18, isPlaceholder: false },
+      purchaseCostPaise: 70000,
+      validityDays: 364,
+    },
+  ];
+  const original = structuredClone(plans);
+  let writes = 0;
+  const db = {
+    collection(name) {
+      return {
+        find() {
+          return {
+            toArray: async () =>
+              name === "services"
+                ? services.filter((s) => !s.commercePlanId)
+                : name === "services_and_plans"
+                  ? plans
+                  : [],
+          };
+        },
+        async updateOne(query, patch) {
+          assert.equal(name, "services");
+          writes++;
+          Object.assign(
+            services.find((s) => s._id === query._id),
+            patch.$set,
+          );
+          return { matchedCount: 1 };
+        },
+      };
+    },
+  };
+  const preview = await reconcileCommercialTerms(db, false);
+  assert.equal(preview.length, 1);
+  assert.equal(writes, 0);
+  assert.equal(preview[0].terms.pricePaise, 199900);
+  plans.push({ ...plans[0], _id: "ambiguous" });
+  await assert.rejects(reconcileCommercialTerms(db, true), /Multiple active/);
+  assert.equal(writes, 0);
+  plans.pop();
+  await reconcileCommercialTerms(db, true);
+  assert.equal(services[0].commercePlanId, "plan");
+  assert.equal(services[0].validityDays, 364);
+  assert.equal(services[1].pricePaise, undefined);
+  assert.deepEqual(plans, original);
+  assert.equal((await reconcileCommercialTerms(db, true)).length, 0);
+  assert.equal(writes, 1);
+});
+test("catalogue terms replace only the linked offer and do not mutate technical or historical data", async () => {
+  const { safarCommercial, reviewCommercial, matchesCommercial } =
+    await import("../server/modules/services/publicOffers.ts");
+  const service = {
+    commercePlanId: "plan",
+    pricePaise: 200000,
+    costPaise: 70000,
+    gstPercent: 18,
+    validityDays: 364,
+  };
+  const plan = {
+    _id: "plan",
+    providerPlanId: 157,
+    price: { amount: 1999, gstPercent: 18, totalAmount: 2358.82 },
+    validityDays: 365,
+  };
+  const effective = safarCommercial(service, plan);
+  assert.equal(effective.price.totalAmount, 2360);
+  assert.equal(effective.validityDays, 364);
+  assert.equal(effective.providerPlanId, 157);
+  assert.equal(plan.price.amount, 1999);
+  assert.equal(matchesCommercial(service, "other"), false);
+  const review = { _id: "plan", pricePaise: 100, gstPercent: 0, days: 30 };
+  assert.equal(reviewCommercial(service, review).pricePaise, 200000);
+  assert.equal(review.days, 30);
+});
+
+test("explicit database activation settings override legacy routing defaults", async () => {
+  const { integration } =
+    await import("../server/modules/finance/paymentController.ts");
+  assert.equal(
+    integration({
+      code: "SAFAR_SURAKSHA",
+      serviceType: "third_party",
+      activationWorkflow: null,
+    }),
+    null,
+  );
+  assert.equal(
+    integration({
+      code: "SAFAR_SURAKSHA",
+      serviceType: "third_party",
+      activationWorkflow: "lawyered",
+    }),
+    "lawyered",
+  );
+  assert.equal(
+    integration({
+      code: "CUSTOM",
+      serviceType: "third_party",
+      activationWorkflow: "lawyered",
+    }),
+    null,
+  );
+  const { reconcileServiceBindings } =
+    await import("../server/migrations/safarSurakshaPlans.ts");
+  const rows = [
+    { _id: "one", code: "SAFAR_SURAKSHA" },
+    { _id: "two", code: "CUSTOM", serviceType: "wahano" },
+    { _id: "three", code: "REVIEW_RATING", activationWorkflow: null },
+  ];
+  let writes = 0;
+  const db = {
+    collection() {
+      return {
+        find: () => ({
+          toArray: async () =>
+            rows.filter((r) => r.activationWorkflow === undefined),
+        }),
+        async updateOne(query, patch) {
+          writes++;
+          Object.assign(
+            rows.find((r) => r._id === query._id),
+            patch.$set,
+          );
+          return { matchedCount: 1 };
+        },
+      };
+    },
+  };
+  assert.equal((await reconcileServiceBindings(db, false)).length, 2);
+  assert.equal(writes, 0);
+  await reconcileServiceBindings(db, true);
+  assert.equal(rows[0].activationWorkflow, "lawyered");
+  assert.equal(rows[1].activationWorkflow, null);
+  assert.equal(rows[2].activationWorkflow, null);
+  assert.equal((await reconcileServiceBindings(db, true)).length, 0);
+});
+
+test("saving Review service pricing creates at most one stable technical record and retains its ID", async (t) => {
+  const { Plan } = await import("../server/modules/reviews/models.ts");
+  let old = new Service({
+    ...blank,
+    code: "REVIEW_RATING",
+    serviceType: "wahano",
+    activationWorkflow: "subscription",
+    isActive: true,
+  });
+  t.mock.method(Service, "exists", async () => null);
+  t.mock.method(Service, "findById", () => ({ select: async () => old }));
+  t.mock.method(Service, "findOneAndUpdate", (_, patch) => ({
+    select: async () => {
+      old.set(patch.$set);
+      return old;
+    },
+  }));
+  t.mock.method(Plan, "find", () => ({
+    select: () => ({ limit: async () => [] }),
+  }));
+  let exists = false;
+  t.mock.method(Plan, "exists", async () => (exists ? { _id: old._id } : null));
+  const writes = t.mock.method(Plan, "updateOne", async (filter, patch) => {
+    assert.equal(String(filter._id), String(old._id));
+    assert.equal(patch.$setOnInsert.days, 180);
+    exists = true;
+    return {};
+  });
+  const body = {
+    ...blank,
+    code: old.code,
+    serviceType: "wahano",
+    integration: "subscription",
+    pricePaise: 50000,
+    costPaise: 0,
+    gstPercent: 18,
+    validityDays: 180,
+    isActive: true,
+  };
+  const first = await call(saveService, body, String(old._id), "admin");
+  assert.equal(first.code, 200);
+  assert.equal(String(first.data.service.commercePlanId), String(old._id));
+  assert.equal(first.data.service.pricePaise, 50000);
+  assert.equal(
+    (
+      await call(
+        saveService,
+        { ...body, pricePaise: 60000 },
+        String(old._id),
+        "admin",
+      )
+    ).code,
+    200,
+  );
+  assert.equal(old.pricePaise, 60000);
+  assert.equal(writes.mock.callCount(), 1);
 });

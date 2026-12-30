@@ -5,6 +5,10 @@ import { isObjectIdOrHexString as valid } from "mongoose";
 import { Plan, ReviewDiscount } from "./models.js";
 import { Profile } from "../operations/models.js";
 import User from "../users/User.js";
+import {
+  matchesCommercial,
+  reviewCommercial,
+} from "../services/publicOffers.js";
 import Service from "../services/Service.js";
 import { Wallet, Batch } from "../finance/models.js";
 import { live, locked } from "../finance/wallet.js";
@@ -31,7 +35,16 @@ quotes.get("/:driver", async (req, res) => {
         .lean()
     : [];
   res.json({
-    plans,
+    plans: service
+      ? plans
+          .filter((p) => matchesCommercial(service, p._id))
+          .map((p) => ({
+            ...p,
+            days: service.commercePlanId
+              ? (service.validityDays ?? p.days)
+              : p.days,
+          }))
+      : [],
     percent: (await ReviewDiscount.findOne({ driver }))?.percent ?? 0,
   });
 });
@@ -77,7 +90,7 @@ export async function eligibleReviewPlan(driver: string, plan: string) {
     isActive: true,
     comingSoon: { $ne: true },
     purchaseEnabled: true,
-  });
+  }).select("+costPaise");
   const row =
     service &&
     integration(service) === "subscription" &&
@@ -97,6 +110,23 @@ export async function eligibleReviewPlan(driver: string, plan: string) {
     throw new QuoteError(
       "Check service availability, active plan and driver approval.",
     );
+  }
+  if (service?.commercePlanId) {
+    if (
+      !matchesCommercial(service, row._id) ||
+      service.costPaise == null ||
+      service.pricePaise == null ||
+      service.gstPercent == null ||
+      service.validityDays == null
+    )
+      throw new QuoteError("Service pricing unavailable.");
+    const effective = reviewCommercial(service, row.toObject());
+    row.set({
+      pricePaise: effective.pricePaise,
+      gstPercent: effective.gstPercent,
+      days: effective.days,
+      costPaise: service.costPaise,
+    });
   }
   return { user, row };
 }

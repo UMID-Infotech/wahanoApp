@@ -4,6 +4,10 @@ import {
 } from "../../integrations/lawyered/planMapping.js";
 import { env } from "../../config/env.js";
 import { integration } from "../finance/paymentController.js";
+import {
+  matchesCommercial,
+  safarCommercial,
+} from "../services/publicOffers.js";
 import Service from "../services/Service.js";
 import { mediaKeys, safarOnly, youtubeLink } from "./planContent.js";
 import { safarAvailability } from "../services/Service.js";
@@ -326,7 +330,13 @@ export const getPublicSafarSurakshaPlans: RequestHandler = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      plans: plans.map((plan) => ({ ...plan.toJSON(), ...availability })),
+      plans: plans
+        .filter((plan) => matchesCommercial(availability, plan._id))
+        .map((plan) => ({
+          ...safarCommercial(availability, plan.toJSON()),
+          comingSoon: availability.comingSoon,
+          purchaseEnabled: availability.purchaseEnabled,
+        })),
     });
   } catch (error) {
     console.error("Get Safar Suraksha plans error:", error);
@@ -353,7 +363,7 @@ export const getSafarSurakshaPlanBySlug: RequestHandler = async (req, res) => {
           }).select("-price.period")
         : null;
 
-    if (!plan) {
+    if (!plan || !availability || !matchesCommercial(availability, plan._id)) {
       res.status(404).json({
         success: false,
         message: "Plan not found.",
@@ -363,7 +373,11 @@ export const getSafarSurakshaPlanBySlug: RequestHandler = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      plan: { ...plan.toJSON(), ...availability },
+      plan: {
+        ...safarCommercial(availability!, plan.toJSON()),
+        comingSoon: availability!.comingSoon,
+        purchaseEnabled: availability!.purchaseEnabled,
+      },
     });
   } catch (error) {
     console.error("Get Safar Suraksha plan error:", error);
@@ -812,6 +826,11 @@ export const updateSafarSurakshaPlan: RequestHandler = async (req, res) => {
       (cost !== undefined && cost !== plan.purchaseCostPaise);
     if (
       commercialChanged &&
+      (await Service.exists({ commercePlanId: plan._id }))
+    )
+      throw new ValidationError("Manage commercial terms in Manage Services.");
+    if (
+      commercialChanged &&
       ((days ?? plan.validityDays) == null ||
         (cost ?? plan.purchaseCostPaise) == null)
     )
@@ -1087,6 +1106,14 @@ export const deleteSafarSurakshaPlan: RequestHandler = async (req, res) => {
       return;
     }
 
+    if (await Service.exists({ commercePlanId: id })) {
+      res.status(409).json({
+        success: false,
+        message:
+          "This record is linked to a service. Archive the service instead.",
+      });
+      return;
+    }
     const deleted = await SafarSurakshaPlan.findByIdAndDelete(id);
 
     if (!deleted) {

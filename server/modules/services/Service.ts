@@ -42,7 +42,12 @@ const schema = new mongoose.Schema(
       min: 0,
       validate: Number.isSafeInteger,
     },
-    // Fixed offers use these fields; integrated plans retain their own prices.
+    // Commercial source of truth. The linked record retains the integration identity.
+    commercePlanId: mongoose.Schema.Types.ObjectId,
+    activationWorkflow: {
+      type: String,
+      enum: ["lawyered", "subscription", "manual_badge", null],
+    },
     pricePaise: { type: Number, min: 0, validate: Number.isSafeInteger },
     costPaise: {
       type: Number,
@@ -93,5 +98,9 @@ export async function safarAvailability(mobile = false) {
   return {
     comingSoon: record.comingSoon,
     purchaseEnabled: record.purchaseEnabled && !record.comingSoon,
+    commercePlanId: record.commercePlanId,
+    pricePaise: record.pricePaise,
+    gstPercent: record.gstPercent,
+    validityDays: record.validityDays,
   };
 }

@@ -11,7 +11,12 @@ import { realisedMargin } from "#wahano-pricing";
 
 type Product = InstanceType<typeof Service>;
 type Item = { serviceId: string; planId?: string | null };
-type Candidate = { _id: Types.ObjectId; code: string };
+type Candidate = {
+  _id: Types.ObjectId;
+  code: string;
+  commercePlanId?: unknown;
+  validityDays?: number | null;
+};
 async function withPlans<T extends Candidate>(services: T[]) {
   const [plans, rates] = await Promise.all([
     Plan.find({ status: "active" })
@@ -24,14 +29,21 @@ async function withPlans<T extends Candidate>(services: T[]) {
     comboPlans:
       s.code === "REVIEW_RATING"
         ? rates
-            .filter((r) => String(r.service) === String(s._id))
+            .filter(
+              (r) =>
+                String(r.service) === String(s._id) &&
+                (!s.commercePlanId ||
+                  String(s.commercePlanId) === String(r._id)),
+            )
             .map((r) => ({
               id: String(r._id),
-              name: r.name + " · " + r.days + " days",
+              name: r.name + " · " + (s.validityDays ?? r.days) + " days",
             }))
         : plans
             .filter(
               (p) =>
+                (!s.commercePlanId ||
+                  String(s.commercePlanId) === String(p._id)) &&
                 (p.serviceCode ?? "SAFAR_SURAKSHA") === s.code &&
                 (!p.serviceId || String(p.serviceId) === String(s._id)),
             )
@@ -39,7 +51,9 @@ async function withPlans<T extends Candidate>(services: T[]) {
               id: String(p._id),
               name:
                 p.name.en +
-                (p.validityDays ? " · " + p.validityDays + " days" : ""),
+                ((s.validityDays ?? p.validityDays)
+                  ? " · " + (s.validityDays ?? p.validityDays) + " days"
+                  : ""),
             })),
   }));
 }

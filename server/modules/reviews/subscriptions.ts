@@ -1,3 +1,7 @@
+import {
+  matchesCommercial,
+  reviewCommercial,
+} from "../services/publicOffers.js";
 import { ensurePublicReviewCode } from "./publicLink.js";
 import {
   dispatch,
@@ -222,7 +226,11 @@ subscriptions.get("/", async (req, res) => {
     .select("subscription status amountPaise orderId paymentId verifiedAt")
     .lean();
   res.json({
-    plans,
+    plans: service
+      ? plans
+          .filter((plan) => matchesCommercial(service, plan._id))
+          .map((plan) => reviewCommercial(service, plan.toObject()))
+      : [],
     items: items.map((i) => ({
       ...i,
       status:

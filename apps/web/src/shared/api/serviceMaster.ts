@@ -57,7 +57,10 @@ export async function saveService(item: Service) {
     !saved?._id ||
     (_id && saved._id !== _id) ||
     saved.code !== item.code ||
-    saved.slug !== item.slug
+    saved.slug !== item.slug ||
+    (["pricePaise", "costPaise", "gstPercent", "validityDays"] as const).some(
+      (key) => item[key] !== undefined && saved[key] !== item[key],
+    )
   )
     throw new Error(
       "Service save response could not be verified. Reopen the service before retrying.",

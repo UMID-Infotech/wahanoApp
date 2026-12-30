@@ -26,6 +26,7 @@ type Service = {
   code: string;
   serviceType?: string | null;
   badgeRequests?: boolean | null;
+  activationWorkflow?: string | null;
 };
 // This registry identifies deployed payment adapters, not catalogue defaults.
 export function registeredAdapter(code: string) {
@@ -40,8 +41,23 @@ export function configuredServiceType(s: Service) {
     (s.badgeRequests ? "wahano" : undefined)
   );
 }
-export function integration(s: Service) {
+export function integration(
+  s: Service,
+): "lawyered" | "subscription" | "manual_badge" | null {
   const entry = registeredAdapter(s.code);
+  if (s.activationWorkflow !== undefined) {
+    if (s.activationWorkflow === null) return null;
+    if (s.activationWorkflow === "manual_badge")
+      return s.badgeRequests && s.serviceType === "wahano"
+        ? "manual_badge"
+        : null;
+    return entry &&
+      s.activationWorkflow === entry.workflow &&
+      s.serviceType === entry.kind
+      ? entry.workflow
+      : null;
+  }
+  // Compatibility for records not yet migrated; never constructs service entries.
   if (entry) {
     return !s.serviceType || s.serviceType === entry.kind
       ? entry.workflow

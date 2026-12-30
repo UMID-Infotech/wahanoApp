@@ -1,3 +1,4 @@
+import { matchesCommercial, reviewCommercial } from "./publicOffers.js";
 import { Plan as ReviewPlan, Subscription } from "../reviews/models.js";
 import express, { type RequestHandler } from "express";
 import { isObjectIdOrHexString as validId } from "mongoose";
@@ -244,12 +245,23 @@ websiteAdmin.put("/global-terms", async (req, res) => {
   }
 });
 websiteAdmin.get("/review-prices", async (_req, res) => {
-  const review = await Service.findOne({ code: "REVIEW_RATING" });
+  const review = await Service.findOne({ code: "REVIEW_RATING" }).select(
+    "+costPaise",
+  );
   const plans = review
     ? await ReviewPlan.find({ service: review._id }).sort({ days: 1 })
     : [];
   res.json({
-    plans,
+    plans: review?.commercePlanId
+      ? plans
+          .filter((p) => matchesCommercial(review, p._id))
+          .map((p) => ({
+            ...reviewCommercial(review, p.toObject()),
+            costPaise: review.costPaise,
+            updatedAt: review.updatedAt,
+          }))
+      : plans,
+    catalogueManaged: !!review?.commercePlanId,
     available: Boolean(
       review?.isActive && review.purchaseEnabled && !review.comingSoon,
     ),
@@ -281,7 +293,9 @@ function listOk(v: unknown) {
 const savePrice: RequestHandler = async (req, res) => {
   const { name, days, pricePaise, costPaise, gstPercent, active } =
     req.body ?? {};
-  const service = await Service.findOne({ code: "REVIEW_RATING" });
+  const service = await Service.findOne({ code: "REVIEW_RATING" }).select(
+    "+costPaise",
+  );
   if (
     !service ||
     !listOk(req.body?.features) ||
@@ -305,6 +319,70 @@ const savePrice: RequestHandler = async (req, res) => {
     return;
   }
   const id = req.params["id"];
+  // Pricing-only staff retain their existing permission, but write the master
+  // record rather than a second source of commercial terms.
+  if (service.commercePlanId) {
+    if (
+      String(service.commercePlanId) !== id ||
+      req.body.updatedAt !== service.updatedAt.toISOString()
+    ) {
+      res.status(409).json({
+        message:
+          "Reload the linked service pricing. Additional plans cannot be created here.",
+      });
+      return;
+    }
+    const plan = await ReviewPlan.findOne({ _id: id, service: service._id });
+    if (
+      !plan ||
+      name.trim() !== plan.name ||
+      active !== plan.active ||
+      (req.body.features !== undefined &&
+        JSON.stringify(req.body.features.map((v: string) => v.trim())) !==
+          JSON.stringify(plan.features)) ||
+      (req.body.benefits !== undefined &&
+        JSON.stringify(req.body.benefits.map((v: string) => v.trim())) !==
+          JSON.stringify(plan.benefits))
+    ) {
+      res
+        .status(409)
+        .json({ message: "Only service pricing may be edited here." });
+      return;
+    }
+    const updated = await Service.findOneAndUpdate(
+      {
+        _id: service._id,
+        updatedAt: service.updatedAt,
+        archived: { $ne: true },
+        commercePlanId: plan._id,
+      },
+      { $set: { pricePaise, costPaise, gstPercent, validityDays: days } },
+      { returnDocument: "after", runValidators: true },
+    ).select("+costPaise");
+    if (!updated) {
+      res
+        .status(409)
+        .json({ message: "Service changed. Reload before saving." });
+      return;
+    }
+    const before = {
+      ...reviewCommercial(service, plan.toObject()),
+      costPaise: service.costPaise,
+    };
+    const after = {
+      ...reviewCommercial(updated, plan.toObject()),
+      costPaise: updated.costPaise,
+      updatedAt: updated.updatedAt,
+    };
+    res.locals.change = {
+      before,
+      after,
+      subjectId: plan._id,
+      target: plan.name,
+    };
+    res.json({ plan: after });
+    return;
+  }
   const row = id
     ? validId(id)
       ? await ReviewPlan.findOne({ _id: id, service: service._id })

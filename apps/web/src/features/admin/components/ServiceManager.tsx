@@ -6,13 +6,7 @@ import { serviceIdentifiers } from "../serviceIdentifiers";
 import { Plus, Pencil, Trash2 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/shared/api/api";
-import {
-  describe,
-  type Terms,
-  useServiceTerms,
-  useServicePlans,
-  usesPlanPricing,
-} from "./ServiceTerms";
+import { describe, type Terms, useServiceTerms } from "./ServiceTerms";
 import { money, date } from "../purchases";
 import {
   Table,
@@ -25,7 +19,6 @@ import {
 import { useState, useEffect } from "react";
 import {
   getAdminCatalog,
-  type IntegrationOption,
   saveService,
   type Service,
 } from "@/shared/api/serviceMaster";
@@ -47,55 +40,27 @@ const blank: Service = {
   comingSoon: false,
 };
 function PricingCells({ service }: { service: Service }) {
-  const query = useServicePlans(service);
-  const plans = query.data ?? [];
-  if (usesPlanPricing(service) && !plans.length)
-    return (
-      <TableCell colSpan={3}>
-        {query.isPending
-          ? "Loading prices…"
-          : query.isError
-            ? "Unable to load prices"
-            : "No plans configured"}
-      </TableCell>
-    );
-  const rows = usesPlanPricing(service) ? plans : [service];
-  const missing = "Not configured";
   return (
     <>
-      {(["pricePaise", "costPaise", "gstPercent"] as const).map((key) => (
-        <TableCell key={key} className="align-top">
-          {rows.map((p, i) => {
-            const value = p[key];
-            const indicative = "isPlaceholder" in p && p.isPlaceholder;
-            return (
-              <div key={i} className="whitespace-nowrap leading-7">
-                {key === "pricePaise" && "active" in p && (
-                  <span className="mr-2 text-xs text-muted-foreground">
-                    {p.name}
-                    {!p.active ? " (inactive)" : ""}
-                  </span>
-                )}
-                {value == null
-                  ? missing
-                  : key === "gstPercent"
-                    ? value + "%"
-                    : key === "costPaise"
-                      ? money(value / 100)
-                      : indicative
-                        ? "Indicative"
-                        : p.gstPercent == null
-                          ? missing
-                          : money(
-                              (value +
-                                Math.round((value * p.gstPercent) / 100)) /
-                                100,
-                            )}
-              </div>
-            );
-          })}
-        </TableCell>
-      ))}
+      <TableCell>
+        {service.pricePaise == null || service.gstPercent == null
+          ? "Not configured"
+          : money(
+              (service.pricePaise +
+                Math.round((service.pricePaise * service.gstPercent) / 100)) /
+                100,
+            )}
+      </TableCell>
+      <TableCell>
+        {service.costPaise == null
+          ? "Not configured"
+          : money(service.costPaise / 100)}
+      </TableCell>
+      <TableCell>
+        {service.gstPercent == null
+          ? "Not configured"
+          : service.gstPercent + "%"}
+      </TableCell>
     </>
   );
 }
@@ -105,7 +70,6 @@ export function ServiceManager({
 }: { create?: boolean; modify?: boolean } = {}) {
   const scope = useScope();
 
-  const [options, setOptions] = useState<IntegrationOption[]>([]);
   const [services, update] = useState<Service[]>([]);
   const { user } = useAuth();
   const [deleting, setDeleting] = useState(false);
@@ -157,7 +121,6 @@ export function ServiceManager({
       .then((data) => {
         if (active) {
           update(data.services);
-          setOptions(data.integrationOptions ?? []);
         }
       })
       .catch((err) => {
@@ -228,7 +191,6 @@ export function ServiceManager({
           key={editing._id || editing.code || "new"}
           initial={editing}
           services={services}
-          options={options}
           cancel={() => {
             clear();
             edit(null);
@@ -293,11 +255,13 @@ export function ServiceManager({
                       <p className="text-xs text-muted-foreground">
                         {s.serviceType === "combo"
                           ? "Combo · " + s.comboItems?.length + " services"
-                          : (options.find((o) => o.workflow === s.integration)
-                              ?.label ??
-                            (s.serviceType === "third_party"
-                              ? "Provider not connected"
-                              : "No automatic activation"))}
+                          : s.integration === "manual_badge"
+                            ? "Manual review configured"
+                            : s.integration
+                              ? "Automatic activation configured"
+                              : s.serviceType === "third_party"
+                                ? "Provider not connected"
+                                : "No automatic activation"}
                       </p>
                     </TableCell>
                     <TableCell className="font-mono text-xs">
@@ -376,28 +340,19 @@ export function ServiceManager({
 
 function ServiceEditor({
   services,
-  options,
   initial,
   cancel,
   saved,
 }: {
   services: Service[];
-  options: IntegrationOption[];
   initial: Service;
   cancel: () => void;
   saved: (item: Service, pricingSaved: boolean) => void;
 }) {
   const [item, set] = useState(initial);
-  const adapter = options.find((o) => o.code === item.code);
-  const integrated = usesPlanPricing(initial);
-  const creatingIntegrated = !initial._id && !!adapter;
-  const planBased = integrated || creatingIntegrated;
-  const { user } = useAuth();
-  const pricing = useServiceTerms(
-    initial,
-    user?.role === "admin" || !!user?.reviewPermissions?.includes("pricing"),
-  );
-  const [persisted, remember] = useState(initial);
+  const integrated =
+    !!initial.integration && initial.integration !== "manual_badge";
+  const pricing = useServiceTerms(initial);
   const [manual, mark] = useState({
     code: !!initial._id,
     slug: !!initial._id,
@@ -427,7 +382,7 @@ function ServiceEditor({
       className="space-y-5 rounded-xl border bg-card p-5 shadow-sm"
       onSubmit={async (e) => {
         e.preventDefault();
-        if (busy || iconBusy || pricing.saving) return;
+        if (busy || iconBusy) return;
         if (
           services.some(
             (s) => s._id !== item._id && s.displayOrder === item.displayOrder,
@@ -436,10 +391,6 @@ function ServiceEditor({
           fail(
             "This display order is already in use. Choose a different number.",
           );
-          return;
-        }
-        if (creatingIntegrated && item.serviceType !== adapter?.kind) {
-          fail("Choose the service type supported by this integration.");
           return;
         }
         if (!item.serviceType) {
@@ -454,60 +405,19 @@ function ServiceEditor({
           return;
         }
         try {
-          if (!creatingIntegrated) pricing.validatePricing();
+          pricing.validatePricing();
         } catch (err) {
           fail(err instanceof Error ? err.message : "Check pricing fields.");
           return;
         }
-        if (!creatingIntegrated && !pricing.confirmPrice()) return;
-        let metadataSaved = false;
+        if (!pricing.confirmPrice()) return;
         lock(true);
         fail("");
         try {
-          let result = persisted;
-          const {
-            pricePaise: _price,
-            costPaise: _cost,
-            gstPercent: _gst,
-            validityDays: _validity,
-            ...metadata
-          } = item;
-          if (
-            !item._id ||
-            !planBased ||
-            JSON.stringify(item) !== JSON.stringify(persisted)
-          ) {
-            result = await saveService(
-              planBased
-                ? {
-                    ...metadata,
-                    isActive: creatingIntegrated ? false : item.isActive,
-                    integration: adapter?.workflow ?? item.integration ?? null,
-                  }
-                : { ...item, ...pricing.values },
-            );
-            metadataSaved = true;
-            remember(result);
-            set(result);
-          }
-          const pricingSaved = creatingIntegrated
-            ? false
-            : !!(await pricing.savePlan());
-          if (!metadataSaved && !pricingSaved) {
-            fail(
-              "No changes saved. Enter or confirm pricing, or edit service details.",
-            );
-            lock(false);
-            return;
-          }
-          saved(result, pricingSaved);
+          const result = await saveService({ ...item, ...pricing.values });
+          saved(result, pricing.shouldSavePricing);
         } catch (err) {
-          fail(
-            (metadataSaved
-              ? "Service details saved. Plan pricing could not be saved. "
-              : "") +
-              (err instanceof Error ? err.message : "Unable to save service."),
-          );
+          fail(err instanceof Error ? err.message : "Unable to save service.");
           lock(false);
         }
       }}
@@ -517,13 +427,9 @@ function ServiceEditor({
           {item._id ? "Edit Service" : "Add Service"}
         </h2>
         <p className="text-sm text-muted-foreground">
-          {creatingIntegrated
-            ? "Save the service inactive, then configure its linked plans and availability."
-            : planBased
-              ? "Select a plan to manage its price and validity."
-              : item._id
-                ? "Changing the slug changes the public URL."
-                : "Enter a name to suggest a code and slug. You can edit either field."}
+          {item._id
+            ? "Manage details, pricing and availability."
+            : "Enter a name to suggest a code and slug. You can edit either field."}
         </p>
       </div>
       <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
@@ -680,8 +586,8 @@ function ServiceEditor({
             </label>
           ),
         )}
-        {!creatingIntegrated && pricing.editor}
-        {!creatingIntegrated && pricing.historyPath && (
+        {pricing.editor}
+        {pricing.historyPath && (
           <History key={pricing.historyPath} path={pricing.historyPath} />
         )}
         <label className="grid gap-1 text-sm">
@@ -700,7 +606,6 @@ function ServiceEditor({
           <input
             type="checkbox"
             checked={item.isActive}
-            disabled={creatingIntegrated}
             onChange={(e) => set({ ...item, isActive: e.target.checked })}
           />
           Active service
@@ -735,12 +640,12 @@ function ServiceEditor({
         <Button
           type="button"
           variant="outline"
-          disabled={busy || pricing.saving}
+          disabled={busy}
           onClick={cancel}
         >
           Cancel
         </Button>
-        <Button type="submit" disabled={busy || iconBusy || pricing.saving}>
+        <Button type="submit" disabled={busy || iconBusy}>
           {busy ? "Saving…" : item._id ? "Save changes" : "Create service"}
         </Button>
       </div>
