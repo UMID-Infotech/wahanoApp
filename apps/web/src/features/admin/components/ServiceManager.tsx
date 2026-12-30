@@ -3,10 +3,15 @@ import { ImageHint } from "@/shared/components/ImageGuidance";
 import { useAuth } from "@/shared/context/AuthContext";
 import { useScope } from "@/features/admin/scope";
 import { serviceIdentifiers } from "../serviceIdentifiers";
-import { Plus, Pencil } from "lucide-react";
+import { Plus, Pencil, Trash2 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/shared/api/api";
-import { describe, type Terms, useServiceTerms } from "./ServiceTerms";
+import {
+  describe,
+  type Terms,
+  useServiceTerms,
+  useServicePlans,
+} from "./ServiceTerms";
 import { money, date } from "../purchases";
 import {
   Table,
@@ -41,6 +46,59 @@ const blank: Service = {
   purchaseEnabled: false,
   comingSoon: false,
 };
+function PricingCells({ service }: { service: Service }) {
+  const query = useServicePlans(service);
+  const plans = query.data ?? [];
+  if (service.builtIn && !plans.length)
+    return (
+      <TableCell colSpan={3}>
+        {query.isPending
+          ? "Loading prices…"
+          : query.isError
+            ? "Unable to load prices"
+            : "No plans configured"}
+      </TableCell>
+    );
+  const rows = service.builtIn ? plans : [service];
+  const missing = "Not configured";
+  return (
+    <>
+      {(["pricePaise", "costPaise", "gstPercent"] as const).map((key) => (
+        <TableCell key={key} className="align-top">
+          {rows.map((p, i) => {
+            const value = p[key];
+            const indicative = "isPlaceholder" in p && p.isPlaceholder;
+            return (
+              <div key={i} className="whitespace-nowrap leading-7">
+                {key === "pricePaise" && "active" in p && (
+                  <span className="mr-2 text-xs text-muted-foreground">
+                    {p.name}
+                    {!p.active ? " (inactive)" : ""}
+                  </span>
+                )}
+                {value == null
+                  ? missing
+                  : key === "gstPercent"
+                    ? value + "%"
+                    : key === "costPaise"
+                      ? money(value / 100)
+                      : indicative
+                        ? "Indicative"
+                        : p.gstPercent == null
+                          ? missing
+                          : money(
+                              (value +
+                                Math.round((value * p.gstPercent) / 100)) /
+                                100,
+                            )}
+              </div>
+            );
+          })}
+        </TableCell>
+      ))}
+    </>
+  );
+}
 export function ServiceManager({
   create = true,
   modify = true,
@@ -50,6 +108,45 @@ export function ServiceManager({
   const [options, setOptions] = useState<IntegrationOption[]>([]);
   const [services, update] = useState<Service[]>([]);
   const [templates, setTemplates] = useState<BuiltInServiceTemplate[]>([]);
+  const { user } = useAuth();
+  const [deleting, setDeleting] = useState(false);
+  const nextOrder = services.reduce(
+    (n, s) => Math.max(n, s.displayOrder + 1),
+    1,
+  );
+  const duplicate = (s: Service) =>
+    services.some(
+      (other) => other._id !== s._id && other.displayOrder === s.displayOrder,
+    );
+  async function remove(s: Service) {
+    if (
+      deleting ||
+      !window.confirm(
+        'Delete "' +
+          s.name +
+          '"? This removes it from the catalogue and stops new purchases. Existing purchases and payment history will be retained.',
+      )
+    )
+      return;
+    clear();
+    setDeleting(true);
+    try {
+      await apiRequest(
+        "/api/admin/services/" +
+          s._id +
+          "?confirm=" +
+          encodeURIComponent(s.code),
+        { method: "DELETE" },
+      );
+      update((old) => old.filter((x) => x._id !== s._id));
+      scope.refresh();
+      notice(s.name + " deleted.");
+    } catch (e) {
+      fail(e instanceof Error ? e.message : "Unable to delete service.");
+    } finally {
+      setDeleting(false);
+    }
+  }
   const [choosing, choose] = useState(false);
   const missing = templates.filter(
     (template) => !services.some((s) => s.code === template.code),
@@ -100,7 +197,7 @@ export function ServiceManager({
             onClick={() => {
               clear();
               if (missing.length) choose(true);
-              else edit(blank);
+              else edit({ ...blank, displayOrder: nextOrder });
             }}
           >
             <Plus />
@@ -146,7 +243,7 @@ export function ServiceManager({
               variant="outline"
               onClick={() => {
                 choose(false);
-                edit(blank);
+                edit({ ...blank, displayOrder: nextOrder });
               }}
             >
               Custom service
@@ -254,33 +351,7 @@ export function ServiceManager({
                     <TableCell className="font-mono text-xs">
                       {s.code}
                     </TableCell>
-                    <TableCell>
-                      {s.builtIn
-                        ? "Plan-wise"
-                        : money(
-                            s.pricePaise == null
-                              ? undefined
-                              : (s.pricePaise +
-                                  Math.round(
-                                    (s.pricePaise * (s.gstPercent ?? 0)) / 100,
-                                  )) /
-                                  100,
-                          )}
-                    </TableCell>
-                    <TableCell>
-                      {s.builtIn
-                        ? "Plan-wise"
-                        : money(
-                            s.costPaise == null ? undefined : s.costPaise / 100,
-                          )}
-                    </TableCell>
-                    <TableCell>
-                      {s.builtIn
-                        ? "Plan-wise"
-                        : s.gstPercent == null
-                          ? "—"
-                          : s.gstPercent + "%"}
-                    </TableCell>
+                    <PricingCells service={s} />
                     <TableCell>
                       <span
                         className={
@@ -299,7 +370,14 @@ export function ServiceManager({
                               : "Active"}
                       </span>
                     </TableCell>
-                    <TableCell>{s.displayOrder}</TableCell>
+                    <TableCell>
+                      {s.displayOrder}
+                      {duplicate(s) && (
+                        <span className="block text-xs text-danger">
+                          Duplicate
+                        </span>
+                      )}
+                    </TableCell>
                     <TableCell>
                       <div className="flex justify-end gap-2">
                         {modify && (
@@ -308,11 +386,27 @@ export function ServiceManager({
                             variant="outline"
                             onClick={() => {
                               clear();
-                              edit(s);
+                              edit(
+                                duplicate(s)
+                                  ? { ...s, displayOrder: nextOrder }
+                                  : s,
+                              );
                             }}
                           >
                             <Pencil />
                             Edit
+                          </Button>
+                        )}
+                        {user?.role === "admin" && !s.builtIn && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="text-danger"
+                            disabled={deleting}
+                            onClick={() => void remove(s)}
+                          >
+                            <Trash2 />
+                            Delete
                           </Button>
                         )}
                       </div>
@@ -377,6 +471,16 @@ function ServiceEditor({
       onSubmit={async (e) => {
         e.preventDefault();
         if (busy || iconBusy || pricing.saving) return;
+        if (
+          services.some(
+            (s) => s._id !== item._id && s.displayOrder === item.displayOrder,
+          )
+        ) {
+          fail(
+            "This display order is already in use. Choose a different number.",
+          );
+          return;
+        }
         if (!item.serviceType) {
           fail("Choose a service type.");
           return;

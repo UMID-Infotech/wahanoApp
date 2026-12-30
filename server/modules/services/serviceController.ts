@@ -103,7 +103,9 @@ export const listServices =
       return;
     }
     const services = await Service.find(
-      admin ? {} : visible(req.query["channel"] === "mobile"),
+      admin
+        ? { archived: { $ne: true } }
+        : visible(req.query["channel"] === "mobile"),
     )
       .select(admin ? "+costPaise +externalServiceId" : "-costPaise")
       .sort({
@@ -231,7 +233,8 @@ export const saveService: RequestHandler = async (req, res) => {
     ) ||
     ((!id || code !== undefined) && typeof code !== "string") ||
     typeof isActive !== "boolean" ||
-    !Number.isSafeInteger(displayOrder)
+    !Number.isSafeInteger(displayOrder) ||
+    displayOrder < 0
   ) {
     res
       .status(400)
@@ -257,7 +260,7 @@ export const saveService: RequestHandler = async (req, res) => {
     const current = id
       ? await Service.findById(id).select("+externalServiceId")
       : null;
-    if (id && !current) {
+    if (id && (!current || current.archived)) {
       res.status(404).json({ message: "Service not found." });
       return;
     }
@@ -447,7 +450,23 @@ export const saveService: RequestHandler = async (req, res) => {
         return;
       }
     }
+    if (
+      await Service.exists({
+        displayOrder,
+        archived: { $ne: true },
+        ...(id ? { _id: { $ne: id } } : {}),
+      })
+    ) {
+      res
+        .status(409)
+        .json({
+          message:
+            "This display order is already in use. Choose a different number.",
+        });
+      return;
+    }
     const fields = {
+      archived: false,
       ...(items ? { comboItems: items } : {}),
       serviceType,
       externalServiceId: externalServiceId.trim(),
@@ -463,18 +482,14 @@ export const saveService: RequestHandler = async (req, res) => {
       icon: req.body.icon === undefined ? (current?.icon ?? "") : icon,
     };
     const service = id
-      ? await (
-          version === undefined
-            ? Service.findByIdAndUpdate(
-                id,
-                { $set: fields },
-                { returnDocument: "after", runValidators: true },
-              )
-            : Service.findOneAndUpdate(
-                { _id: id, updatedAt: new Date(version) },
-                { $set: fields },
-                { returnDocument: "after", runValidators: true },
-              )
+      ? await Service.findOneAndUpdate(
+          {
+            _id: id,
+            archived: { $ne: true },
+            ...(version === undefined ? {} : { updatedAt: new Date(version) }),
+          },
+          { $set: fields },
+          { returnDocument: "after", runValidators: true },
         ).select("+costPaise +externalServiceId")
       : await Service.create(fields);
     if (!service) {
@@ -496,11 +511,14 @@ export const saveService: RequestHandler = async (req, res) => {
     if ((e as { code?: number }).code === 11000) {
       res.status(409).json({
         success: false,
-        message: (e as { keyPattern?: Record<string, number> }).keyPattern?.[
-          "badgeRequests"
-        ]
-          ? "Another service already accepts badge requests. Disable that option there first."
-          : "Service code or slug already in use.",
+        message: (e as { keyPattern?: Record<string, number> }).keyPattern
+          ?.displayOrder
+          ? "This display order is already in use. Choose a different number."
+          : (e as { keyPattern?: Record<string, number> }).keyPattern?.[
+                "badgeRequests"
+              ]
+            ? "Another service already accepts badge requests. Disable that option there first."
+            : "Service code or slug already in use.",
       });
       return;
     }
@@ -514,7 +532,52 @@ export const deleteService: RequestHandler = async (req, res) => {
     res.status(400).json({ success: false, message: "Invalid service ID." });
     return;
   }
-  res.status(409).json({
-    message: "Service deletion is disabled. Deactivate the service instead.",
-  });
+  if (req.user?.role !== ROLES.ADMIN) {
+    res.status(403).json({ message: "Only an admin can delete services." });
+    return;
+  }
+  const item = await Service.findById(id).select("code updatedAt archived");
+  if (!item || item.archived) {
+    res.status(404).json({ message: "Service unavailable." });
+    return;
+  }
+  if (isBuiltIn(item.code)) {
+    res.status(409).json({ message: "Deactivate built-in services instead." });
+    return;
+  }
+  if (req.query.confirm !== item.code) {
+    res.status(400).json({ message: "Confirm the service before deleting." });
+    return;
+  }
+  if (
+    await Service.exists({
+      archived: { $ne: true },
+      "comboItems.serviceId": id,
+    })
+  ) {
+    res
+      .status(409)
+      .json({ message: "Remove this service from its combos first." });
+    return;
+  }
+  const result = await Service.updateOne(
+    { _id: id, updatedAt: item.updatedAt, archived: { $ne: true } },
+    {
+      $set: {
+        archived: true,
+        isActive: false,
+        purchaseEnabled: false,
+        webVisible: false,
+        mobileVisible: false,
+        badgeRequests: false,
+      },
+    },
+  );
+  if (!result.modifiedCount) {
+    res
+      .status(409)
+      .json({ message: "Service changed. Refresh and try again." });
+    return;
+  }
+  res.json({ success: true });
 };

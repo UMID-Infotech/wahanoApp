@@ -17,7 +17,7 @@ const blank = {
   displayOrder: 1,
   isActive: false,
 };
-const call = async (handler, body = {}, id, role) => {
+const call = async (handler, body = {}, id, role, query = {}) => {
   const response = {
     code: 200,
     status(code) {
@@ -29,7 +29,7 @@ const call = async (handler, body = {}, id, role) => {
     },
   };
   await handler(
-    { body, params: { id }, query: {}, user: role ? { role } : undefined },
+    { body, params: { id }, query, user: role ? { role } : undefined },
     response,
   );
   return response;
@@ -94,6 +94,7 @@ test("missing built-in templates are not service rows and only owner receives th
   );
 });
 test("owner can create a missing built-in only explicitly, inactive and with fixed identity", async (t) => {
+  t.mock.method(Service, "exists", async () => null);
   const create = t.mock.method(
     Service,
     "create",
@@ -130,6 +131,7 @@ test("owner can create a missing built-in only explicitly, inactive and with fix
   assert.equal(data.service.integration, "subscription");
 });
 test("new external services stay unconnected and cannot impersonate Lawyered", async (t) => {
+  t.mock.method(Service, "exists", async () => null);
   const create = t.mock.method(
     Service,
     "create",
@@ -157,6 +159,7 @@ test("new external services stay unconnected and cannot impersonate Lawyered", a
   assert.equal(data.service.integration, null);
 });
 test("internal verification requires an explicit manual workflow and does not keep provider IDs", async (t) => {
+  t.mock.method(Service, "exists", async () => null);
   t.mock.method(Service, "create", async (fields) => new Service(fields));
   const input = {
     ...blank,
@@ -176,6 +179,7 @@ test("internal verification requires an explicit manual workflow and does not ke
   assert.equal(data.service.externalServiceId, "");
 });
 test("Safar can be paused but cannot be deleted, renamed by code or rebound", async (t) => {
+  t.mock.method(Service, "exists", async () => null);
   const old = new Service({ ...blank, code: "SAFAR_SURAKSHA", isActive: true });
   const input = {
     ...blank,
@@ -184,11 +188,11 @@ test("Safar can be paused but cannot be deleted, renamed by code or rebound", as
     integration: "lawyered",
   };
   t.mock.method(Service, "findById", () => ({ select: async () => old }));
-  t.mock.method(Service, "findByIdAndUpdate", (_, patch) => ({
+  t.mock.method(Service, "findOneAndUpdate", (_, patch) => ({
     select: async () => new Service(patch.$set),
   }));
   const id = String(old._id);
-  assert.equal((await call(deleteService, {}, id)).code, 409);
+  assert.equal((await call(deleteService, {}, id, "admin")).code, 409);
   assert.equal(
     (await call(saveService, { ...input, code: "OTHER" }, id)).code,
     409,
@@ -510,6 +514,7 @@ test("combo checkout ignores client pricing and reuses the unpaid bill", async (
 });
 
 test("service availability controls new sales without a separate switch", async (t) => {
+  t.mock.method(Service, "exists", async () => null);
   t.mock.method(Service, "create", async (fields) => new Service(fields));
   for (const [isActive, comingSoon, enabled] of [
     [true, false, true],
@@ -530,4 +535,37 @@ test("service availability controls new sales without a separate switch", async 
     serviceType: "third_party",
   });
   assert.equal(external.data.service.purchaseEnabled, false);
+});
+
+test("duplicate display orders are rejected before write", async (t) => {
+  t.mock.method(Service, "exists", async (q) =>
+    q.displayOrder === 3 ? {} : null,
+  );
+  const result = await call(saveService, {
+    ...blank,
+    serviceType: "wahano",
+    displayOrder: 3,
+  });
+  assert.equal(result.code, 409);
+  assert.match(result.data.message, /display order/i);
+});
+test("delete requires admin confirmation, protects combo members and retains history", async (t) => {
+  const item = new Service(blank),
+    id = String(item._id);
+  t.mock.method(Service, "findById", () => ({ select: async () => item }));
+  let linked = true;
+  t.mock.method(Service, "exists", async () => (linked ? {} : null));
+  const write = t.mock.method(Service, "updateOne", async () => ({
+    modifiedCount: 1,
+  }));
+  const remove = (role, confirm) =>
+    call(deleteService, {}, id, role, { confirm });
+  assert.equal((await remove("sub_admin", item.code)).code, 403);
+  assert.equal((await remove("admin", "")).code, 400);
+  assert.equal((await remove("admin", item.code)).code, 409);
+  assert.equal(write.mock.callCount(), 0);
+  linked = false;
+  assert.equal((await remove("admin", item.code)).code, 200);
+  assert.equal(write.mock.calls[0].arguments[1].$set.archived, true);
+  assert.equal(write.mock.calls[0].arguments[1].$set.isActive, false);
 });

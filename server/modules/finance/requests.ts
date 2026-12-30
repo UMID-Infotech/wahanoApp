@@ -98,7 +98,7 @@ const list: RequestHandler = async (req, res) => {
   }
   const [drivers, services, existing] = await Promise.all([
     User.find(active).select("name phone").sort({ name: 1 }).lean(),
-    Service.find()
+    Service.find({ archived: { $ne: true } })
       .select(
         req.user!.role === "admin" ||
           req.user!.reviewPermissions?.includes("profit")
@@ -172,7 +172,7 @@ adminRequests.post("/", async (req, res) => {
   if (
     !user ||
     (await isRestricted(user.phone)) ||
-    !(await Service.exists({ _id: service }))
+    !(await Service.exists({ _id: service, archived: { $ne: true } }))
   ) {
     res.status(409).json({ message: "Driver or service unavailable." });
     return;
@@ -281,7 +281,10 @@ export function checkoutRoutes(gateway: typeof razorpay) {
       res.status(503).json({ message: "Payment gateway unavailable." });
       return;
     }
-    const service = await Service.exists({ _id: bill.service });
+    const service = await Service.exists({
+      _id: bill.service,
+      archived: { $ne: true },
+    });
     if (!service || (await isRestricted(req.user!.phone))) {
       res.status(409).json({ message: "Checkout unavailable." });
       return;

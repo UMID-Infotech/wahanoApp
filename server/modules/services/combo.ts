@@ -60,6 +60,7 @@ export async function resolveItems(
   const members = await Service.find({
     _id: { $in: items.map((i) => i.serviceId) },
     serviceType: { $ne: "combo" },
+    archived: { $ne: true },
   }).lean();
   const services =
     selling || items.some((i) => i.planId)

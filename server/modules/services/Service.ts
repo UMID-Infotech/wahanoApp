@@ -35,6 +35,7 @@ const schema = new mongoose.Schema(
     description: { type: String, default: "", maxlength: 1000 },
     icon: { type: String, default: "", maxlength: 500 },
     image: { type: String, default: "", maxlength: 500 },
+    archived: Boolean,
     displayOrder: {
       type: Number,
       default: 0,
@@ -59,6 +60,11 @@ const schema = new mongoose.Schema(
     isActive: { type: Boolean, default: false },
   },
   { timestamps: true, collection: "services" },
+);
+// Legacy rows may share a position. Reserve each position on create or edit.
+schema.index(
+  { displayOrder: 1 },
+  { unique: true, partialFilterExpression: { archived: false } },
 );
 schema.index(
   { badgeRequests: 1 },

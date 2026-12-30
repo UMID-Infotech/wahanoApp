@@ -92,8 +92,8 @@ async function load(code: string): Promise<Plan[]> {
     active: !!p.active,
   }));
 }
-export function useServiceTerms(initial: Service, canCreateReview = true) {
-  const query = useQuery({
+export function useServicePlans(initial: Service) {
+  return useQuery({
     queryKey: ["service-terms", initial.code],
     enabled: !!initial.builtIn && !!initial._id,
     queryFn: () => load(initial.code),
@@ -102,6 +102,9 @@ export function useServiceTerms(initial: Service, canCreateReview = true) {
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
+}
+export function useServiceTerms(initial: Service, canCreateReview = true) {
+  const query = useServicePlans(initial);
   const [id, select] = useState("");
   const [draft, set] = useState<Draft | null>(null);
   const [saving, lock] = useState(false);
