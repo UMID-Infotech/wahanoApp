@@ -123,6 +123,7 @@ export const getCouponUsage: RequestHandler = async (_req, res) => {
           : null,
         registrations: drivers.length,
         totalDiscount: sum(drivers, "discountAmount"),
+        unresolved: drivers.filter((r) => r.commission == null).length,
         totalCommission: sum(drivers, "commission"),
         drivers,
       };

@@ -67,7 +67,7 @@ export function PartnerReport({ id }: { id?: string }) {
   const count = report.data.rows.filter(
     (r) => r.service === "SAFAR_SURAKSHA" && day(r.date).startsWith(month),
   ).length;
-  const target = rates.target;
+  const target = rates?.target;
   return (
     <div className="space-y-5">
       {a && (
@@ -140,6 +140,8 @@ export function PartnerReport({ id }: { id?: string }) {
             ))}
           </div>
           {a.role === "off_role_agent" &&
+            rates &&
+            target != null &&
             (!report.service || report.service === "SAFAR_SURAKSHA") && (
               <section className="space-y-3 rounded-2xl border bg-card p-5">
                 <h2 className="font-semibold">
@@ -164,8 +166,8 @@ export function PartnerReport({ id }: { id?: string }) {
                       ? rates.aboveTargetPaise
                       : rates.franchisePaise) / 100,
                   )}{" "}
-                  · After target {money(rates.aboveTargetPaise / 100)} · Earned
-                  this month{" "}
+                  · After target {money(rates.aboveTargetPaise / 100)} · Known
+                  earnings this month{" "}
                   {money(
                     totals(
                       report.data.rows.filter(
@@ -180,7 +182,16 @@ export function PartnerReport({ id }: { id?: string }) {
             )}
         </>
       )}
+      {!rates && (!report.service || report.service === "SAFAR_SURAKSHA") && (
+        <p>Safar commission rules not configured or invalid.</p>
+      )}
       {report.controls}
+      {!!t.unresolved && (
+        <p role="status">
+          Unresolved commissions: {t.unresolved}. Balances include known amounts
+          only.
+        </p>
+      )}
       {tab !== 0 && (
         <div className="flex flex-wrap gap-3">
           <Input
@@ -196,7 +207,14 @@ export function PartnerReport({ id }: { id?: string }) {
             onChange={(e) => filter(e.target.value)}
           >
             <option value="">All statuses</option>
-            {["available", "pending", "approved", "paid", "rejected"]
+            {[
+              "available",
+              "unresolved",
+              "pending",
+              "approved",
+              "paid",
+              "rejected",
+            ]
               .filter((k) => tab !== 3 || k !== "available")
               .map((k) => (
                 <option key={k} value={k}>
@@ -208,10 +226,10 @@ export function PartnerReport({ id }: { id?: string }) {
       )}
       <Metrics
         values={{
-          Earned: money(t.earned),
+          [t.unresolved ? "Known earnings" : "Earned"]: money(t.earned),
           Sales: t.count,
           "Revenue collected": money(t.revenue),
-          "Total unpaid": money(t.unpaid),
+          "Total unpaid": t.unresolved ? "Pending" : money(t.unpaid),
           "Available to request": money(t.available),
           Requested: money(t.pending),
           "Approved, awaiting payment": money(t.approved),
@@ -258,7 +276,11 @@ export function PartnerReport({ id }: { id?: string }) {
                     <p>{money(r.amount)} collected</p>
                   </div>
                   <div>
-                    <strong>{money(r.commission)} commission</strong>
+                    <strong>
+                      {r.commission == null
+                        ? "Commission not available"
+                        : money(r.commission) + " commission"}
+                    </strong>
                     <p>
                       Sale #{r.ordinal} ·{" "}
                       {r.version ? "Rule v" + r.version : "Legacy rate"}

@@ -6,7 +6,7 @@ import Application, {
   type ISafarSurakshaApplication,
 } from "../safar-suraksha/SafarSurakshaApplication.js";
 import { commission, nextMonth } from "../rules/policy.js";
-import { activeRules, findActiveRule, safar } from "../rules/rules.js";
+import { activeRules, reportCommissionRule, safar } from "../rules/rules.js";
 
 export const getMonthKey = (date: Date) =>
   new Date(+date + 19800000).toISOString().slice(0, 7);
@@ -22,7 +22,7 @@ export const paidFilter = {
 };
 // Older checkouts have only a verified application. Where a ledger exists,
 // require a matching successful payment in both the tier count and earnings.
-const verifiedLedger = [
+const verifiedLedger = (includeVerifiedZero = false) => [
   {
     $lookup: {
       from: Payment.collection.name,
@@ -65,7 +65,11 @@ const verifiedLedger = [
     $match: {
       $or: [
         { "ledger.0": { $exists: false } },
-        { "receipt.commissionPaise": { $gt: 0 } },
+        {
+          "receipt.commissionPaise": includeVerifiedZero
+            ? { $gte: 0 }
+            : { $gt: 0 },
+        },
       ],
     },
   },
@@ -89,7 +93,7 @@ export async function priceReferral(
           },
         },
       },
-      ...verifiedLedger,
+      ...verifiedLedger(),
       {
         $group: {
           _id: null,
@@ -111,8 +115,8 @@ export async function priceReferral(
 }
 export async function partnerSales(
   partners: { _id: Types.ObjectId; role: Role }[],
+  { includeVerifiedZero = false } = {},
 ) {
-  const roles = new Map(partners.map((p) => [String(p._id), p.role]));
   const sales = await Application.aggregate<
     ISafarSurakshaApplication & {
       _id: Types.ObjectId;
@@ -130,7 +134,7 @@ export async function partnerSales(
         "coupon.agent": { $in: partners.map((p) => p._id) },
       },
     },
-    ...verifiedLedger,
+    ...verifiedLedger(includeVerifiedZero),
     {
       $project: {
         applicationNumber: 1,
@@ -145,6 +149,7 @@ export async function partnerSales(
         coupon: 1,
         commissionOrdinal: 1,
         commissionVersion: 1,
+        commissionRole: 1,
         "receipt.commissionPaise": 1,
       },
     },
@@ -178,32 +183,32 @@ export async function partnerSales(
       const entry = entries.get(String(s.receipt?._id) + partner);
       const ordinal =
         s.commissionOrdinal ?? entry?.ordinal ?? (counts.get(key) ?? 0) + 1;
-      counts.set(key, Math.max(ordinal, counts.get(key) ?? 0));
+      // Coupon history includes verified zero receipts without advancing the tier.
+      if (s.receipt?.commissionPaise !== 0)
+        counts.set(key, Math.max(ordinal, counts.get(key) ?? 0));
       // Never use legacy coupon.commissionAmount: it held the customer discount.
       const saved =
         requests.get(id) ??
         (s.receipt ? s.receipt.commissionPaise / 100 : undefined) ??
         (s.commissionOrdinal ? s.coupon!.commissionAmount : undefined);
+      // A missing amount must never become a payable zero or use today's role.
+      const role = s.commissionRole;
       const historical =
-        saved === undefined
-          ? await findActiveRule("commission", safar, s.payment!.paidAt)
+        saved == null &&
+        (role === ROLES.ON_ROLE_AGENT || role === ROLES.OFF_ROLE_AGENT)
+          ? await reportCommissionRule(s.payment!.paidAt)
           : null;
-      if (saved === undefined && !historical)
-        throw Object.assign(
-          new Error(
-            "Historical commission requires a saved business rule or verified receipt.",
-          ),
-          { status: 409 },
-        );
       const amount =
         saved ??
-        (historical
+        (historical &&
+        (s.commissionVersion == null ||
+          historical.version === s.commissionVersion)
           ? commission(
               historical.values,
-              roles.get(partner) === ROLES.OFF_ROLE_AGENT,
+              role === ROLES.OFF_ROLE_AGENT,
               ordinal,
             ) / 100
-          : 0);
+          : null);
       return {
         ...s,
         settled: entry?.status === "paid",

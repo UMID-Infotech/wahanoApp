@@ -238,9 +238,16 @@ export function PartnerDirectory({ role }: { role: AgentRole }) {
             Inactive: visibleAgents.length - active,
             Sales: summary.count,
             Revenue: formatRupees(summary.revenue),
-            Earned: formatRupees(summary.earned),
+            [summary.unresolved ? "Known earnings" : "Earned"]: formatRupees(
+              summary.earned,
+            ),
+            ...(summary.unresolved
+              ? { "Unresolved commissions": summary.unresolved }
+              : {}),
             Paid: formatRupees(summary.paid),
-            Unpaid: formatRupees(summary.unpaid),
+            Unpaid: summary.unresolved
+              ? "Pending"
+              : formatRupees(summary.unpaid),
           }}
         />
       )}
@@ -439,7 +446,11 @@ export function PartnerDirectory({ role }: { role: AgentRole }) {
                               {formatRupees(
                                 totals(report.grouped.get(a._id) ?? []).earned,
                               )}{" "}
-                              earned
+                              {report.grouped
+                                .get(a._id)
+                                ?.some((s) => s.commission == null)
+                                ? "known · commission pending"
+                                : "earned"}
                             </p>
                           )}
                         </div>

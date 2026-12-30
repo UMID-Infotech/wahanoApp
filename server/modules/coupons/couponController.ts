@@ -44,6 +44,7 @@ interface AgentSummary {
 
 interface UsageStats {
   uses: number;
+  unresolved: number;
   totalEarned: number;
   totalDiscount: number;
 }
@@ -69,6 +70,7 @@ const formatCoupon = (
   partnerId: coupon.agent,
   agent: agent ?? null,
   uses: stats?.uses ?? 0,
+  unresolved: stats?.unresolved ?? 0,
   totalEarned: stats?.totalEarned ?? 0,
   createdAt: coupon.createdAt,
   updatedAt: coupon.updatedAt,
@@ -113,6 +115,7 @@ const loadRelated = async (coupons: CouponDocument[]) => {
       id,
       {
         uses: rows.length,
+        unresolved: rows.filter((r) => r.commission == null).length,
         totalEarned: sum(rows, "commission"),
         totalDiscount: sum(rows, "discountAmount"),
       },

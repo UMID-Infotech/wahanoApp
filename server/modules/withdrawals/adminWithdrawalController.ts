@@ -161,6 +161,9 @@ export const updateWithdrawalStatus: RequestHandler = async (req, res) => {
     !reject &&
     (!sale ||
       !record.account ||
+      sale.commission.amount == null ||
+      sale.commission.amount <= 0 ||
+      !Number.isFinite(sale.commission.amount) ||
       sale.commission.amount !== record.amount ||
       (ledger &&
         (ledger.status === "paid" ||

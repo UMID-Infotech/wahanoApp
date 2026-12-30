@@ -2,7 +2,7 @@ import type { RequestHandler } from "express";
 import User from "../users/User.js";
 import Service from "../services/Service.js";
 import { Rules } from "../operations/models.js";
-import { activeRules, safar } from "../rules/rules.js";
+import { reportCommissionRule, safar } from "../rules/rules.js";
 import { Payment, Commission } from "../finance/models.js";
 import Withdrawal from "../withdrawals/Withdrawal.js";
 import { partnerSales, getMonthKey } from "./agentCommission.js";
@@ -29,7 +29,7 @@ export const partnerReport: RequestHandler = async (req, res) => {
         .select("-account -paymentKey")
         .lean(),
       Service.find().select("name code").lean(),
-      activeRules("commission", safar, now),
+      reportCommissionRule(now),
       Payment.find({
         partner: { $in: ids },
         application: null,
@@ -67,7 +67,13 @@ export const partnerReport: RequestHandler = async (req, res) => {
       commission: s.commission.amount,
       ordinal: s.commission.saleNumberInMonth,
       version: s.commissionVersion ?? byRule.get(String(s.receipt?.rules)),
-      status: w?.status ?? (s.settled ? "paid" : "available"),
+      status:
+        w?.status ??
+        (s.settled
+          ? "paid"
+          : s.commission.amount == null
+            ? "unresolved"
+            : "available"),
       requestedAt: w?.requestedAt,
       approvedAt: w?.approvedAt,
       processedAt: w?.paidAt ?? w?.processedAt,
@@ -102,6 +108,6 @@ export const partnerReport: RequestHandler = async (req, res) => {
     ),
     services,
     month: getMonthKey(now),
-    rates: rates.values,
+    rates: rates?.values ?? null,
   });
 };

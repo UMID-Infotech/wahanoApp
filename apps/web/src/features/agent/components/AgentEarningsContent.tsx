@@ -66,10 +66,13 @@ function WithdrawCell({
 }) {
   const status = sale.withdrawal?.status;
 
+  if (sale.commission == null)
+    return <Badge variant="secondary">Unresolved</Badge>;
   if (status === "approved")
     return <Badge variant="secondary">Approved · Awaiting payment</Badge>;
   if (status === "pending") return <Badge variant="secondary">Requested</Badge>;
   if (status === "paid") return <Badge>Paid</Badge>;
+  if (sale.commission <= 0) return <span>—</span>;
 
   return (
     <div className="flex items-center justify-end gap-2">
@@ -112,6 +115,7 @@ export function AgentEarningsContent() {
   }, []);
 
   const handleRequest = async (sale: AgentSale): Promise<void> => {
+    if (sale.commission == null || sale.commission <= 0) return;
     setError("");
     setMessage("");
     setBusyId(sale.applicationId);
@@ -136,6 +140,7 @@ export function AgentEarningsContent() {
   const balance = { paid: 0, pending: 0, approved: 0, available: 0 };
   for (const sale of data?.sales ?? []) {
     const status = sale.withdrawal?.status;
+    if (sale.commission == null) continue;
     balance[!status || status === "rejected" ? "available" : status] +=
       Math.round(sale.commission * 100);
   }
@@ -151,6 +156,12 @@ export function AgentEarningsContent() {
         </p>
       </div>
 
+      {!!summary?.unresolved && (
+        <p role="status">
+          Unresolved commissions: {summary.unresolved}. Earnings and balances
+          include known amounts only.
+        </p>
+      )}
       {summary && (
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
           {Object.entries({
@@ -187,6 +198,12 @@ export function AgentEarningsContent() {
         <CardHeader>
           <CardTitle>My Sales</CardTitle>
 
+          {!!summary?.unresolved && (
+            <p role="status">
+              Unresolved commissions: {summary.unresolved}. Earnings and
+              balances include known amounts only.
+            </p>
+          )}
           {summary && (
             <p className="text-sm text-muted-foreground">
               This month: {summary.thisMonthSales}{" "}
@@ -248,7 +265,9 @@ export function AgentEarningsContent() {
                       </TableCell>
                     )}
                     <TableCell className="font-semibold">
-                      {formatRupees(sale.commission)}
+                      {sale.commission == null
+                        ? "Not available"
+                        : formatRupees(sale.commission)}
                     </TableCell>
                     <TableCell className="font-mono text-xs text-muted-foreground">
                       {sale.withdrawal?.transactionId || "-"}

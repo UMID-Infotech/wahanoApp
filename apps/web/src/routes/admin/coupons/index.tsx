@@ -147,6 +147,7 @@ function AdminCouponsPage() {
         .includes(query.trim().toLowerCase()),
   );
   const active = rows.filter((c) => state(c) === "Active").length;
+  const unresolved = rows.reduce((n, c) => n + c.unresolved, 0);
   const sum = (key: "uses" | "totalEarned" | "totalDiscount") =>
     rows.reduce((n, c) => n + c[key], 0);
   const field =
@@ -171,7 +172,10 @@ function AdminCouponsPage() {
           "Inactive / unavailable": rows.length - active,
           "Confirmed uses": sum("uses"),
           "Total discount": formatRupees(sum("totalDiscount")),
-          Commission: formatRupees(sum("totalEarned")),
+          [unresolved ? "Known commission" : "Commission"]: formatRupees(
+            sum("totalEarned"),
+          ),
+          ...(unresolved ? { Unresolved: unresolved } : {}),
         }).map(([k, v], i) => (
           <article
             key={k}
@@ -208,7 +212,9 @@ function AdminCouponsPage() {
                 "Uses per mobile": detail.perCustomer ?? "Unlimited",
                 "Confirmed uses": detail.uses,
                 "Discount given": formatRupees(detail.totalDiscount),
-                "Commission earned": formatRupees(detail.totalEarned),
+                "Commission earned": detail.unresolved
+                  ? "Pending"
+                  : formatRupees(detail.totalEarned),
                 Created: formatDate(detail.createdAt),
               }).map(([k, v]) => (
                 <div
@@ -366,7 +372,9 @@ function AdminCouponsPage() {
                           </TableCell>
 
                           <TableCell className="whitespace-nowrap text-right font-semibold">
-                            {formatRupees(coupon.totalEarned)}
+                            {coupon.unresolved
+                              ? "Pending"
+                              : formatRupees(coupon.totalEarned)}
                           </TableCell>
 
                           <TableCell>

@@ -10,6 +10,10 @@ export function pick(scope: Scope, row: object) {
   }
   return values;
 }
+class InvalidRule extends Error {
+  readonly status = 409;
+}
+
 export async function findActiveRule<S extends Scope>(
   scope: S,
   code = "",
@@ -28,19 +32,25 @@ export async function findActiveRule<S extends Scope>(
   if (!row) return null;
   const values = pick(scope, row);
   if (!validate(scope, values))
-    throw Object.assign(
-      new Error(
-        "Saved business rules are incomplete or invalid. Configure " +
-          scope +
-          " in Business Rules.",
-      ),
-      { status: 409 },
+    throw new InvalidRule(
+      "Saved business rules are incomplete or invalid. Configure " +
+        scope +
+        " in Business Rules.",
     );
   return {
     version: row.version,
     id: row._id,
     values: values as (typeof defaults)[S],
   };
+}
+// Only reporting may continue without a usable rule. Database errors still propagate.
+export async function reportCommissionRule(at: Date) {
+  try {
+    return await findActiveRule("commission", safar, at);
+  } catch (error) {
+    if (error instanceof InvalidRule) return null;
+    throw error;
+  }
 }
 export async function activeRules<S extends Scope>(
   scope: S,

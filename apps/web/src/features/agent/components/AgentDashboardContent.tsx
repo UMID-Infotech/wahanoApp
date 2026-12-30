@@ -211,7 +211,12 @@ export function AgentDashboardContent() {
               <Skeleton className="h-9 w-28 bg-muted" />
             ) : (
               <div className="text-3xl font-bold">
-                {formatRupees(summary?.totalEarned ?? 0)}
+                {summary ? formatRupees(summary.totalEarned) : "—"}
+                {!!summary?.unresolved && (
+                  <p className="text-sm">
+                    Known earnings only · {summary.unresolved} unresolved
+                  </p>
+                )}
               </div>
             )}
           </CardContent>

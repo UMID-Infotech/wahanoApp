@@ -40,6 +40,9 @@ export const unique = (ids: (string | null | undefined)[]) =>
   new Set(ids.filter(Boolean)).size;
 export function metrics(rows: Row[], showProfit: boolean) {
   const orders = rows.filter(sale);
+  const unresolved = orders.filter(
+    (r) => paid(r) && r.commission === null,
+  ).length;
   const net = sum(orders, revenue),
     earned = sum(orders, commission);
   const settled = sum(orders, (r) => (r.paidOut ? commission(r) : 0));
@@ -63,9 +66,11 @@ export function metrics(rows: Row[], showProfit: boolean) {
     discount: sum(orders, (r) => r.discount),
     wallet: sum(orders, (r) => r.wallet),
     tax: sum(orders, (r) => r.tax),
-    commission: earned,
+    unresolved,
+    knownCommission: earned,
+    commission: unresolved ? null : earned,
     paid: settled,
-    pending: earned - settled,
+    pending: unresolved ? null : earned - settled,
     ...(showProfit
       ? {
           missing,
@@ -73,7 +78,7 @@ export function metrics(rows: Row[], showProfit: boolean) {
           spread,
           estimatedTax: spread == null ? null : estimate,
           gross,
-          afterCommission: gross == null ? null : gross - earned,
+          afterCommission: unresolved || gross == null ? null : gross - earned,
           margin:
             gross != null && net > 0
               ? Math.round((gross * 10000) / net) / 100

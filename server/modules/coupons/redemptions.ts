@@ -50,10 +50,10 @@ export async function usage(ids: Types.ObjectId[]) {
     .lean();
   const people = new Map(partners.map((p) => [String(p._id), p]));
   const earned = new Map(
-    (partners.length ? await partnerSales(partners) : []).map((s) => [
-      String(s._id),
-      s.commission.amount,
-    ]),
+    (partners.length
+      ? await partnerSales(partners, { includeVerifiedZero: true })
+      : []
+    ).map((s) => [String(s._id), s.commission.amount]),
   );
   const items = sales.map((s) => {
     const c = s.coupon!,
@@ -74,7 +74,8 @@ export async function usage(ids: Types.ObjectId[]) {
       gst: s.gstAmount,
       totalAmount: s.totalAmount,
       payment: s.totalAmount === 0 ? "Zero payable" : "Paid",
-      commission: earned.get(String(s._id)) ?? 0,
+      commission:
+        c.agent && s.totalAmount > 0 ? (earned.get(String(s._id)) ?? null) : 0,
       createdAt: s.createdAt,
     };
   });
@@ -129,9 +130,13 @@ export async function usage(ids: Types.ObjectId[]) {
   return groups;
 }
 export const sum = (
-  items: Array<{ commission: number; discountAmount: number }>,
+  items: Array<{ commission: number | null; discountAmount: number }>,
   key: "commission" | "discountAmount",
-) => items.reduce((n, item) => n + Math.round(item[key] * 100), 0) / 100;
+) =>
+  items.reduce(
+    (n, item) => (item[key] == null ? n : n + Math.round(item[key] * 100)),
+    0,
+  ) / 100;
 
 // Compare-and-swap against the coupon revision so two checkouts cannot reserve the last slot.
 // Count committed sales before clearing holds. This works on standalone local MongoDB as well.

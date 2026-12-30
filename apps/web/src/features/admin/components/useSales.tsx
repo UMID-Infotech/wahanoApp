@@ -13,7 +13,7 @@ type Sale = {
   driver: string;
   date: string;
   amount: number;
-  commission: number;
+  commission: number | null;
   ordinal: number;
   version?: number;
   status: string;
@@ -27,7 +27,11 @@ type Sale = {
 type Data = {
   rows: Sale[];
   services: { name: string; code: string }[];
-  rates: { target: number; franchisePaise: number; aboveTargetPaise: number };
+  rates: null | {
+    target: number;
+    franchisePaise: number;
+    aboveTargetPaise: number;
+  };
   month: string;
 };
 export const day = (v: string) =>
@@ -36,7 +40,10 @@ export function totals(rows: Sale[]) {
   const sum = (key: "amount" | "commission", status?: string) =>
     rows.reduce(
       (acc, s) =>
-        acc + (!status || s.status === status ? Math.round(s[key] * 100) : 0),
+        acc +
+        (s[key] != null && (!status || s.status === status)
+          ? Math.round(s[key] * 100)
+          : 0),
       0,
     ) / 100;
   const earned = sum("commission"),
@@ -46,6 +53,7 @@ export function totals(rows: Sale[]) {
     pending = sum("commission", "pending");
   return {
     count: rows.length,
+    unresolved: rows.filter((r) => r.commission == null).length,
     revenue: sum("amount"),
     earned,
     paid,

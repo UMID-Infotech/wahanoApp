@@ -49,7 +49,7 @@ type Row = {
   discount: number;
   wallet: number;
   tax: number;
-  commission?: number;
+  commission?: number | null;
   cost?: number;
   estimatedTax?: number | null;
   gross?: number | null;
@@ -70,7 +70,10 @@ type Report = {
     estimatedTax?: number | null;
     gross?: number | null;
     afterCommission?: number | null;
-    commission: number;
+    commission: number | null;
+    unresolved: number;
+    knownCommission: number;
+    pending: number | null;
     paid: number;
     missingCost: number;
   };
@@ -197,7 +200,7 @@ function Transactions({ allowExport }: { allowExport: boolean }) {
           ...[r.estimatedTax, r.gross, r.afterCommission].map((v) =>
             v == null ? "" : v / 100,
           ),
-          (r.commission ?? 0) / 100,
+          r.commission == null ? "" : r.commission / 100,
           date(r.verified),
           r.reason,
         ]),
@@ -364,16 +367,21 @@ function Transactions({ allowExport }: { allowExport: boolean }) {
                     }),
                 "Commission generated": data.totals.commission,
                 "Commission paid": data.totals.paid,
-                "Commission outstanding":
-                  data.totals.commission - data.totals.paid,
+                "Commission outstanding": data.totals.pending,
               }).map(([k, v]) => (
                 <div key={k} className={field}>
                   {k}
                   <br />
-                  <strong>{format(v)}</strong>
+                  <strong>{v === null ? "Pending" : format(v)}</strong>
                 </div>
               ))}
             </div>
+            {!!data.totals.unresolved && (
+              <p role="status">
+                Unresolved commissions: {data.totals.unresolved}. Known
+                subtotal: {format(data.totals.knownCommission)}.
+              </p>
+            )}
             {!!data.totals.missingCost && (
               <p>Cost missing on {data.totals.missingCost} orders.</p>
             )}
@@ -434,16 +442,19 @@ function Transactions({ allowExport }: { allowExport: boolean }) {
                               "Cost source": r.costSource,
                               "Estimated GST on margin": format(r.estimatedTax),
                               "Gross profit": format(r.gross),
-                              "Profit after commission": format(
-                                r.afterCommission,
-                              ),
+                              "Profit after commission":
+                                r.afterCommission === null
+                                  ? "Pending"
+                                  : format(r.afterCommission),
                             }),
                         "Commission status":
-                          r.commission && r.status === "successful"
-                            ? r.paidOut
-                              ? "Paid"
-                              : "Outstanding"
-                            : "—",
+                          r.commission === null
+                            ? "Unresolved"
+                            : r.commission && r.status === "successful"
+                              ? r.paidOut
+                                ? "Paid"
+                                : "Outstanding"
+                              : "—",
                         Partner: r.partner,
                         Coupon: r.coupon,
                         "Original price": format(r.price),
@@ -454,7 +465,10 @@ function Transactions({ allowExport }: { allowExport: boolean }) {
                         "Verified amount":
                           r.status === "successful" ? format(r.amount) : "—",
                         "Verified at (IST)": date(r.verified),
-                        Commission: format(r.commission),
+                        Commission:
+                          r.commission === null
+                            ? "Not available"
+                            : format(r.commission),
                         Reason: r.reason,
                       }).map(([label, v]) => (
                         <div key={label}>

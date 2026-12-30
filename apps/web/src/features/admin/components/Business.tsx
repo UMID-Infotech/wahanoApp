@@ -55,6 +55,8 @@ const labels = {
   gross: "Gross profit",
   margin: "Margin",
   missing: "Missing costs",
+  unresolved: "Unresolved commissions",
+  knownCommission: "Known commission subtotal",
 };
 type Metrics = Partial<Record<keyof typeof labels, number | null>>;
 type Entry = Metrics & {
@@ -91,6 +93,12 @@ const keys = Object.keys(labels) as (keyof typeof labels)[];
 const cash = (n: number) => money(n / 100);
 function format(m: Metrics, k: keyof Metrics, raw = false) {
   const n = m[k];
+  if (k === "unresolved") return String(n ?? 0);
+  if (
+    m.unresolved &&
+    (k === "commission" || k === "pending" || k === "afterCommission")
+  )
+    return raw ? "" : k === "commission" ? "Not available" : "Pending";
   if (
     m.missing &&
     [
@@ -593,7 +601,12 @@ function Breakdown({
                   </div>
                 ))}
               {keys
-                .filter((k) => r[k] !== undefined)
+                .filter(
+                  (k) =>
+                    r[k] !== undefined &&
+                    (r.unresolved ||
+                      (k !== "knownCommission" && k !== "unresolved")),
+                )
                 .map((k) => (
                   <div key={k}>
                     <dt className="text-copy-500">{labels[k]}</dt>
@@ -912,6 +925,17 @@ export function Business({ extra }: { extra?: React.ReactNode } = {}) {
                     </p>
                   </section>
                 )}
+                {!!d.totals?.unresolved && (
+                  <p
+                    role="status"
+                    className="rounded-xl border bg-card p-4 text-sm"
+                  >
+                    Unresolved commissions: {d.totals.unresolved}. Known
+                    commission subtotal: {format(d.totals, "knownCommission")}.
+                    Collections include these payments. Outstanding commission
+                    and profit after commission are pending.
+                  </p>
+                )}
                 {user?.role === "admin" &&
                   d.totals &&
                   (tab === "Overview" || tab === "Finance") && (
@@ -969,7 +993,13 @@ export function Business({ extra }: { extra?: React.ReactNode } = {}) {
                       title="Sales & finance"
                       stats={Object.fromEntries(
                         keys
-                          .filter((k) => d.totals?.[k] !== undefined)
+                          .filter(
+                            (k) =>
+                              d.totals?.[k] !== undefined &&
+                              (d.totals.unresolved ||
+                                (k !== "knownCommission" &&
+                                  k !== "unresolved")),
+                          )
                           .map((k) => [labels[k], format(d.totals!, k)]),
                       )}
                     />

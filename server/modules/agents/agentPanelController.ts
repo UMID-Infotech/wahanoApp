@@ -175,13 +175,15 @@ export const getMyEarnings: RequestHandler = async (req, res) => {
 
     const rows = sales.map((sale) => {
       const commission = sale.commission;
-      const amount = commission?.amount ?? 0;
+      const amount = commission.amount;
       const withdrawal = withdrawalBySale.get(sale._id.toString());
 
-      totalEarned = Math.round((totalEarned + amount) * 100) / 100;
+      if (amount != null)
+        totalEarned = Math.round((totalEarned + amount) * 100) / 100;
 
       if (commission?.month === currentMonth) {
-        thisMonthEarned = Math.round((thisMonthEarned + amount) * 100) / 100;
+        if (amount != null)
+          thisMonthEarned = Math.round((thisMonthEarned + amount) * 100) / 100;
         thisMonthSales += 1;
       }
 
@@ -216,6 +218,7 @@ export const getMyEarnings: RequestHandler = async (req, res) => {
     res.status(200).json({
       success: true,
       summary: {
+        unresolved: rows.filter((r) => r.commission == null).length,
         totalEarned,
         totalSales: sales.length,
         thisMonthEarned,
@@ -268,6 +271,17 @@ export const requestWithdrawal: RequestHandler = async (req, res) => {
       return;
     }
     const commission = sale.commission;
+    if (
+      commission.amount == null ||
+      !Number.isFinite(commission.amount) ||
+      commission.amount <= 0
+    ) {
+      res.status(409).json({
+        success: false,
+        message: "No verified positive commission is available for this sale.",
+      });
+      return;
+    }
     // The admin needs to know where to pay: the agent's active account is copied onto the request
     const account = await AgentAccount.findOne({
       agent: user._id,

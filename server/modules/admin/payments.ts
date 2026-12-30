@@ -51,7 +51,7 @@ export type Row = {
   tax: number;
   wallet: number;
   amount: number;
-  commission?: number;
+  commission?: number | null;
   cost?: number;
   costKey?: string;
   planKey?: string;
@@ -191,7 +191,9 @@ export async function report() {
       wallet: p.walletPaise,
       amount: p.amountPaise,
       commission:
-        byPayment.get(String(p._id))?.amountPaise ?? p.commissionPaise,
+        byPayment.get(String(p._id))?.amountPaise ??
+        p.commissionPaise ??
+        (paid && p.partner ? null : undefined),
       marginRate: p.request
         ? (bill?.marginRate ?? undefined)
         : (a?.gstPercent ?? sub?.terms?.gstPercent ?? undefined),
@@ -212,6 +214,7 @@ export async function report() {
     if (a.walletCheckout) usedTickets.add(String(a.walletCheckout));
     if (usedApps.has(String(a._id))) continue;
     const payment = a.payment;
+    const earned = bySale.get(String(a._id))?.commission.amount;
     const paid =
       payment?.paymentId &&
       payment.paidAt &&
@@ -253,7 +256,10 @@ export async function report() {
       tax: paise(a.gstAmount),
       wallet: a.walletDiscountPaise ?? 0,
       amount: paise(a.totalAmount),
-      commission: paise(bySale.get(String(a._id))?.commission.amount),
+      commission:
+        paid && a.coupon?.agent && earned == null
+          ? null
+          : paise(earned ?? undefined),
       marginRate: a.gstPercent,
       cost: a.plan.purchaseCostPaise,
       planKey: key(a.plan.planId),
