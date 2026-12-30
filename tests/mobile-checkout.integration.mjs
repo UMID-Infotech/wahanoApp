@@ -1,3 +1,4 @@
+import {paymentConsent} from "./payment-consent.fixture.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -183,6 +184,13 @@ test("checkout registers the OTP driver once, safely transfers the session, and 
   assert.equal(quote.body.subtotal, 0);
   assert.equal(quote.body.couponDiscount, 0);
   assert.match(quote.body.requestKey, /^[a-f0-9-]{36}$/i);
+  const start=()=>request("/orders/payment-order",{...input,walletVersion:quote.body.version},browser.cookie);
+  assert.equal((await start()).status,403);
+  input.consent=await paymentConsent(service.id);
+  const accepted=input.consent.paymentVersion;
+  input.consent.paymentVersion="stale";
+  assert.equal((await start()).status,403);
+  input.consent.paymentVersion=accepted;
   const order = await request(
     "/orders/payment-order",
     { ...input, walletVersion: quote.body.version },

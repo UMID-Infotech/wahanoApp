@@ -223,7 +223,9 @@ export const Content = model(
   "ServiceContent",
   new Schema(
     {
-      service,
+      service: ref("Service", false),
+      paymentTranslations: { type: Map, of: String },
+      termsActive: Boolean,
       locale: choice("en", "hi", "hinglish"),
       instructions: String,
       terms: String,

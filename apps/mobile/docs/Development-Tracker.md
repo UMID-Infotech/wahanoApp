@@ -235,3 +235,9 @@ Production profile produces a signed installable Android APK (not Expo Go or a d
 ### MOBILE-15 — Source cleanup
 
 Removed 89 empty mobile source files and nine disconnected fixture-related files. Preserved test suites and seed tools. Compared with ede5d620 in a disposable workspace using Node 24.24.0. Mobile `tsc --noEmit` and `node --import tsx --test *.test.mjs` passed (54/54). Production-profile `expo export --platform android` matched baseline assets and Hermes bytecode after accounting for temporary compiler paths, lengths and checksums. Web build, server compilation and 85 offline route comparisons passed. Root suite retained two existing theme failures (95/97). No physical device, signed APK, database integration or live transaction checks were run.
+
+### MOBILE-23 · Payment and service consent · 30 December 2026
+
+Admin maintains one global payment document with translations and existing service terms by language. The mobile menu and checkout share the terms reader. A single unchecked checkbox covers both links. Missing, inactive, stale or changed terms block new mobile orders. The API checks acceptance, service identity, language and both versions. Verification of existing charges remains separate.
+
+53 mobile tests, 7 native checkout tests and 7 admin and consent tests passed with local doubles. Web and server builds and mobile TypeScript passed. Local MongoDB integration, physical devices and live gateway checks remain unverified. Publish both documents in each supported checkout language before enabling payments.

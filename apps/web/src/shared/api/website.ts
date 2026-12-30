@@ -20,6 +20,7 @@ export interface Copy {
   service: string;
   locale: string;
   instructions?: string;
+  termsActive?: boolean;
   terms?: string;
   promotion?: string;
   features?: string[];

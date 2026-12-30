@@ -467,7 +467,7 @@ function PurchaseForm({
     if (!quoted || attempt || proof || receipt || unknown || !consent.checked)
       return;
     await run(async () => {
-      await consent.requireCurrent();
+      const acceptance = await consent.requireCurrent();
       if (
         quoted.quote.total > 0 &&
         !__DEV__ &&
@@ -475,7 +475,11 @@ function PurchaseForm({
       )
         throw new Error("Secure payment origin is not configured.");
       try {
-        const result = await beginPurchase(quoted.input, quoted.quote);
+        const result = await beginPurchase(
+          quoted.input,
+          quoted.quote,
+          acceptance,
+        );
         if ("receipt" in result) setReceipt(result.receipt);
         else {
           setAttempt(result.attempt);
@@ -483,7 +487,9 @@ function PurchaseForm({
         }
       } catch (e) {
         // A free purchase or gateway-order response can be lost after backend commit.
-        if (
+        if (e instanceof ApiError && e.status === 403) {
+          void consent.refresh();
+        } else if (
           quoted.quote.total > 0 &&
           e instanceof ApiError &&
           (e.status === 400 || e.status === 403 || e.status === 503)

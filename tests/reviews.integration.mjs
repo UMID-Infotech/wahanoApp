@@ -1,3 +1,4 @@
+import {paymentConsent} from "./payment-consent.fixture.mjs";
 // Run with a local MongoDB and node --import tsx --test tests/reviews.integration.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -620,8 +621,9 @@ test("review plans, eligibility, rides, ratings and moderation", async (t) => {
   const { createHmac } = await import("node:crypto");
   const preview = (coupon = "", code = 200) =>
     request(root + "/preview", "POST", { plan: row._id, coupon }, old, code);
+  const consent=await paymentConsent(row.service);
   const buy = (body, code = 200) =>
-    request(root + "/order", "POST", body, old, code);
+    request(root + "/order", "POST", {consent,...body}, old, code);
   const order = async (coupon = "") => ({
     plan: row._id,
     coupon,

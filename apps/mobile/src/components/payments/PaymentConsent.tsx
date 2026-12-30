@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { Pressable, View } from "react-native";
-import { EMPTY_TERMS, legalLocales } from "../../api/legal";
+import { legalLocales } from "../../api/legal";
 import type { PaymentConsentState } from "../../hooks/usePaymentConsent";
 import AppText from "../common/AppText";
 import AppIcon from "../common/AppIcon";
@@ -36,28 +36,33 @@ export default function PaymentConsent({
           </Pressable>
         ))}
       </View>
-      <Pressable
-        accessibilityRole="button"
-        disabled={disabled || !consent.current}
-        onPress={() =>
-          consent.current &&
-          router.push({
-            pathname: "/terms",
-            params: {
-              service: consent.current.serviceId,
-              locale: consent.locale,
-            },
-          })
-        }
-      >
-        <AppText
-          weight="semibold"
-          color={colors.link}
-          style={{ textDecorationLine: "underline" }}
-        >
-          Read Terms &amp; Conditions
-        </AppText>
-      </Pressable>
+      {["Payment Terms & Conditions", "Service Terms & Conditions"].map(
+        (title, index) => (
+          <Pressable
+            key={title}
+            accessibilityRole="link"
+            disabled={disabled || !consent.current}
+            onPress={() =>
+              consent.current &&
+              router.push({
+                pathname: "/terms",
+                params: {
+                  service: index === 0 ? "payment" : consent.current.serviceId,
+                  locale: consent.locale,
+                },
+              })
+            }
+          >
+            <AppText
+              weight="semibold"
+              color={colors.link}
+              style={{ textDecorationLine: "underline" }}
+            >
+              {title}
+            </AppText>
+          </Pressable>
+        ),
+      )}
       <Pressable
         accessibilityRole="checkbox"
         accessibilityState={{
@@ -79,7 +84,8 @@ export default function PaymentConsent({
           color={colors.heading}
         />
         <AppText style={{ flex: 1 }}>
-          I have read and agree to the Terms &amp; Conditions.
+          I have read and agree to the Payment Terms &amp; Conditions and
+          Service Terms &amp; Conditions.
         </AppText>
       </Pressable>
       {!consent.available && (
@@ -89,11 +95,11 @@ export default function PaymentConsent({
               ? "Checking published terms…"
               : consent.error
                 ? "Unable to verify published terms. Payment is unavailable."
-                : EMPTY_TERMS + " Payment is unavailable."}
+                : "Payment temporarily unavailable. Both payment and service terms must be published in the selected language. Please contact support for assistance."}
           </AppText>
           {!consent.loading && (
             <Button
-              label="Refresh terms"
+              label="Retry"
               variant="light"
               disabled={disabled}
               onPress={consent.refresh}
