@@ -1,10 +1,3 @@
-//
-// "Earnings" page body for on-role and off-role agents: every Safar Suraksha plan a driver bought with
-// the agent's referral code, the commission earned for it, and a "Request Withdraw" button in
-// the last column.
-//   On-role  : Rs 100 per sale.
-//   Off-role : Rs 200 per sale, Rs 300 for each sale after the 100th of the same month
-//              (a new month starts again from 0).
 import { CircleAlert, CircleCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -72,6 +65,8 @@ function WithdrawCell({
     return <Badge variant="secondary">Approved · Awaiting payment</Badge>;
   if (status === "pending") return <Badge variant="secondary">Requested</Badge>;
   if (status === "paid") return <Badge>Paid</Badge>;
+  if (sale.withdrawable === false && !status && sale.commission > 0)
+    return <span>Earned · withdrawal unavailable</span>;
   if (sale.commission <= 0) return <span>—</span>;
 
   return (
@@ -115,7 +110,12 @@ export function AgentEarningsContent() {
   }, []);
 
   const handleRequest = async (sale: AgentSale): Promise<void> => {
-    if (sale.commission == null || sale.commission <= 0) return;
+    if (
+      sale.withdrawable === false ||
+      sale.commission == null ||
+      sale.commission <= 0
+    )
+      return;
     setError("");
     setMessage("");
     setBusyId(sale.applicationId);
@@ -140,7 +140,8 @@ export function AgentEarningsContent() {
   const balance = { paid: 0, pending: 0, approved: 0, available: 0 };
   for (const sale of data?.sales ?? []) {
     const status = sale.withdrawal?.status;
-    if (sale.commission == null) continue;
+    if (sale.commission == null || (sale.withdrawable === false && !status))
+      continue;
     balance[!status || status === "rejected" ? "available" : status] +=
       Math.round(sale.commission * 100);
   }
@@ -151,8 +152,8 @@ export function AgentEarningsContent() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Earnings</h1>
         <p className="mt-1 text-muted-foreground">
-          Verified paid Safar Suraksha purchases with your code. Each sale keeps
-          the rate in effect when paid.
+          Verified paid purchases across services with your code. Each sale
+          keeps the rate in effect when paid.
         </p>
       </div>
 
@@ -206,7 +207,8 @@ export function AgentEarningsContent() {
           )}
           {summary && (
             <p className="text-sm text-muted-foreground">
-              This month: {summary.thisMonthSales}{" "}
+              Eligible this month: {summary.thisMonthSales}
+              {summary.monthlyTarget ? " / " + summary.monthlyTarget : ""}{" "}
               {summary.thisMonthSales === 1 ? "sale" : "sales"} ·{" "}
               {formatRupees(summary.thisMonthEarned)} earned
             </p>
@@ -261,7 +263,10 @@ export function AgentEarningsContent() {
                     </TableCell>
                     {isOffRole && (
                       <TableCell className="text-muted-foreground">
-                        #{sale.saleNumberInMonth} · {formatMonth(sale.month)}
+                        {sale.saleNumberInMonth
+                          ? "#" + sale.saleNumberInMonth
+                          : "Outside target"}{" "}
+                        · {formatMonth(sale.month)}
                       </TableCell>
                     )}
                     <TableCell className="font-semibold">

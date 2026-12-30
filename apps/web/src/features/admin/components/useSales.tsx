@@ -14,6 +14,7 @@ type Sale = {
   date: string;
   amount: number;
   commission: number | null;
+  eligible: boolean;
   ordinal: number;
   version?: number;
   status: string;
@@ -29,8 +30,6 @@ type Data = {
   services: { name: string; code: string }[];
   rates: null | {
     target: number;
-    franchisePaise: number;
-    aboveTargetPaise: number;
   };
   month: string;
 };
@@ -60,7 +59,10 @@ export function totals(rows: Sale[]) {
     unpaid,
     approved,
     pending,
-    available: Math.round((unpaid - pending - approved) * 100) / 100,
+    available:
+      Math.round(
+        (unpaid - pending - approved - sum("commission", "earned")) * 100,
+      ) / 100,
   };
 }
 export function useSales(partner?: string) {

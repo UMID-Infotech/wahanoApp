@@ -11,7 +11,7 @@ import {
 import Service from "../services/Service.js";
 import { Wallet, Batch } from "../finance/models.js";
 import { live, locked } from "../finance/wallet.js";
-import { activeRules } from "../rules/rules.js";
+import { activeRules, findActiveRule } from "../rules/rules.js";
 import { walletQuote } from "../rules/policy.js";
 import {
   findUsableCoupon,
@@ -151,9 +151,9 @@ export async function quote(driver: string, plan: string, code: unknown) {
     )
       throw new CouponError("Not eligible.");
     const amount = Math.min(price, Math.round(discount(coupon) * 100));
-    if (amount > individual) {
+    if (amount > individual || agent) {
       await reserve(coupon._id, user.phone);
-      reduction = amount;
+      reduction = Math.max(individual, amount);
       referral = {
         id: coupon._id,
         code: coupon.code,
@@ -201,6 +201,14 @@ export async function quote(driver: string, plan: string, code: unknown) {
     net = price - reduction - walletPaise,
     tax = Math.round((net * row.gstPercent) / 100);
   const amounts = { price, reduction, walletPaise, tax, total: net + tax };
+  if (referral?.partner && amounts.total > 0)
+    await findActiveRule("commission", "REVIEW_RATING").catch((e) => {
+      if (e.status === 409)
+        throw new QuoteError(
+          "Invalid partner commission settings. Contact support.",
+        );
+      throw e;
+    });
   const terms = {
     name: row.name,
     days: row.days,
@@ -220,7 +228,7 @@ export async function quote(driver: string, plan: string, code: unknown) {
     rate: rate.coinPaise,
     unlockMonths: rate.unlockMonths,
     expiryMonths: rate.expiryMonths,
-    percent: referral ? 0 : percent,
+    percent: reduction > individual ? 0 : percent,
     service: row.service,
   };
   const version = createHash("sha256")
@@ -229,7 +237,12 @@ export async function quote(driver: string, plan: string, code: unknown) {
   return {
     snapshot,
     phone: user.phone,
-    summary: { ...amounts, version, couponApplied: !!referral },
+    summary: {
+      ...amounts,
+      version,
+      couponApplied: reduction > individual,
+      referralRecorded: !!referral?.partner,
+    },
   };
 }
 export function quoteFailure(e: unknown, res: express.Response) {

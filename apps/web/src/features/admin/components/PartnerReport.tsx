@@ -65,7 +65,7 @@ export function PartnerReport({ id }: { id?: string }) {
   const rows = tab === 3 ? matches.filter((r) => r.requestedAt) : matches;
   const t = totals(rows);
   const count = report.data.rows.filter(
-    (r) => r.service === "SAFAR_SURAKSHA" && day(r.date).startsWith(month),
+    (r) => r.eligible && day(r.date).startsWith(month),
   ).length;
   const target = rates?.target;
   return (
@@ -139,51 +139,38 @@ export function PartnerReport({ id }: { id?: string }) {
               </div>
             ))}
           </div>
-          {a.role === "off_role_agent" &&
-            rates &&
-            target != null &&
-            (!report.service || report.service === "SAFAR_SURAKSHA") && (
-              <section className="space-y-3 rounded-2xl border bg-card p-5">
-                <h2 className="font-semibold">
-                  Safar Suraksha · Monthly target · {month} IST
-                </h2>
-                <div className="flex justify-between text-sm">
-                  <strong>
-                    {count} / {target} sales
-                  </strong>
-                  <span>{Math.max(0, target - count)} remaining</span>
-                </div>
-                <progress
-                  aria-label="Monthly target"
-                  className="h-3 w-full accent-primary"
-                  value={Math.min(count, target)}
-                  max={target}
-                />
-                <p className="text-sm">
-                  Next sale{" "}
-                  {money(
-                    (count >= target
-                      ? rates.aboveTargetPaise
-                      : rates.franchisePaise) / 100,
-                  )}{" "}
-                  · After target {money(rates.aboveTargetPaise / 100)} · Known
-                  earnings this month{" "}
-                  {money(
-                    totals(
-                      report.data.rows.filter(
-                        (r) =>
-                          r.service === "SAFAR_SURAKSHA" &&
-                          day(r.date).startsWith(month),
-                      ),
-                    ).earned,
-                  )}
-                </p>
-              </section>
-            )}
+          {a.role === "off_role_agent" && rates && target != null && (
+            <section className="space-y-3 rounded-2xl border bg-card p-5">
+              <h2 className="font-semibold">
+                All services · Monthly target · {month} IST
+              </h2>
+              <div className="flex justify-between text-sm">
+                <strong>
+                  {count} / {target} sales
+                </strong>
+                <span>{Math.max(0, target - count)} remaining</span>
+              </div>
+              <progress
+                aria-label="Monthly target"
+                className="h-3 w-full accent-primary"
+                value={Math.min(count, target)}
+                max={target}
+              />
+              <p className="text-sm">
+                The next eligible sale uses its service’s{" "}
+                {count >= target ? "higher" : "base"} rate. Known earnings this
+                month{" "}
+                {money(
+                  totals(
+                    report.data.rows.filter(
+                      (r) => r.eligible && day(r.date).startsWith(month),
+                    ),
+                  ).earned,
+                )}
+              </p>
+            </section>
+          )}
         </>
-      )}
-      {!rates && (!report.service || report.service === "SAFAR_SURAKSHA") && (
-        <p>Safar commission rules not configured or invalid.</p>
       )}
       {report.controls}
       {!!t.unresolved && (
@@ -209,6 +196,8 @@ export function PartnerReport({ id }: { id?: string }) {
             <option value="">All statuses</option>
             {[
               "available",
+              "earned",
+              "zero",
               "unresolved",
               "pending",
               "approved",
@@ -282,8 +271,12 @@ export function PartnerReport({ id }: { id?: string }) {
                         : money(r.commission) + " commission"}
                     </strong>
                     <p>
-                      Sale #{r.ordinal} ·{" "}
-                      {r.version ? "Rule v" + r.version : "Legacy rate"}
+                      {r.ordinal ? "Sale #" + r.ordinal : "Outside target"} ·{" "}
+                      {r.version
+                        ? "Rule v" + r.version
+                        : r.ordinal
+                          ? "Legacy rate"
+                          : "No applicable rule"}
                     </p>
                     <p className="capitalize text-primary">{r.status}</p>
                   </div>

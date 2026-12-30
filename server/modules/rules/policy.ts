@@ -21,9 +21,9 @@ export const defaults = {
 export type Scope = keyof typeof defaults;
 export type Values = Record<string, number | boolean>;
 const limits: Record<string, [number, number]> = {
-  agentPaise: [100, 100000000],
-  franchisePaise: [100, 100000000],
-  aboveTargetPaise: [100, 100000000],
+  agentPaise: [0, 100000000],
+  franchisePaise: [0, 100000000],
+  aboveTargetPaise: [0, 100000000],
   target: [1, 1000000],
   spendPaise: [1, 100000000],
   coins: [1, 1000000],

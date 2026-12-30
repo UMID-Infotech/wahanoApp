@@ -1,3 +1,13 @@
+import { createHash } from "node:crypto";
+import {
+  findUsableCoupon,
+  normalizeCouponCode,
+  discount,
+  CouponError,
+} from "../coupons/couponService.js";
+import { reserve } from "../coupons/redemptions.js";
+import { isRestricted } from "../operations/accessPolicy.js";
+import { findActiveRule } from "../rules/rules.js";
 import type { Request, Response } from "express";
 import { Types } from "mongoose";
 import Service, { visible } from "./Service.js";
@@ -166,11 +176,54 @@ const available = (id: Types.ObjectId | string) =>
     purchaseEnabled: true,
     comingSoon: false,
   }).select("+costPaise");
+async function comboReferral(
+  raw: unknown,
+  s: Product,
+  driver: Types.ObjectId,
+  key?: string,
+) {
+  const code = normalizeCouponCode(raw);
+  if (!code) return;
+  const { coupon, agent } = await findUsableCoupon(code, s.code);
+  const user = await User.findById(driver).select("phone").orFail();
+  if (
+    !user.phone ||
+    agent?.phone === user.phone ||
+    agent?.id === String(driver) ||
+    (agent && (await isRestricted(agent.phone)))
+  )
+    throw new CouponError("Not eligible.");
+  const discountPaise = Math.round(discount(coupon) * 100);
+  if (discountPaise < 0 || discountPaise >= total(s))
+    throw new CouponError("This coupon requires a positive combo balance.");
+  if (agent)
+    await findActiveRule("commission", s.code).catch((e) => {
+      if (e.status === 409)
+        throw new ComboSelectionError(
+          "Invalid partner commission settings. Contact support.",
+        );
+      throw e;
+    });
+  await reserve(coupon._id, user.phone, key);
+  return {
+    couponId: coupon._id,
+    code,
+    serviceCode: s.code,
+    partner: agent?._id,
+    source: agent
+      ? agent.role === "on_role_agent"
+        ? "agent"
+        : "franchise"
+      : "direct",
+    discountPaise,
+    customerHash: createHash("sha256").update(user.phone).digest("hex"),
+  };
+}
 export async function checkCombo(b: InstanceType<typeof Bill>, res: Response) {
   const s = await available(b.service);
   if (
     !s ||
-    total(s) !== b.amountPaise ||
+    total(s) !== b.amountPaise + (b.comboCoupon?.discountPaise ?? 0) ||
     !b.requestKey?.endsWith(":" + s.updatedAt.getTime())
   ) {
     res.status(409).json({
@@ -184,6 +237,20 @@ export async function checkCombo(b: InstanceType<typeof Bill>, res: Response) {
     if (review) {
       const { eligibleReviewPlan } = await import("../reviews/quotes.js");
       await eligibleReviewPlan(String(b.driver), String(review.planId));
+    }
+    if (b.comboCoupon) {
+      const saved = b.comboCoupon;
+      const current = await comboReferral(saved.code, s, b.driver, b.id);
+      if (
+        !current ||
+        String(saved.couponId) !== String(current.couponId) ||
+        String(saved.partner) !== String(current.partner) ||
+        saved.source !== current.source ||
+        saved.serviceCode !== current.serviceCode ||
+        saved.customerHash !== current.customerHash ||
+        saved.discountPaise !== current.discountPaise
+      )
+        throw new ComboSelectionError("Coupon changed. Reopen checkout.");
     }
     return true;
   } catch (error) {
@@ -207,7 +274,7 @@ export async function startCombo(req: Request, res: Response) {
       .json({ message: "Combo unavailable. Check pricing and validity." });
     return;
   }
-  const amount = total(s),
+  const code = normalizeCouponCode(req.body?.coupon),
     key = "combo:" + driver + ":" + s.id + ":" + s.updatedAt.getTime();
   // A catalog edit must not turn a repeated tap into a second paid purchase.
   const activeBill = await Bill.findOne({
@@ -237,8 +304,17 @@ export async function startCombo(req: Request, res: Response) {
       { $unset: { requestKey: 1 } },
     );
   }
-  const previous = await Bill.findOne({ requestKey: key });
+  const previous = await Bill.findOne({ requestKey: key }).select(
+    "+comboCoupon",
+  );
   if (previous && previous.status !== "cancelled") {
+    if ((previous.comboCoupon?.code ?? "") !== code) {
+      res.status(409).json({
+        message:
+          "A checkout with different coupon details already exists. Open the existing payment request.",
+      });
+      return;
+    }
     res.json({ id: previous.id });
     return;
   }
@@ -269,6 +345,8 @@ export async function startCombo(req: Request, res: Response) {
         Object.assign(item, { rate: row.toObject() });
       }
     }
+    const comboCoupon = await comboReferral(code, s, driver);
+    const amount = total(s) - (comboCoupon?.discountPaise ?? 0);
     // The private snapshot freezes the exact plans validated before payment.
     const bill = await Bill.findOneAndUpdate(
       { requestKey: key },
@@ -278,11 +356,22 @@ export async function startCombo(req: Request, res: Response) {
           service: s._id,
           requestedBy: driver,
           amountPaise: amount,
+          comboCoupon,
           costPaise: s.costPaise,
           marginRate: s.gstPercent,
           marginPaise: realisedMargin(amount, s.costPaise, s.gstPercent),
           purpose: s.name,
-          instructions: items.map((i) => i.label).join("\n"),
+          instructions: [
+            ...items.map((i) => i.label),
+            ...(comboCoupon
+              ? [
+                  "Coupon " +
+                    code +
+                    " · Discount ₹" +
+                    (comboCoupon.discountPaise / 100).toFixed(2),
+                ]
+              : []),
+          ].join("\n"),
           status: "pending",
           combo: items,
           comboValidityDays: s.validityDays,
@@ -298,7 +387,13 @@ export async function startCombo(req: Request, res: Response) {
         },
       },
       { upsert: true, returnDocument: "after", runValidators: true },
-    ).orFail();
+    )
+      .select("+comboCoupon")
+      .orFail();
+    if ((bill.comboCoupon?.code ?? "") !== code)
+      throw new ComboSelectionError(
+        "Checkout changed. Open your existing request.",
+      );
     res.json({ id: bill.id });
   } catch (e) {
     comboFailure(e, res);
@@ -307,7 +402,7 @@ export async function startCombo(req: Request, res: Response) {
 function comboFailure(e: unknown, res: Response) {
   res.status(409).json({
     message:
-      e instanceof ComboSelectionError
+      e instanceof CouponError || e instanceof ComboSelectionError
         ? e.message
         : e instanceof Error &&
             ["ValidationError", "QuoteError"].includes(e.constructor.name) &&

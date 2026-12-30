@@ -2,10 +2,10 @@ import type { TermsAcceptance } from "./legal";
 import { apiRequest } from "./apiClient";
 import type { GatewayOrder, PaymentProof } from "./checkoutApi";
 
-export const startCombo = (id: string, driver?: unknown) =>
+export const startCombo = (id: string, driver?: unknown, coupon?: string) =>
   apiRequest<{ id: string }>(base + "/combo/" + encodeURIComponent(id), {
     method: "POST",
-    body: { driver },
+    body: { driver, coupon },
   });
 export const retryCombo = (id: string) =>
   apiRequest<{ pending: string[] }>(

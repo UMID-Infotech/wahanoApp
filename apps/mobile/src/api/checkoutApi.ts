@@ -21,6 +21,7 @@ export type PriceQuote = {
   gst: number;
   total: number;
   couponApplied?: boolean;
+  referralRecorded?: boolean;
 };
 export type GatewayOrder = {
   keyId: string;
@@ -91,6 +92,7 @@ export async function previewPurchase(
     tax: number;
     total: number;
     couponApplied: boolean;
+    referralRecorded?: boolean;
   }>(review + "/preview", { plan: input.planId, coupon: input.coupon });
   return {
     version: q.version,
@@ -101,6 +103,7 @@ export async function previewPurchase(
     gst: q.tax,
     total: q.total,
     couponApplied: q.couponApplied,
+    referralRecorded: q.referralRecorded,
   };
 }
 function validOrder(

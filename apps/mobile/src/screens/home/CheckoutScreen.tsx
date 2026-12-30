@@ -660,6 +660,20 @@ function PurchaseForm({
           {combo.includes.map((name, i) => (
             <AppText key={i}>{name}</AppText>
           ))}
+          <AppText>Coupon &amp; referral</AppText>
+          <TextInput
+            value={coupon}
+            onChangeText={editCoupon}
+            editable={!busy}
+            autoCapitalize="characters"
+            placeholder="Enter code (optional)"
+            placeholderTextColor={colors.copy[400]}
+            style={styles.input}
+            accessibilityLabel="Combo coupon code"
+          />
+          <AppText>
+            Check the final amount on the next screen before paying.
+          </AppText>
           <Button
             label="Continue to payment"
             disabled={busy}
@@ -670,6 +684,7 @@ function PurchaseForm({
                 const { id } = await startCombo(
                   planId,
                   combo.safar ? driver : undefined,
+                  coupon,
                 );
                 router.replace(billRoute(id));
               })
@@ -721,7 +736,9 @@ function PurchaseForm({
               >
                 {quoted.quote.couponApplied
                   ? "Coupon applied"
-                  : "No additional coupon discount applied"}
+                  : quoted.quote.referralRecorded
+                    ? "Referral applied. Your existing discount is retained."
+                    : "No additional coupon discount applied"}
               </AppText>
             )}
           </View>

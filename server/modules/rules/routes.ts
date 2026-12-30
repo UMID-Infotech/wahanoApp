@@ -13,7 +13,7 @@ import {
   walletQuote,
   commission,
 } from "./policy.js";
-import { activeRules, findActiveRule, pick } from "./rules.js";
+import { activeRules, findActiveRule, commonTarget, pick } from "./rules.js";
 export const ruleRoutes = express.Router();
 const isScope = (v: unknown): v is Scope =>
   typeof v === "string" && Object.hasOwn(defaults, v);
@@ -45,6 +45,8 @@ ruleRoutes.get("/", async (_req, res) => {
   res.json({
     services,
     history,
+    commonTarget: await commonTarget(new Date()),
+    nextTarget: await commonTarget(nextMonth(new Date())),
     grants,
     defaults,
     now: new Date(),
@@ -129,6 +131,10 @@ ruleRoutes.put("/", async (req, res) => {
   try {
     const row = await Rules.create({
       ...values,
+      sharedTarget:
+        scope === "commission"
+          ? values.target !== (await commonTarget(effectiveAt))
+          : undefined,
       scope,
       serviceCode,
       version: version + 1,

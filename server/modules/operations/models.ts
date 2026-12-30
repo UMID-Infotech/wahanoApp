@@ -16,6 +16,7 @@ const rules = new Schema(
     changedBy: ref("User", false),
     agentPaise: { ...count(), required: false },
     franchisePaise: { ...count(), required: false },
+    sharedTarget: Boolean,
     target: { ...count(1), required: false },
     aboveTargetPaise: { ...count(), required: false },
     bonusTarget: { ...count(), required: false },

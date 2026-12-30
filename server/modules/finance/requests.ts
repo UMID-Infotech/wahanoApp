@@ -1,3 +1,5 @@
+import { assignCommission } from "../agents/agentCommission.js";
+import { releaseCoupon } from "../coupons/redemptions.js";
 import { hasDriverOtp } from "../../middleware/authMiddleware.js";
 import { marginQuote } from "#wahano-pricing";
 import {
@@ -264,7 +266,7 @@ export function checkoutRoutes(gateway: typeof razorpay) {
       _id: id,
       driver,
       status: { $in: ["pending", "failed"] },
-    });
+    }).select("+comboCoupon");
     if (!bill) {
       res.status(404).json({ message: "Request unavailable." });
       return;
@@ -342,15 +344,16 @@ export function checkoutRoutes(gateway: typeof razorpay) {
           request: bill._id,
           driver,
           service: bill.service,
-          source: "direct",
+          source: bill.comboCoupon?.source ?? "direct",
+          partner: bill.comboCoupon?.partner,
           rules: rule.id,
           gateway: "razorpay",
           orderId: order.id,
           recoveryAt: new Date(Date.now() + 30000),
           status: "pending",
-          pricePaise: bill.amountPaise,
+          pricePaise: bill.amountPaise + (bill.comboCoupon?.discountPaise ?? 0),
           amountPaise: bill.amountPaise,
-          discountPaise: 0,
+          discountPaise: bill.comboCoupon?.discountPaise ?? 0,
           walletPaise: 0,
           taxPaise: 0,
           costPaise: bill.costPaise ?? 0,
@@ -473,7 +476,7 @@ export async function settleBill(
     _id: id,
     driver,
     status: { $ne: "cancelled" },
-  });
+  }).select("+comboCoupon");
   const p =
     b &&
     (await Payment.findOne({
@@ -578,6 +581,22 @@ export async function settleBill(
       throw new BillCheckError(409, "Payment changed. Refresh.");
     }
   }
+  if (status === "paid" && b.comboCoupon?.partner) {
+    const verified = await Payment.findOne({
+      _id: p._id,
+      status: "successful",
+      paymentId,
+      partner: b.comboCoupon.partner,
+    }).orFail();
+    const commissionPaise = await assignCommission(
+      verified,
+      b.comboCoupon.serviceCode!,
+    );
+    await Payment.updateOne(
+      { _id: p._id, status: "successful" },
+      { $set: { commissionPaise } },
+    );
+  }
   const changed = await dispatch(p, {
     request: () =>
       Bill.findOneAndUpdate(
@@ -609,6 +628,8 @@ export async function settleBill(
       ),
   });
   const latest = changed ?? (await Bill.findById(id).orFail());
+  if (b.comboCoupon && latest.status === "paid")
+    await releaseCoupon(String(id));
   if (latest.status === "paid" && latest.comboPending?.length) {
     const { activateCombo } = await import("../services/combo.js");
     await activateCombo(String(id), driver).catch(() =>

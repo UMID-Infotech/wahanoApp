@@ -30,14 +30,12 @@ import { account, postCoins, locked } from "../finance/wallet.js";
 import {
   Payment,
   Wallet,
-  Commission,
   Batch,
   acceptServiceTerms,
   requireTerms,
 } from "../finance/models.js";
 import { reserve, releaseCoupon } from "../coupons/redemptions.js";
-import { findActiveRule } from "../rules/rules.js";
-import { commission } from "../rules/policy.js";
+import { assignCommission } from "../agents/agentCommission.js";
 
 export const subscriptions = express.Router();
 type Sub = InstanceType<typeof Subscription>;
@@ -77,46 +75,6 @@ export async function cancel(id: Types.ObjectId, status = "cancelled") {
       );
     await unlock(id);
   }
-}
-async function assignCommission(p: Receipt, at: Date) {
-  if (!p.partner || !p.amountPaise) return 0;
-  const rule = await findActiveRule("commission", "REVIEW_RATING", at);
-  if (!rule) return 0;
-  const month = new Date(+at + 19800000).toISOString().slice(0, 7);
-  const filter = { partner: p.partner, month };
-  for (let attempt = 0; attempt < 10; attempt++) {
-    const existing = await Commission.findOne({
-      payment: p._id,
-      partner: p.partner,
-    });
-    if (existing) return existing.amountPaise;
-    const last = await Commission.findOne(filter).sort({ ordinal: -1 });
-    const previous = await Commission.findOne({
-      ...filter,
-      reviewOrdinal: { $exists: true },
-    }).sort({ reviewOrdinal: -1 });
-    const reviewOrdinal = (previous?.reviewOrdinal ?? 0) + 1;
-    const amountPaise = commission(
-      rule.values,
-      p.source === "franchise",
-      reviewOrdinal,
-    );
-    try {
-      await Commission.create({
-        ...filter,
-        payment: p._id,
-        amountPaise,
-        reviewOrdinal,
-        ordinal: (last?.ordinal ?? 0) + 1,
-        rules: rule.id,
-        status: "pending",
-      });
-      return amountPaise;
-    } catch (e) {
-      if (!duplicate(e)) throw e;
-    }
-  }
-  throw conflict();
 }
 // Keep the driver lock until the wallet, commission and validity are all durable.
 async function finish(sub: Sub, p: Receipt, paymentId?: string) {
@@ -160,7 +118,7 @@ async function activateSubscription(sub: Sub, p: Receipt, paymentId?: string) {
   }
   await p.save();
   await postCoins({ ...s, _id: id }, wallet, at, !!paymentId);
-  p.commissionPaise = await assignCommission(p, at);
+  p.commissionPaise = await assignCommission(p, "REVIEW_RATING");
   await p.save();
   const startsAt = await grantSubscription(id, driver, at, s.terms.days);
   await unlock(id);

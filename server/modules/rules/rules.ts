@@ -14,16 +14,36 @@ class InvalidRule extends Error {
   readonly status = 409;
 }
 
+// Before the first shared edit, keep the established Safar threshold.
+export async function commonTarget(at: Date) {
+  const filter = { effectiveAt: { $lte: at } };
+  const latest = (q: object) =>
+    Rules.findOne({ ...filter, ...q })
+      .sort({ effectiveAt: -1, version: -1 })
+      .lean();
+  const row =
+    (await latest({ scope: "commission", sharedTarget: true })) ??
+    (await latest({
+      $or: [
+        { scope: "commission", serviceCode: safar },
+        { scope: { $exists: false } },
+      ],
+    })) ??
+    (await latest({ scope: "commission" }));
+  return row?.target && Number.isSafeInteger(row.target) && row.target > 0
+    ? row.target
+    : null;
+}
 export async function findActiveRule<S extends Scope>(
   scope: S,
   code = "",
   at = new Date(),
 ) {
   // Legacy unscoped commission rates belong to Safar, not Review subscriptions.
-  const reviewCommission = scope === "commission" && code === "REVIEW_RATING";
+  const scoped = scope === "commission" && code !== safar;
   const row = await Rules.findOne({
     effectiveAt: { $lte: at },
-    ...(reviewCommission
+    ...(scoped
       ? { scope, serviceCode: code }
       : { $or: [{ scope, serviceCode: code }, { scope: { $exists: false } }] }),
   })
@@ -37,6 +57,12 @@ export async function findActiveRule<S extends Scope>(
         scope +
         " in Business Rules.",
     );
+  if (scope === "commission") {
+    const target = await commonTarget(at);
+    if (target == null)
+      throw new InvalidRule("Invalid shared franchise target.");
+    values.target = target;
+  }
   return {
     version: row.version,
     id: row._id,

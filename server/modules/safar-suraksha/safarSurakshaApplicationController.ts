@@ -25,7 +25,7 @@ import {
   type Ticket,
 } from "../finance/wallet.js";
 import { priceReferral } from "../agents/agentCommission.js";
-import { activeRules } from "../rules/rules.js";
+import { findActiveRule } from "../rules/rules.js";
 import { isRestricted } from "../operations/accessPolicy.js";
 //
 // Public endpoints behind the "Buy Plan" page (/safar-suraksha/:slug/apply).
@@ -636,6 +636,7 @@ export const saveApplication = async (
             order.couponSnapshot.agent,
             order.partnerRole,
             paidAt,
+            order.ticket!._id,
           )
         : undefined;
     try {
@@ -645,7 +646,7 @@ export const saveApplication = async (
         commissionOrdinal: snapshot?.commissionOrdinal,
         commissionVersion: snapshot?.commissionVersion,
         commissionMonth: snapshot?.commissionMonth,
-        commissionRole: snapshot?.commissionRole,
+        commissionRole: order.partnerRole,
         walletCheckout: order.ticket?._id,
         walletDiscountPaise: order.ticket?.discount ?? 0,
         applicationNumber: makeApplicationNumber(),
@@ -768,11 +769,11 @@ export const createPaymentOrder: RequestHandler = async (req, res) => {
     }
     if (order.couponSnapshot?.agent && order.partnerRole) {
       try {
-        await activeRules("commission", "SAFAR_SURAKSHA");
+        await findActiveRule("commission", "SAFAR_SURAKSHA");
       } catch (error) {
         if ((error as { status?: number }).status !== 409) throw error;
         throw new ValidationError(
-          "Partner commission is not configured; contact the administrator before paying.",
+          "Partner commission settings are invalid; contact the administrator before paying.",
         );
       }
     }

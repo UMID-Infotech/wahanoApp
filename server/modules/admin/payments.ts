@@ -106,7 +106,7 @@ export async function report() {
     ),
     Withdrawal.find({ status: "paid" }).select("application").lean(),
     Commission.find().select("payment status amountPaise").lean(),
-    Bill.find().select("purpose costPaise marginRate").lean(),
+    Bill.find().select("purpose costPaise marginRate +comboCoupon").lean(),
   ]);
   const paidOut = new Set(payouts.map((w) => String(w.application)));
   const bySale = new Map(sales.map((a) => [String(a._id), a]));
@@ -179,7 +179,7 @@ export async function report() {
         product.get(String(p.service)) ??
         (p.subscription ? "REVIEW_RATING" : a ? "SAFAR_SURAKSHA" : "UNKNOWN"),
       plan: a?.plan.name ?? sub?.terms?.name,
-      coupon: a?.coupon?.code ?? sub?.couponCode,
+      coupon: a?.coupon?.code ?? sub?.couponCode ?? bill?.comboCoupon?.code,
       orderId: p.orderId,
       paymentId: p.paymentId,
       verified: paid && !invalid ? p.verifiedAt : undefined,
