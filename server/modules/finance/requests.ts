@@ -9,7 +9,12 @@ import { Types } from "mongoose";
 import { createHash } from "node:crypto";
 import { env } from "../../config/env.js";
 import * as razorpay from "../../integrations/razorpay/razorpayService.js";
-import { Request as Bill, Payment, requireTerms } from "./models.js";
+import {
+  Request as Bill,
+  Payment,
+  acceptServiceTerms,
+  requireTerms,
+} from "./models.js";
 import { Notification } from "../operations/models.js";
 import { isRestricted } from "../operations/accessPolicy.js";
 import { activeRules } from "../rules/rules.js";
@@ -230,6 +235,7 @@ export function checkoutRoutes(gateway: typeof razorpay) {
       res.status(404).json({ message: "Request unavailable." });
       return;
     }
+    if (!acceptServiceTerms(req, res, String(bill.service))) return;
     if (!gateway.isRazorpayConfigured()) {
       res.status(503).json({ message: "Payment gateway unavailable." });
       return;

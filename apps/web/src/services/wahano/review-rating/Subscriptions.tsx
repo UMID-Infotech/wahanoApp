@@ -82,7 +82,7 @@ export function Subscriptions({
   initialPlan = "",
 }: { initialPlan?: string } = {}) {
   const { user } = useAuth();
-  const terms = usePaymentTerms();
+  const terms = usePaymentTerms("en", "REVIEW_RATING");
   const { data, error, refetch } = useQuery({
     queryKey: ["my-review-plans", user?.id],
     queryFn: () => apiRequest<{ plans: Plan[]; items: RecordRow[] }>(base),

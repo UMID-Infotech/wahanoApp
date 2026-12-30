@@ -217,13 +217,12 @@ export const requireTerms: import("express").RequestHandler = async (
     (locale !== "en" && locale !== "hi" && locale !== "hinglish") ||
     !current[locale as "en" | "hi" | "hinglish"]?.trim()
   ) {
-    res
-      .status(412)
-      .json({
-        message: "Read and accept the latest Terms & Conditions before paying.",
-      });
+    res.status(412).json({
+      message: "Read and accept the latest Terms & Conditions before paying.",
+    });
     return;
   }
+  res.locals.serviceTerms = current.serviceTerms;
   res.locals.termsAcceptance = {
     version: current._id,
     locale,
@@ -231,3 +230,30 @@ export const requireTerms: import("express").RequestHandler = async (
   };
   next();
 };
+
+/** Resolve the optional policy from the same revision as the global consent. */
+export function acceptServiceTerms(
+  req: import("express").Request,
+  res: import("express").Response,
+  service: string,
+) {
+  const policy = res.locals.serviceTerms?.find(
+    (p: { serviceId: string; code: string; active: boolean }) =>
+      p.active && (p.serviceId === service || p.code === service),
+  );
+  const claim = req.body.termsAcceptance;
+  if (!policy?.en?.trim() && claim.serviceId === undefined) return true;
+  if (!policy?.en?.trim() || claim.serviceId !== policy.serviceId) {
+    res
+      .status(412)
+      .json({
+        message: "Refresh and accept the terms for this service before paying.",
+      });
+    return false;
+  }
+  Object.assign(res.locals.termsAcceptance, {
+    serviceId: policy.serviceId,
+    serviceLocale: policy[claim.locale]?.trim() ? claim.locale : "en",
+  });
+  return true;
+}

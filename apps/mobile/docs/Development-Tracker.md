@@ -241,3 +241,9 @@ Removed 89 empty mobile source files and nine disconnected fixture-related files
 Supersedes the service-specific consent flow above. Publish the first approved English policy in Admin → Global Terms & Conditions before enabling checkout. Coordinate the web, server and mobile release. Older clients cannot initiate new payments under the new validation rules. Build from source before deploying. Never substitute a service policy automatically.
 
 Verified mobile TypeScript, 54 mobile tests, Android Expo production export, server compilation, web build and web TypeScript. The root test run passed 95/97 with the existing two theme failures. An isolated React DOM and Express check with synthetic records verified publication, update, fallback and stale consent. MongoDB integration, signed device builds and live payments remain unverified.
+
+### MOBILE-16 · Option A integration · 30 December 2026
+
+The global payment policy remains mandatory. Service terms are optional and share the global revision, history and single checkbox. Admin can create, edit or deactivate a service policy. Mobile and web show the applicable documents and preserve English fallback. A new publication invalidates older approvals across services. Existing payment verification is unchanged. Historical ServiceContent text is retained privately.
+
+Offline coverage includes missing, inactive and wrong-service policies, version conflicts, independent service updates and both mobile links. Real MongoDB, device and gateway checks remain pending.

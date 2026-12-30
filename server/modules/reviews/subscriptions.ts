@@ -26,6 +26,7 @@ import {
   Wallet,
   Commission,
   Batch,
+  acceptServiceTerms,
   requireTerms,
 } from "../finance/models.js";
 import { reserve, releaseCoupon } from "../coupons/redemptions.js";
@@ -263,6 +264,7 @@ subscriptions.post("/preview", async (req, res) => {
   }
 });
 subscriptions.post("/order", requireTerms, async (req, res) => {
+  if (!acceptServiceTerms(req, res, "REVIEW_RATING")) return;
   const driver = req.user!._id;
   const { requestKey, plan, coupon, version } = req.body ?? {};
   let created: Sub | undefined;

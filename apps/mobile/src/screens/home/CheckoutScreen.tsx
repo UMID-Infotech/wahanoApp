@@ -363,7 +363,9 @@ function PurchaseForm({
   planName: string;
 }) {
   const router = useRouter();
-  const consent = usePaymentConsent();
+  const consent = usePaymentConsent(
+    kind === "safar" ? "SAFAR_SURAKSHA" : "REVIEW_RATING",
+  );
   const names = user.name === "Driver" ? [] : user.name.trim().split(/\s+/);
   const [driver, setDriver] = useState<DriverDetails>({
     firstName: names[0] || "",

@@ -28,14 +28,16 @@ import { spacing } from "../../theme/spacing";
 
 export default function LegalScreen() {
   const router = useRouter();
-  const { locale: initialLocale } = useLocalSearchParams<{
+  const { locale: initialLocale, service } = useLocalSearchParams<{
     locale?: string;
+    service?: string;
   }>();
   const [locale, setLocale] = useState<LegalLocale>(legalLocale(initialLocale));
   const paddingBottom = useContentBottomPadding();
   const { data, status, isRefreshing, isStale, refresh } =
     useRemoteData(fetchGlobalTerms);
-  const current = applicableTerms(data, locale);
+  const current = applicableTerms(data, locale, service);
+  const policy = current?.policy;
   const unavailable = status === "error" || isStale;
   const back = () => {
     if (router.canGoBack()) router.back();
@@ -84,15 +86,37 @@ export default function LegalScreen() {
             <AppText>Unable to refresh published terms.</AppText>
             <Button label="Retry" onPress={refresh} />
           </View>
-        ) : current ? (
+        ) : current && (!service || policy) ? (
           <View style={styles.field}>
             <AppText weight="bold">
-              All services · Version {current.version}
+              {policy?.name ?? "All services"} · Version {current.version}
             </AppText>
-            {locale !== current.locale && (
+            {(locale !== current.locale ||
+              (policy && !policy[current.locale])) && (
               <AppText>Translation unavailable. Showing English.</AppText>
             )}
-            <AppText selectable>{current.text}</AppText>
+            <AppText selectable>
+              {policy ? policy[current.locale] || policy.en : current.text}
+            </AppText>
+            {!service &&
+              data[0]?.serviceTerms
+                ?.filter((p) => p.active && p.en.trim())
+                .map((p) => (
+                  <Pressable
+                    key={p.serviceId}
+                    accessibilityRole="link"
+                    onPress={() =>
+                      router.push({
+                        pathname: "/terms",
+                        params: { service: p.serviceId, locale },
+                      })
+                    }
+                  >
+                    <AppText color={colors.link}>
+                      {p.name} · Service Terms &amp; Conditions
+                    </AppText>
+                  </Pressable>
+                ))}
           </View>
         ) : (
           <View style={styles.field}>

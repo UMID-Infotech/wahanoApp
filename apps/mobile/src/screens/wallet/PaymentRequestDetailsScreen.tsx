@@ -69,7 +69,7 @@ function Details({ user, id }: { user: SessionUser; id: string }) {
   const inbox = useInbox();
   const { data, error, loading, refresh } = useAccountData(listBills);
   const bill = data?.find((r) => r._id === id && r.driver === user.id);
-  const consent = usePaymentConsent();
+  const consent = usePaymentConsent(bill?.service?._id);
   const [order, setOrder] = useState<GatewayOrder>();
   const [pending, setPending] = useState<Result>();
   const [busy, setBusy] = useState(false);

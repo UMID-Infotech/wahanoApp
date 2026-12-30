@@ -1,3 +1,4 @@
+import { getServices } from "@/shared/api/serviceMaster";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/shared/api/api";
@@ -24,17 +25,42 @@ export function WebsiteEditor() {
   const history = query.data ?? [],
     current = history[0],
     version = current?._id ?? 0;
-  const [draft, setDraft] = useState<{ baseVersion: number; text: TermText }>();
+  const [serviceId, choose] = useState("");
+  const services = useQuery({
+    queryKey: ["terms-services"],
+    queryFn: () => getServices(true),
+  });
+  const policies = current?.serviceTerms ?? [];
+  const unused =
+    services.data?.filter(
+      (s) => !policies.some((p) => p.serviceId === s._id),
+    ) ?? [];
+  const selected = policies.find((p) => p.serviceId === serviceId);
+  const source = serviceId ? selected : current;
+  const [draft, setDraft] = useState<{
+    baseVersion: number;
+    text: TermText;
+    active?: boolean;
+  }>();
+  const active = draft?.active ?? selected?.active ?? true;
+  function switchTo(id: string) {
+    if (!busy && !draft) {
+      choose(id);
+      confirm(false);
+      tell("");
+      select("en");
+    }
+  }
   const [locale, select] = useState<TermLocale>("en");
   const [busy, lock] = useState(false);
   const [notice, tell] = useState("");
   const [more, setMore] = useState(true);
   const [reviewed, confirm] = useState(false);
-  const text = draft?.text ?? current ?? { en: "", hi: "", hinglish: "" };
+  const text = draft?.text ?? source ?? { en: "", hi: "", hinglish: "" };
   const stale = !!draft && draft.baseVersion !== version;
   const reviewTranslations =
-    !!current &&
-    text.en.trim() !== current.en &&
+    !!source &&
+    text.en.trim() !== source.en &&
     !!(text.hi.trim() || text.hinglish.trim());
   async function save() {
     if (!draft || busy || stale || (reviewTranslations && !reviewed)) return;
@@ -45,6 +71,7 @@ export function WebsiteEditor() {
         apiRequest,
         draft.baseVersion,
         draft.text,
+        serviceId ? { serviceId, active } : undefined,
       );
       client.setQueryData(key, rows);
       setDraft(undefined);
@@ -78,8 +105,8 @@ export function WebsiteEditor() {
       <header>
         <h1 className="text-2xl font-bold">Global Terms &amp; Conditions</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          One policy for all services, subscriptions and custom payments on
-          mobile and web.
+          Payment terms are required. Service terms are optional. Each
+          publication creates a new shared version for mobile and web.
         </p>
       </header>
       {query.isPending ? (
@@ -90,7 +117,76 @@ export function WebsiteEditor() {
         </Button>
       ) : (
         <>
+          <div className="flex flex-wrap gap-2">
+            <Button disabled={busy || !!draft} onClick={() => switchTo("")}>
+              {current ? "Edit Payment T&C" : "Create Payment T&C"}
+            </Button>
+            <Button
+              variant="outline"
+              disabled={!current || busy || !!draft || !unused.length}
+              onClick={() => switchTo(unused[0]!._id)}
+            >
+              Create Service T&amp;C
+            </Button>
+          </div>
+          {services.isError && (
+            <Button onClick={() => void services.refetch()}>
+              Retry loading services
+            </Button>
+          )}
+          {policies.map((p) => (
+            <div key={p.serviceId} className="flex items-center gap-3">
+              <span>
+                {p.name} · {p.active ? "Active" : "Inactive"}
+              </span>
+              <Button
+                variant="outline"
+                disabled={busy || !!draft}
+                onClick={() => switchTo(p.serviceId)}
+              >
+                Edit service terms
+              </Button>
+            </div>
+          ))}
           <section className={card}>
+            {serviceId ? (
+              <div className="flex gap-3 flex-wrap">
+                {selected ? (
+                  <strong>{selected.name}</strong>
+                ) : (
+                  <select
+                    className="rounded border p-2"
+                    aria-label="Service"
+                    disabled={busy || !!draft}
+                    value={serviceId}
+                    onChange={(e) => switchTo(e.target.value)}
+                  >
+                    {unused.map((s) => (
+                      <option key={s._id} value={s._id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={active}
+                    disabled={busy || stale}
+                    onChange={(e) =>
+                      setDraft({
+                        baseVersion: version,
+                        text,
+                        active: e.target.checked,
+                      })
+                    }
+                  />{" "}
+                  Active service terms
+                </label>
+              </div>
+            ) : (
+              <strong>Payment Terms &amp; Conditions</strong>
+            )}
             <p className="font-semibold">
               {current
                 ? "Version " +
@@ -128,6 +224,7 @@ export function WebsiteEditor() {
                   tell("");
                   setDraft({
                     baseVersion: version,
+                    active,
                     text: {
                       en: text.en,
                       hi: text.hi,
@@ -208,6 +305,18 @@ export function WebsiteEditor() {
                 <summary className="cursor-pointer">
                   Version {row._id} · {date(row.publishedAt)}
                 </summary>
+                {row.serviceTerms?.map((p) => (
+                  <details key={p.serviceId}>
+                    <summary>
+                      {p.name} · {p.active ? "Active" : "Inactive"}
+                    </summary>
+                    {termLanguages.map((l) => (
+                      <p key={l.id} className="whitespace-pre-wrap">
+                        {l.label} · {p[l.id] || "English fallback"}
+                      </p>
+                    ))}
+                  </details>
+                ))}
                 {termLanguages.map((l) => (
                   <div key={l.id} className="mt-3">
                     <strong>{l.label}</strong>

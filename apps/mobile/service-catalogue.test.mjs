@@ -574,6 +574,13 @@ test("one global policy supports English fallback and missing content",async()=>
  const rows=await legal.fetchGlobalTerms();
  assert.equal(legal.applicableTerms(rows,"hi").text,"Hindi text");
  assert.deepEqual(legal.applicableTerms(rows,"hinglish"),{locale:"en",text:"English text",version:1});
+ data.current.serviceTerms=[{serviceId:"a",code:"ONE",active:true,en:"One"}];
+ assert.equal(legal.applicableTerms(rows,"en","a").policy.en,"One");
+ assert.equal(legal.applicableTerms(rows,"en","ONE").policy.en,"One");
+ assert.equal(legal.applicableTerms(rows,"en","TWO").policy,undefined);
+ data.current.serviceTerms[0].active=false;
+ assert.equal(legal.applicableTerms(rows,"en","ONE").text,"English text");
+ assert.equal(legal.applicableTerms(rows,"en","ONE").policy,undefined);
  data.current=null;
  assert.equal(legal.applicableTerms(await legal.fetchGlobalTerms(),"en"),undefined);
  data.current={_id:2,en:" "};await assert.rejects(legal.fetchGlobalTerms(),/published terms/);
@@ -647,8 +654,11 @@ test("consent checkbox and applicable terms link are real actions without automa
   const view=Consent({consent:state});
   const checkbox=find(view,n=>n.props.accessibilityRole==="checkbox");
   assert.equal(checkbox.props.accessibilityState.checked,false);
-  find(view,n=>n.type==="Pressable" && n.props.children?.props?.children==="Read Terms & Conditions").props.onPress();
+  find(view,n=>n.type==="Pressable" && n.props.children?.props?.children==="Payment Terms & Conditions").props.onPress();
   assert.deepEqual(calls.pop(),{pathname:"/terms",params:{locale:"hi"}});
+  const both=Consent({consent:{...state,current:{...state.current,policy:{serviceId:"abc"}}}});
+  find(both,n=>n.type==="Pressable" && n.props.children?.props?.children==="Service Terms & Conditions").props.onPress();
+  assert.deepEqual(calls.pop(),{pathname:"/terms",params:{locale:"hi",service:"abc"}});
   assert.equal(toggles,0);
   checkbox.props.onPress();assert.equal(toggles,1);
   assert.equal(find(Consent({consent:{...state,available:false,current:undefined}}),n=>n.props.accessibilityRole==="checkbox").props.disabled,true);

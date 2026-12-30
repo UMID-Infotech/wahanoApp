@@ -10,7 +10,7 @@ import {
 } from "../api/legal";
 import { useRemoteData } from "./useRemoteData";
 
-export function usePaymentConsent() {
+export function usePaymentConsent(service?: string) {
   const [locale, setLocale] = useState<LegalLocale>("en");
   const [accepted, setAccepted] = useState<TermsSnapshot>();
   const resource = useRemoteData(fetchGlobalTerms);
@@ -19,7 +19,7 @@ export function usePaymentConsent() {
       void resource.refresh();
     }, [resource.refresh]),
   );
-  const current = applicableTerms(resource.data, locale);
+  const current = applicableTerms(resource.data, locale, service);
   const available =
     resource.status === "success" &&
     !resource.isStale &&
@@ -46,13 +46,18 @@ export function usePaymentConsent() {
         throw Error("Read and accept the applicable Terms & Conditions first.");
       // Check immediately before opening a new payment, not only at page load.
       try {
-        const latest = applicableTerms(await fetchGlobalTerms(), locale);
+        const latest = applicableTerms(
+          await fetchGlobalTerms(),
+          locale,
+          service,
+        );
         if (!latest || !sameTerms(accepted, latest))
           throw Error(
             "Terms changed or are unavailable. Refresh and accept them again.",
           );
         return {
           accepted: true,
+          ...(latest.policy ? { serviceId: latest.policy.serviceId } : {}),
           version: latest.version,
           locale: latest.locale,
         };

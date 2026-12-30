@@ -37,8 +37,19 @@ export const termLanguages = [
 ] as const;
 export type TermLocale = (typeof termLanguages)[number]["id"];
 export type TermText = Record<TermLocale, string>;
-export type GlobalTerms = TermText & { _id: number; publishedAt: string };
+export type ServiceTerms = TermText & {
+  serviceId: string;
+  name: string;
+  code: string;
+  active: boolean;
+};
+export type GlobalTerms = TermText & {
+  serviceTerms?: ServiceTerms[];
+  _id: number;
+  publishedAt: string;
+};
 export type TermsAcceptance = {
+  serviceId?: string;
   version: number;
   locale: TermLocale;
   accepted: true;

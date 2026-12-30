@@ -96,3 +96,9 @@ GET `/api/website/terms` returns `{current}`. The current revision has a numeric
 Send `termsAcceptance` with `accepted: true`, the current numeric `version` and the actual displayed `locale` on Safar payment-order and free application creation, review subscription orders and custom request orders. HTTP 412 requires a refresh and fresh acceptance. Existing gateway verification and reconciliation do not require another acceptance. The server records the version, language and acceptance time with the order or application. The parent record identifies the driver or applicant and payment reference.
 
 Admin GET `/api/admin/global-terms` lists revisions newest first. Use `?before=VERSION` for prior pages. PUT to this endpoint with `baseVersion` (0 for first publication), en, hi and hinglish. Send an empty string for an unavailable translation. Conflicting edits return 409. Legacy service-specific content remains in storage.
+
+### MOBILE-16 · Optional service terms (Option A)
+
+The current global revision may include a serviceTerms array. Only active published entries appear on the public endpoint. Match the service ID on a custom request or the product code for a built-in checkout. Display the service text in the resolved global locale, with English fallback. Include its serviceId in termsAcceptance only when a matching policy exists. A missing or inactive service policy never substitutes for, or prevents acceptance of, the global payment policy.
+
+Admin can update a single service using the existing global PUT with serviceId, active, baseVersion and all three language fields. Publishing requires an existing payment policy. The server retains the other policies in the next immutable revision. Clients must refresh after a version conflict. Older clients without service support must be updated before enabling service-specific policies.

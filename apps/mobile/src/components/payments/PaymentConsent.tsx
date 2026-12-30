@@ -44,27 +44,36 @@ export default function PaymentConsent({
             : ""}
         </AppText>
       )}
-      <Pressable
-        accessibilityRole="button"
-        disabled={disabled || !consent.current}
-        onPress={() =>
-          consent.current &&
-          router.push({
-            pathname: "/terms",
-            params: {
-              locale: consent.locale,
-            },
-          })
-        }
-      >
-        <AppText
-          weight="semibold"
-          color={colors.link}
-          style={{ textDecorationLine: "underline" }}
+      {[
+        undefined,
+        ...(consent.current?.policy ? [consent.current.policy.serviceId] : []),
+      ].map((service) => (
+        <Pressable
+          key={service ?? "payment"}
+          accessibilityRole="link"
+          disabled={disabled || !consent.current}
+          onPress={() =>
+            consent.current &&
+            router.push({
+              pathname: "/terms",
+              params: {
+                locale: consent.locale,
+                ...(service ? { service } : {}),
+              },
+            })
+          }
         >
-          Read Terms &amp; Conditions
-        </AppText>
-      </Pressable>
+          <AppText
+            weight="semibold"
+            color={colors.link}
+            style={{ textDecorationLine: "underline" }}
+          >
+            {service
+              ? "Service Terms & Conditions"
+              : "Payment Terms & Conditions"}
+          </AppText>
+        </Pressable>
+      ))}
       <Pressable
         accessibilityRole="checkbox"
         accessibilityState={{
@@ -86,7 +95,8 @@ export default function PaymentConsent({
           color={colors.heading}
         />
         <AppText style={{ flex: 1 }}>
-          I have read and agree to the Terms &amp; Conditions.
+          I have read and agree to the Payment Terms &amp; Conditions
+          {consent.current?.policy ? " and Service Terms & Conditions" : ""}.
         </AppText>
       </Pressable>
       {!consent.available && (

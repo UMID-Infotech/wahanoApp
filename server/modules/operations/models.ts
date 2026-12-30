@@ -288,6 +288,23 @@ export const GlobalTerms = model(
       en: { type: String, required: true, trim: true, maxlength: 30000 },
       hi: { type: String, default: "", trim: true, maxlength: 30000 },
       hinglish: { type: String, default: "", trim: true, maxlength: 30000 },
+      serviceTerms: {
+        type: [
+          new Schema(
+            {
+              serviceId: { type: String, required: true },
+              code: String,
+              name: String,
+              active: Boolean,
+              en: { type: String, required: true, maxlength: 30000 },
+              hi: String,
+              hinglish: String,
+            },
+            { _id: false },
+          ),
+        ],
+        default: undefined,
+      },
       publishedAt: { type: Date, required: true, default: Date.now },
       publishedBy: ref("User"),
     },
@@ -301,6 +318,8 @@ export const acceptanceSchema = new Schema(
   {
     version: { type: Number, required: true },
     locale: { type: String, required: true, enum: ["en", "hi", "hinglish"] },
+    serviceId: String,
+    serviceLocale: String,
     acceptedAt: { type: Date, required: true },
   },
   { _id: false },

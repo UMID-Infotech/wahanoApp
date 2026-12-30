@@ -147,7 +147,7 @@ const entries: Record<Section, Entry> = {
 
   "/admin/terms": [
     "Publish global terms",
-    "Enter English terms for every service. Hindi and Hinglish are optional and fall back to English.",
+    "Publish payment terms first. Add optional service terms from the service selector. Missing translations fall back to English.",
     "Preview each language, publish and check the version history.",
     "New purchases and custom payments require acceptance of the current version.",
   ],

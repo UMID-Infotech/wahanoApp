@@ -126,6 +126,7 @@ test("editor has no service selector and publishes a verified global version", a
     "@/shared/api/website": website,
     "@/shared/components/ui/button": { Button: "Button" },
     "@/shared/components/ui/textarea": { Textarea: "Textarea" },
+    "@/shared/api/serviceMaster": { getServices: async () => [] },
     "../termsAdmin": termsAdmin,
   };
   const source = readFileSync(
@@ -173,4 +174,150 @@ test("editor has no service selector and publishes a verified global version", a
   assert.equal(data[0]._id, 1);
   assert.equal(pick("Textarea").props.value, text.hi);
   assert.ok(button("Publish new version").props.disabled);
+});
+
+test("Option A requires only payment terms until this service has an active policy", async () => {
+  const { acceptServiceTerms } =
+    await import("../server/modules/finance/models.ts");
+  const policy = {
+    serviceId: "a",
+    code: "REVIEW_RATING",
+    active: true,
+    en: "Extra terms",
+    hi: "",
+  };
+  const check = (serviceTerms, serviceId, service = "REVIEW_RATING") => {
+    const res = {
+      locals: { serviceTerms, termsAcceptance: { version: 2 } },
+      status(code) {
+        assert.equal(code, 412);
+        return this;
+      },
+      json() {},
+    };
+    const ok = acceptServiceTerms(
+      { body: { termsAcceptance: { serviceId, locale: "hi" } } },
+      res,
+      service,
+    );
+    return ok ? res.locals.termsAcceptance : null;
+  };
+  assert.ok(check(undefined));
+  assert.ok(check([{ ...policy, active: false }]));
+  assert.ok(check([{ ...policy, en: " " }]));
+  assert.ok(check([policy], undefined, "SAFAR_SURAKSHA"));
+  assert.equal(check([policy]), null);
+  assert.equal(check([policy], "other"), null);
+  assert.deepEqual(check([policy], "a"), {
+    version: 2,
+    serviceId: "a",
+    serviceLocale: "en",
+  });
+  assert.equal(
+    check([{ ...policy, hi: "Hindi" }], "a", "a").serviceLocale,
+    "hi",
+  );
+});
+
+test("service edits preserve global text, previous versions and other services", async (t) => {
+  process.argv.push("--demo");
+  const { websiteAdmin, publicWebsite } =
+    await import("../server/modules/services/website.ts");
+  const { default: Service } =
+    await import("../server/modules/services/Service.ts");
+  const express = (await import("express")).default;
+  const records = [{ _id: 1, en: "Payment", hi: "", hinglish: "" }];
+  t.mock.method(GlobalTerms, "findOne", () => ({
+    sort: () => ({
+      select: () => ({ lean: async () => structuredClone(records.at(-1)) }),
+    }),
+  }));
+  t.mock.method(GlobalTerms, "create", async (value) => {
+    records.push(value);
+    return value;
+  });
+  t.mock.method(Service, "findById", (id) => ({
+    select: () => ({ lean: async () => ({ _id: id, name: id, code: id }) }),
+  }));
+  const server = express()
+    .use(
+      express.json(),
+      (req, res, next) => {
+        req.user = { _id: "admin" };
+        next();
+      },
+      websiteAdmin,
+      publicWebsite,
+    )
+    .listen(0, "127.0.0.1");
+  await new Promise((resolve) => server.once("listening", resolve));
+  t.after(() => server.close());
+  const url = "http://127.0.0.1:" + server.address().port;
+  const a = "a".repeat(24),
+    b = "b".repeat(24);
+  async function publish(
+    serviceId,
+    en,
+    active = true,
+    baseVersion = records.length,
+    expected = 201,
+  ) {
+    const r = await fetch(url + "/global-terms", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        serviceId,
+        baseVersion,
+        active,
+        en,
+        hi: "",
+        hinglish: "",
+      }),
+    });
+    assert.equal(r.status, expected);
+  }
+  await publish(a, "A");
+  await publish(b, "B");
+  await publish(a, "A2", false);
+  await publish(b, "stale", true, 1, 409);
+  assert.equal(records[1].serviceTerms[0].en, "A");
+  assert.equal(records[3].en, "Payment");
+  assert.equal(records[3].serviceTerms.length, 2);
+  await publish(undefined, "Updated payment");
+  const { current } = await (await fetch(url + "/terms")).json();
+  assert.equal(current.en, "Updated payment");
+  assert.deepEqual(
+    current.serviceTerms.map((p) => p.en),
+    ["B"],
+  );
+});
+
+test("admin verifies the selected service and its active status on read-back", async () => {
+  const scope = { serviceId: "abc", active: false };
+  const current = {
+    ...row,
+    _id: 2,
+    serviceTerms: [{ ...scope, ...text, en: "Service" }],
+  };
+  const draft = { ...text, en: "Service" };
+  const request = async (path, opts) => {
+    if (opts) {
+      assert.deepEqual(opts.body, { ...draft, ...scope, baseVersion: 1 });
+      return { current };
+    }
+    return { history: [current] };
+  };
+  assert.deepEqual(await saveAndVerifyTerms(request, 1, draft, scope), [
+    current,
+  ]);
+  await assert.rejects(
+    saveAndVerifyTerms(
+      async (path, opts) =>
+        opts ? { current } : { history: [{ ...current, serviceTerms: [] }] },
+      1,
+      draft,
+      scope,
+    ),
+    /confirm/,
+  );
 });

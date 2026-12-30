@@ -99,7 +99,16 @@ publicWebsite.get("/media/:id/:size", async (req, res) => {
     .send(data);
 });
 publicWebsite.get("/terms", async (_req, res) => {
-  res.set("Cache-Control", "no-store").json({ current: await latestTerms() });
+  const latest = await latestTerms();
+  const current = latest
+    ? {
+        ...latest,
+        serviceTerms: latest.serviceTerms?.filter(
+          (t) => t.active && t.en?.trim(),
+        ),
+      }
+    : null;
+  res.set("Cache-Control", "no-store").json({ current });
 });
 websiteAdmin.get("/global-terms", async (req, res) => {
   const before = Number(req.query.before);
@@ -120,28 +129,81 @@ websiteAdmin.put("/global-terms", async (req, res) => {
     ![en, hi, hinglish].every((x) => safeText(x, 30000)) ||
     !en.trim()
   ) {
-    res
-      .status(400)
-      .json({
-        message:
-          "Enter English terms and keep each language within 30,000 characters.",
-      });
+    res.status(400).json({
+      message:
+        "Enter English terms and keep each language within 30,000 characters.",
+    });
     return;
   }
   const previous = await latestTerms();
   const conflict = () =>
-    res
-      .status(409)
-      .json({
-        message:
-          "Terms have changed. Reload the latest version before editing.",
-      });
+    res.status(409).json({
+      message: "Terms have changed. Reload the latest version before editing.",
+    });
   if ((previous?._id ?? 0) !== baseVersion) {
     conflict();
     return;
   }
-  const text = { en: en.trim(), hi: hi.trim(), hinglish: hinglish.trim() };
+  const { serviceId, active } = req.body;
+  const serviceTerms = (previous?.serviceTerms ?? []).map(
+    ({ serviceId, code, name, active, en, hi, hinglish }) => ({
+      serviceId,
+      code,
+      name,
+      active,
+      en,
+      hi,
+      hinglish,
+    }),
+  );
+  const updated = { en: en.trim(), hi: hi.trim(), hinglish: hinglish.trim() };
+  if (serviceId !== undefined) {
+    if (
+      !previous ||
+      typeof serviceId !== "string" ||
+      !validId(serviceId) ||
+      typeof active !== "boolean"
+    ) {
+      res.status(400).json({
+        message: "Publish payment terms first and select a valid service.",
+      });
+      return;
+    }
+    const service = await Service.findById(serviceId)
+      .select("code name")
+      .lean();
+    if (!service) {
+      res.status(404).json({ message: "Service not found." });
+      return;
+    }
+    const id = String(service._id);
+    const old = serviceTerms.find((t) => t.serviceId === id);
+    if (
+      old &&
+      old.active === active &&
+      old.en === updated.en &&
+      old.hi === updated.hi &&
+      old.hinglish === updated.hinglish
+    ) {
+      res.status(400).json({ message: "No changes to publish." });
+      return;
+    }
+    const next = {
+      serviceId: id,
+      name: service.name,
+      code: service.code,
+      active,
+      ...updated,
+    };
+    if (old) Object.assign(old, next);
+    else serviceTerms.push(next);
+  }
+  const text =
+    serviceId !== undefined && previous
+      ? { en: previous.en, hi: previous.hi, hinglish: previous.hinglish }
+      : updated;
   if (
+    serviceId === undefined &&
     previous &&
     previous.en === text.en &&
     previous.hi === text.hi &&
@@ -154,19 +216,25 @@ websiteAdmin.put("/global-terms", async (req, res) => {
   try {
     const row = await GlobalTerms.create({
       ...text,
+      serviceTerms,
       _id: version,
       publishedBy: req.user!._id,
     });
     res.locals.change = {
-      target: "Global Terms & Conditions",
+      target: serviceId
+        ? "Service terms " + serviceId
+        : "Global Terms & Conditions",
       before: { version: baseVersion },
       after: { version },
     };
-    res
-      .status(201)
-      .json({
-        current: { ...text, _id: version, publishedAt: row.publishedAt },
-      });
+    res.status(201).json({
+      current: {
+        ...text,
+        serviceTerms,
+        _id: version,
+        publishedAt: row.publishedAt,
+      },
+    });
   } catch (e) {
     if ((e as { code?: number }).code === 11000) {
       conflict();

@@ -14,6 +14,7 @@ export async function saveAndVerifyTerms(
   request: typeof apiRequest,
   baseVersion: number,
   draft: TermText,
+  scope?: { serviceId: string; active: boolean },
 ) {
   const text = {
     en: draft.en.trim(),
@@ -26,23 +27,25 @@ export async function saveAndVerifyTerms(
     );
   const { current } = await request<{ current: GlobalTerms }>(path, {
     method: "PUT",
-    body: { ...text, baseVersion },
+    body: { ...text, baseVersion, ...scope },
   });
-  if (
-    current?._id !== baseVersion + 1 ||
-    current.en !== text.en ||
-    current.hi !== text.hi ||
-    current.hinglish !== text.hinglish
-  )
+  const confirmed = (row?: GlobalTerms) => {
+    const target = scope
+      ? row?.serviceTerms?.find(
+          (s) => s.serviceId === scope.serviceId && s.active === scope.active,
+        )
+      : row;
+    return (
+      target?.en === text.en &&
+      target.hi === text.hi &&
+      target.hinglish === text.hinglish
+    );
+  };
+  if (current?._id !== baseVersion + 1 || !confirmed(current))
     throw Error("Unexpected save response. Reload before retrying.");
   const history = await fetchTerms(request);
   const saved = history[0];
-  if (
-    saved?._id !== current._id ||
-    saved.en !== text.en ||
-    saved.hi !== text.hi ||
-    saved.hinglish !== text.hinglish
-  )
+  if (saved?._id !== current._id || !confirmed(saved))
     throw Error(
       "Unable to confirm the current version. Reload before retrying.",
     );

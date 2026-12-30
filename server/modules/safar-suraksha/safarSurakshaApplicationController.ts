@@ -1,3 +1,4 @@
+import { acceptServiceTerms } from "../finance/models.js";
 import jwt from "jsonwebtoken";
 import { coverage } from "../../integrations/lawyered/planMapping.js";
 import {
@@ -718,6 +719,7 @@ export const createPaymentOrder: RequestHandler = async (req, res) => {
   try {
     const body = asRecord(req.body),
       order = await prepareOrder(body, req.user);
+    if (!acceptServiceTerms(req, res, "SAFAR_SURAKSHA")) return;
     order.termsAcceptance = res.locals.termsAcceptance;
     const calc = await calculate(
       order,
@@ -1035,6 +1037,7 @@ export const createSafarSurakshaApplication: RequestHandler = async (
     const order = ticket
       ? await restore(ticket, body)
       : await prepareOrder(body, req.user);
+    if (!acceptServiceTerms(req, res, "SAFAR_SURAKSHA")) return;
     order.termsAcceptance = res.locals.termsAcceptance;
     if (order.totalAmount > 0)
       throw new ValidationError("Payment is required to place this order.");

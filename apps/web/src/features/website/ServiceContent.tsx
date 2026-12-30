@@ -226,17 +226,24 @@ function useGlobalTerms() {
   });
 }
 
-export function usePaymentTerms(initial: TermLocale = "en") {
+export function usePaymentTerms(
+  initial: TermLocale = "en",
+  code = "SAFAR_SURAKSHA",
+) {
   const resource = useGlobalTerms();
   const [choice, choose] = useState<TermLocale>();
   const [accepted, setAccepted] = useState<TermsAcceptance>();
   const requested = choice ?? initial;
   const terms = resolveTerms(resource.data?.current, requested);
+  const policy = resource.data?.current?.serviceTerms?.find(
+    (p) => p.active && p.code === code && p.en.trim(),
+  );
   const valid = !!terms && !resource.isError && !resource.isFetching;
   const value =
     valid &&
     accepted?.version === terms.version &&
-    accepted.locale === terms.locale
+    accepted.locale === terms.locale &&
+    accepted.serviceId === policy?.serviceId
       ? accepted
       : undefined;
   const field = (
@@ -261,13 +268,24 @@ export function usePaymentTerms(initial: TermLocale = "en") {
         <>
           <details>
             <summary className="cursor-pointer font-semibold underline">
-              Read Terms &amp; Conditions · Version {terms.version}
+              Read Payment Terms &amp; Conditions · Version {terms.version}
               {terms.locale !== requested ? " · English fallback" : ""}
             </summary>
             <p className="mt-3 max-h-72 overflow-y-auto whitespace-pre-wrap break-words">
               {terms.text}
             </p>
           </details>
+          {policy && (
+            <details>
+              <summary className="cursor-pointer font-semibold underline">
+                Service Terms &amp; Conditions · {policy.name}
+                {!policy[terms.locale] ? " · English fallback" : ""}
+              </summary>
+              <p className="mt-3 max-h-72 overflow-y-auto whitespace-pre-wrap break-words">
+                {policy[terms.locale] || policy.en}
+              </p>
+            </details>
+          )}
           <label className="flex items-center gap-2">
             <input
               type="checkbox"
@@ -278,6 +296,7 @@ export function usePaymentTerms(initial: TermLocale = "en") {
                   e.target.checked
                     ? {
                         accepted: true,
+                        ...(policy ? { serviceId: policy.serviceId } : {}),
                         version: terms.version,
                         locale: terms.locale,
                       }
@@ -285,7 +304,8 @@ export function usePaymentTerms(initial: TermLocale = "en") {
                 )
               }
             />
-            I have read and agree to the Terms &amp; Conditions.
+            I have read and agree to the Payment Terms &amp; Conditions
+            {policy ? " and Service Terms & Conditions" : ""}.
           </label>
         </>
       ) : (
