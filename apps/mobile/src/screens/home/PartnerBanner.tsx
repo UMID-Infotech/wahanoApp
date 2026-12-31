@@ -49,7 +49,7 @@ export default function PartnerBanner({
           name={chalanPay ? "receipt-outline" : "people"}
           assetPath={chalanPay ? "icons/services/chalan-pay.svg" : undefined}
           preserveAssetColors={chalanPay}
-          size={45.5}
+          size={39}
           color={chalanPay ? navy : yellow}
         />
       </View>
