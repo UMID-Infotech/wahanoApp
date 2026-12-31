@@ -1,11 +1,8 @@
 import { publicReviewProfile } from "./modules/reviews/profile.js";
 import { passengerFeedback } from "./modules/reviews/rides.js";
-import {
-  initializeCompany,
-  publicCompany,
-} from "./modules/company/settings.js";
+import { publicCompany } from "./modules/company/settings.js";
 import { publicWebsite } from "./modules/services/website.js";
-import { baseline } from "./modules/rules/rules.js";
+import { Rules } from "./modules/operations/models.js";
 import { startNotificationWorker } from "./modules/notifications/worker.js";
 //
 // One Node app that serves BOTH:
@@ -77,7 +74,16 @@ app.use((req, _res, next) => {
   next();
 });
 
+app.post(
+  "/api/webhooks/razorpay",
+  express.raw({ type: "application/json", limit: "256kb", inflate: false }),
+  async (req, res) => {
+    const { webhook } = await import("./modules/finance/recovery.js");
+    await webhook(req, res);
+  },
+);
 // Parse JSON only for the API. The website handler reads its own request bodies.
+app.use("/api/admin/global-terms", express.json({ limit: "600kb" }));
 app.use("/api", express.json());
 app.use(cookieParser());
 
@@ -412,19 +418,8 @@ const startServer = async (): Promise<void> => {
   if (env.isProduction && !outputDir)
     throw new Error("Missing website build. Run npm run build:deploy.");
   await connectDB();
-  if (env.demo) {
-    const { default: mongoose } = await import("mongoose");
-    const ready = await mongoose.connection.db
-      ?.collection<{ _id: string; status: string }>("_wahano_demo_runs")
-      .findOne({ _id: "phase42", status: "ready" });
-    if (!ready)
-      throw new Error("Run npm run seed:demo before starting dev:demo.");
-  } else await initializeServiceCatalog();
-  await baseline();
-  if (!(await initializeCompany()))
-    console.warn(
-      "[company] Existing settings require manual review; no record changed.",
-    );
+  await initializeServiceCatalog();
+  await Rules.init();
 
   app.listen(env.PORT, () => {
     console.log(`Wahano API running on port ${env.PORT}`);
@@ -437,6 +432,10 @@ const startServer = async (): Promise<void> => {
     void selfTestWebsite();
     if (env.jobs === "inline") {
       if (!env.demo) startLawyeredRetryWorker();
+      if (!env.demo)
+        void import("./modules/finance/recovery.js").then((m) =>
+          m.startRecovery(),
+        );
       startNotificationWorker();
       startDriverEvents();
     }

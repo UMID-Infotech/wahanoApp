@@ -49,6 +49,8 @@ type Row = {
 type Data = {
   services: { code: string; name: string }[];
   defaults: Record<Scope, Values>;
+  commonTarget?: number | null;
+  nextTarget?: number | null;
   history: Row[];
   version: number;
   now: string;
@@ -65,7 +67,7 @@ type Data = {
 const labels: Record<string, string> = {
   agentPaise: "Agent per sale (₹)",
   franchisePaise: "Franchise per sale (₹)",
-  target: "Franchise monthly target",
+  target: "Franchise monthly target (all services)",
   aboveTargetPaise: "Franchise after target (₹)",
   spendPaise: "Eligible spend (₹)",
   coins: "Coins earned",
@@ -212,7 +214,9 @@ function Editor({
     .filter(
       (r) =>
         r.scope === scope &&
-        ((!reviewCommission && !r.serviceCode) || r.serviceCode === code),
+        (((scope !== "commission" || code === "SAFAR_SURAKSHA") &&
+          !r.serviceCode) ||
+          r.serviceCode === code),
     )
     .sort(
       (a, b) =>
@@ -225,9 +229,13 @@ function Editor({
     [busy, setBusy] = useState(false),
     [confirm, setConfirm] = useState(false),
     [error, setError] = useState("");
-  const unconfigured = reviewCommission && !active;
-  const initial: Values =
-    active?.values ?? (unconfigured ? {} : data.defaults[scope]);
+  const unconfigured = !active;
+  const initial: Values = {
+    ...active?.values,
+    ...(scope === "commission" && data.commonTarget
+      ? { target: data.commonTarget }
+      : {}),
+  };
   const emptyDraft = Object.fromEntries(
     Object.keys(data.defaults[scope]).map((key) => [key, ""]),
   );
@@ -238,14 +246,17 @@ function Editor({
         String(typeof v === "boolean" ? v : v / factor(k)),
       ]),
     );
-  const [draft, setDraft] = useState<Record<string, string>>(
-    unconfigured ? emptyDraft : fields(initial),
-  );
+  const [draft, setDraft] = useState<Record<string, string>>({
+    ...emptyDraft,
+    ...fields(initial),
+  });
   const values = Object.fromEntries(
     Object.entries(draft).map(([key, value]) => [
       key,
       key === "autoRedeem"
-        ? value === "true"
+        ? value === ""
+          ? null
+          : value === "true"
         : value === ""
           ? null
           : factor(key) === 100
@@ -253,7 +264,13 @@ function Editor({
             : Number(value),
     ]),
   );
-  const original = timing === "next" && future ? future.values : initial;
+  const scheduled: Values = {
+    ...(future?.values ?? initial),
+    ...(scope === "commission" && data.nextTarget
+      ? { target: data.nextTarget }
+      : {}),
+  };
+  const original = timing === "next" ? scheduled : initial;
   const changes = Object.keys(values).filter((k) => original[k] !== values[k]);
   const description = changes
     .map(
@@ -309,7 +326,7 @@ function Editor({
         </div>
         <p className="text-sm text-copy-600">
           {scope === "commission"
-            ? "Only verified paid sales qualify. Each franchise starts a new count on the 1st of every month. Agent rates stay flat."
+            ? "Rates apply to the selected service. The target applies across all services and resets on the 1st (IST). Only verified paid partner referrals with a configured rule count. The higher rate starts after the target. Agent rates stay flat."
             : scope === "wallet"
               ? "Shared across all services. Enter 0 for no minimum or no expiry."
               : "These settings apply when the review service is enabled."}
@@ -337,6 +354,9 @@ function Editor({
                   className={select}
                   onChange={(e) => setDraft({ ...draft, [k]: e.target.value })}
                 >
+                  <option value="" disabled>
+                    Select
+                  </option>
                   <option value="true">Enabled</option>
                   <option value="false">Disabled</option>
                 </select>
@@ -346,6 +366,9 @@ function Editor({
                   type="number"
                   min={
                     [
+                      "agentPaise",
+                      "franchisePaise",
+                      "aboveTargetPaise",
                       "minCoins",
                       "expiryMonths",
                       "visibilityMinutes",
@@ -375,14 +398,11 @@ function Editor({
               value={timing}
               onChange={(e) => {
                 const v = e.target.value;
-                if (future)
-                  setDraft(
-                    v === "next"
-                      ? fields(future.values)
-                      : unconfigured
-                        ? emptyDraft
-                        : fields(initial),
-                  );
+                if (future || scope === "commission")
+                  setDraft({
+                    ...emptyDraft,
+                    ...fields(v === "next" ? scheduled : initial),
+                  });
                 setTiming(v);
               }}
             >

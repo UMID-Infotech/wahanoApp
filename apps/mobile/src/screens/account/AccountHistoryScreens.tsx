@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { checkPayment } from "../../api/paymentRequests";
 import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
 import {
@@ -233,6 +235,44 @@ export function MyPurchaseScreen() {
     </AccountPage>
   );
 }
+function PaymentCheck({
+  orderId,
+  refresh,
+}: {
+  orderId: string;
+  refresh: () => Promise<void>;
+}) {
+  const [checking, setChecking] = useState(false);
+  const [note, setNote] = useState("");
+  async function check() {
+    if (checking) return;
+    setChecking(true);
+    try {
+      const result = await checkPayment(orderId);
+      setNote(result.message);
+      await refresh();
+    } catch {
+      setNote(
+        "Unable to verify yet. Do not pay again if debited. Try checking later.",
+      );
+    } finally {
+      setChecking(false);
+    }
+  }
+  return (
+    <View style={{ gap: 8 }}>
+      <AppText size="sm">
+        {note || "If money was debited, do not pay again."}
+      </AppText>
+      <Button
+        variant="light"
+        label={checking ? "Verifying…" : "Check Payment Status"}
+        disabled={checking}
+        onPress={() => void check()}
+      />
+    </View>
+  );
+}
 export function PaymentHistoryScreen() {
   const state = useAccountData(fetchPurchaseHistory);
   const payments = state.data?.payments ?? [];
@@ -250,6 +290,16 @@ export function PaymentHistoryScreen() {
           <Detail title="Order ID" value={p.orderId} />
           <Detail title="Payment ID" value={p.paymentId} />
           <Detail title="Confirmed on" value={date(p.confirmedAt)} />
+          {p.orderId?.startsWith("order_") &&
+            [
+              "pending",
+              "cancelled",
+              "dismissed",
+              "failed",
+              "unverified",
+            ].includes(p.status) && (
+              <PaymentCheck orderId={p.orderId} refresh={state.refresh} />
+            )}
         </Card>
       ))}
     </AccountPage>

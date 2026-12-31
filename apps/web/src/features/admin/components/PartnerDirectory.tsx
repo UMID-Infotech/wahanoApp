@@ -43,7 +43,7 @@ import {
   type AgentRole,
   type AgentStatus,
 } from "@/shared/api/agentService";
-import { ROLE_LABELS, type UserStatus } from "@/shared/types/auth";
+import { ROLE_LABELS } from "@/shared/types/auth";
 
 interface Filters {
   status: "all" | AgentStatus;
@@ -62,13 +62,6 @@ const STATUS_FILTER_OPTIONS: Array<{
   { value: "active", label: "Active" },
   { value: "inactive", label: "Inactive" },
 ];
-
-const STATUS_BADGE_CLASS: Record<UserStatus, string> = {
-  active: "border-success-300 bg-success-50 text-success-800",
-  inactive: "border-danger-300 bg-danger-50 text-danger-800",
-  pending: "border-warning-300 bg-warning-50 text-warning-800",
-  suspended: "border-danger-300 bg-danger-50 text-danger-800",
-};
 
 // Same look as the Input component, for a native <select>
 const selectClass =
@@ -245,9 +238,16 @@ export function PartnerDirectory({ role }: { role: AgentRole }) {
             Inactive: visibleAgents.length - active,
             Sales: summary.count,
             Revenue: formatRupees(summary.revenue),
-            Earned: formatRupees(summary.earned),
+            [summary.unresolved ? "Known earnings" : "Earned"]: formatRupees(
+              summary.earned,
+            ),
+            ...(summary.unresolved
+              ? { "Unresolved commissions": summary.unresolved }
+              : {}),
             Paid: formatRupees(summary.paid),
-            Unpaid: formatRupees(summary.unpaid),
+            Unpaid: summary.unresolved
+              ? "Pending"
+              : formatRupees(summary.unpaid),
           }}
         />
       )}
@@ -446,7 +446,11 @@ export function PartnerDirectory({ role }: { role: AgentRole }) {
                               {formatRupees(
                                 totals(report.grouped.get(a._id) ?? []).earned,
                               )}{" "}
-                              earned
+                              {report.grouped
+                                .get(a._id)
+                                ?.some((s) => s.commission == null)
+                                ? "known · commission pending"
+                                : "earned"}
                             </p>
                           )}
                         </div>

@@ -114,3 +114,42 @@ test("review subscription prices use canonical active tiers, without cost or ina
     [],
   );
 });
+
+test("Review content is independent of technical rate identity; generic service price comes from master", async () => {
+  const { safarCommercial } =
+    await import("../server/modules/services/publicOffers.ts");
+  const review = {
+    _id: "s",
+    code: "REVIEW_RATING",
+    commercePlanId: "rate",
+    isActive: true,
+    webVisible: true,
+    mobileVisible: true,
+    pricePaise: 50000,
+    gstPercent: 18,
+    validityDays: 365,
+  };
+  const content = {
+    _id: "content",
+    serviceId: "s",
+    serviceCode: "REVIEW_RATING",
+    status: "active",
+    price: { amount: 1, totalAmount: 1 },
+    validityDays: 7,
+  };
+  assert.deepEqual(publicOffers(review, [content], "mobile"), [content]);
+  const generic = { ...review, code: "CHALLAN_PAY", commercePlanId: undefined };
+  assert.equal(safarCommercial(generic, content).price.totalAmount, 590);
+  assert.equal(safarCommercial(generic, content).validityDays, 365);
+  assert.equal(content.price.amount, 1);
+  assert.equal(
+    safarCommercial({ ...generic, pricePaise: undefined }, content).price
+      .isPlaceholder,
+    true,
+  );
+  assert.equal(
+    safarCommercial({ ...generic, pricePaise: undefined }, content).price
+      .totalAmount,
+    undefined,
+  );
+});

@@ -4,7 +4,33 @@ import { useEffect, useRef, useState } from "react";
 
 // Section text (eyebrow / title / description) and the category tabs stay in this JSON.
 // The videos themselves now come from the database.
-import educationData from "@/shared/data/education.json";
+const educationData = {
+  eyebrow: {
+    hinglish: "LEARN / EDUCATION",
+    hi: "जानें / समझें",
+    en: "LEARN / EDUCATION",
+  },
+  title: {
+    hinglish: "Janiye Safar Suraksha ke baare mein",
+    hi: "जानिए सफर सुरक्षा के बारे में",
+    en: "Learn About Safar Suraksha",
+  },
+  description: {
+    hinglish: "Chhoti chhoti videos mein, aapke bade sawaalon ke simple jawab.",
+    hi: "छोटी-छोटी वीडियो में, आपके बड़े सवालों के आसान जवाब।",
+    en: "Simple answers to your important questions through short videos.",
+  },
+  categories: [
+    {
+      id: "all",
+      label: {
+        hinglish: "All Episodes",
+        hi: "सभी एपिसोड",
+        en: "All Episodes",
+      },
+    },
+  ],
+};
 import { useEducationCategories } from "@/shared/hooks/useEducationCategories";
 import { useSafarSurakshaText } from "@/features/website/safar-suraksha/i18n/useSafarSurakshaText";
 import {

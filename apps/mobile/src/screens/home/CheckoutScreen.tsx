@@ -1,3 +1,4 @@
+import { checkPayment } from "../../api/paymentRequests";
 import { useEffect, useRef, useState } from "react";
 import {
   ScrollView,
@@ -21,7 +22,6 @@ import RazorpayModal from "../../components/payments/RazorpayModal";
 import type { GatewayEvent } from "../../components/payments/gatewayBridge";
 import {
   beginPurchase,
-  dismissPurchase,
   previewPurchase,
   saveCheckoutContact,
   validQuote,
@@ -60,7 +60,7 @@ export default function CheckoutScreen({
   const service = data[0];
   const rate = service?.reviewPlans?.find((p) => p.id === plan);
   const safar =
-    service?.code === "SAFAR_SURAKSHA"
+    service?.combo || service?.code === "SAFAR_SURAKSHA"
       ? service.plans.find((p) => p.slug === plan)
       : undefined;
   const offer =
@@ -200,8 +200,13 @@ export default function CheckoutScreen({
                   <PurchaseForm
                     key={user.id + ":" + plan}
                     user={user}
-                    serviceSlug={service.slug}
-                    kind={service.code === "REVIEW_RATING" ? "review" : "safar"}
+                    combo={service.combo}
+                    kind={
+                      service.code === "REVIEW_RATING" ||
+                      (service.combo && !service.combo.safar)
+                        ? "review"
+                        : "safar"
+                    }
                     planId={rate?.id ?? safar?._id ?? ""}
                     planName={
                       rate?.name ??
@@ -352,20 +357,23 @@ function PriceRow({
   );
 }
 function PurchaseForm({
+  combo,
   user,
   kind,
   planId,
   planName,
-  serviceSlug,
 }: {
   user: SessionUser;
-  serviceSlug: string;
+
+  combo?: { safar: boolean; includes: string[] };
   kind: "safar" | "review";
   planId: string;
   planName: string;
 }) {
   const router = useRouter();
-  const consent = usePaymentConsent({ slug: serviceSlug });
+  const consent = usePaymentConsent(
+    kind === "safar" ? "SAFAR_SURAKSHA" : "REVIEW_RATING",
+  );
   const names = user.name === "Driver" ? [] : user.name.trim().split(/\s+/);
   const [driver, setDriver] = useState<DriverDetails>({
     firstName: names[0] || "",
@@ -467,7 +475,7 @@ function PurchaseForm({
     if (!quoted || attempt || proof || receipt || unknown || !consent.checked)
       return;
     await run(async () => {
-      await consent.requireCurrent();
+      const termsAcceptance = await consent.requireCurrent();
       if (
         quoted.quote.total > 0 &&
         !__DEV__ &&
@@ -475,13 +483,22 @@ function PurchaseForm({
       )
         throw new Error("Secure payment origin is not configured.");
       try {
-        const result = await beginPurchase(quoted.input, quoted.quote);
+        const result = await beginPurchase(
+          quoted.input,
+          quoted.quote,
+          termsAcceptance,
+        );
         if ("receipt" in result) setReceipt(result.receipt);
         else {
           setAttempt(result.attempt);
           setGatewayOpen(true);
         }
       } catch (e) {
+        // Terms rejection happens before order creation. Keep the quote available for re-acceptance.
+        if (e instanceof ApiError && e.status === 412) {
+          void consent.refresh();
+          throw e;
+        }
         // A free purchase or gateway-order response can be lost after backend commit.
         if (
           quoted.quote.total > 0 &&
@@ -518,38 +535,32 @@ function PurchaseForm({
       await confirm(active, event.proof);
       return;
     }
+    await checkOriginal(active);
+  }
+  async function checkOriginal(active: PaymentAttempt) {
+    setGatewayOpen(false);
+    setFailedAttempt(true);
     await run(async () => {
-      if (event.type === "failed") {
-        setFailedAttempt(true);
-        if (
-          !event.paymentId ||
-          !(await dismissPurchase(active, event.paymentId))
-        ) {
-          setMessage(
-            "Payment status could not be confirmed. Do not pay again. Check this order with support.",
-          );
-          return;
+      setMessage("Verifying your payment. Do not pay again.");
+      try {
+        const result = await checkPayment(active.order.orderId);
+        if (result.status === "open" && !proof) setFailedAttempt(false);
+        if (result.status === "confirmed") {
+          setReceipt({ providerPending: active.input.kind === "safar" });
+          setAttempt(undefined);
+          setProof(undefined);
+        } else if (result.status === "failed") {
+          setQuoted(undefined);
+          setAttempt(undefined);
+          setProof(undefined);
+          setFailedAttempt(false);
         }
-      } else {
-        setFailedAttempt(true);
-        const released = await dismissPurchase(active);
-        if (!released) {
-          setMessage(
-            "Payment status could not be confirmed. Check the order reference.",
-          );
-          return;
-        }
+        setMessage(result.message);
+      } catch {
+        setMessage(
+          "Payment confirmation pending. Do not pay again. You can close this screen and check Payment History later.",
+        );
       }
-      setAttempt(undefined);
-      setQuoted(undefined);
-      setFailedAttempt(false);
-      setMessage(
-        event.type === "failed"
-          ? "Payment failed. Review your total to try again."
-          : event.type === "dismiss"
-            ? "Payment cancelled."
-            : "Razorpay could not open. Review your total to retry.",
-      );
     });
   }
   const prefill = {
@@ -643,144 +654,230 @@ function PurchaseForm({
           </>
         )}
       </View>
-      <View style={styles.card}>
-        <View style={styles.inline}>
-          <AppIcon name="pricetag-outline" color={colors.heading} size={23} />
-          <AppText size="lg" weight="bold" color={colors.heading}>
-            Coupon & referral
-          </AppText>
-        </View>
-        <View style={styles.inline}>
+      {combo ? (
+        <View style={styles.card}>
+          <AppText weight="bold">Included services</AppText>
+          {combo.includes.map((name, i) => (
+            <AppText key={i}>{name}</AppText>
+          ))}
+          <AppText>Coupon &amp; referral</AppText>
           <TextInput
             value={coupon}
             onChangeText={editCoupon}
-            editable={!formLocked}
+            editable={!busy}
             autoCapitalize="characters"
             placeholder="Enter code (optional)"
             placeholderTextColor={colors.copy[400]}
-            style={[styles.input, { flex: 1 }]}
-            accessibilityLabel="Coupon code"
+            style={styles.input}
+            accessibilityLabel="Combo coupon code"
           />
+          <AppText>
+            Check the final amount on the next screen before paying.
+          </AppText>
           <Button
-            label="Apply"
-            disabled={!coupon || formLocked}
-            variant="dark"
-            onPress={() => void preview()}
+            label="Continue to payment"
+            disabled={busy}
+            onPress={() =>
+              void run(async () => {
+                const { billRoute, startCombo } =
+                  await import("../../api/paymentRequests");
+                const { id } = await startCombo(
+                  planId,
+                  combo.safar ? driver : undefined,
+                  coupon,
+                );
+                router.replace(billRoute(id));
+              })
+            }
           />
+          {!!message && (
+            <AppText accessibilityRole="alert" color={colors.danger}>
+              {message}
+            </AppText>
+          )}
         </View>
-        {quoted && !!coupon && (
-          <AppText
-            size="sm"
-            color={quoted.quote.couponApplied ? colors.link : colors.copy[700]}
-          >
-            {quoted.quote.couponApplied
-              ? "Coupon applied"
-              : "No additional coupon discount applied"}
-          </AppText>
-        )}
-      </View>
-      <View style={styles.card}>
-        <View style={styles.inline}>
-          <AppIcon name="receipt-outline" color={colors.heading} size={23} />
-          <AppText size="lg" weight="bold" color={colors.heading}>
-            Price summary
-          </AppText>
-        </View>
-        {quoted ? (
-          <>
-            <PriceRow label="Plan price" amount={quoted.quote.subtotal} />
-            <PriceRow
-              label="Discount"
-              amount={quoted.quote.discount}
-              reduction
-            />
-            <PriceRow
-              label="Wallet benefit"
-              amount={quoted.quote.wallet}
-              reduction
-            />
-            <PriceRow label="GST" amount={quoted.quote.gst} />
-            <View style={[styles.priceRow, styles.total]}>
-              <AppText weight="bold" color={colors.heading}>
-                Total payable
-              </AppText>
-              <AppText size="xl" weight="bold" color={colors.heading}>
-                {money(quoted.quote.total)}
+      ) : (
+        <>
+          <View style={styles.card}>
+            <View style={styles.inline}>
+              <AppIcon
+                name="pricetag-outline"
+                color={colors.heading}
+                size={23}
+              />
+              <AppText size="lg" weight="bold" color={colors.heading}>
+                Coupon & referral
               </AppText>
             </View>
-          </>
-        ) : (
-          <AppText size="sm" color={colors.copy[700]}>
-            Review your final amount, including eligible discounts, wallet
-            benefit and GST.
-          </AppText>
-        )}
-        {quoted && !proof && !receipt && !unknown && !failedAttempt && (
-          <PaymentConsent consent={consent} disabled={busy || gatewayOpen} />
-        )}
-        {proof && attempt ? (
-          <Button
-            fullWidth
-            label={busy ? "Verifying payment…" : "Retry payment confirmation"}
-            disabled={busy}
-            onPress={() => void confirm(attempt, proof)}
-          />
-        ) : attempt ? (
-          <>
-            <AppText size="sm">
-              Order reference: {attempt.order.orderId}
-            </AppText>
-            <AppText size="sm" color={colors.danger}>
-              If money was debited, do not pay again.
-            </AppText>
-            {!failedAttempt && (
+            <View style={styles.inline}>
+              <TextInput
+                value={coupon}
+                onChangeText={editCoupon}
+                editable={!formLocked}
+                autoCapitalize="characters"
+                placeholder="Enter code (optional)"
+                placeholderTextColor={colors.copy[400]}
+                style={[styles.input, { flex: 1 }]}
+                accessibilityLabel="Coupon code"
+              />
               <Button
-                fullWidth
-                label="Return to same Razorpay order"
-                disabled={busy || !consent.checked}
-                onPress={() => {
-                  if (!consent.checked) return;
-                  void run(async () => {
-                    await consent.requireCurrent();
-                    setGatewayOpen(true);
-                  });
-                }}
+                label="Apply"
+                disabled={!coupon || formLocked}
+                variant="dark"
+                onPress={() => void preview()}
+              />
+            </View>
+            {quoted && !!coupon && (
+              <AppText
+                size="sm"
+                color={
+                  quoted.quote.couponApplied ? colors.link : colors.copy[700]
+                }
+              >
+                {quoted.quote.couponApplied
+                  ? "Coupon applied"
+                  : quoted.quote.referralRecorded
+                    ? "Referral applied. Your existing discount is retained."
+                    : "No additional coupon discount applied"}
+              </AppText>
+            )}
+          </View>
+          <View style={styles.card}>
+            <View style={styles.inline}>
+              <AppIcon
+                name="receipt-outline"
+                color={colors.heading}
+                size={23}
+              />
+              <AppText size="lg" weight="bold" color={colors.heading}>
+                Price summary
+              </AppText>
+            </View>
+            {quoted ? (
+              <>
+                <PriceRow label="Plan price" amount={quoted.quote.subtotal} />
+                <PriceRow
+                  label="Discount"
+                  amount={quoted.quote.discount}
+                  reduction
+                />
+                <PriceRow
+                  label="Wallet benefit"
+                  amount={quoted.quote.wallet}
+                  reduction
+                />
+                <PriceRow label="GST" amount={quoted.quote.gst} />
+                <View style={[styles.priceRow, styles.total]}>
+                  <AppText weight="bold" color={colors.heading}>
+                    Total payable
+                  </AppText>
+                  <AppText size="xl" weight="bold" color={colors.heading}>
+                    {money(quoted.quote.total)}
+                  </AppText>
+                </View>
+              </>
+            ) : (
+              <AppText size="sm" color={colors.copy[700]}>
+                Review your final amount, including eligible discounts, wallet
+                benefit and GST.
+              </AppText>
+            )}
+            {quoted && !proof && !receipt && !unknown && !failedAttempt && (
+              <PaymentConsent
+                consent={consent}
+                disabled={busy || gatewayOpen}
               />
             )}
-          </>
-        ) : unknown ? (
-          <AppText color={colors.danger} size="sm" weight="semibold">
-            Order confirmation is uncertain. Do not start another purchase
-            before checking your payment with support.
-          </AppText>
-        ) : (
-          <Button
-            fullWidth
-            label={
-              busy
-                ? "Please wait…"
-                : quoted
-                  ? quoted.quote.total
-                    ? "Pay " + money(quoted.quote.total)
-                    : "Confirm purchase"
-                  : "Review total"
-            }
-            disabled={busy || (!!quoted && !consent.checked)}
-            onPress={() => void (quoted ? pay() : preview())}
-          />
-        )}
-        <View style={[styles.inline, { justifyContent: "center" }]}>
-          <AppIcon name="lock-closed-outline" color={colors.link} size={16} />
-          <AppText size="xs" color={colors.copy[700]}>
-            Secure payment via Razorpay
-          </AppText>
-        </View>
-        {!!message && (
-          <AppText accessibilityRole="alert" size="sm" color={colors.danger}>
-            {message}
-          </AppText>
-        )}
-      </View>
+            {attempt && !gatewayOpen && (
+              <>
+                <Button
+                  fullWidth
+                  label={busy ? "Checking…" : "Check Payment Status"}
+                  disabled={busy}
+                  onPress={() => void checkOriginal(attempt)}
+                />
+                <Button
+                  variant="light"
+                  label="Payment History"
+                  onPress={() => router.push("/payment-history")}
+                />
+              </>
+            )}
+            {proof && attempt ? (
+              <Button
+                fullWidth
+                label={
+                  busy ? "Verifying payment…" : "Retry payment confirmation"
+                }
+                disabled={busy}
+                onPress={() => void confirm(attempt, proof)}
+              />
+            ) : attempt ? (
+              <>
+                <AppText size="sm">
+                  Order reference: {attempt.order.orderId}
+                </AppText>
+                <AppText size="sm" color={colors.danger}>
+                  If money was debited, do not pay again.
+                </AppText>
+                {!failedAttempt && (
+                  <Button
+                    fullWidth
+                    label="Return to same Razorpay order"
+                    disabled={busy || !consent.checked}
+                    onPress={() => {
+                      if (!consent.checked) return;
+                      void run(async () => {
+                        await consent.requireCurrent();
+                        setGatewayOpen(true);
+                      });
+                    }}
+                  />
+                )}
+              </>
+            ) : unknown ? (
+              <AppText color={colors.danger} size="sm" weight="semibold">
+                Order confirmation is uncertain. Do not start another purchase
+                before checking your payment with support.
+              </AppText>
+            ) : (
+              <Button
+                fullWidth
+                label={
+                  busy
+                    ? "Please wait…"
+                    : quoted
+                      ? quoted.quote.total
+                        ? "Pay " + money(quoted.quote.total)
+                        : "Confirm purchase"
+                      : "Review total"
+                }
+                disabled={busy || (!!quoted && !consent.checked)}
+                onPress={() => void (quoted ? pay() : preview())}
+              />
+            )}
+            <View style={[styles.inline, { justifyContent: "center" }]}>
+              <AppIcon
+                name="lock-closed-outline"
+                color={colors.link}
+                size={16}
+              />
+              <AppText size="xs" color={colors.copy[700]}>
+                Secure payment via Razorpay
+              </AppText>
+            </View>
+            {!!message && (
+              <AppText
+                accessibilityRole="alert"
+                size="sm"
+                color={colors.danger}
+              >
+                {message}
+              </AppText>
+            )}
+          </View>
+        </>
+      )}
       {gatewayOpen && attempt && (
         <RazorpayModal
           key={attempt.order.orderId}
@@ -789,8 +886,7 @@ function PurchaseForm({
           prefill={prefill}
           onResult={(e) => void result(e)}
           onInterrupted={() => {
-            setGatewayOpen(false);
-            setMessage("Payment status unknown. Do not create another order.");
+            void checkOriginal(attempt);
           }}
         />
       )}

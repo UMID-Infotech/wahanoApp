@@ -31,6 +31,7 @@ export interface AdminCoupon extends Settings {
 
   agent: CouponAgent | null; // null = admin coupon
   uses: number; // orders that used the coupon
+  unresolved: number;
   totalEarned: number; // verified commission earned
   createdAt: string;
   updatedAt: string;

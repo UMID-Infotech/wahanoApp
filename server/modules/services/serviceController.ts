@@ -1,28 +1,31 @@
 import {
   integration,
   integrationOptions,
+  registeredAdapter,
+  configuredServiceType,
   validBinding,
 } from "../finance/paymentController.js";
 import { Rules } from "../operations/models.js";
 import type { RequestHandler } from "express";
 import { validIcon } from "./serviceIcons.js";
-import { publicOffers, publicReviewRates } from "./publicOffers.js";
-import Service, { defaults, visible, serviceKind } from "./Service.js";
+import {
+  publicOffers,
+  publicReviewRates,
+  safarCommercial,
+} from "./publicOffers.js";
+import Service, { visible } from "./Service.js";
 import mongoose from "mongoose";
 import { ROLES } from "../../constants/roles.js";
-const isBuiltIn = (code: string) => defaults.some((item) => item.code === code);
 function adminService(s: InstanceType<typeof Service>) {
-  const serviceType =
-    serviceKind(s.code, s.serviceType) ??
-    (s.badgeRequests ? "wahano" : undefined);
+  const serviceType = configuredServiceType(s);
   return {
     ...s.toObject(),
     serviceType,
-    builtIn: isBuiltIn(s.code),
     integration: integration({
       code: s.code,
       serviceType,
       badgeRequests: s.badgeRequests,
+      activationWorkflow: s.activationWorkflow,
     }),
   };
 }
@@ -41,9 +44,52 @@ export const listServices =
           .json({ success: false, message: "Service slug required." });
         return;
       }
-      const service = await Service.findOne({ ...visible(true), slug });
+      const service = await Service.findOne({ ...visible(true), slug }).select(
+        "+costPaise",
+      );
       if (!service) {
         res.json({ success: true, services: [] });
+        return;
+      }
+      if (service.serviceType === "combo") {
+        const { comboPage } = await import("./combo.js");
+        const { default: Plan } =
+          await import("../safar-suraksha/SafarSurakshaPlan.js");
+        const page = await comboPage(service);
+        const candidates = await Plan.find({
+          serviceCode: service.code,
+          status: "active",
+        })
+          .select(
+            "serviceId serviceCode status slug featured image media name tagline summary longDescription highlights benefits price validityDays",
+          )
+          .sort({ createdAt: 1 });
+        const content = publicOffers(service, candidates, "mobile")[0];
+        // Checkout still uses the combo service's identity, not the public
+        // content document ID. Its existing commercial and activation logic stays intact.
+        if (content && page.plans[0]) {
+          const technical = page.plans[0];
+          const publicContent = safarCommercial(service, content.toJSON());
+          res.json({
+            success: true,
+            services: [
+              {
+                ...page,
+                plans: [
+                  {
+                    ...publicContent,
+                    _id: technical._id,
+                    slug: technical.slug,
+                    validityDays: technical.validityDays,
+                    price: { ...publicContent.price, ...technical.price },
+                  },
+                ],
+              },
+            ],
+          });
+          return;
+        }
+        res.json({ success: true, services: [page] });
         return;
       }
       const { default: Plan } =
@@ -81,7 +127,7 @@ export const listServices =
             purchaseEnabled: service.purchaseEnabled,
             reviewPlans: publicReviewRates(service, reviewRates, "mobile"),
             plans: publicOffers(service, candidates, "mobile").map((plan) => {
-              const content = plan.toJSON();
+              const content = safarCommercial(service, plan.toJSON());
               // Older apps must not display a stale generic content price as a subscription offer.
               return service.code === "REVIEW_RATING"
                 ? {
@@ -96,7 +142,9 @@ export const listServices =
       return;
     }
     const services = await Service.find(
-      admin ? {} : visible(req.query["channel"] === "mobile"),
+      admin
+        ? { archived: { $ne: true } }
+        : visible(req.query["channel"] === "mobile"),
     )
       .select(admin ? "+costPaise +externalServiceId" : "-costPaise")
       .sort({
@@ -170,7 +218,7 @@ export const listServices =
           ...service.toObject(),
           reviewPlans: publicReviewRates(service, reviewRates, "web"),
           plans: publicOffers(service, plans).map((plan) => {
-            const content = plan.toJSON();
+            const content = safarCommercial(service, plan.toJSON());
             return service.code === "REVIEW_RATING"
               ? { ...content, price: { ...content.price, isPlaceholder: true } }
               : content;
@@ -181,27 +229,7 @@ export const listServices =
     }
     res.json({
       success: true,
-      ...(admin
-        ? {
-            integrationOptions,
-            builtInTemplates:
-              req.user?.role === ROLES.ADMIN
-                ? defaults
-                    .filter(
-                      (template) =>
-                        !services.some((s) => s.code === template.code),
-                    )
-                    .map(({ code, slug, name, displayOrder }) => ({
-                      code,
-                      slug,
-                      name,
-                      displayOrder,
-                      serviceType: serviceKind(code),
-                      integration: integration({ code }),
-                    }))
-                : [],
-          }
-        : {}),
+      ...(admin ? { integrationOptions } : {}),
       services: admin ? services.map(adminService) : services,
     });
   };
@@ -224,7 +252,8 @@ export const saveService: RequestHandler = async (req, res) => {
     ) ||
     ((!id || code !== undefined) && typeof code !== "string") ||
     typeof isActive !== "boolean" ||
-    !Number.isSafeInteger(displayOrder)
+    !Number.isSafeInteger(displayOrder) ||
+    displayOrder < 0
   ) {
     res
       .status(400)
@@ -248,9 +277,9 @@ export const saveService: RequestHandler = async (req, res) => {
       flags[key] = req.body[key];
     }
     const current = id
-      ? await Service.findById(id).select("+externalServiceId")
+      ? await Service.findById(id).select("+externalServiceId +costPaise")
       : null;
-    if (id && !current) {
+    if (id && (!current || current.archived)) {
       res.status(404).json({ message: "Service not found." });
       return;
     }
@@ -277,45 +306,32 @@ export const saveService: RequestHandler = async (req, res) => {
       res.status(400).json({ message: "Enter a valid service code." });
       return;
     }
-    const template = defaults.find((item) => item.code === nextCode);
-    const templateCode = req.body.templateCode;
-    const creatingBuiltIn = !current && !!template && templateCode === nextCode;
+    const existingAdapter = current && registeredAdapter(current.code);
+    const adapter = registeredAdapter(nextCode);
+    // The payment/ride routes use these stable identifiers; never rebind an
+    // existing service to a different adapter or break a public service URL.
     if (
-      templateCode !== undefined &&
-      (!creatingBuiltIn || req.user?.role !== ROLES.ADMIN)
-    ) {
-      res.status(req.user?.role !== ROLES.ADMIN ? 403 : 400).json({
-        message:
-          "Only the owner admin can explicitly add a missing built-in service.",
-      });
-      return;
-    }
-    const builtin = (current && isBuiltIn(current.code)) || creatingBuiltIn;
-    if (
-      (current &&
-        builtin &&
-        (current.slug !== slug || current.code !== nextCode)) ||
-      (!builtin && isBuiltIn(nextCode)) ||
-      (creatingBuiltIn && slug !== template?.slug)
+      current &&
+      (existingAdapter || adapter) &&
+      (current.code !== nextCode || (existingAdapter && current.slug !== slug))
     ) {
       res
         .status(409)
-        .json({ message: "This service code or URL is reserved." });
+        .json({ message: "Keep the identity of an integrated service." });
       return;
     }
-    if (creatingBuiltIn) {
-      if (isActive || flags.purchaseEnabled === true) {
-        res
-          .status(400)
-          .json({
-            message:
-              "Create the built-in service inactive with purchases disabled; activate it separately.",
-          });
-        return;
-      }
-      flags.purchaseEnabled = false;
-      flags.webVisible ??= false;
-      flags.mobileVisible ??= false;
+    if (!current && adapter && req.user?.role !== ROLES.ADMIN) {
+      res.status(403).json({
+        message: "Only an admin can configure a deployed integration.",
+      });
+      return;
+    }
+    if (!current && adapter && isActive) {
+      res.status(400).json({
+        message:
+          "Create the integrated service inactive before connecting its activation record.",
+      });
+      return;
     }
     if (
       current &&
@@ -327,17 +343,23 @@ export const saveService: RequestHandler = async (req, res) => {
       });
       return;
     }
-    if (
-      builtin &&
-      ["pricePaise", "costPaise", "validityDays", "gstPercent"].some(
-        (k) => req.body[k] !== undefined,
-      )
-    ) {
-      res.status(400).json({ message: "Select a plan to update its pricing." });
-      return;
+    if (current && current.code !== nextCode) {
+      const { default: Plan } =
+        await import("../safar-suraksha/SafarSurakshaPlan.js");
+      if (
+        await Plan.exists({
+          $or: [{ serviceId: current._id }, { serviceCode: current.code }],
+        })
+      ) {
+        res.status(409).json({
+          message:
+            "Existing public content references this service code. Keep the existing code.",
+        });
+        return;
+      }
     }
     const pricing: Record<string, number> = {};
-    if (!builtin) {
+    {
       for (const key of [
         "pricePaise",
         "costPaise",
@@ -367,15 +389,14 @@ export const saveService: RequestHandler = async (req, res) => {
       }
     }
     const serviceType =
-      req.body.serviceType ??
-      (current && serviceKind(current.code, current.serviceType));
+      req.body.serviceType ?? (current && configuredServiceType(current));
     const externalServiceId =
       serviceType === "third_party"
         ? (req.body.externalServiceId ?? current?.externalServiceId ?? "")
         : "";
     if (
-      !["third_party", "wahano"].includes(serviceType) ||
-      (builtin && serviceType !== serviceKind(nextCode)) ||
+      !["third_party", "wahano", "combo"].includes(serviceType) ||
+      (adapter && serviceType !== adapter.kind) ||
       typeof externalServiceId !== "string" ||
       externalServiceId.trim().length > 100
     ) {
@@ -387,41 +408,140 @@ export const saveService: RequestHandler = async (req, res) => {
     }
     const badgeRequests =
       flags.badgeRequests ?? current?.badgeRequests ?? false;
-    if (
-      (creatingBuiltIn &&
-        req.body.integration !==
-          integration({ code: nextCode, serviceType })) ||
-      !validBinding(
-        { code: nextCode, serviceType, badgeRequests },
-        req.body.integration,
-      )
-    ) {
+    const binding = {
+      code: nextCode,
+      serviceType,
+      badgeRequests,
+      ...(current && adapter
+        ? { activationWorkflow: current.activationWorkflow }
+        : {}),
+    };
+    const workflow = integration(binding);
+    if (!validBinding(binding, req.body.integration)) {
       res
         .status(400)
         .json({ message: "Choose a supported integration for this service." });
       return;
     }
     if (
-      !builtin &&
+      !adapter &&
       serviceType === "third_party" &&
-      (req.body.purchaseEnabled ?? current?.purchaseEnabled ?? false) &&
-      !integration({ code: nextCode, serviceType })
+      req.body.purchaseEnabled === true &&
+      !workflow
     ) {
       res.status(400).json({
         message: "New purchases require an enabled third-party integration.",
       });
       return;
     }
+    // Retain the stored flag for existing checkout clients. Availability controls sales.
+    flags.purchaseEnabled =
+      isActive &&
+      !(flags.comingSoon ?? current?.comingSoon) &&
+      (serviceType !== "third_party" || !!workflow);
     if (
-      !current &&
-      serviceType === "third_party" &&
-      flags.purchaseEnabled === undefined
-    )
-      flags.purchaseEnabled = false;
+      current &&
+      (current.serviceType === "combo") !== (serviceType === "combo")
+    ) {
+      res.status(400).json({
+        message: "Create a new service to change between individual and combo.",
+      });
+      return;
+    }
+    const items =
+      serviceType === "combo"
+        ? (req.body.comboItems ?? current?.comboItems)
+        : undefined;
+    if (serviceType === "combo") {
+      const { resolveItems } = await import("./combo.js");
+      try {
+        await resolveItems(items, false);
+      } catch (e) {
+        res
+          .status(400)
+          .json({ message: e instanceof Error ? e.message : "Invalid combo." });
+        return;
+      }
+    }
+    if (
+      await Service.exists({
+        displayOrder,
+        archived: { $ne: true },
+        ...(id ? { _id: { $ne: id } } : {}),
+      })
+    ) {
+      res.status(409).json({
+        message:
+          "This display order is already in use. Choose a different number.",
+      });
+      return;
+    }
+    let commercePlanId = current?.commercePlanId;
+    const complete = [
+      "pricePaise",
+      "costPaise",
+      "gstPercent",
+      "validityDays",
+    ].every((k) => pricing[k] != null);
+    if (adapter && Object.keys(pricing).length && !complete) {
+      res.status(400).json({ message: "Enter all commercial terms." });
+      return;
+    }
+    if (adapter && workflow && complete && current && !commercePlanId) {
+      if (adapter.workflow === "lawyered") {
+        const { default: Plan } =
+          await import("../safar-suraksha/SafarSurakshaPlan.js");
+        const filter = {
+          serviceCode: { $in: [current.code, null] },
+          $or: [{ serviceId: current._id }, { serviceId: null }],
+        };
+        const active = await Plan.find({ ...filter, status: "active" })
+          .select("_id")
+          .limit(2);
+        const candidates = active.length
+          ? active
+          : await Plan.find(filter).select("_id").limit(2);
+        if (candidates.length > 1) {
+          res
+            .status(409)
+            .json({
+              message:
+                "Multiple provider-linked plans; reconcile before saving. Existing links were not changed.",
+            });
+          return;
+        }
+        // The master may be configured before its first public content record.
+        // Checkout still requires an active provider-linked plan.
+        commercePlanId = candidates[0]?._id;
+      } else {
+        const { Plan } = await import("../reviews/models.js");
+        const candidates = await Plan.find({ service: current._id })
+          .select("_id active")
+          .limit(2);
+        if (candidates.length > 1) {
+          res.status(409).json({
+            message: "Multiple subscription records; reconcile before saving.",
+          });
+          return;
+        }
+        if (candidates[0] && !candidates[0].active) {
+          res.status(409).json({
+            message:
+              "An inactive technical subscription record already exists. Reconcile its availability before saving; no duplicate created.",
+          });
+          return;
+        }
+        commercePlanId = candidates[0]?._id ?? current._id;
+      }
+    }
     const fields = {
+      archived: false,
+      ...(items ? { comboItems: items } : {}),
       serviceType,
+      activationWorkflow: workflow,
       externalServiceId: externalServiceId.trim(),
       ...pricing,
+      ...(commercePlanId ? { commercePlanId } : {}),
       code: nextCode,
       ...flags,
       name,
@@ -433,18 +553,14 @@ export const saveService: RequestHandler = async (req, res) => {
       icon: req.body.icon === undefined ? (current?.icon ?? "") : icon,
     };
     const service = id
-      ? await (
-          version === undefined
-            ? Service.findByIdAndUpdate(
-                id,
-                { $set: fields },
-                { returnDocument: "after", runValidators: true },
-              )
-            : Service.findOneAndUpdate(
-                { _id: id, updatedAt: new Date(version) },
-                { $set: fields },
-                { returnDocument: "after", runValidators: true },
-              )
+      ? await Service.findOneAndUpdate(
+          {
+            _id: id,
+            archived: { $ne: true },
+            ...(version === undefined ? {} : { updatedAt: new Date(version) }),
+          },
+          { $set: fields },
+          { returnDocument: "after", runValidators: true },
         ).select("+costPaise +externalServiceId")
       : await Service.create(fields);
     if (!service) {
@@ -453,6 +569,26 @@ export const saveService: RequestHandler = async (req, res) => {
         message: "Service changed or unavailable. Reload before saving.",
       });
       return;
+    }
+    // Provision only a missing technical subscription record, with a stable ID.
+    // Existing plan records and purchase snapshots are never overwritten.
+    if (workflow === "subscription" && commercePlanId && complete) {
+      const { Plan } = await import("../reviews/models.js");
+      if (!(await Plan.exists({ _id: commercePlanId, service: service._id })))
+        await Plan.updateOne(
+          { _id: commercePlanId, service: service._id },
+          {
+            $setOnInsert: {
+              name: service.name,
+              days: pricing.validityDays,
+              pricePaise: pricing.pricePaise,
+              costPaise: pricing.costPaise,
+              gstPercent: pricing.gstPercent,
+              active: true,
+            },
+          },
+          { upsert: true, runValidators: true },
+        );
     }
     res.status(id ? 200 : 201).json({
       success: true,
@@ -466,11 +602,14 @@ export const saveService: RequestHandler = async (req, res) => {
     if ((e as { code?: number }).code === 11000) {
       res.status(409).json({
         success: false,
-        message: (e as { keyPattern?: Record<string, number> }).keyPattern?.[
-          "badgeRequests"
-        ]
-          ? "Another service already accepts badge requests. Disable that option there first."
-          : "Service code or slug already in use.",
+        message: (e as { keyPattern?: Record<string, number> }).keyPattern
+          ?.displayOrder
+          ? "This display order is already in use. Choose a different number."
+          : (e as { keyPattern?: Record<string, number> }).keyPattern?.[
+                "badgeRequests"
+              ]
+            ? "Another service already accepts badge requests. Disable that option there first."
+            : "Service code or slug already in use.",
       });
       return;
     }
@@ -484,7 +623,48 @@ export const deleteService: RequestHandler = async (req, res) => {
     res.status(400).json({ success: false, message: "Invalid service ID." });
     return;
   }
-  res.status(409).json({
-    message: "Service deletion is disabled. Deactivate the service instead.",
-  });
+  if (req.user?.role !== ROLES.ADMIN) {
+    res.status(403).json({ message: "Only an admin can delete services." });
+    return;
+  }
+  const item = await Service.findById(id).select("code updatedAt archived");
+  if (!item || item.archived) {
+    res.status(404).json({ message: "Service unavailable." });
+    return;
+  }
+  if (req.query.confirm !== item.code) {
+    res.status(400).json({ message: "Confirm the service before deleting." });
+    return;
+  }
+  if (
+    await Service.exists({
+      archived: { $ne: true },
+      "comboItems.serviceId": id,
+    })
+  ) {
+    res
+      .status(409)
+      .json({ message: "Remove this service from its combos first." });
+    return;
+  }
+  const result = await Service.updateOne(
+    { _id: id, updatedAt: item.updatedAt, archived: { $ne: true } },
+    {
+      $set: {
+        archived: true,
+        isActive: false,
+        purchaseEnabled: false,
+        webVisible: false,
+        mobileVisible: false,
+        badgeRequests: false,
+      },
+    },
+  );
+  if (!result.modifiedCount) {
+    res
+      .status(409)
+      .json({ message: "Service changed. Refresh and try again." });
+    return;
+  }
+  res.json({ success: true });
 };

@@ -1,22 +1,4 @@
 {
-  "eyebrow": {
-    "hinglish": "NEED HELP?",
-    "hi": "मदद चाहिए?",
-    "en": "NEED HELP?"
-  },
-
-  "title": {
-    "hinglish": "Plan samajhna hai? Hum aapko call karenge.",
-    "hi": "प्लान समझना है? हम आपको कॉल करेंगे।",
-    "en": "Need Help Understanding a Plan? We'll Call You."
-  },
-
-  "description": {
-    "hinglish": "Apna naam aur mobile number share karein. Hamari team aapse contact karke available protection plans samjhane mein help karegi.",
-    "hi": "अपना नाम और मोबाइल नंबर साझा करें। हमारी टीम आपसे संपर्क करके उपलब्ध सुरक्षा प्लान समझने में मदद करेगी।",
-    "en": "Share your name and mobile number. Our team can contact you to help explain the available protection plans."
-  },
-
   "points": [
     {
       "hinglish": "Simple plan explanation",
@@ -34,39 +16,33 @@
       "en": "Answers to your questions"
     }
   ],
-
   "contact": {
     "title": {
       "hinglish": "Direct Contact",
       "hi": "सीधे संपर्क करें",
       "en": "Direct Contact"
     },
-
     "businessLabel": {
       "hinglish": "Business",
       "hi": "व्यवसाय",
       "en": "Business"
     },
-
     "phoneLabel": {
       "hinglish": "Call Us",
       "hi": "कॉल करें",
       "en": "Call Us"
     },
-
     "emailLabel": {
       "hinglish": "Email",
       "hi": "ईमेल",
       "en": "Email"
     },
-
     "addressLabel": {
       "hinglish": "Office Address",
       "hi": "ऑफिस पता",
       "en": "Office Address"
     }
   },
-
   "form": {
     "name": {
       "label": {
@@ -74,34 +50,29 @@
         "hi": "आपका नाम",
         "en": "Your Name"
       },
-
       "placeholder": {
         "hinglish": "Naam enter karein",
         "hi": "अपना नाम दर्ज करें",
         "en": "Enter your name"
       }
     },
-
     "phone": {
       "label": {
         "hinglish": "Mobile Number",
         "hi": "मोबाइल नंबर",
         "en": "Mobile Number"
       },
-
       "placeholder": {
         "hinglish": "10 digit mobile number",
         "hi": "10 अंकों का मोबाइल नंबर",
         "en": "10 digit mobile number"
       }
     },
-
     "button": {
       "hinglish": "Call Back Request",
       "hi": "कॉल बैक अनुरोध",
       "en": "Call Back Request"
     },
-
     "privacyNote": {
       "hinglish": "Aapki details sirf callback request ke liye use ki jayengi.",
       "hi": "आपकी जानकारी केवल कॉल बैक अनुरोध के लिए उपयोग की जाएगी।",

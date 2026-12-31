@@ -2,7 +2,7 @@ import type { RequestHandler } from "express";
 import User from "../users/User.js";
 import Service from "../services/Service.js";
 import { Rules } from "../operations/models.js";
-import { activeRules, safar } from "../rules/rules.js";
+import { commonTarget, safar } from "../rules/rules.js";
 import { Payment, Commission } from "../finance/models.js";
 import Withdrawal from "../withdrawals/Withdrawal.js";
 import { partnerSales, getMonthKey } from "./agentCommission.js";
@@ -24,12 +24,12 @@ export const partnerReport: RequestHandler = async (req, res) => {
     now = new Date();
   const [sales, requests, services, rates, other, versions] = await Promise.all(
     [
-      partnerSales(partners),
+      partnerSales(partners, { includeVerifiedZero: true }),
       Withdrawal.find({ agent: { $in: ids } })
         .select("-account -paymentKey")
         .lean(),
       Service.find().select("name code").lean(),
-      activeRules("commission", safar, now),
+      commonTarget(now),
       Payment.find({
         partner: { $in: ids },
         application: null,
@@ -37,7 +37,7 @@ export const partnerReport: RequestHandler = async (req, res) => {
         verifiedAt: { $type: "date" },
         paymentId: { $type: "string", $ne: "" },
         amountPaise: { $gt: 0 },
-        commissionPaise: { $gt: 0 },
+        source: { $in: ["agent", "franchise"] },
       })
         .populate("driver", "name")
         .lean(),
@@ -65,9 +65,22 @@ export const partnerReport: RequestHandler = async (req, res) => {
       date: s.payment!.paidAt,
       amount: s.totalAmount,
       commission: s.commission.amount,
-      ordinal: s.commission.saleNumberInMonth,
-      version: s.commissionVersion ?? byRule.get(String(s.receipt?.rules)),
-      status: w?.status ?? (s.settled ? "paid" : "available"),
+      eligible:
+        s.commissionVersion != null && s.commissionRole === "off_role_agent",
+      ordinal:
+        s.commissionVersion == null && s.commission.amount === 0
+          ? 0
+          : s.commission.saleNumberInMonth,
+      version: s.commissionVersion,
+      status:
+        w?.status ??
+        (s.settled
+          ? "paid"
+          : s.commission.amount == null
+            ? "unresolved"
+            : s.commission.amount === 0
+              ? "zero"
+              : "available"),
       requestedAt: w?.requestedAt,
       approvedAt: w?.approvedAt,
       processedAt: w?.paidAt ?? w?.processedAt,
@@ -79,7 +92,8 @@ export const partnerReport: RequestHandler = async (req, res) => {
   const additional = other.flatMap((p) => {
     const service = byService.get(String(p.service)),
       entry = byPayment.get(String(p._id) + String(p.partner));
-    if (!service || service === safar || !entry) return [];
+    if (!service || service === safar || (!entry && p.commissionPaise > 0))
+      return [];
     return [
       {
         partner: String(p.partner),
@@ -89,10 +103,17 @@ export const partnerReport: RequestHandler = async (req, res) => {
         driver: (p.driver as unknown as { name?: string })?.name,
         date: p.verifiedAt,
         amount: p.amountPaise / 100,
-        commission: entry.amountPaise / 100,
-        ordinal: entry.reviewOrdinal ?? entry.ordinal,
-        version: byRule.get(String(entry.rules)),
-        status: entry.status === "paid" ? "paid" : "available",
+        commission: (entry?.amountPaise ?? 0) / 100,
+        eligible: !!entry && p.source === "franchise",
+        ordinal:
+          entry?.saleNumber ?? entry?.reviewOrdinal ?? entry?.ordinal ?? 0,
+        version: byRule.get(String(entry?.rules)),
+        status:
+          entry?.status === "paid"
+            ? "paid"
+            : entry?.amountPaise
+              ? "earned"
+              : "zero",
       },
     ];
   });
@@ -102,6 +123,6 @@ export const partnerReport: RequestHandler = async (req, res) => {
     ),
     services,
     month: getMonthKey(now),
-    rates: rates.values,
+    rates: rates ? { target: rates } : null,
   });
 };

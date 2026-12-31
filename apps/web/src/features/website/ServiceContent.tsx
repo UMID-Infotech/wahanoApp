@@ -1,7 +1,16 @@
+import { useState } from "react";
+import {
+  resolveTerms,
+  termLanguages,
+  type Website,
+  type GlobalTerms,
+  type TermLocale,
+  type TermsAcceptance,
+} from "@/shared/api/website";
 import { ServiceOffers, useCatalogue } from "./HomepageServices";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/shared/api/api";
-import type { Website } from "@/shared/api/website";
+
 import { useSafarSurakshaText } from "./safar-suraksha/i18n/useSafarSurakshaText";
 import { SafarSurakshaHeader } from "./safar-suraksha/components/SafarSurakshaHeader";
 import { SafarSurakshaFooter } from "./safar-suraksha/components/SafarSurakshaFooter";
@@ -69,6 +78,7 @@ export function ServiceCopy({
 }) {
   const { data } = useWebsite();
   const { getText, language } = useSafarSurakshaText();
+  const terms = useGlobalTerms();
   const service = data?.services.find((s) =>
     slug ? s.slug === slug : s.code === "SAFAR_SURAKSHA",
   );
@@ -103,7 +113,7 @@ export function ServiceCopy({
         hi: "नियम और शर्तें",
         hinglish: "Terms & conditions",
       }),
-      copy?.terms || fallback?.terms,
+      checkout ? null : resolveTerms(terms.data?.current, language)?.text,
     ],
   ] as const;
   return (
@@ -203,4 +213,117 @@ export function Detail({ slug }: { slug: string }) {
       <SafarSurakshaFooter />
     </>
   );
+}
+
+function useGlobalTerms() {
+  return useQuery({
+    queryKey: ["global-terms"],
+    queryFn: () =>
+      apiRequest<{ current: GlobalTerms | null }>("/api/website/terms"),
+    refetchOnMount: "always",
+    refetchInterval: 60000,
+    retry: 1,
+  });
+}
+
+export function usePaymentTerms(
+  initial: TermLocale = "en",
+  code = "SAFAR_SURAKSHA",
+) {
+  const resource = useGlobalTerms();
+  const [choice, choose] = useState<TermLocale>();
+  const [accepted, setAccepted] = useState<TermsAcceptance>();
+  const requested = choice ?? initial;
+  const terms = resolveTerms(resource.data?.current, requested);
+  const policy = resource.data?.current?.serviceTerms?.find(
+    (p) => p.active && p.code === code && p.en.trim(),
+  );
+  const valid = !!terms && !resource.isError && !resource.isFetching;
+  const value =
+    valid &&
+    accepted?.version === terms.version &&
+    accepted.locale === terms.locale &&
+    accepted.serviceId === policy?.serviceId
+      ? accepted
+      : undefined;
+  const field = (
+    <section className="my-4 space-y-3 rounded-xl border bg-card p-4 text-sm text-foreground">
+      <div className="flex flex-wrap gap-2">
+        {termLanguages.map((l) => (
+          <button
+            type="button"
+            key={l.id}
+            aria-pressed={requested === l.id}
+            className="rounded-md border px-3 py-2 aria-pressed:bg-muted"
+            onClick={() => {
+              choose(l.id);
+              setAccepted(undefined);
+            }}
+          >
+            {l.label}
+          </button>
+        ))}
+      </div>
+      {terms && !resource.isError ? (
+        <>
+          <details>
+            <summary className="cursor-pointer font-semibold underline">
+              Read Payment Terms &amp; Conditions · Version {terms.version}
+              {terms.locale !== requested ? " · English fallback" : ""}
+            </summary>
+            <p className="mt-3 max-h-72 overflow-y-auto whitespace-pre-wrap break-words">
+              {terms.text}
+            </p>
+          </details>
+          {policy && (
+            <details>
+              <summary className="cursor-pointer font-semibold underline">
+                Service Terms &amp; Conditions · {policy.name}
+                {!policy[terms.locale] ? " · English fallback" : ""}
+              </summary>
+              <p className="mt-3 max-h-72 overflow-y-auto whitespace-pre-wrap break-words">
+                {policy[terms.locale] || policy.en}
+              </p>
+            </details>
+          )}
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={!!value}
+              disabled={!valid}
+              onChange={(e) =>
+                setAccepted(
+                  e.target.checked
+                    ? {
+                        accepted: true,
+                        ...(policy ? { serviceId: policy.serviceId } : {}),
+                        version: terms.version,
+                        locale: terms.locale,
+                      }
+                    : undefined,
+                )
+              }
+            />
+            I have read and agree to the Payment Terms &amp; Conditions
+            {policy ? " and Service Terms & Conditions" : ""}.
+          </label>
+        </>
+      ) : (
+        <p role="status">
+          {resource.isPending
+            ? "Checking terms…"
+            : "Terms unavailable. Payment cannot start."}
+        </p>
+      )}
+      <button
+        className="underline"
+        type="button"
+        disabled={resource.isFetching}
+        onClick={() => void resource.refetch()}
+      >
+        Refresh terms
+      </button>
+    </section>
+  );
+  return { field, value, reset: () => setAccepted(undefined) };
 }

@@ -1,28 +1,29 @@
+// Numeric/boolean shapes identify fields; never used as commercial values.
 export const defaults = {
   commission: {
-    agentPaise: 10000,
-    franchisePaise: 20000,
-    target: 100,
-    aboveTargetPaise: 30000,
+    agentPaise: 0,
+    franchisePaise: 0,
+    target: 0,
+    aboveTargetPaise: 0,
   },
   wallet: {
-    spendPaise: 10000,
-    coins: 1,
-    coinPaise: 100,
-    unlockMonths: 6,
+    spendPaise: 0,
+    coins: 0,
+    coinPaise: 0,
+    unlockMonths: 0,
     minCoins: 0,
-    maxPercent: 100,
+    maxPercent: 0,
     expiryMonths: 0,
-    autoRedeem: true,
+    autoRedeem: false,
   },
-  review: { dailyReviews: 1, perRide: 1, visibilityMinutes: 30, trialRides: 6 },
+  review: { dailyReviews: 0, perRide: 0, visibilityMinutes: 0, trialRides: 0 },
 };
 export type Scope = keyof typeof defaults;
 export type Values = Record<string, number | boolean>;
 const limits: Record<string, [number, number]> = {
-  agentPaise: [100, 100000000],
-  franchisePaise: [100, 100000000],
-  aboveTargetPaise: [100, 100000000],
+  agentPaise: [0, 100000000],
+  franchisePaise: [0, 100000000],
+  aboveTargetPaise: [0, 100000000],
   target: [1, 1000000],
   spendPaise: [1, 100000000],
   coins: [1, 1000000],

@@ -47,7 +47,6 @@ import {
   PHONE_PATTERN,
   PRIVACY_POLICY_PATH,
   SUPPORT_URL,
-  TERMS_URL,
 } from "../../constants/loginConstants";
 import { colors } from "../../theme/colors";
 import { radius, spacing } from "../../theme/spacing";
@@ -324,7 +323,7 @@ export default function MobileLoginScreen() {
               weight="semibold"
               color={colors.action}
               accessibilityRole="link"
-              onPress={() => openLink(TERMS_URL)}
+              onPress={() => router.push("/terms")}
             >
               {LOGIN_TERMS_LABEL}
             </AppText>

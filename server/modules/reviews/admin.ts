@@ -145,7 +145,7 @@ reviewAdmin.get("/", async (req, res) => {
       .populate("driver assignedBy", "name")
       .lean();
     const totals = await Trial.aggregate([
-      { $match: Trial.find(query).cast(Trial) },
+      { $match: Trial.find(query).cast() },
       {
         $group: {
           _id: null,
@@ -171,7 +171,7 @@ reviewAdmin.get("/", async (req, res) => {
     if (filterFeedback) query.status = "completed";
     else if (status) query.status = status;
     const [result] = await Ride.aggregate([
-      { $match: Ride.find(query).cast(Ride) },
+      { $match: Ride.find(query).cast() },
       { $sort: { startedAt: -1, _id: -1 } },
       {
         $lookup: {
@@ -218,7 +218,7 @@ reviewAdmin.get("/", async (req, res) => {
   else if (status) query.status = status;
   if (rating) query["ratings.overall"] = Number(rating);
   const scores = await Review.aggregate([
-    { $match: Review.find(query).cast(Review) },
+    { $match: Review.find(query).cast() },
     {
       $group: {
         _id: null,

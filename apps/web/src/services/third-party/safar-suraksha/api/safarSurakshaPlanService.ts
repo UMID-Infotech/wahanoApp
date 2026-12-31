@@ -1,6 +1,6 @@
 import { apiRequest } from "@/shared/api/api";
 
-// Same shape as { hinglish, hi, en } in plans.json
+// Localized plan text
 export interface LocalizedInput {
   hinglish: string;
   hi: string;
@@ -30,7 +30,7 @@ export interface PlanBenefit {
   title: LocalizedInput;
 }
 
-// Same keys as a plan in apps/web/src/features/website/safar-suraksha/data/plans.json, plus what MongoDB adds.
+// Plan data returned by the database-backed service API.
 export type MediaKey =
   | "webThumbnail"
   | "mobileThumbnail"
@@ -80,30 +80,19 @@ export interface SafarSurakshaPlan {
 }
 
 export interface CreateSafarSurakshaPlanInput {
-  serviceId?: string;
+  serviceId: string;
   providerPlanId?: number;
   updatedAt?: string;
   webVideo?: string;
   mobileVideo?: string;
   mediaFiles?: MediaFiles;
   longDescription?: LocalizedInput;
-  validityDays?: number;
-  purchaseCostPaise?: number;
-  slug?: string;
   status: PlanStatus;
   showOnHomepageSlider?: boolean;
   featured: boolean;
-  provider: { name: string };
-  name: LocalizedInput;
   tagline: LocalizedInput;
   audience: LocalizedInput;
   summary: LocalizedInput;
-  price: {
-    amount: number;
-    gstPercent: number;
-    period?: PricePeriod;
-    isPlaceholder: boolean;
-  };
   highlights: PlanHighlight[];
   benefits: Array<{ title: LocalizedInput; icon?: string }>;
   ctas: {

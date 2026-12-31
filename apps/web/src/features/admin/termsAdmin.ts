@@ -1,103 +1,53 @@
-import type { Copy } from "@/shared/api/website";
-import type { Service } from "@/shared/api/serviceMaster";
+import type { GlobalTerms, TermText } from "@/shared/api/website";
+import type { apiRequest } from "@/shared/api/api";
 
-export const termLanguages = [
-  { id: "en", label: "English" },
-  { id: "hi", label: "Hindi" },
-  { id: "hinglish", label: "Hinglish" },
-] as const;
-export type TermLocale = (typeof termLanguages)[number]["id"];
-export const serviceContentPath = "/api/admin/service-content";
-
-export function selectedService(services: Service[], selected: string) {
-  return (
-    services.find((s) => s._id === selected)?._id ?? services[0]?._id ?? ""
+const path = "/api/admin/global-terms";
+export async function fetchTerms(request: typeof apiRequest, before?: number) {
+  const { history } = await request<{ history: GlobalTerms[] }>(
+    path + (before ? "?before=" + before : ""),
   );
+  if (!Array.isArray(history))
+    throw Error("Unable to load the version history.");
+  return history;
 }
-
-export function findTerms(
-  content: Copy[],
-  service: string,
-  locale: TermLocale,
-) {
-  const matches = content.filter(
-    (c) => c.service === service && c.locale === locale,
-  );
-  return matches.length === 1 ? matches[0] : undefined;
-}
-
-export function savedTermsRows(services: Service[], content: Copy[]) {
-  return services.flatMap((service) =>
-    termLanguages.flatMap((language) => {
-      const row = findTerms(content, service._id, language.id);
-      return row?.terms?.trim() ? [{ service, language, row }] : [];
-    }),
-  );
-}
-
-type Request = (
-  path: string,
-  options?: { method?: "GET" | "PUT"; body?: unknown },
-) => Promise<unknown>;
-
-function contentList(value: unknown): Copy[] {
-  const rows = (value as { content?: unknown } | null)?.content;
-  if (!Array.isArray(rows))
-    throw Error("Saved terms could not be loaded. Refresh and try again.");
-  return rows as Copy[];
-}
-
-export async function fetchTerms(request: Request): Promise<Copy[]> {
-  return contentList(await request(serviceContentPath));
-}
-
-// The same service/locale is read back from the admin API after the write.
-// Never show a success message solely because the HTTP request returned 2xx.
 export async function saveAndVerifyTerms(
-  request: Request,
-  service: string,
-  locale: TermLocale,
-  terms: string,
-): Promise<Copy[]> {
-  const normalized = terms.trim();
-  if (
-    !service ||
-    !termLanguages.some((l) => l.id === locale) ||
-    !normalized ||
-    normalized.length > 30000
-  )
+  request: typeof apiRequest,
+  baseVersion: number,
+  draft: TermText,
+  scope?: { serviceId: string; active: boolean },
+) {
+  const text = {
+    en: draft.en.trim(),
+    hi: draft.hi.trim(),
+    hinglish: draft.hinglish.trim(),
+  };
+  if (!text.en || Object.values(text).some((t) => t.length > 30000))
     throw Error(
-      "Select a service and enter its terms (maximum 30,000 characters).",
+      "Enter English terms and keep each language within 30,000 characters.",
     );
-  const result = (await request(
-    serviceContentPath + "/" + encodeURIComponent(service),
-    {
-      method: "PUT",
-      body: { section: "terms", locale, terms: normalized },
-    },
-  )) as { content?: Copy } | null;
-  const confirmed = result?.content;
-  if (
-    !confirmed?._id ||
-    confirmed.service !== service ||
-    confirmed.locale !== locale ||
-    confirmed.terms !== normalized
-  )
+  const { current } = await request<{ current: GlobalTerms }>(path, {
+    method: "PUT",
+    body: { ...text, baseVersion, ...scope },
+  });
+  const confirmed = (row?: GlobalTerms) => {
+    const target = scope
+      ? row?.serviceTerms?.find(
+          (s) => s.serviceId === scope.serviceId && s.active === scope.active,
+        )
+      : row;
+    return (
+      target?.en === text.en &&
+      target.hi === text.hi &&
+      target.hinglish === text.hinglish
+    );
+  };
+  if (current?._id !== baseVersion + 1 || !confirmed(current))
+    throw Error("Unexpected save response. Reload before retrying.");
+  const history = await fetchTerms(request);
+  const saved = history[0];
+  if (saved?._id !== current._id || !confirmed(saved))
     throw Error(
-      "Save response could not be verified. Refresh saved terms before retrying.",
+      "Unable to confirm the current version. Reload before retrying.",
     );
-  let rows: Copy[];
-  try {
-    rows = await fetchTerms(request);
-  } catch {
-    throw Error(
-      "The save was accepted, but the saved record could not be read back. Refresh to confirm before retrying.",
-    );
-  }
-  const saved = findTerms(rows, service, locale);
-  if (saved?._id !== confirmed._id || saved.terms !== normalized)
-    throw Error(
-      "The saved terms could not be confirmed. Refresh and review the existing record before retrying.",
-    );
-  return rows;
+  return history;
 }

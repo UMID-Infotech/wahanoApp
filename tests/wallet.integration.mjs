@@ -17,6 +17,14 @@ test("wallet checkout, reservations, verified rewards and FIFO redemption", asyn
       await mongoose.connection.dropDatabase();
     await mongoose.disconnect();
   });
+  const { GlobalTerms } =
+    await import("../server/modules/operations/models.ts");
+  await GlobalTerms.create({
+    _id: 1,
+    en: "Synthetic policy",
+    publishedBy: new mongoose.Types.ObjectId(),
+  });
+  const termsAcceptance = { accepted: true, version: 1, locale: "en" };
   const { default: auth } =
     await import("../server/modules/auth/authRoutes.ts");
   const { default: admin } =
@@ -83,8 +91,7 @@ test("wallet checkout, reservations, verified rewards and FIFO redemption", asyn
   const login = async () =>
     (await request("/auth/login-mobile", "POST", { phone, password })).cookie;
   const old = await login();
-  const { ensureServices } =
-    await import("../server/modules/services/Service.ts");
+  const { ensureServices } = await import("./service-fixtures.mjs");
   const { default: Plan } =
     await import("../server/modules/safar-suraksha/SafarSurakshaPlan.ts");
   const { default: Application } =
@@ -111,6 +118,7 @@ test("wallet checkout, reservations, verified rewards and FIFO redemption", asyn
     },
   });
   const order = {
+    termsAcceptance,
     planId: p.id,
     driver: {
       firstName: "Test",
@@ -125,8 +133,8 @@ test("wallet checkout, reservations, verified rewards and FIFO redemption", asyn
   const { createHmac } = await import("node:crypto");
   const { Wallet, Batch, Ledger, Payment } =
     await import("../server/modules/finance/models.ts");
-  const { baseline, activeRules } =
-    await import("../server/modules/rules/rules.ts");
+  const { baseline } = await import("./service-fixtures.mjs");
+  const { activeRules } = await import("../server/modules/rules/rules.ts");
   const { default: Coupon } =
     await import("../server/modules/coupons/Coupon.ts");
   const { Checkout } = await import("../server/modules/finance/wallet.ts");

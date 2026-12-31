@@ -6,7 +6,6 @@ import { discount } from "../coupons/couponService.js";
 //                                          and whether an admin document was uploaded for the entry
 //   GET /api/admin/coupon-usage          -> per coupon: how many driver registrations used it
 import type { RequestHandler } from "express";
-import mongoose from "mongoose";
 
 import Coupon from "../coupons/Coupon.js";
 import DriverDocument from "./DriverDocument.js";
@@ -124,6 +123,7 @@ export const getCouponUsage: RequestHandler = async (_req, res) => {
           : null,
         registrations: drivers.length,
         totalDiscount: sum(drivers, "discountAmount"),
+        unresolved: drivers.filter((r) => r.commission == null).length,
         totalCommission: sum(drivers, "commission"),
         drivers,
       };

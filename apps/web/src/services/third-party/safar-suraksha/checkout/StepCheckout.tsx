@@ -1,3 +1,5 @@
+import { usePaymentTerms } from "@/features/website/ServiceContent";
+import type { TermsAcceptance } from "@/shared/api/website";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/shared/context/AuthContext";
 import { cleanDriver } from "./validation";
@@ -35,7 +37,11 @@ interface StepCheckoutProps {
   orderError: string;
   onBack: () => void;
   mobile?: boolean;
-  onPlaceOrder: (version: string, useWallet: boolean) => Promise<void>;
+  onPlaceOrder: (
+    version: string,
+    useWallet: boolean,
+    termsAcceptance: TermsAcceptance,
+  ) => Promise<void>;
 }
 
 // "GST" label (kept here so the shared copy file does not need to change)
@@ -56,7 +62,8 @@ export function StepCheckout({
   onPlaceOrder,
   mobile = false,
 }: StepCheckoutProps) {
-  const { getText } = useSafarSurakshaText();
+  const { getText, language } = useSafarSurakshaText();
+  const terms = usePaymentTerms(language);
 
   const { user, status } = useAuth();
   const useWallet = user?.role === "driver";
@@ -341,6 +348,7 @@ export function StepCheckout({
         </div>
       )}
 
+      {terms.field}
       <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
         <button
           type="button"
@@ -356,12 +364,18 @@ export function StepCheckout({
           type="button"
           onClick={async () => {
             if (quote) {
-              await onPlaceOrder(quote.version, useWallet);
+              if (terms.value)
+                await onPlaceOrder(quote.version, useWallet, terms.value);
               void refetch();
             }
           }}
           disabled={
-            isPlacing || isApplying || !quote || !!quoteError || isFetching
+            !terms.value ||
+            isPlacing ||
+            isApplying ||
+            !quote ||
+            !!quoteError ||
+            isFetching
           }
           className={primaryButtonClass}
         >

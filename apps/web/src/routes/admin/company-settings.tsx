@@ -14,7 +14,10 @@ function CompanySettings() {
   const query = useQuery({
     queryKey: ["admin-company-settings"],
     queryFn: async () =>
-      (await apiRequest<{ company: CompanyRecord }>(path)).company,
+      await apiRequest<{
+        company: CompanyRecord | null;
+        adminEmails?: string[];
+      }>(path),
     refetchOnWindowFocus: false,
     gcTime: 0,
   });
@@ -33,7 +36,16 @@ function CompanySettings() {
       ) : (
         <Editor
           key={query.dataUpdatedAt}
-          initial={query.data}
+          initial={
+            query.data.company ??
+            ({
+              ...Object.fromEntries(fields.map(([key]) => [key, ""])),
+              version: -1,
+              adminEmails: query.data.adminEmails ?? [],
+              updatedAt: "",
+              updatedBy: null,
+            } as CompanyRecord)
+          }
           reload={() => void query.refetch()}
         />
       )}

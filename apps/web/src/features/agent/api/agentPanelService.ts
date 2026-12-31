@@ -12,8 +12,9 @@ export interface AgentSale {
   planName: string;
   soldAt: string;
   month: string; // "2026-10"
+  withdrawable?: boolean;
   saleNumberInMonth: number; // 1 = first sale of that month
-  commission: number; // rupees earned for this sale
+  commission: number | null; // rupees earned for this sale
   // transactionId = the payment reference the admin entered when paying ("" until paid)
   withdrawal: {
     status: WithdrawalStatus;
@@ -25,10 +26,12 @@ export interface AgentSale {
 }
 
 export interface AgentEarningsSummary {
+  unresolved: number;
   totalEarned: number; // all time, rupees
   totalSales: number;
   thisMonthEarned: number;
   thisMonthSales: number;
+  monthlyTarget?: number | null;
 }
 
 export interface AgentEarnings {

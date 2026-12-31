@@ -26,13 +26,13 @@ function AddSafarSurakshaPlanPage() {
         >
           <Link to="/admin/wahano-safar-suraksha-plans">
             <ArrowLeft />
-            Back to plans
+            Back to service content
           </Link>
         </Button>
 
         <div>
           <h1 className="text-3xl font-bold tracking-tight">
-            Create Services &amp; Plan
+            Add Service Content
           </h1>
           <p className="mt-1 text-muted-foreground">
             Choose a service and prepare its web and mobile content.

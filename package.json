@@ -3,19 +3,18 @@
   "private": true,
   "sideEffects": false,
   "type": "module",
+  "imports": {
+    "#wahano-pricing": "./packages/utils/pricing.js"
+  },
   "scripts": {
-    "seed:demo": "node --import tsx scripts/demo/run.mjs seed --demo",
-    "seed:demo:verify": "node --import tsx scripts/demo/run.mjs verify --demo",
-    "seed:demo:clean": "node --import tsx scripts/demo/run.mjs clean --demo",
-    "dev:demo": "node scripts/check-dev-ports.mjs && concurrently --kill-others npm:dev npm:demo:server",
-    "demo:server": "node --import tsx server/server.ts --local --demo",
     "dev": "vite dev --host localhost --port 5173 --strictPort",
     "migrate:safar-suraksha": "node --import tsx server/migrations/safarSuraksha.ts",
+    "migrate:service-catalog": "node --import tsx server/migrations/safarSuraksha.ts --catalog-types",
     "migrate:faqs": "node --import tsx server/migrations/faqs.ts",
     "server": "node --import tsx server/server.ts --local",
     "dev:server": "tsx watch server/server.ts",
     "dev:all": "node scripts/check-dev-ports.mjs && concurrently --kill-others -n web,api -c yellow,cyan \"npm:dev\" \"npm:dev:server\"",
-    "build:deploy": "npm run build:server && npm run build",
+    "build:deploy": "npm run clean:build && npm run build:server && npm run build",
     "typecheck:server": "tsc -p server/tsconfig.json --noEmit",
     "build:server": "tsc -p server/tsconfig.json",
     "build:hostinger": "npm ci --include=dev --no-audit --no-fund && npm run build:deploy",
@@ -30,7 +29,8 @@
     "format": "prettier --write .",
     "routes:generate": "node scripts/generate-routes.mjs",
     "pretypecheck": "npm run routes:generate",
-    "typecheck": "tsc --noEmit && npm run typecheck:server"
+    "typecheck": "tsc --noEmit && npm run typecheck:server",
+    "clean:build": "node -e \"for (const p of ['.output', 'server/dist']) require('node:fs').rmSync(p,{recursive:true,force:true})\""
   },
   "overrides": {
     "rolldown": "1.2.1"

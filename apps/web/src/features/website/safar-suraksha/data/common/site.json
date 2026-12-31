@@ -1,20 +1,6 @@
 {
-  "brand": {
-    "name": "WAHANO",
-
-    "moduleName": {
-      "hinglish": "Driver Protection",
-      "hi": "ड्राइवर सुरक्षा",
-      "en": "Driver Protection"
-    }
-  },
-
   "routes": {
-    "safarSurakshaHome": "/",
-    "login": "/wahano/admin/login",
     "externalLogin": "https://staging-dashboard.lots247.in/login/wahano",
-    "agentLogin": "/wahano/login",
-    "defaultPlan": "/orzulife-family-shield",
-    "defaultPurchase": "/orzulife-family-shield/apply"
+    "agentLogin": "/wahano/login"
   }
 }

@@ -26,6 +26,7 @@ const labels: Record<string, string> = {
   "review-prices": "Review plan pricing",
   banners: "Promotional banner",
   "service-content": "Service content",
+  "global-terms": "Global Terms & Conditions",
   coupons: "Coupon",
   education: "Education video",
   "education-categories": "Education categories",

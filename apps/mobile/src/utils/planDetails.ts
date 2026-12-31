@@ -26,6 +26,7 @@ export interface Plan {
   benefits?: { id: string; title: LocalizedText; icon?: string }[];
 }
 export interface ServicePage {
+  combo?: { safar: boolean; includes: string[] };
   code?: string;
   reviewPlans?: {
     id: string;

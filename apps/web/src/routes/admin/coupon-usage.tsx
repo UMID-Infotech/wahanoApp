@@ -71,7 +71,11 @@ function values(r: CouponUsageDriver, services: Service[], format = false) {
     amount(r.gst),
     amount(r.totalAmount),
     r.payment,
-    amount(r.commission),
+    r.commission == null
+      ? format
+        ? "Not available"
+        : ""
+      : amount(r.commission),
   ];
 }
 function download(rows: CouponUsageDriver[], services: Service[]) {
@@ -126,8 +130,14 @@ function History() {
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
   );
+  const unresolved = rows.filter((r) => r.commission == null).length;
   const sum = (key: "totalAmount" | "discountAmount" | "commission") =>
-    money(rows.reduce((n, r) => n + Math.round(r[key] * 100), 0) / 100);
+    money(
+      rows.reduce(
+        (n, r) => (r[key] == null ? n : n + Math.round(r[key] * 100)),
+        0,
+      ) / 100,
+    );
   const field =
     "min-w-0 max-w-full rounded-lg border bg-surface h-10 px-2 text-sm";
   return (
@@ -146,7 +156,8 @@ function History() {
           "Confirmed uses": rows.length,
           "Customer discount": sum("discountAmount"),
           "Total paid": sum("totalAmount"),
-          Commission: sum("commission"),
+          [unresolved ? "Known commission" : "Commission"]: sum("commission"),
+          ...(unresolved ? { Unresolved: unresolved } : {}),
         }).map(([label, n]) => (
           <div key={label} className="rounded-xl border bg-surface p-4">
             <p className="text-sm text-muted-foreground">{label}</p>

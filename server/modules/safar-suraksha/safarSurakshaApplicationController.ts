@@ -1,3 +1,4 @@
+import { acceptServiceTerms } from "../finance/models.js";
 import jwt from "jsonwebtoken";
 import { coverage } from "../../integrations/lawyered/planMapping.js";
 import {
@@ -24,6 +25,7 @@ import {
   type Ticket,
 } from "../finance/wallet.js";
 import { priceReferral } from "../agents/agentCommission.js";
+import { findActiveRule } from "../rules/rules.js";
 import { isRestricted } from "../operations/accessPolicy.js";
 //
 // Public endpoints behind the "Buy Plan" page (/safar-suraksha/:slug/apply).
@@ -31,6 +33,10 @@ import { isRestricted } from "../operations/accessPolicy.js";
 // 3 checkout / payment. After the payment the driver is registered on Lawyered (lawyeredService.ts).
 import { randomBytes, randomUUID } from "node:crypto";
 
+import {
+  matchesCommercial,
+  safarCommercial,
+} from "../services/publicOffers.js";
 import Service, { safarAvailability } from "../services/Service.js";
 import type { RequestHandler } from "express";
 import mongoose from "mongoose";
@@ -179,6 +185,25 @@ const findActivePlan = async (
     !(await Service.exists({ _id: plan.serviceId, code: "SAFAR_SURAKSHA" }))
   )
     throw new ValidationError("Wrong service for this plan.");
+  const catalogue = await Service.findOne({ code: "SAFAR_SURAKSHA" }).select(
+    "+costPaise",
+  );
+  if (catalogue?.commercePlanId) {
+    if (
+      !matchesCommercial(catalogue, plan._id) ||
+      catalogue.costPaise == null ||
+      catalogue.pricePaise == null ||
+      catalogue.gstPercent == null ||
+      catalogue.validityDays == null
+    )
+      throw new ValidationError("Service pricing is unavailable.");
+    const effective = safarCommercial(catalogue, plan.toObject());
+    plan.set({
+      price: effective.price,
+      validityDays: effective.validityDays,
+      purchaseCostPaise: catalogue.costPaise,
+    });
+  }
   const product = resolveLawyeredPlanId(plan.slug, plan.providerPlanId);
   if (!product)
     throw new ValidationError(
@@ -236,7 +261,10 @@ const sendError = (
   error: unknown,
   label: string,
 ): void => {
-  if (error instanceof WalletError) {
+  if (
+    error instanceof WalletError ||
+    (error instanceof Error && (error as { status?: number }).status === 409)
+  ) {
     res.status(409).json({ success: false, message: error.message });
     return;
   }
@@ -310,6 +338,7 @@ export const validateCoupon: RequestHandler = async (req, res) => {
 // ---------------------------------------------------------------------------------------
 
 export interface PreparedOrder {
+  termsAcceptance?: SafarSurakshaApplicationDocument["termsAcceptance"];
   ticket?: Ticket;
   driver: DriverFields;
   existingUser: UserDocument | null; // the driver's account if they already have one
@@ -331,7 +360,7 @@ export interface PreparedOrder {
 // Validates the driver, the plan and the coupon and works out the amount to pay.
 // The price and GST rate come from the database and the discount from the coupon
 // — nothing money-related is taken from the browser. Total = (price - discount) + GST.
-const prepareOrder = async (
+export const prepareOrder = async (
   body: Record<string, unknown>,
   authenticated?: UserDocument,
 ): Promise<PreparedOrder> => {
@@ -580,7 +609,7 @@ const ensureDriverUser = async (
 // Copies the driver to the Lawyered platform. Runs in the background AFTER the response has been
 // sent, so a slow or failing Lawyered API can never break or delay a paid order. The result
 // (synced / failed / skipped) is saved on the application, so a failure can be retried later
-// with: npx tsx server/seed/retryLawyeredSync.ts
+// with: npx tsx server/maintenance/retryLawyeredSync.ts
 const queueLawyeredSync = (
   application: SafarSurakshaApplicationDocument,
 ): void => {
@@ -592,7 +621,7 @@ const queueLawyeredSync = (
   });
 };
 
-const saveApplication = async (
+export const saveApplication = async (
   order: PreparedOrder,
   payment: { provider: "razorpay"; orderId: string; paymentId: string } | null,
   freeKey?: string,
@@ -607,15 +636,17 @@ const saveApplication = async (
             order.couponSnapshot.agent,
             order.partnerRole,
             paidAt,
+            order.ticket!._id,
           )
         : undefined;
     try {
       return await SafarSurakshaApplication.create({
+        termsAcceptance: order.termsAcceptance,
         freeKey,
         commissionOrdinal: snapshot?.commissionOrdinal,
         commissionVersion: snapshot?.commissionVersion,
         commissionMonth: snapshot?.commissionMonth,
-        commissionRole: snapshot?.commissionRole,
+        commissionRole: order.partnerRole,
         walletCheckout: order.ticket?._id,
         walletDiscountPaise: order.ticket?.discount ?? 0,
         applicationNumber: makeApplicationNumber(),
@@ -716,6 +747,8 @@ export const createPaymentOrder: RequestHandler = async (req, res) => {
   try {
     const body = asRecord(req.body),
       order = await prepareOrder(body, req.user);
+    if (!acceptServiceTerms(req, res, "SAFAR_SURAKSHA")) return;
+    order.termsAcceptance = res.locals.termsAcceptance;
     const calc = await calculate(
       order,
       req.user?.role === "driver" ? String(req.user._id) : undefined,
@@ -733,6 +766,16 @@ export const createPaymentOrder: RequestHandler = async (req, res) => {
     if (calc.result.total <= 0) {
       res.status(200).json({ success: true, paymentRequired: false, checkout });
       return;
+    }
+    if (order.couponSnapshot?.agent && order.partnerRole) {
+      try {
+        await findActiveRule("commission", "SAFAR_SURAKSHA");
+      } catch (error) {
+        if ((error as { status?: number }).status !== 409) throw error;
+        throw new ValidationError(
+          "Partner commission settings are invalid; contact the administrator before paying.",
+        );
+      }
     }
     if (!isRazorpayConfigured())
       throw new PaymentError(
@@ -762,7 +805,12 @@ export const createPaymentOrder: RequestHandler = async (req, res) => {
     const reportToken = randomBytes(24).toString("hex");
     await Checkout.updateOne(
       { _id: ticket._id, state: "open" },
-      { orderId: razorpayOrder.id, reportToken },
+      {
+        orderId: razorpayOrder.id,
+        reportToken,
+        recoveryAt: new Date(Date.now() + 30000),
+        recoveryDriver: order.driver,
+      },
     ).orFail();
     res.json({
       success: true,
@@ -819,6 +867,7 @@ async function restore(
     driver,
     existingUser,
     plan,
+    termsAcceptance: t.termsAcceptance ?? undefined,
     couponSnapshot: t.coupon ?? null,
     partnerRole: t.partnerRole as PreparedOrder["partnerRole"],
     subtotalAmount: plan.price.amount,
@@ -842,7 +891,7 @@ const sendExisting = (
 // Saves the application for a verified payment. If a duplicate request got there first
 // (unique index on the payment id), the application that already exists is returned.
 const finishPayment = async (
-  res: Parameters<RequestHandler>[1],
+  res: Parameters<RequestHandler>[1] | undefined,
   order: PreparedOrder,
   payment: { provider: "razorpay"; orderId: string; paymentId: string },
 ): Promise<void> => {
@@ -859,7 +908,7 @@ const finishPayment = async (
 
       if (saved) {
         if (order.ticket) await settle(order.ticket, saved);
-        sendExisting(res, saved);
+        if (res) sendExisting(res, saved);
         return;
       }
     }
@@ -876,7 +925,7 @@ const finishPayment = async (
       toPaise(application.coupon?.commissionAmount ?? 0),
       true,
     );
-  res.status(201).json({
+  res?.status(201).json({
     success: true,
     message: "Payment successful. Your application has been received.",
     application: formatApplication(application),
@@ -912,89 +961,131 @@ export const verifyPaymentAndCreateApplication: RequestHandler = async (
       throw new ValidationError(
         "Payment verification failed. Please contact support.",
       );
-    const ticket = await Checkout.findOne({ orderId });
-    const existing = await SafarSurakshaApplication.findOne({
-      "payment.paymentId": paymentId,
-      "payment.orderId": orderId,
-    });
-    if (existing) {
-      if (ticket) await settle(ticket, existing);
-      sendExisting(res, existing);
-      return;
-    }
-    if (!ticket || ticket.total <= 0)
+    // Coordinate signed callbacks with the recovery worker before capture.
+    const until = new Date(Date.now() + 180000);
+    const claim = await Checkout.collection.updateOne(
+      {
+        orderId,
+        $or: [{ recoveryUntil: null }, { recoveryUntil: { $lt: new Date() } }],
+      },
+      { $set: { recoveryUntil: until } },
+    );
+    if (!claim.modifiedCount)
       throw new ValidationError(
-        "Payment order unavailable. Contact support with your payment ID.",
+        "Verification in progress. Check Payment History before retrying.",
       );
-    const order = await restore(ticket, body);
-    const expectedPaise = toPaise(order.totalAmount);
-
-    let payment = await fetchRazorpayPayment(paymentId);
-
-    if (!matchesPayment(payment, paymentId, orderId, expectedPaise)) {
-      throw new ValidationError(
-        "Payment amount did not match the order. Please contact support.",
-      );
+    try {
+      await settleSafar(orderId, paymentId, body, res);
+    } finally {
+      await Checkout.collection
+        .updateOne(
+          { orderId, recoveryUntil: until },
+          { $unset: { recoveryUntil: 1 } },
+        )
+        .catch(() => console.warn("Checkout lock release deferred"));
     }
-
-    // Reacquire an expired reservation before manual capture. Already captured
-    // orders must be honoured at their original price even on a delayed callback.
-    if (payment.status === "authorized") {
-      if (
-        order.couponSnapshot &&
-        (ticket.state === "cancelled" ||
-          (ticket.expires && ticket.expires <= new Date()))
-      )
-        await reserve(
-          order.couponSnapshot.couponId,
-          order.driver.phone,
-          String(ticket._id),
-        );
-      payment = await captureRazorpayPayment(paymentId, expectedPaise);
-    }
-
-    if (
-      payment.status !== "captured" ||
-      !matchesPayment(payment, paymentId, orderId, expectedPaise)
-    ) {
-      if (
-        payment.status === "failed" &&
-        matchesPayment(payment, paymentId, orderId, expectedPaise)
-      ) {
-        await alertAdmin(
-          "payment.failed",
-          paymentId,
-          "Payment failed",
-          "Payments · Order " + orderId,
-          safar,
-        );
-        await release(ticket._id);
-        await Checkout.updateOne(
-          { _id: ticket._id, state: "cancelled" },
-          {
-            $unset: { reportToken: 1 },
-            $set: {
-              outcome: "failed",
-              failedPaymentId: paymentId,
-              outcomeAt: new Date(),
-            },
-          },
-        );
-      }
-      throw new ValidationError(
-        "Your payment was not completed. Please try again.",
-      );
-    }
-
-    await finishPayment(res, order, {
-      provider: "razorpay",
-      orderId,
-      paymentId,
-    });
   } catch (error) {
     sendError(res, error, "Verify payment error");
   }
 };
+
+export async function settleSafar(
+  orderId: string,
+  paymentId: string,
+  body?: Record<string, unknown>,
+  res?: Parameters<RequestHandler>[1],
+) {
+  const ticket = await Checkout.findOne({ orderId }).select("+recoveryDriver");
+  const existing = await SafarSurakshaApplication.findOne({
+    "payment.paymentId": paymentId,
+    "payment.orderId": orderId,
+  });
+  if (existing) {
+    if (ticket) await settle(ticket, existing);
+    if (res) sendExisting(res, existing);
+    return;
+  }
+  if (!ticket || ticket.total <= 0)
+    throw new ValidationError(
+      "Payment order unavailable. Contact support with your payment ID.",
+    );
+  const order = await restore(
+    ticket,
+    body ?? {
+      driver: ticket.recoveryDriver,
+      planId: String(ticket.plan._id),
+      couponCode: ticket.coupon?.code,
+    },
+  );
+  const expectedPaise = toPaise(order.totalAmount);
+
+  let payment = await fetchRazorpayPayment(paymentId);
+
+  if (
+    payment.amount_refunded ||
+    !matchesPayment(payment, paymentId, orderId, expectedPaise)
+  ) {
+    throw new ValidationError(
+      "Payment amount did not match the order. Please contact support.",
+    );
+  }
+
+  // Reacquire an expired reservation before manual capture. Already captured
+  // orders must be honoured at their original price even on a delayed callback.
+  if (payment.status === "authorized") {
+    if (
+      order.couponSnapshot &&
+      (ticket.state === "cancelled" ||
+        (ticket.expires && ticket.expires <= new Date()))
+    )
+      await reserve(
+        order.couponSnapshot.couponId,
+        order.driver.phone,
+        String(ticket._id),
+      );
+    payment = await captureRazorpayPayment(paymentId, expectedPaise);
+  }
+
+  if (
+    payment.amount_refunded ||
+    payment.status !== "captured" ||
+    !matchesPayment(payment, paymentId, orderId, expectedPaise)
+  ) {
+    if (
+      payment.status === "failed" &&
+      matchesPayment(payment, paymentId, orderId, expectedPaise)
+    ) {
+      await alertAdmin(
+        "payment.failed",
+        paymentId,
+        "Payment failed",
+        "Payments · Order " + orderId,
+        safar,
+      );
+      await release(ticket._id);
+      await Checkout.updateOne(
+        { _id: ticket._id, state: "cancelled" },
+        {
+          $unset: { reportToken: 1 },
+          $set: {
+            outcome: "failed",
+            failedPaymentId: paymentId,
+            outcomeAt: new Date(),
+          },
+        },
+      );
+    }
+    throw new ValidationError(
+      "Your payment was not completed. Please try again.",
+    );
+  }
+
+  await finishPayment(res, order, {
+    provider: "razorpay",
+    orderId,
+    paymentId,
+  });
+}
 
 // POST /api/safar-suraksha/applications
 // Only for orders whose total is ₹0 after the coupon. Anything that costs money has to go
@@ -1031,6 +1122,8 @@ export const createSafarSurakshaApplication: RequestHandler = async (
     const order = ticket
       ? await restore(ticket, body)
       : await prepareOrder(body, req.user);
+    if (!acceptServiceTerms(req, res, "SAFAR_SURAKSHA")) return;
+    order.termsAcceptance = res.locals.termsAcceptance;
     if (order.totalAmount > 0)
       throw new ValidationError("Payment is required to place this order.");
     const freeKey = readString(body.freeKey);

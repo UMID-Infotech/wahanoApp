@@ -1,3 +1,5 @@
+import { commonTarget } from "../rules/rules.js";
+import { Payment, Commission } from "../finance/models.js";
 import { usedUp } from "../coupons/redemptions.js";
 import Service from "../services/Service.js";
 //
@@ -12,8 +14,7 @@ import Service from "../services/Service.js";
 //   POST /api/agent/withdrawals            -> request the withdrawal of one sale's commission
 //                                             body: { applicationId }
 //
-// A "sale" is a confirmed (paid / free) Safar Suraksha order whose coupon belongs to this agent.
-// The commission follows the rules in utils/agentCommission.ts.
+// Earnings use verified referrals across services. Withdrawal requests still reference Safar applications.
 import { partnerNotice } from "../notifications/partner.js";
 import type { RequestHandler } from "express";
 import mongoose from "mongoose";
@@ -154,7 +155,7 @@ export const getMyEarnings: RequestHandler = async (req, res) => {
       return;
     }
 
-    const sales = await partnerSales([user]);
+    const sales = await partnerSales([user], { includeVerifiedZero: true });
 
     const withdrawals =
       sales.length > 0
@@ -175,14 +176,17 @@ export const getMyEarnings: RequestHandler = async (req, res) => {
 
     const rows = sales.map((sale) => {
       const commission = sale.commission;
-      const amount = commission?.amount ?? 0;
+      const amount = commission.amount;
       const withdrawal = withdrawalBySale.get(sale._id.toString());
 
-      totalEarned = Math.round((totalEarned + amount) * 100) / 100;
+      if (amount != null)
+        totalEarned = Math.round((totalEarned + amount) * 100) / 100;
 
       if (commission?.month === currentMonth) {
-        thisMonthEarned = Math.round((thisMonthEarned + amount) * 100) / 100;
-        thisMonthSales += 1;
+        if (amount != null)
+          thisMonthEarned = Math.round((thisMonthEarned + amount) * 100) / 100;
+        if (sale.commissionVersion != null && sale.commissionRole === user.role)
+          thisMonthSales += 1;
       }
 
       return {
@@ -192,7 +196,10 @@ export const getMyEarnings: RequestHandler = async (req, res) => {
         planName: sale.plan.name,
         soldAt: sale.payment!.paidAt,
         month: commission?.month ?? getMonthKey(sale.createdAt),
-        saleNumberInMonth: commission?.saleNumberInMonth ?? 0,
+        saleNumberInMonth:
+          sale.commissionVersion == null && amount === 0
+            ? 0
+            : commission.saleNumberInMonth,
         commission: amount,
         withdrawal:
           !withdrawal && sale.settled
@@ -213,15 +220,73 @@ export const getMyEarnings: RequestHandler = async (req, res) => {
       };
     });
 
+    const payments = await Payment.find({
+      partner: user._id,
+      application: null,
+      source: { $in: ["agent", "franchise"] },
+      status: "successful",
+      verifiedAt: { $type: "date" },
+      paymentId: { $type: "string", $ne: "" },
+      amountPaise: { $gt: 0 },
+    })
+      .populate<{ driver: { name: string } }>("driver", "name")
+      .populate<{ service: { name: string } }>("service", "name")
+      .lean();
+    const entries = await Commission.find({
+      partner: user._id,
+      payment: { $in: payments.map((p) => p._id) },
+    }).lean();
+    const ledger = new Map(entries.map((e) => [String(e.payment), e]));
+    const additional = payments.flatMap((p) => {
+      const entry = ledger.get(String(p._id));
+      if (!p.verifiedAt || (!entry && p.commissionPaise > 0)) return [];
+      const paise = entry?.amountPaise ?? 0,
+        month = getMonthKey(p.verifiedAt);
+      totalEarned = (Math.round(totalEarned * 100) + paise) / 100;
+      if (month === currentMonth) {
+        thisMonthEarned = (Math.round(thisMonthEarned * 100) + paise) / 100;
+        if (
+          entry &&
+          p.source ===
+            (user.role === ROLES.ON_ROLE_AGENT ? "agent" : "franchise")
+        )
+          thisMonthSales++;
+      }
+      return [
+        {
+          applicationId: String(p._id),
+          applicationNumber: p.orderId,
+          driverName: p.driver?.name ?? "",
+          planName: p.service?.name ?? "",
+          soldAt: p.verifiedAt,
+          month,
+          saleNumberInMonth:
+            entry?.saleNumber ?? entry?.reviewOrdinal ?? entry?.ordinal ?? 0,
+          commission: paise / 100,
+          withdrawable: false,
+          withdrawal:
+            entry?.status === "paid"
+              ? { status: "paid", transactionId: "" }
+              : null,
+        },
+      ];
+    });
     res.status(200).json({
       success: true,
       summary: {
+        unresolved: rows.filter((r) => r.commission == null).length,
         totalEarned,
-        totalSales: sales.length,
+        totalSales: sales.length + additional.length,
         thisMonthEarned,
         thisMonthSales,
+        monthlyTarget:
+          user.role === ROLES.OFF_ROLE_AGENT
+            ? await commonTarget(new Date())
+            : null,
       },
-      sales: rows,
+      sales: [...rows, ...additional].sort(
+        (a, b) => Number(b.soldAt) - Number(a.soldAt),
+      ),
     });
   } catch (error) {
     console.error("Get agent earnings error:", error);
@@ -268,6 +333,17 @@ export const requestWithdrawal: RequestHandler = async (req, res) => {
       return;
     }
     const commission = sale.commission;
+    if (
+      commission.amount == null ||
+      !Number.isFinite(commission.amount) ||
+      commission.amount <= 0
+    ) {
+      res.status(409).json({
+        success: false,
+        message: "No verified positive commission is available for this sale.",
+      });
+      return;
+    }
     // The admin needs to know where to pay: the agent's active account is copied onto the request
     const account = await AgentAccount.findOne({
       agent: user._id,

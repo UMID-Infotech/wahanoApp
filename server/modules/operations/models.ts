@@ -14,19 +14,20 @@ const rules = new Schema(
     autoRedeem: Boolean,
     perRide: Number,
     changedBy: ref("User", false),
-    agentPaise: count(),
-    franchisePaise: count(),
-    target: count(1),
-    aboveTargetPaise: count(),
-    bonusTarget: count(),
-    bonusPaise: count(),
-    spendPaise: count(1),
-    coins: count(1),
-    coinPaise: count(1),
-    unlockMonths: count(),
-    dailyReviews: count(1),
-    visibilityMinutes: count(),
-    trialRides: count(),
+    agentPaise: { ...count(), required: false },
+    franchisePaise: { ...count(), required: false },
+    sharedTarget: Boolean,
+    target: { ...count(1), required: false },
+    aboveTargetPaise: { ...count(), required: false },
+    bonusTarget: { ...count(), required: false },
+    bonusPaise: { ...count(), required: false },
+    spendPaise: { ...count(1), required: false },
+    coins: { ...count(1), required: false },
+    coinPaise: { ...count(1), required: false },
+    unlockMonths: { ...count(), required: false },
+    dailyReviews: { ...count(1), required: false },
+    visibilityMinutes: { ...count(), required: false },
+    trialRides: { ...count(), required: false },
   },
   timestamps,
 );
@@ -277,4 +278,50 @@ export const Email = model(
   )
     .index({ status: 1, createdAt: -1 })
     .index({ mode: 1, status: 1, nextAt: 1, _id: 1 }),
+);
+
+// Append-only policy revisions. The numeric primary key also serializes concurrent publishes.
+export const GlobalTerms = model(
+  "GlobalTerms",
+  new Schema(
+    {
+      _id: { type: Number, required: true, min: 1 },
+      en: { type: String, required: true, trim: true, maxlength: 30000 },
+      hi: { type: String, default: "", trim: true, maxlength: 30000 },
+      hinglish: { type: String, default: "", trim: true, maxlength: 30000 },
+      serviceTerms: {
+        type: [
+          new Schema(
+            {
+              serviceId: { type: String, required: true },
+              code: String,
+              name: String,
+              active: Boolean,
+              en: { type: String, required: true, maxlength: 30000 },
+              hi: String,
+              hinglish: String,
+            },
+            { _id: false },
+          ),
+        ],
+        default: undefined,
+      },
+      publishedAt: { type: Date, required: true, default: Date.now },
+      publishedBy: ref("User"),
+    },
+    { versionKey: false },
+  ),
+);
+export const latestTerms = () =>
+  GlobalTerms.findOne().sort({ _id: -1 }).select("-publishedBy").lean();
+
+export const acceptanceSchema = new Schema(
+  {
+    version: { type: Number, required: true },
+    locale: { type: String, required: true, enum: ["en", "hi", "hinglish"] },
+    serviceId: String,
+    serviceLocale: String,
+    acceptedAt: { type: Date, required: true },
+  },
+  { _id: false },
 );

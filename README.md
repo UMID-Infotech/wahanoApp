@@ -23,20 +23,20 @@ For separate terminals use `npm run dev:server` and `npm run dev`. Use [direct h
 
 ## Project structure
 
-| Directory | Responsibility |
-| --- | --- |
-| apps/web/src/routes | TanStack route declarations and page composition. File paths mirror public URLs. Regenerate routeTree.gen.ts via Vite. |
-| apps/web/src/features/website/safar-suraksha | Public website sections, translations and plan checkout |
-| apps/web/src/features/admin | Admin shell, forms and dashboard API |
-| apps/web/src/features/agent | Shared agent screens and layout. Each route passes its own role. |
-| apps/web/src/features/driver | Driver dashboard, plans, documents and layout |
-| apps/web/src/shared | Shared UI, panel shell, session context, API clients, hooks, types and fallback data |
-| server/modules | Business modules containing their own models, controllers, routes and domain helpers |
-| server/integrations | ImageKit, Lawyered and Razorpay clients |
-| server/config, server/middleware | Runtime configuration, database bootstrap, authorization and uploads |
-| server/seed, server/migrations | Explicit offline commands. See [migration notes](docs/safar-suraksha-migration.md). |
-| apps/web/public | Website assets |
-| scripts, tests | Development checks and integration tests |
+| Directory                                    | Responsibility                                                                                                         |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| apps/web/src/routes                          | TanStack route declarations and page composition. File paths mirror public URLs. Regenerate routeTree.gen.ts via Vite. |
+| apps/web/src/features/website/safar-suraksha | Public website sections, translations and plan checkout                                                                |
+| apps/web/src/features/admin                  | Admin shell, forms and dashboard API                                                                                   |
+| apps/web/src/features/agent                  | Shared agent screens and layout. Each route passes its own role.                                                       |
+| apps/web/src/features/driver                 | Driver dashboard, plans, documents and layout                                                                          |
+| apps/web/src/shared                          | Shared UI, panel shell, session context, API clients, hooks, types and fallback data                                   |
+| server/modules                               | Business modules containing their own models, controllers, routes and domain helpers                                   |
+| server/integrations                          | ImageKit, Lawyered and Razorpay clients                                                                                |
+| server/config, server/middleware             | Runtime configuration, database bootstrap, authorization and uploads                                                   |
+| server/maintenance, server/migrations        | Explicit offline commands. See [migration notes](docs/safar-suraksha-migration.md).                                    |
+| apps/web/public                              | Website assets                                                                                                         |
+| scripts, tests                               | Development checks and integration tests                                                                               |
 
 Keep role authorization on the server. The admin router mounts protected operations after the admin role check. Keep the common FAQ and service catalogue in their respective modules.
 
@@ -86,3 +86,5 @@ When switching from an older branch, stop Vite first. If Git reports
 local changes to the generated file, inspect its diff and preserve any
 intentional edits in the route sources before restoring just that file
 and switching branches. Keep tracking `.output` and `server/dist`.
+
+Generated .output and server/dist are not committed on the cleanup branch. Run `npm run build:deploy` before starting a built server. Database content and settings must be explicitly saved by admins; no catalog, user, company or business-rule seed runs at startup.

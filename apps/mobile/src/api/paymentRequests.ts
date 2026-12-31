@@ -1,7 +1,19 @@
+import type { TermsAcceptance } from "./legal";
 import { apiRequest } from "./apiClient";
 import type { GatewayOrder, PaymentProof } from "./checkoutApi";
 
+export const startCombo = (id: string, driver?: unknown, coupon?: string) =>
+  apiRequest<{ id: string }>(base + "/combo/" + encodeURIComponent(id), {
+    method: "POST",
+    body: { driver, coupon },
+  });
+export const retryCombo = (id: string) =>
+  apiRequest<{ pending: string[] }>(
+    base + "/" + encodeURIComponent(id) + "/activate",
+    { method: "POST" },
+  );
 export type Bill = {
+  comboPending?: string[];
   _id: string;
   driver: string;
   service: { _id: string; name: string } | null;
@@ -40,11 +52,11 @@ export const billRoute = (id: string) => ({
   pathname: "/payment-request" as const,
   params: { id },
 });
-export async function openBill(bill: Bill) {
+export async function openBill(bill: Bill, termsAcceptance: TermsAcceptance) {
   if (!payable(bill)) throw Error("This request is no longer payable.");
   const order = await apiRequest<GatewayOrder>(
     base + "/" + encodeURIComponent(bill._id) + "/order",
-    { method: "POST", body: {}, timeoutMs: 30000 },
+    { method: "POST", body: { termsAcceptance }, timeoutMs: 30000 },
   );
   if (
     !order?.keyId ||
@@ -78,4 +90,14 @@ export async function reconcileBill(id: string, result: Result) {
   if (response.status !== "paid" && response.status !== "failed")
     throw Error("Confirmation pending");
   return response.status;
+}
+
+export async function checkPayment(orderId: string) {
+  return apiRequest<{
+    status: "confirmed" | "pending" | "failed" | "review" | "open";
+    message: string;
+  }>("/api/driver/payments/" + encodeURIComponent(orderId) + "/check", {
+    method: "POST",
+    timeoutMs: 45000,
+  });
 }

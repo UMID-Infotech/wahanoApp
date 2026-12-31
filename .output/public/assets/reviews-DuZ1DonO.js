@@ -1,1 +1,0 @@
-import{t as e}from"./Reviews-BggBxVZT.js";var t=e;export{t as component};

@@ -12,10 +12,10 @@ export function CompanyProvider({ children }: { children: React.ReactNode }) {
       if (busy || AppState.currentState === "background") return;
       busy = true;
       try {
-        const { company } = await apiRequest<{ company: PublicCompany }>(
+        const { company } = await apiRequest<{ company: PublicCompany | null }>(
           "/api/company-settings",
         );
-        if (active) setCompany(company);
+        if (active) setCompany(company ?? undefined);
       } catch {
         /* keep last known public settings during transient network errors */
       } finally {

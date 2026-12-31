@@ -1,4 +1,4 @@
-import { resolveCosts } from "./costs.js";
+import { resolveCosts, metrics } from "./costs.js";
 import { isObjectIdOrHexString } from "mongoose";
 import express from "express";
 import { partnerSales } from "../agents/agentCommission.js";
@@ -30,6 +30,7 @@ const services = ["SAFAR_SURAKSHA", "REVIEW_RATING"];
 export type Row = {
   partnerId?: string;
   custom?: boolean;
+  marginRate?: number;
   id: string;
   created: Date;
   driver?: string | null;
@@ -50,7 +51,7 @@ export type Row = {
   tax: number;
   wallet: number;
   amount: number;
-  commission?: number;
+  commission?: number | null;
   cost?: number;
   costKey?: string;
   planKey?: string;
@@ -64,9 +65,9 @@ const key = (value: unknown) => (value ? String(value) : undefined);
 export async function report() {
   const [ledger, apps, tickets, products] = await Promise.all([
     Payment.find().lean(),
-    Application.find()
+    Application.find({ freeKey: { $not: /^combo:/ } })
       .select(
-        "createdAt user driver.name driver.phone plan.name plan.planId plan.priceAmount plan.purchaseCostPaise payment.orderId payment.paymentId payment.amount payment.paidAt walletCheckout status totalAmount subtotalAmount gstAmount walletDiscountPaise coupon commissionRole",
+        "createdAt user driver.name driver.phone plan.name plan.planId plan.priceAmount plan.purchaseCostPaise payment.orderId payment.paymentId payment.amount payment.paidAt walletCheckout status totalAmount subtotalAmount gstPercent gstAmount walletDiscountPaise coupon commissionRole",
       )
       .lean(),
     Checkout.find({ state: { $ne: "complete" }, total: { $gt: 0 } })
@@ -92,7 +93,9 @@ export async function report() {
         $in: ledger.flatMap((p) => (p.subscription ? [p.subscription] : [])),
       },
     })
-      .select("terms.name terms.costPaise plan couponCode expires")
+      .select(
+        "terms.name terms.costPaise terms.gstPercent plan couponCode expires",
+      )
       .lean(),
   ]);
   const [sales, payouts, commissions, bills] = await Promise.all([
@@ -103,12 +106,12 @@ export async function report() {
     ),
     Withdrawal.find({ status: "paid" }).select("application").lean(),
     Commission.find().select("payment status amountPaise").lean(),
-    Bill.find().select("purpose").lean(),
+    Bill.find().select("purpose costPaise marginRate +comboCoupon").lean(),
   ]);
   const paidOut = new Set(payouts.map((w) => String(w.application)));
   const bySale = new Map(sales.map((a) => [String(a._id), a]));
   const byPayment = new Map(commissions.map((c) => [String(c.payment), c]));
-  const purposes = new Map(bills.map((b) => [String(b._id), b.purpose]));
+  const requests = new Map(bills.map((b) => [String(b._id), b]));
   const users = new Map(people.map((u) => [String(u._id), u]));
   const product = new Map(products.map((s) => [String(s._id), s.code]));
   const subscriptions = new Map(subs.map((s) => [String(s._id), s]));
@@ -151,6 +154,7 @@ export async function report() {
       p.paymentId &&
       p.verifiedAt &&
       p.amountPaise > 0;
+    const bill = p.request ? requests.get(String(p.request)) : undefined;
     const mismatch =
       a &&
       (paise(a.totalAmount) !== p.amountPaise ||
@@ -175,7 +179,7 @@ export async function report() {
         product.get(String(p.service)) ??
         (p.subscription ? "REVIEW_RATING" : a ? "SAFAR_SURAKSHA" : "UNKNOWN"),
       plan: a?.plan.name ?? sub?.terms?.name,
-      coupon: a?.coupon?.code ?? sub?.couponCode,
+      coupon: a?.coupon?.code ?? sub?.couponCode ?? bill?.comboCoupon?.code,
       orderId: p.orderId,
       paymentId: p.paymentId,
       verified: paid && !invalid ? p.verifiedAt : undefined,
@@ -187,12 +191,19 @@ export async function report() {
       wallet: p.walletPaise,
       amount: p.amountPaise,
       commission:
-        byPayment.get(String(p._id))?.amountPaise ?? p.commissionPaise,
-      cost: p.costPaise ?? a?.plan.purchaseCostPaise ?? sub?.terms?.costPaise,
+        byPayment.get(String(p._id))?.amountPaise ??
+        p.commissionPaise ??
+        (paid && p.partner ? null : undefined),
+      marginRate: p.request
+        ? (bill?.marginRate ?? undefined)
+        : (a?.gstPercent ?? sub?.terms?.gstPercent ?? undefined),
+      cost: p.request
+        ? (bill?.costPaise ?? undefined)
+        : (p.costPaise ?? a?.plan.purchaseCostPaise ?? sub?.terms?.costPaise),
       costKey: a ? "a-" + a._id : undefined,
       planKey: key(a?.plan.planId ?? sub?.plan),
       custom: !!p.request,
-      request: p.request ? purposes.get(String(p.request)) : undefined,
+      request: bill?.purpose,
       paidOut:
         byPayment.get(String(p._id))?.status === "paid" ||
         paidOut.has(String(p.application)),
@@ -203,6 +214,7 @@ export async function report() {
     if (a.walletCheckout) usedTickets.add(String(a.walletCheckout));
     if (usedApps.has(String(a._id))) continue;
     const payment = a.payment;
+    const earned = bySale.get(String(a._id))?.commission.amount;
     const paid =
       payment?.paymentId &&
       payment.paidAt &&
@@ -244,7 +256,11 @@ export async function report() {
       tax: paise(a.gstAmount),
       wallet: a.walletDiscountPaise ?? 0,
       amount: paise(a.totalAmount),
-      commission: paise(bySale.get(String(a._id))?.commission.amount),
+      commission:
+        paid && a.coupon?.agent && earned == null
+          ? null
+          : paise(earned ?? undefined),
+      marginRate: a.gstPercent,
       cost: a.plan.purchaseCostPaise,
       planKey: key(a.plan.planId),
       paidOut: paidOut.has(String(a._id)) || bySale.get(String(a._id))?.settled,
@@ -318,11 +334,25 @@ export async function report() {
     })
     .sort((a, b) => +b.created - +a.created || a.id.localeCompare(b.id));
   for (const row of uniqueRows) {
-    if (!row.custom && ["successful", "free"].includes(row.status))
+    if (["successful", "free"].includes(row.status))
       row.costSource = row.cost == null ? "Missing" : "Original record";
   }
   await resolveCosts(uniqueRows);
   return uniqueRows;
+}
+function financialRow(r: Row, showProfit: boolean) {
+  if (!showProfit) {
+    const { cost, costSource, marginRate, ...publicRow } = r;
+    return publicRow;
+  }
+  const { estimatedTax, gross, afterCommission } = metrics([r], true);
+  return { ...r, estimatedTax, gross, afterCommission };
+}
+function profitAllowed(req: express.Request) {
+  return (
+    req.user!.role === "admin" ||
+    req.user!.reviewPermissions?.includes("profit") === true
+  );
 }
 export const payments = express.Router();
 payments.use((_req, res, next) => {
@@ -336,6 +366,14 @@ function validDay(s: string) {
     new Date(s).toISOString().startsWith(s)
   );
 }
+payments.post("/:orderId/verify", async (req, res) => {
+  if (req.user?.role !== "admin") {
+    res.sendStatus(403);
+    return;
+  }
+  const { checkOrder } = await import("../finance/recovery.js");
+  await checkOrder(req, res);
+});
 payments.get("/balances", async (req, res) => {
   const service = req.query.serviceId;
   const product =
@@ -450,8 +488,8 @@ payments.get(
     const rows = (await report()).filter(
       (r) =>
         (!driver || driver === r.driver) &&
-        +r.created >= start &&
-        +r.created < end &&
+        +(r.verified ?? r.created) >= start &&
+        +(r.verified ?? r.created) < end &&
         (!source || r.source === source) &&
         (!service || r.service === service) &&
         (!status || r.status === status) &&
@@ -463,31 +501,10 @@ payments.get(
     const counts = Object.fromEntries(
       statuses.map((s) => [s, rows.filter((r) => r.status === s).length]),
     );
-    const collected = rows.reduce(
-      (n, r) => n + (r.status === "successful" ? r.amount : 0),
-      0,
-    );
-    const totals = {
-      discount: 0,
-      wallet: 0,
-      tax: 0,
-      cost: 0,
-      commission: 0,
-      paid: 0,
-      missingCost: 0,
-    };
-    for (const r of rows) {
-      if (r.status !== "successful" && r.status !== "free") continue;
-      totals.discount += r.discount;
-      totals.tax += r.tax;
-      totals.wallet += r.wallet;
-      totals.cost += r.cost ?? 0;
-      if (r.cost == null) totals.missingCost++;
-      if (r.status === "successful") {
-        totals.commission += r.commission ?? 0;
-        if (r.paidOut) totals.paid += r.commission ?? 0;
-      }
-    }
+    const showProfit = profitAllowed(req);
+    const summary = metrics(rows, showProfit);
+    const collected = summary.collection;
+    const totals = { ...summary, missingCost: summary.missing };
     const offset = (Number(page) - 1) * 25;
     res.json({
       counts,
@@ -497,19 +514,23 @@ payments.get(
       ...(req.path === "/summary"
         ? {}
         : {
-            rows:
-              req.path === "/export" ? rows : rows.slice(offset, offset + 25),
+            rows: (req.path === "/export"
+              ? rows
+              : rows.slice(offset, offset + 25)
+            ).map((r) => financialRow(r, showProfit)),
           }),
     });
   },
 );
 payments.get("/:id", async (req, res) => {
   const row = /^[pat]-[a-f\d]{24}$/.test(req.params.id)
-    ? (await report()).find((r) => r.id === req.params.id)
+    ? (await report()).find(
+        (r) => r.id === req.params.id || r.costKey === req.params.id,
+      )
     : undefined;
   if (!row) {
     res.status(404).json({ message: "Payment not found." });
     return;
   }
-  res.json(row);
+  res.json(financialRow(row, profitAllowed(req)));
 });

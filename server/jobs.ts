@@ -17,7 +17,7 @@ async function run() {
   if (
     !env.isProduction ||
     env.jobs !== "cron" ||
-    !["email", "renewals", "lawyered", "inbox"].includes(task)
+    !["email", "renewals", "lawyered", "inbox", "payments"].includes(task)
   )
     throw new Error("Check cron mode and task");
   await connectDB();
@@ -44,6 +44,11 @@ async function run() {
     throw error;
   }
   try {
+    if (task === "payments") {
+      const { sweep } = await import("./modules/finance/recovery.js");
+      await sweep();
+      return;
+    }
     if (task === "inbox") {
       await syncDriverEvents();
       return;

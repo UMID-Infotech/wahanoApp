@@ -11,7 +11,11 @@ const API_URL = "https://api.razorpay.com/v1";
 export class PaymentError extends Error {}
 
 export const isRazorpayConfigured = (): boolean =>
-  Boolean(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET);
+  Boolean(
+    env.RAZORPAY_KEY_ID.startsWith(
+      env.isProduction ? "rzp_live_" : "rzp_test_",
+    ) && env.RAZORPAY_KEY_SECRET,
+  );
 
 export const toPaise = (rupees: number): number => Math.round(rupees * 100);
 
@@ -26,6 +30,7 @@ export interface RazorpayOrder {
 export interface RazorpayPayment {
   id: string;
   order_id: string | null;
+  amount_refunded?: number;
   amount: number; // paise
   currency: string;
   status: "created" | "authorized" | "captured" | "refunded" | "failed";
@@ -51,6 +56,7 @@ const call = async <T>(
   try {
     response = await fetch(`${API_URL}${path}`, {
       method,
+      signal: AbortSignal.timeout(12000),
       headers: {
         Authorization: `Basic ${authorization}`,
         "Content-Type": "application/json",
@@ -90,6 +96,15 @@ export const createRazorpayOrder = (input: {
     notes: input.notes ?? {},
   });
 
+export async function orderAttempts(id: string) {
+  const result = await call<{ items: RazorpayPayment[]; count: number }>(
+    "/orders/" + encodeURIComponent(id) + "/payments",
+    "GET",
+  );
+  if (!Array.isArray(result.items) || result.count !== result.items.length)
+    throw new PaymentError("Incomplete payment list.");
+  return result.items;
+}
 export const fetchRazorpayPayment = (
   paymentId: string,
 ): Promise<RazorpayPayment> =>

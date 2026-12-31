@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import mongoose from "mongoose";
+import { registry } from "../modules/finance/paymentController.js";
 type Db = ReturnType<mongoose.mongo.MongoClient["db"]>;
 import {
   canonicalPlanCollection,
@@ -102,4 +103,172 @@ export async function reconcileSafarPlans(db: Db, apply: boolean) {
     }
   }
   console.log("Local collection check complete.");
+}
+
+// Explicit offline catalogue normalization. No creation, no reassignment.
+export async function reconcileServiceTypes(db: Db, apply: boolean) {
+  const services = db.collection("services");
+  const rows = await services
+    .find({ code: { $in: Object.keys(registry) } })
+    .toArray();
+  for (const row of rows) {
+    const kind = registry[row.code as keyof typeof registry].kind;
+    if (row.serviceType != null && row.serviceType !== kind)
+      throw Error(
+        "Conflicting service type for " + row.code + "; no records changed.",
+      );
+  }
+  const missing = rows.filter((row) => row.serviceType == null);
+  const changes = missing.map((row) => ({
+    code: row.code,
+    serviceType: registry[row.code as keyof typeof registry].kind,
+  }));
+  console.log(apply ? "Apply" : "Preview", changes);
+  let updated = 0;
+  if (apply)
+    for (const row of missing) {
+      const result = await services.updateOne(
+        { _id: row._id, code: row.code, serviceType: null },
+        {
+          $set: {
+            serviceType: registry[row.code as keyof typeof registry].kind,
+          },
+        },
+      );
+      if (!result.matchedCount)
+        throw Error(
+          "Service changed during migration. Stop and repeat preview.",
+        );
+      updated += result.modifiedCount;
+    }
+  console.log(
+    "No service records created; prices and references unchanged. Updated:",
+    updated,
+  );
+  return { changes, updated };
+}
+
+// Offline commercial migration: copy only one unambiguous active record per service.
+export async function reconcileCommercialTerms(db: Db, apply: boolean) {
+  const services = db.collection("services");
+  const rows = await services
+    .find({
+      code: { $in: Object.keys(registry) },
+      archived: { $ne: true },
+      commercePlanId: null,
+    })
+    .toArray();
+  const changes = [];
+  for (const row of rows) {
+    const lawyered =
+      registry[row.code as keyof typeof registry].workflow === "lawyered";
+    const candidates = await db
+      .collection(lawyered ? canonicalPlanCollection : "reviewplans")
+      .find(
+        lawyered
+          ? {
+              status: "active",
+              serviceCode: { $in: [row.code, null] },
+              $or: [{ serviceId: row._id }, { serviceId: null }],
+            }
+          : { service: row._id, active: true },
+      )
+      .toArray();
+    if (candidates.length > 1)
+      throw Error(
+        "Multiple active records for " +
+          row.code +
+          "; no commercial changes applied.",
+      );
+    const plan = candidates[0];
+    if (!plan) {
+      console.log(
+        row.code,
+        "has no active commercial record; left unconfigured.",
+      );
+      continue;
+    }
+    if (lawyered && plan.price?.isPlaceholder)
+      throw Error(
+        row.code + " has indicative pricing; confirm before migration.",
+      );
+    const terms = {
+      pricePaise: lawyered
+        ? Math.round(plan.price?.amount * 100)
+        : plan.pricePaise,
+      costPaise: lawyered ? plan.purchaseCostPaise : plan.costPaise,
+      gstPercent: lawyered ? plan.price?.gstPercent : plan.gstPercent,
+      validityDays: lawyered ? plan.validityDays : plan.days,
+    };
+    if (
+      Object.values(terms).some(
+        (v) => typeof v !== "number" || !Number.isFinite(v) || v < 0,
+      ) ||
+      !terms.validityDays
+    )
+      throw Error(
+        "Incomplete terms for " + row.code + "; no commercial changes applied.",
+      );
+    for (const [key, value] of Object.entries(terms))
+      if (row[key] != null && row[key] !== value)
+        throw Error(
+          "Conflicting " +
+            key +
+            " for " +
+            row.code +
+            "; no commercial changes applied.",
+        );
+    changes.push({
+      _id: row._id,
+      code: row.code,
+      terms: { ...terms, commercePlanId: plan._id },
+    });
+  }
+  console.log(
+    apply ? "Apply commercial terms" : "Preview commercial terms",
+    changes,
+  );
+  if (apply)
+    for (const change of changes) {
+      const result = await services.updateOne(
+        { _id: change._id, commercePlanId: null },
+        { $set: { ...change.terms, updatedAt: new Date() } },
+      );
+      if (!result.matchedCount)
+        throw Error("Service changed during migration; repeat preview.");
+    }
+  return changes;
+}
+
+// The registry supplies legacy identity mapping only for the one-time migration.
+export async function reconcileServiceBindings(db: Db, apply: boolean) {
+  const services = db.collection("services");
+  const rows = await services
+    .find({ activationWorkflow: { $exists: false } })
+    .toArray();
+  const changes = rows.map((row) => {
+    const adapter = Object.hasOwn(registry, row.code)
+      ? registry[row.code as keyof typeof registry]
+      : undefined;
+    const activationWorkflow = adapter
+      ? adapter.workflow
+      : row.serviceType === "wahano" && row.badgeRequests
+        ? "manual_badge"
+        : null;
+    return { _id: row._id, code: row.code, activationWorkflow };
+  });
+  console.log(
+    apply ? "Apply activation bindings" : "Preview activation bindings",
+    changes,
+  );
+  if (apply)
+    for (const change of changes) {
+      const result = await services.updateOne(
+        { _id: change._id, activationWorkflow: { $exists: false } },
+        { $set: { activationWorkflow: change.activationWorkflow } },
+      );
+      if (!result.matchedCount)
+        throw Error("Service changed during migration; repeat preview.");
+    }
+  return changes;
 }

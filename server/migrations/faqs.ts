@@ -3,10 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import mongoose from "mongoose";
 import Faq from "../modules/faqs/Faq.js";
-import Service, {
-  defaults,
-  ensureServices,
-} from "../modules/services/Service.js";
+import Service from "../modules/services/Service.js";
 const { ObjectId, BSON } = mongoose.mongo;
 const apply = process.argv.includes("--apply");
 const folder = process.argv.slice(2).find((s) => !s.startsWith("--"));
@@ -40,11 +37,7 @@ try {
   });
   const db = mongoose.connection.db!;
   const services = await Service.find().lean();
-  for (const d of defaults)
-    if (services.some((s) => s.slug === d.slug && s.code !== d.code))
-      throw Error("Service slug conflict: " + d.slug);
-  const safar =
-    services.find((s) => s.code === "SAFAR_SURAKSHA")?._id ?? new ObjectId();
+  const safar = services.find((s) => s.code === "SAFAR_SURAKSHA")?._id;
   const target = db.collection("faqs");
   const rows = await target.find().toArray();
   const sources: [string, Row[]][] = [];
@@ -107,6 +100,10 @@ try {
   }
   for (const row of rows) await collect(row, true, row["serviceId"] ?? null);
   for (const [name, items] of sources) {
+    if (name !== "faqs" && items.length && !safar)
+      throw Error(
+        "Create the Safar service in Manage Services before migrating legacy FAQs.",
+      );
     console.log(name, items.length);
     for (const item of items)
       await collect(item, false, name === "faqs" ? null : safar);
@@ -118,10 +115,6 @@ try {
     skipped,
   });
   if (apply) {
-    await Service.createIndexes();
-    if (!services.some((s) => s.code === "SAFAR_SURAKSHA"))
-      await Service.create({ ...defaults[0], _id: safar });
-    await ensureServices();
     await Faq.createIndexes();
     for (const idx of await target.indexes()) {
       if (

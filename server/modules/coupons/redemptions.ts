@@ -1,5 +1,5 @@
 import { Subscription } from "../reviews/models.js";
-import { Payment } from "../finance/models.js";
+import { Payment, Request as Bill } from "../finance/models.js";
 const redeemed = { status: { $in: ["active", "expired"] } };
 import { createHash } from "node:crypto";
 import type { Types } from "mongoose";
@@ -27,7 +27,11 @@ export async function usedUp(ids: Types.ObjectId[]) {
     { $match: { ...redeemed, couponId: { $in: ids } } },
     { $group: { _id: "$couponId", count: { $sum: 1 } } },
   ]);
-  for (const r of review)
+  const combos = await Bill.aggregate([
+    { $match: { status: "paid", "comboCoupon.couponId": { $in: ids } } },
+    { $group: { _id: "$comboCoupon.couponId", count: { $sum: 1 } } },
+  ]);
+  for (const r of [...review, ...combos])
     result.set(String(r._id), (result.get(String(r._id)) ?? 0) + r.count);
   return result;
 }
@@ -50,10 +54,10 @@ export async function usage(ids: Types.ObjectId[]) {
     .lean();
   const people = new Map(partners.map((p) => [String(p._id), p]));
   const earned = new Map(
-    (partners.length ? await partnerSales(partners) : []).map((s) => [
-      String(s._id),
-      s.commission.amount,
-    ]),
+    (partners.length
+      ? await partnerSales(partners, { includeVerifiedZero: true })
+      : []
+    ).map((s) => [String(s._id), s.commission.amount]),
   );
   const items = sales.map((s) => {
     const c = s.coupon!,
@@ -74,7 +78,8 @@ export async function usage(ids: Types.ObjectId[]) {
       gst: s.gstAmount,
       totalAmount: s.totalAmount,
       payment: s.totalAmount === 0 ? "Zero payable" : "Paid",
-      commission: earned.get(String(s._id)) ?? 0,
+      commission:
+        c.agent && s.totalAmount > 0 ? (earned.get(String(s._id)) ?? null) : 0,
       createdAt: s.createdAt,
     };
   });
@@ -119,6 +124,50 @@ export async function usage(ids: Types.ObjectId[]) {
       createdAt: p.verifiedAt ?? p.createdAt,
     });
   }
+  const bills = await Bill.find({
+    status: "paid",
+    "comboCoupon.couponId": { $in: ids },
+  })
+    .select("+comboCoupon")
+    .populate<{ driver: { name: string; phone: string } }>(
+      "driver",
+      "name phone",
+    )
+    .lean();
+  const payments = await Payment.find({
+    request: { $in: bills.map((b) => b._id) },
+    status: "successful",
+  })
+    .populate<{ partner: { name: string; role: string } | null }>(
+      "partner",
+      "name role",
+    )
+    .lean();
+  const byRequest = new Map(payments.map((p) => [String(p.request), p]));
+  for (const bill of bills) {
+    const c = bill.comboCoupon,
+      p = byRequest.get(String(bill._id));
+    if (!p?.verifiedAt || !c) continue;
+    items.push({
+      couponId: String(c.couponId),
+      code: c.code ?? "",
+      partner: p.partner?.name,
+      role: p.partner?.role,
+      owner: p.source === "direct" ? "Admin" : "Partner",
+      applicationNumber: p.orderId,
+      name: bill.driver?.name ?? "",
+      phone: bill.driver?.phone ?? "",
+      planName: bill.purpose,
+      service: c.serviceCode ?? "",
+      price: p.pricePaise / 100,
+      discountAmount: p.discountPaise / 100,
+      gst: p.taxPaise / 100,
+      totalAmount: p.amountPaise / 100,
+      payment: "Paid",
+      commission: p.commissionPaise / 100,
+      createdAt: p.verifiedAt,
+    });
+  }
   items.sort((a, b) => +b.createdAt - +a.createdAt);
   const groups = new Map<string, typeof items>();
   for (const item of items) {
@@ -129,9 +178,13 @@ export async function usage(ids: Types.ObjectId[]) {
   return groups;
 }
 export const sum = (
-  items: Array<{ commission: number; discountAmount: number }>,
+  items: Array<{ commission: number | null; discountAmount: number }>,
   key: "commission" | "discountAmount",
-) => items.reduce((n, item) => n + Math.round(item[key] * 100), 0) / 100;
+) =>
+  items.reduce(
+    (n, item) => (item[key] == null ? n : n + Math.round(item[key] * 100)),
+    0,
+  ) / 100;
 
 // Compare-and-swap against the coupon revision so two checkouts cannot reserve the last slot.
 // Count committed sales before clearing holds. This works on standalone local MongoDB as well.
@@ -146,27 +199,39 @@ export async function reserve(id: Types.ObjectId, phone: string, key?: string) {
     if (key && holds.some((h) => h.key === key && h.customer === customer))
       return;
     const filter = { ...successful, "coupon.couponId": id };
-    const [total, mine, subscriptions, personal] = await Promise.all([
-      c.maxUses ? Application.countDocuments(filter) : 0,
-      c.perCustomer
-        ? Application.countDocuments({ ...filter, "driver.phone": phone })
-        : 0,
-      c.maxUses
-        ? Subscription.countDocuments({ ...redeemed, couponId: id })
-        : 0,
-      c.perCustomer
-        ? Subscription.countDocuments({
-            ...redeemed,
-            couponId: id,
-            customerHash: customer,
-          })
-        : 0,
-    ]);
-    if (c.maxUses && total + subscriptions + holds.length >= c.maxUses)
+    const combo = { status: "paid", "comboCoupon.couponId": id };
+    const [total, mine, subscriptions, personal, combos, ownCombos] =
+      await Promise.all([
+        c.maxUses ? Application.countDocuments(filter) : 0,
+        c.perCustomer
+          ? Application.countDocuments({ ...filter, "driver.phone": phone })
+          : 0,
+        c.maxUses
+          ? Subscription.countDocuments({ ...redeemed, couponId: id })
+          : 0,
+        c.perCustomer
+          ? Subscription.countDocuments({
+              ...redeemed,
+              couponId: id,
+              customerHash: customer,
+            })
+          : 0,
+        c.maxUses ? Bill.countDocuments(combo) : 0,
+        c.perCustomer
+          ? Bill.countDocuments({
+              ...combo,
+              "comboCoupon.customerHash": customer,
+            })
+          : 0,
+      ]);
+    if (c.maxUses && total + combos + subscriptions + holds.length >= c.maxUses)
       throw new CouponError("Coupon usage limit reached.");
     if (
       c.perCustomer &&
-      mine + personal + holds.filter((h) => h.customer === customer).length >=
+      mine +
+        ownCombos +
+        personal +
+        holds.filter((h) => h.customer === customer).length >=
         c.perCustomer
     )
       throw new CouponError("Coupon limit reached for this mobile number.");

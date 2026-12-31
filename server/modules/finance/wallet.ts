@@ -1,9 +1,10 @@
+import { acceptanceSchema } from "../operations/models.js";
 import { purchase, safar as safarContext } from "../notifications/business.js";
 import { releaseCoupon } from "../coupons/redemptions.js";
 import { model, Schema, Types } from "mongoose";
 import { createHash } from "node:crypto";
 import { Wallet, Batch, Ledger, Payment } from "./models.js";
-import { activeRules, baseline, safar } from "../rules/rules.js";
+import { activeRules, safar } from "../rules/rules.js";
 import { walletQuote, addMonthsIST } from "../rules/policy.js";
 import { enqueueEmail } from "../notifications/email.js";
 import { settings } from "../notifications/settings.js";
@@ -17,12 +18,13 @@ import { toPaise } from "../../integrations/razorpay/razorpayService.js";
 import type { PreparedOrder } from "../safar-suraksha/safarSurakshaApplicationController.js";
 
 export class WalletError extends Error {}
-// Snapshot the server's calculation at checkout. No driver contact data or gateway secrets.
+// Recovery details are excluded from normal reads and removed on settlement.
 const oid = Schema.Types.ObjectId;
 export const Checkout = model(
   "WalletCheckout",
   new Schema(
     {
+      termsAcceptance: acceptanceSchema,
       driver: oid,
       wallet: oid,
       orderId: { type: String, unique: true, sparse: true },
@@ -32,6 +34,10 @@ export const Checkout = model(
       },
       outcomeAt: Date,
       failedPaymentId: String,
+      recoveryAt: { type: Date, select: false, index: { sparse: true } },
+      recoveryUntil: { type: Date, select: false },
+      checkedAt: { type: Date, select: false },
+      recoveryDriver: { type: Schema.Types.Mixed, select: false },
       reportToken: { type: String, select: false },
       fingerprint: { type: String, required: true },
       plan: Schema.Types.Mixed,
@@ -107,7 +113,6 @@ export async function calculate(
   commit: boolean,
   expected?: unknown,
 ) {
-  await baseline();
   const rules = await activeRules("wallet");
   const rate = rules.values;
   const id = new Types.ObjectId(),
@@ -196,6 +201,7 @@ export async function calculate(
     if (held)
       await Wallet.updateOne({ hold: id }, { reserved: quote.spent }).orFail();
     const ticket = await Checkout.create({
+      termsAcceptance: order.termsAcceptance,
       _id: id,
       driver,
       wallet: held ? wallet?._id : undefined,
@@ -289,6 +295,7 @@ export async function settle(t: Ticket, app: SafarSurakshaApplicationDocument) {
   const service = await Service.findOne({ code: safar }).select("_id").orFail();
   const partner = app.coupon?.agent;
   const receipt = {
+    termsAcceptances: app.termsAcceptance ? [app.termsAcceptance] : undefined,
     _id: t._id,
     driver: app.user,
     service: service._id,
@@ -321,7 +328,13 @@ export async function settle(t: Ticket, app: SafarSurakshaApplicationDocument) {
   );
   const spent = await postCoins(t, wallet, at, !!app.payment);
   if (t.coupon) await releaseCoupon(String(t._id));
-  await Checkout.updateOne({ _id: t._id }, { state: "complete" });
+  await Checkout.updateOne(
+    { _id: t._id },
+    {
+      $set: { state: "complete" },
+      $unset: { recoveryDriver: 1, recoveryAt: 1, reportToken: 1 },
+    },
+  );
   await Wallet.updateOne(
     { hold: t._id },
     { $unset: { hold: 1, reserved: 1, holdUntil: 1 } },

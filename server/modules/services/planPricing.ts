@@ -1,3 +1,4 @@
+import Service from "./Service.js";
 import { safarOnly } from "../safar-suraksha/planContent.js";
 import type { RequestHandler } from "express";
 import { isObjectIdOrHexString } from "mongoose";
@@ -35,6 +36,19 @@ export const updateSafarPrice: RequestHandler = async (req, res) => {
     res
       .status(400)
       .json({ message: "Check the plan, amounts, GST and validity." });
+    return;
+  }
+  if (
+    await Service.exists({
+      $or: [
+        { commercePlanId: req.params.id },
+        { code: "SAFAR_SURAKSHA", archived: { $ne: true } },
+      ],
+    })
+  ) {
+    res
+      .status(409)
+      .json({ message: "Manage commercial terms in Manage Services." });
     return;
   }
   const amount = pricePaise / 100;

@@ -1,3 +1,4 @@
+import { marginInput } from "../../../../../../packages/utils/pricing.js";
 import { IconPicker, remote } from "./IconPicker";
 import { ImageHint } from "@/shared/components/ImageGuidance";
 import { validVideo } from "./PlanMedia";
@@ -29,6 +30,7 @@ import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Textarea } from "@/shared/components/ui/textarea";
 import {
+  getAdminSafarSurakshaPlans,
   type SafarSurakshaPlan,
   type LocalizedInput,
   type PlanHighlight,
@@ -56,18 +58,8 @@ const LIMITS = {
   gstMax: 100,
 };
 
-const RESERVED_SLUGS = [
-  "become-agent",
-  "profile",
-  "login",
-  "agent-login",
-  "apply",
-];
-
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
-
-const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const LANGUAGES: Array<{ code: keyof LocalizedInput; label: string }> = [
   { code: "hinglish", label: "Hinglish" },
@@ -90,13 +82,6 @@ const legacyIcons: readonly PlanIconName[] = [
 
 const SELECT_CLASS =
   "flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm";
-
-// Price + GST, rounded to 2 decimals (same rule as the server)
-const roundMoney = (value: number): number =>
-  Math.round((value + Number.EPSILON) * 100) / 100;
-
-const calculateTotal = (amount: number, gstPercent: number): number =>
-  roundMoney(amount + roundMoney((amount * gstPercent) / 100));
 
 const emptyLocalized = (): LocalizedInput => ({ hinglish: "", hi: "", en: "" });
 
@@ -283,6 +268,7 @@ export function SafarSurakshaPlanForm({
   const [reviewSection, setReviewSection] = useState(1);
   const visibleSection = step === 5 ? reviewSection : step;
   const [services, list] = useState<Service[]>([]);
+  const [catalogueReady, setCatalogueReady] = useState(false);
   const [product, setProduct] = useState(
     String(initialPlan?.providerPlanId ?? ""),
   );
@@ -303,28 +289,39 @@ export function SafarSurakshaPlanForm({
   );
   useEffect(() => {
     let active = true;
-    getServices(true)
-      .then((rows) => {
-        if (active) list(rows);
+    Promise.all([
+      getServices(true),
+      isEdit ? Promise.resolve([]) : getAdminSafarSurakshaPlans(),
+    ])
+      .then(([rows, plans]) => {
+        if (!active) return;
+        list(
+          isEdit
+            ? rows
+            : rows.filter(
+                (s) =>
+                  !plans.some((p) =>
+                    p.serviceId
+                      ? p.serviceId === s._id || p.serviceCode === s.code
+                      : (p.serviceCode ?? "SAFAR_SURAKSHA") === s.code,
+                  ),
+              ),
+        );
+        setCatalogueReady(true);
       })
       .catch(() => {
-        if (active) setError("Unable to load services. Refresh the page.");
+        if (active)
+          setError(
+            "Unable to load service content eligibility. Refresh the page.",
+          );
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [isEdit]);
   function selectService(id: string) {
-    const row = services.find((s) => s._id === id);
     choose(id);
     setProduct("");
-    setProviderName(
-      row?.code === "SAFAR_SURAKSHA" ? "Powered By LOTS247" : (row?.name ?? ""),
-    );
-    setPriceAmount(row?.pricePaise == null ? "" : String(row.pricePaise / 100));
-    setCost(row?.costPaise == null ? "" : String(row.costPaise / 100));
-    setGstPercent(String(row?.gstPercent ?? ""));
-    setDays(String(row?.validityDays ?? ""));
   }
   const steps = [
     "Service",
@@ -340,10 +337,6 @@ export function SafarSurakshaPlanForm({
     window.scrollTo({ top: 0 });
   }
 
-  const [providerName, setProviderName] = useState(
-    initialPlan?.provider.name ?? "",
-  );
-  const [slug, setSlug] = useState(initialPlan?.slug ?? "");
   const [status, setStatus] = useState<PlanStatus>(
     initialPlan?.status ?? "active",
   );
@@ -352,26 +345,11 @@ export function SafarSurakshaPlanForm({
   );
   const [featured, setFeatured] = useState(initialPlan?.featured ?? false);
 
-  const [priceAmount, setPriceAmount] = useState(
-    initialPlan ? String(initialPlan.price.amount) : "",
-  );
-  // GST in percent. New plans require an explicit value; edit mode shows saved data.
-  const [gstPercent, setGstPercent] = useState(
-    String(initialPlan?.price.gstPercent ?? ""),
-  );
-  const [cost, setCost] = useState(
-    initialPlan?.purchaseCostPaise == null
-      ? ""
-      : String(initialPlan.purchaseCostPaise / 100),
-  );
-  const [days, setDays] = useState(String(initialPlan?.validityDays ?? ""));
-  const [priceIsPlaceholder, setPriceIsPlaceholder] = useState(
-    initialPlan?.price.isPlaceholder ?? false,
-  );
-
-  const [name, setName] = useState<LocalizedInput>(() => ({
-    ...(initialPlan?.name ?? emptyLocalized()),
-  }));
+  const name = initialPlan?.name ?? {
+    en: service?.name ?? "",
+    hi: service?.name ?? "",
+    hinglish: service?.name ?? "",
+  };
   const [tagline, setTagline] = useState<LocalizedInput>(() => ({
     ...(initialPlan?.tagline ?? emptyLocalized()),
   }));
@@ -426,24 +404,28 @@ export function SafarSurakshaPlanForm({
   const [iconBusy, setIconBusy] = useState(false);
   const isSaving = saving || iconBusy;
 
-  // Total = price + GST, shown live while the admin types
-  const priceNumber = Number(priceAmount);
-  const gstNumber = Number(gstPercent);
-  const hasValidTotal =
-    priceAmount.trim() !== "" &&
-    gstPercent.trim() !== "" &&
-    Number.isFinite(priceNumber) &&
-    Number.isFinite(gstNumber) &&
-    priceNumber >= 0 &&
-    gstNumber >= LIMITS.gstMin &&
-    gstNumber <= LIMITS.gstMax;
-  const gstAmountPreview = hasValidTotal
-    ? roundMoney((priceNumber * gstNumber) / 100)
-    : 0;
-  const totalPreview = hasValidTotal
-    ? calculateTotal(priceNumber, gstNumber)
-    : null;
-
+  const completePricing =
+    !!service &&
+    [
+      service.pricePaise,
+      service.costPaise,
+      service.gstPercent,
+      service.validityDays,
+    ].every((v) => v != null);
+  const totalPreview =
+    service?.pricePaise == null || service.gstPercent == null
+      ? null
+      : (service.pricePaise +
+          Math.round((service.pricePaise * service.gstPercent) / 100)) /
+        100;
+  const money = (amount?: number) =>
+    amount == null
+      ? "Not configured"
+      : "₹" +
+        amount.toLocaleString("en-IN", {
+          maximumFractionDigits: 2,
+          minimumFractionDigits: 2,
+        });
   // Local previews of the chosen images (revoked when replaced / on leave)
   useEffect(() => {
     if (!cardFile) {
@@ -567,28 +549,10 @@ export function SafarSurakshaPlanForm({
     );
 
   const bannerCount = highlights.filter((h) => h.showOnBanner).length;
-  const commercialChanged =
-    !initialPlan ||
-    Number(priceAmount) !== initialPlan.price.amount ||
-    Number(gstPercent) !== initialPlan.price.gstPercent ||
-    (cost === ""
-      ? initialPlan.purchaseCostPaise != null
-      : Math.round(Number(cost) * 100) !== initialPlan.purchaseCostPaise) ||
-    (days === ""
-      ? initialPlan.validityDays != null
-      : Number(days) !== initialPlan.validityDays) ||
-    priceIsPlaceholder !== initialPlan.price.isPlaceholder;
-
   const validate = (): string => {
-    const provider = providerName.trim();
-    const cleanSlug = slug.trim().toLowerCase();
-    const amount = priceAmount.trim();
-
-    if (!provider) return "Provider name is required.";
-    if (provider.length > LIMITS.providerMax) {
-      return `Provider name must be ${LIMITS.providerMax} characters or less.`;
-    }
-
+    if (!service) return "Select an existing service.";
+    if (!isEdit && !completePricing)
+      return "Configure pricing and validity in Manage Services before creating content.";
     for (const [label, field, max] of [
       ["Name", name, LIMITS.nameMax],
       ["Tagline", tagline, LIMITS.taglineMax],
@@ -605,55 +569,6 @@ export function SafarSurakshaPlanForm({
           return `${label} (${LANGUAGE_NAMES[code]}) must be ${max} characters or less.`;
         }
       }
-    }
-
-    if (cleanSlug) {
-      if (cleanSlug.length > LIMITS.slugMax || !SLUG_PATTERN.test(cleanSlug)) {
-        return "Slug may only contain lowercase letters, numbers and hyphens (e.g. family-shield).";
-      }
-
-      if (RESERVED_SLUGS.includes(cleanSlug)) {
-        return "This slug is reserved. Please choose another one.";
-      }
-    }
-
-    const price = Number(amount);
-
-    if (
-      !amount ||
-      !Number.isFinite(price) ||
-      price < 0 ||
-      price > LIMITS.priceMax
-    ) {
-      return "Please enter a valid price.";
-    }
-
-    if (
-      (commercialChanged || days !== "") &&
-      (!days ||
-        !Number.isSafeInteger(Number(days)) ||
-        Number(days) < 1 ||
-        Number(days) > 36500)
-    )
-      return "Enter validity (1–36500 days). Missing validity is not a saved default.";
-    if (
-      (commercialChanged || cost !== "") &&
-      (!cost.trim() ||
-        !Number.isSafeInteger(Math.round(Number(cost) * 100)) ||
-        Number(cost) < 0 ||
-        Number(cost) > LIMITS.priceMax)
-    )
-      return "Enter a valid purchase cost.";
-
-    const gst = Number(gstPercent.trim());
-
-    if (
-      !gstPercent.trim() ||
-      !Number.isFinite(gst) ||
-      gst < LIMITS.gstMin ||
-      gst > LIMITS.gstMax
-    ) {
-      return `Please enter GST as a percentage between ${LIMITS.gstMin} and ${LIMITS.gstMax}.`;
     }
 
     if (highlights.length < LIMITS.highlightsMin)
@@ -704,10 +619,16 @@ export function SafarSurakshaPlanForm({
       return;
     }
     if (
-      service.code === "SAFAR_SURAKSHA" &&
+      service.integration === "lawyered" &&
       (!/^[1-9]\d*$/.test(product) || !Number.isSafeInteger(Number(product)))
     ) {
       setError("Enter the numeric Lawyered Plan ID in Step 1.");
+      return;
+    }
+    if (!isEdit && !completePricing) {
+      setError(
+        "Configure pricing and validity in Manage Services before creating content.",
+      );
       return;
     }
     if (step === 2) {
@@ -736,53 +657,23 @@ export function SafarSurakshaPlanForm({
       return;
     }
     setError("");
-    if (
-      commercialChanged &&
-      !window.confirm(
-        "Save pricing for " +
-          name.en +
-          "? ₹" +
-          priceAmount +
-          " · Cost ₹" +
-          cost +
-          " · GST " +
-          gstPercent +
-          "% · " +
-          days +
-          " days · " +
-          (priceIsPlaceholder ? "Indicative price" : "Final price"),
-      )
-    )
-      return;
     setIsSaving(true);
 
     const payload: UpdateSafarSurakshaPlanInput = {
       serviceId: service._id,
-      ...(service.code === "SAFAR_SURAKSHA"
+      ...(service.integration === "lawyered"
         ? { providerPlanId: Number(product) }
         : {}),
       mediaFiles,
       ...videos,
       longDescription: trimLocalized(longText),
       ...(initialPlan?.updatedAt ? { updatedAt: initialPlan.updatedAt } : {}),
-      ...(days !== "" ? { validityDays: Number(days) } : {}),
-      ...(cost !== ""
-        ? { purchaseCostPaise: Math.round(Number(cost) * 100) }
-        : {}),
       status,
       showOnHomepageSlider,
       featured,
-      provider: { name: providerName.trim() },
-      name: trimLocalized(name),
       tagline: trimLocalized(tagline),
       audience: trimLocalized(audience),
       summary: trimLocalized(summary),
-      price: {
-        amount: Number(priceAmount.trim()),
-        gstPercent: Number(gstPercent.trim()),
-
-        isPlaceholder: priceIsPlaceholder,
-      },
       highlights: highlights.map((highlight) => ({
         showOnBanner: !!highlight.showOnBanner,
         icon: highlight.icon,
@@ -797,12 +688,6 @@ export function SafarSurakshaPlanForm({
         purchase: { label: trimLocalized(purchaseLabel) },
       },
     };
-
-    // Slug is optional when adding: the server generates it from the English name when omitted.
-    // When editing, a blank slug keeps the current one.
-    if (slug.trim()) {
-      payload.slug = slug.trim().toLowerCase();
-    }
 
     // Edit mode: delete the saved hero image (only when no replacement was chosen)
     if (isEdit && removeHero && !heroFile) {
@@ -919,7 +804,7 @@ export function SafarSurakshaPlanForm({
           <select
             className="rounded-md border bg-background p-2"
             required
-            disabled={isEdit}
+            disabled={isEdit || !catalogueReady}
             value={service?._id ?? ""}
             onChange={(e) => selectService(e.target.value)}
           >
@@ -931,13 +816,21 @@ export function SafarSurakshaPlanForm({
             ))}
           </select>
         </label>
+        {!isEdit && catalogueReady && services.length === 0 && (
+          <p className="text-sm text-muted-foreground">
+            All existing services already have content. Edit them from Plans &
+            Services, or add a service in Manage Services.
+          </p>
+        )}
         {service && (
           <p className="break-words text-sm">
             {service.serviceType === "third_party"
               ? "Third Party Service"
               : service.serviceType === "wahano"
                 ? "WAHANO Service"
-                : "Service type not set"}{" "}
+                : service.serviceType === "combo"
+                  ? "Combo Service"
+                  : "Service type not set"}{" "}
             · {service.code}{" "}
             {service.integration === "lawyered"
               ? " · Lawyered"
@@ -952,202 +845,110 @@ export function SafarSurakshaPlanForm({
         )}
         <Card>
           <CardHeader>
-            <CardTitle>Plan details</CardTitle>
-            {service?.code === "SAFAR_SURAKSHA" && (
+            <CardTitle>Service details</CardTitle>
+            {service?.integration === "lawyered" && (
               <div className="space-y-2 pt-3">
                 <Label htmlFor="providerPlanId">Lawyered Plan ID</Label>
                 <Input
                   id="providerPlanId"
                   inputMode="numeric"
                   value={product}
+                  readOnly={!!initialPlan?.providerPlanId}
                   onChange={(e) => setProduct(e.target.value)}
                 />
                 <p className="text-sm text-muted-foreground">
-                  Use the product ID assigned by Lawyered. Changes apply to new
-                  orders only.
+                  Use the existing product ID assigned by Lawyered. A saved
+                  mapping is preserved.
                 </p>
               </div>
             )}
-            <CardDescription>Provider, visibility and price.</CardDescription>
+            <CardDescription>
+              Service information comes from Manage Services. Edit only content
+              and publication settings here.
+            </CardDescription>
           </CardHeader>
 
           <CardContent className="space-y-5">
-            <div className="grid gap-5 sm:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="provider">Provider name</Label>
-                <Input
-                  id="provider"
-                  value={providerName}
-                  onChange={(event) => setProviderName(event.target.value)}
-                  placeholder="e.g. OrzuLife"
-                  maxLength={LIMITS.providerMax}
-                  disabled={isSaving}
-                  required
-                />
+            {service && (
+              <div className="grid gap-4 sm:grid-cols-2 rounded-md border bg-muted/30 p-4 text-sm">
+                {[
+                  ["Service name", service.name],
+                  ["Service code", service.code],
+                  ["Slug", service.slug],
+                  ["Provider", initialPlan?.provider.name ?? service.name],
+                  [
+                    "Wahano margin",
+                    service.pricePaise == null ||
+                    service.costPaise == null ||
+                    service.gstPercent == null
+                      ? "Not configured"
+                      : money(
+                          Number(
+                            marginInput(
+                              service.pricePaise,
+                              service.costPaise,
+                              service.gstPercent,
+                            ),
+                          ),
+                        ),
+                  ],
+                  [
+                    "Final selling price",
+                    totalPreview == null
+                      ? "Not configured"
+                      : money(totalPreview),
+                  ],
+                  [
+                    "Cost to Wahano",
+                    service.costPaise == null
+                      ? "Not configured"
+                      : money(service.costPaise / 100),
+                  ],
+                  [
+                    "GST",
+                    service.gstPercent == null
+                      ? "Not configured"
+                      : service.gstPercent + "%",
+                  ],
+                  [
+                    "Validity",
+                    service.validityDays == null
+                      ? "Not configured"
+                      : service.validityDays + " days",
+                  ],
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <p className="text-muted-foreground">{label}</p>
+                    <p className="font-medium break-words">{value}</p>
+                  </div>
+                ))}
               </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="status">Status</Label>
-                <select
-                  id="status"
-                  value={status}
-                  onChange={(event) =>
-                    setStatus(event.target.value as PlanStatus)
-                  }
-                  disabled={isSaving}
-                  className={SELECT_CLASS}
-                >
-                  <option value="active">
-                    Active (visible on the website)
-                  </option>
-                  <option value="inactive">Inactive (hidden)</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="grid gap-5 sm:grid-cols-3">
-              <div className="space-y-2">
-                <Label htmlFor="price-amount">Price (₹)</Label>
-                <Input
-                  id="price-amount"
-                  type="number"
-                  min={0}
-                  max={LIMITS.priceMax}
-                  step="any"
-                  value={priceAmount}
-                  onChange={(event) => setPriceAmount(event.target.value)}
-                  placeholder="e.g. 1500"
-                  disabled={isSaving}
-                  required
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="days">Validity (days)</Label>
-                <Input
-                  id="days"
-                  type="number"
-                  min={1}
-                  max={36500}
-                  required={commercialChanged}
-                  placeholder="Not configured"
-                  value={days}
-                  onChange={(e) => setDays(e.target.value)}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="cost">Service purchase cost (₹)</Label>
-                <Input
-                  id="cost"
-                  type="number"
-                  min={0}
-                  max={10000000}
-                  step="0.01"
-                  required={
-                    !initialPlan || initialPlan.purchaseCostPaise != null
-                  }
-                  value={cost}
-                  onChange={(e) => setCost(e.target.value)}
-                />
-                <p className="text-xs text-muted-foreground">
-                  Admin only · Margin before commission and discounts{" "}
-                  {cost !== "" && priceAmount !== ""
-                    ? "₹" +
-                      roundMoney(priceNumber - Number(cost)).toLocaleString(
-                        "en-IN",
-                      )
-                    : "—"}
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="slug">
-                  Slug{" "}
-                  <span className="font-normal text-muted-foreground">
-                    (optional)
-                  </span>
-                </Label>
-                <Input
-                  id="slug"
-                  value={slug}
-                  onChange={(event) => setSlug(event.target.value)}
-                  placeholder="e.g. family-shield"
-                  maxLength={LIMITS.slugMax}
-                  disabled={isSaving}
-                  className="font-mono"
-                />
-              </div>
-            </div>
-
-            <div className="grid gap-5 sm:grid-cols-3">
-              <div className="space-y-2">
-                <Label htmlFor="gst-percent">GST (%)</Label>
-                <Input
-                  id="gst-percent"
-                  type="number"
-                  min={LIMITS.gstMin}
-                  max={LIMITS.gstMax}
-                  step="any"
-                  value={gstPercent}
-                  onChange={(event) => setGstPercent(event.target.value)}
-                  placeholder="e.g. 18"
-                  disabled={isSaving}
-                  required
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="price-total">Total (₹)</Label>
-                <Input
-                  id="price-total"
-                  value={
-                    totalPreview === null
-                      ? ""
-                      : totalPreview.toLocaleString("en-IN")
-                  }
-                  placeholder="Price + GST"
-                  readOnly
-                  tabIndex={-1}
-                  className="bg-muted font-semibold"
-                />
-              </div>
-
-              <p className="text-xs text-muted-foreground sm:pt-7">
-                {totalPreview === null
-                  ? "Total = price + GST. It is calculated automatically."
-                  : `₹${priceNumber.toLocaleString("en-IN")} + GST ₹${gstAmountPreview.toLocaleString("en-IN")} (${gstNumber}%)`}
+            )}
+            {isEdit && initialPlan?.slug !== service?.slug && (
+              <p className="text-xs text-muted-foreground">
+                The original public page address is preserved for existing links
+                and purchases.
               </p>
+            )}
+            {service && !completePricing && (
+              <p className="text-sm text-muted-foreground">
+                Pricing is not configured. Set it in Manage Services before
+                creating new public content.
+              </p>
+            )}
+            <div className="space-y-2">
+              <Label htmlFor="status">Content publication</Label>
+              <select
+                id="status"
+                value={status}
+                onChange={(e) => setStatus(e.target.value as PlanStatus)}
+                className={SELECT_CLASS}
+              >
+                <option value="active">Published</option>
+                <option value="inactive">Hidden</option>
+              </select>
             </div>
-
-            <p className="-mt-2 text-xs text-muted-foreground">
-              The slug is the page address: /
-              <span className="font-mono">slug</span>. Lowercase letters,
-              numbers and hyphens only.{" "}
-              {isEdit
-                ? "Changing it changes the plan's page address."
-                : "Leave blank to generate it from the English name."}
-            </p>
-
             <div className="space-y-3">
-              <label className="flex cursor-pointer items-start gap-3 text-sm">
-                <input
-                  type="checkbox"
-                  checked={priceIsPlaceholder}
-                  onChange={(event) =>
-                    setPriceIsPlaceholder(event.target.checked)
-                  }
-                  disabled={isSaving}
-                  className="mt-0.5 size-4"
-                />
-                <span>
-                  <span className="font-medium">Indicative price</span>
-                  <span className="block text-xs text-muted-foreground">
-                    Shows a note that the final price is subject to the plan
-                    terms.
-                  </span>
-                </span>
-              </label>
-
               <label className="flex cursor-pointer items-start gap-3 text-sm">
                 <input
                   type="checkbox"
@@ -1157,7 +958,7 @@ export function SafarSurakshaPlanForm({
                   className="mt-0.5 size-4"
                 />
                 <span>
-                  <span className="font-medium">Featured plan</span>
+                  <span className="font-medium">Featured service</span>
                   <span className="block text-xs text-muted-foreground">
                     Featured plans are listed first and show the audience badge
                     on the card.
@@ -1232,7 +1033,7 @@ export function SafarSurakshaPlanForm({
       </fieldset>
       <fieldset hidden={visibleSection !== 3} disabled={step !== 3 || isSaving}>
         <p className="mb-4 break-all text-sm">
-          {service?.code === "SAFAR_SURAKSHA" && (
+          {service?.integration === "lawyered" && (
             <strong>Lawyered Plan ID {product} · </strong>
           )}
           {service?.name} · /{service?.slug} · WAHANO ID {service?._id}{" "}
@@ -1249,19 +1050,12 @@ export function SafarSurakshaPlanForm({
           </CardHeader>
 
           <CardContent className="space-y-5">
-            <LocalizedFields
-              legend="Title / plan name"
-              idPrefix="name"
-              value={name}
-              onChange={updateLocalized(setName)}
-              maxLength={LIMITS.nameMax}
-              disabled={isSaving}
-              placeholders={{
-                hinglish: "OrzuLife Family Shield",
-                hi: "OrzuLife Family Shield",
-                en: "OrzuLife Family Shield",
-              }}
-            />
+            <div className="text-sm">
+              <Label>Service name</Label>
+              <p className="mt-1 font-medium">
+                {service?.name ?? "Select a service"}
+              </p>
+            </div>
 
             <LocalizedFields
               legend="Tagline"

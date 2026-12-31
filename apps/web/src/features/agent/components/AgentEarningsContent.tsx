@@ -1,10 +1,3 @@
-//
-// "Earnings" page body for on-role and off-role agents: every Safar Suraksha plan a driver bought with
-// the agent's referral code, the commission earned for it, and a "Request Withdraw" button in
-// the last column.
-//   On-role  : Rs 100 per sale.
-//   Off-role : Rs 200 per sale, Rs 300 for each sale after the 100th of the same month
-//              (a new month starts again from 0).
 import { CircleAlert, CircleCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -66,10 +59,15 @@ function WithdrawCell({
 }) {
   const status = sale.withdrawal?.status;
 
+  if (sale.commission == null)
+    return <Badge variant="secondary">Unresolved</Badge>;
   if (status === "approved")
     return <Badge variant="secondary">Approved · Awaiting payment</Badge>;
   if (status === "pending") return <Badge variant="secondary">Requested</Badge>;
   if (status === "paid") return <Badge>Paid</Badge>;
+  if (sale.withdrawable === false && !status && sale.commission > 0)
+    return <span>Earned · withdrawal unavailable</span>;
+  if (sale.commission <= 0) return <span>—</span>;
 
   return (
     <div className="flex items-center justify-end gap-2">
@@ -112,6 +110,12 @@ export function AgentEarningsContent() {
   }, []);
 
   const handleRequest = async (sale: AgentSale): Promise<void> => {
+    if (
+      sale.withdrawable === false ||
+      sale.commission == null ||
+      sale.commission <= 0
+    )
+      return;
     setError("");
     setMessage("");
     setBusyId(sale.applicationId);
@@ -136,6 +140,8 @@ export function AgentEarningsContent() {
   const balance = { paid: 0, pending: 0, approved: 0, available: 0 };
   for (const sale of data?.sales ?? []) {
     const status = sale.withdrawal?.status;
+    if (sale.commission == null || (sale.withdrawable === false && !status))
+      continue;
     balance[!status || status === "rejected" ? "available" : status] +=
       Math.round(sale.commission * 100);
   }
@@ -146,11 +152,17 @@ export function AgentEarningsContent() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Earnings</h1>
         <p className="mt-1 text-muted-foreground">
-          Verified paid Safar Suraksha purchases with your code. Each sale keeps
-          the rate in effect when paid.
+          Verified paid purchases across services with your code. Each sale
+          keeps the rate in effect when paid.
         </p>
       </div>
 
+      {!!summary?.unresolved && (
+        <p role="status">
+          Unresolved commissions: {summary.unresolved}. Earnings and balances
+          include known amounts only.
+        </p>
+      )}
       {summary && (
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
           {Object.entries({
@@ -187,9 +199,16 @@ export function AgentEarningsContent() {
         <CardHeader>
           <CardTitle>My Sales</CardTitle>
 
+          {!!summary?.unresolved && (
+            <p role="status">
+              Unresolved commissions: {summary.unresolved}. Earnings and
+              balances include known amounts only.
+            </p>
+          )}
           {summary && (
             <p className="text-sm text-muted-foreground">
-              This month: {summary.thisMonthSales}{" "}
+              Eligible this month: {summary.thisMonthSales}
+              {summary.monthlyTarget ? " / " + summary.monthlyTarget : ""}{" "}
               {summary.thisMonthSales === 1 ? "sale" : "sales"} ·{" "}
               {formatRupees(summary.thisMonthEarned)} earned
             </p>
@@ -244,11 +263,16 @@ export function AgentEarningsContent() {
                     </TableCell>
                     {isOffRole && (
                       <TableCell className="text-muted-foreground">
-                        #{sale.saleNumberInMonth} · {formatMonth(sale.month)}
+                        {sale.saleNumberInMonth
+                          ? "#" + sale.saleNumberInMonth
+                          : "Outside target"}{" "}
+                        · {formatMonth(sale.month)}
                       </TableCell>
                     )}
                     <TableCell className="font-semibold">
-                      {formatRupees(sale.commission)}
+                      {sale.commission == null
+                        ? "Not available"
+                        : formatRupees(sale.commission)}
                     </TableCell>
                     <TableCell className="font-mono text-xs text-muted-foreground">
                       {sale.withdrawal?.transactionId || "-"}

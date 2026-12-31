@@ -16,6 +16,14 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
       await mongoose.connection.dropDatabase();
     await mongoose.disconnect();
   });
+  const { GlobalTerms } =
+    await import("../server/modules/operations/models.ts");
+  await GlobalTerms.create({
+    _id: 1,
+    en: "Synthetic policy",
+    publishedBy: new mongoose.Types.ObjectId(),
+  });
+  const termsAcceptance = { accepted: true, version: 1, locale: "en" };
   const { default: auth } =
     await import("../server/modules/auth/authRoutes.ts");
   const { default: admin } =
@@ -251,7 +259,7 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
       const m = metrics([row, { ...row, status: "failed" }], true);
       assert.deepEqual(
         [m.revenue, m.gross, m.margin, m.pending, m.paid],
-        [9000, 1800, 20, 700, 0],
+        [10000, 2500, 25, 700, 0],
       );
       const free = metrics(
         [{ ...row, status: "free", discount: 9500, amount: 0 }],
@@ -329,7 +337,7 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
   await t.test(
     "request creation, access, capture evidence, retry, notifications and cancellation",
     async () => {
-      const { baseline } = await import("../server/modules/rules/rules.ts");
+      const { baseline } = await import("./service-fixtures.mjs");
       const { default: Service } =
         await import("../server/modules/services/Service.ts");
       const { Request: Bill } =
@@ -350,13 +358,20 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
         service: service.id,
         driver,
         amountPaise: 1055,
+        costPaise: 555,
+        marginPaise: 500,
+        marginRate: 0,
         requestKey: randomUUID(),
       };
       await post({ ...input, amountPaise: 0 }, 400);
       await post({ ...input, driver: actor.id }, 409);
       const created = await post(input);
       assert.equal((await post(input)).id, created.id);
-      await post({ ...input, amountPaise: 200 }, 409);
+      await post({ ...input, amountPaise: 200 }, 400);
+      await post(
+        { ...input, amountPaise: 200, costPaise: 0, marginPaise: 200 },
+        409,
+      );
       const other = await User.create({
         role: "driver",
         name: "Other",
@@ -375,16 +390,45 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
         (await request(mine, "GET", undefined, otherCookie)).rows.length,
         0,
       );
-      await request(mine + "/" + created.id + "/order", "POST", {}, old, 503);
+      await request(
+        mine + "/" + created.id + "/order",
+        "POST",
+        { termsAcceptance },
+        old,
+        503,
+      );
       const inbox = await request(mine, "GET", undefined, old);
       assert.equal(inbox.notifications[0].request, created.id);
-      assert.match(inbox.notifications[0].body, /Review · ₹10.55 · Service charge/);
+      assert.match(
+        inbox.notifications[0].body,
+        /Review · ₹10.55 · Service charge/,
+      );
       const checkout = "/mock/" + created.id;
-      await request(checkout + "/order", "POST", {}, otherCookie, 404);
-      const first = await request(checkout + "/order", "POST", {}, old);
+      await request(
+        checkout + "/order",
+        "POST",
+        { termsAcceptance },
+        otherCookie,
+        404,
+      );
+      await request(checkout + "/order", "POST", {}, old, 412);
+      await request(
+        checkout + "/order",
+        "POST",
+        { termsAcceptance: { ...termsAcceptance, version: 2 } },
+        old,
+        412,
+      );
+      const first = await request(
+        checkout + "/order",
+        "POST",
+        { termsAcceptance },
+        old,
+      );
       assert.equal(first.amount, 1055);
       assert.equal(
-        (await request(checkout + "/order", "POST", {}, old)).orderId,
+        (await request(checkout + "/order", "POST", { termsAcceptance }, old))
+          .orderId,
         first.orderId,
       );
       assert.equal(orders, 1);
@@ -429,7 +473,8 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
       await verify("pay_wait", 409);
       assert.equal((await failure("pay_fail", 200)).status, "failed");
       assert.equal(
-        (await request(checkout + "/order", "POST", {}, old)).orderId,
+        (await request(checkout + "/order", "POST", { termsAcceptance }, old))
+          .orderId,
         first.orderId,
       );
       assert.equal((await verify("pay_fail")).status, "failed");
@@ -455,7 +500,7 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
         (await request(mine, "GET", undefined, old)).notifications.length,
         3,
       );
-      await request(checkout + "/order", "POST", {}, old, 404);
+      await request(checkout + "/order", "POST", { termsAcceptance }, old, 404);
       await failure("pay_fail");
       const collected = await Payment.findById(created.id);
       assert.equal(collected.walletPaise, 0);
@@ -467,7 +512,12 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
       assert.equal(paid.driver, String(driver));
       assert.equal(paid.status, "paid");
       assert.equal(paid.history.at(-1).paymentId, "pay_ok");
-      const history = await request("/driver/purchase-history", "GET", undefined, old);
+      const history = await request(
+        "/driver/purchase-history",
+        "GET",
+        undefined,
+        old,
+      );
       const receipt = history.payments.find((p) => p.id === created.id);
       assert.equal(receipt.plan, input.purpose);
       assert.equal(receipt.paymentId, "pay_ok");
@@ -481,7 +531,13 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
         {},
         adminCookie,
       );
-      await request("/mock/" + second.id + "/order", "POST", {}, old, 404);
+      await request(
+        "/mock/" + second.id + "/order",
+        "POST",
+        { termsAcceptance },
+        old,
+        404,
+      );
       for (const comingSoon of [false, true]) {
         const code = comingSoon ? "COMING_COLLECTION" : "INACTIVE_COLLECTION";
         const svc = await Service.create({
@@ -498,15 +554,20 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
           ...input,
           service: svc.id,
           amountPaise: 20000,
+          marginPaise: 19445,
           requestKey: randomUUID(),
         });
         const order = await request(
           "/mock/" + bill.id + "/order",
           "POST",
-          { amountPaise: 1, walletPaise: 500 },
+          { termsAcceptance, amountPaise: 1, walletPaise: 500 },
           old,
         );
         assert.equal(order.amount, 20000);
+        const accepted = (await Payment.findById(bill.id)).termsAcceptances[0];
+        assert.equal(accepted.version, 1);
+        assert.equal(accepted.locale, "en");
+        assert.ok(accepted.acceptedAt instanceof Date);
         assert.equal((await Payment.findById(bill.id)).walletPaise, 0);
         assert.equal((await Service.findById(svc.id)).isActive, false);
       }
@@ -552,7 +613,7 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
       await assign(["finance", "dashboard", "profit", "export"]);
       const output = await business("/export", 200, await signIn());
       assert.equal(output.totals.custom, 1055);
-      assert.equal(output.totals.orders, 3);
+      assert.equal(output.totals.orders, 4);
       assert.equal(output.totals.gross, null);
       await assign(["export"], 400);
       await assign(["finance"]);
@@ -716,7 +777,7 @@ test("admin payment reporting, linked orders, access and IST boundaries", async 
       assert.equal(after.totals.missing, 0);
       assert.equal(
         after.totals.gross,
-        after.totals.revenue - after.totals.cost - after.totals.commission,
+        after.totals.revenue - after.totals.cost - after.totals.estimatedTax,
       );
       assert.equal(after.totals.cost, before.totals.cost + 9500);
       assert.equal(after.totals.collection, before.totals.collection);

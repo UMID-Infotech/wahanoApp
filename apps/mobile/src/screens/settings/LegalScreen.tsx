@@ -6,12 +6,12 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  useWindowDimensions,
   View,
 } from "react-native";
 import {
   EMPTY_TERMS,
-  fetchLegalServices,
+  fetchGlobalTerms,
+  applicableTerms,
   legalLocale,
   legalLocales,
   type LegalLocale,
@@ -20,7 +20,7 @@ import AppIcon from "../../components/common/AppIcon";
 import AppText from "../../components/common/AppText";
 import Button from "../../components/common/Button";
 import ScreenLayout from "../../components/layout/ScreenLayout";
-import ServiceCatalogueCards from "../../components/services/ServiceCatalogueCards";
+
 import { useContentBottomPadding } from "../../hooks/useContentBottomPadding";
 import { useRemoteData } from "../../hooks/useRemoteData";
 import { colors } from "../../theme/colors";
@@ -28,29 +28,21 @@ import { spacing } from "../../theme/spacing";
 
 export default function LegalScreen() {
   const router = useRouter();
-  const { service, locale: initialLocale } = useLocalSearchParams<{
-    service?: string;
+  const { locale: initialLocale, service } = useLocalSearchParams<{
     locale?: string;
+    service?: string;
   }>();
   const [locale, setLocale] = useState<LegalLocale>(legalLocale(initialLocale));
-  const [selected, select] = useState(service ?? "");
-  const [detail, showDetail] = useState(service ?? "");
-  const [open, setOpen] = useState(false);
-  const { width } = useWindowDimensions();
   const paddingBottom = useContentBottomPadding();
   const { data, status, isRefreshing, isStale, refresh } =
-    useRemoteData(fetchLegalServices);
-  const options = [{ id: "", name: "All Services" }, ...data];
-  const visible = data.filter((s) => !selected || s.id === selected);
-  const current = data.find((s) => s.id === detail);
-  const published = visible.filter((s) => !!s.terms[locale]);
+    useRemoteData(fetchGlobalTerms);
+  const current = applicableTerms(data, locale, service);
+  const policy = current?.policy;
   const unavailable = status === "error" || isStale;
   const back = () => {
-    if (detail && !service) showDetail("");
-    else if (router.canGoBack()) router.back();
+    if (router.canGoBack()) router.back();
     else router.replace("/menu");
   };
-
   return (
     <ScreenLayout activeTab={null}>
       <ScrollView
@@ -87,37 +79,6 @@ export default function LegalScreen() {
             </Pressable>
           ))}
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded: open }}
-          style={[styles.field, styles.line]}
-          onPress={() => setOpen(!open)}
-        >
-          <AppText weight="semibold" style={{ flex: 1 }}>
-            {options.find((s) => s.id === selected)?.name ?? "Select a service"}
-          </AppText>
-          <AppIcon
-            name={open ? "chevron-up" : "chevron-down"}
-            size={18}
-            color={colors.heading}
-          />
-        </Pressable>
-        {open &&
-          options.map((s) => (
-            <Pressable
-              key={s.id || "all"}
-              accessibilityRole="button"
-              accessibilityState={{ selected: s.id === selected }}
-              onPress={() => {
-                select(s.id);
-                showDetail("");
-                setOpen(false);
-              }}
-              style={[styles.option, s.id === selected && styles.selected]}
-            >
-              <AppText>{s.name}</AppText>
-            </Pressable>
-          ))}
         {status === "loading" ? (
           <ActivityIndicator accessibilityLabel="Loading terms" />
         ) : unavailable ? (
@@ -125,32 +86,38 @@ export default function LegalScreen() {
             <AppText>Unable to refresh published terms.</AppText>
             <Button label="Retry" onPress={refresh} />
           </View>
-        ) : detail ? (
+        ) : current && (!service || policy) ? (
           <View style={styles.field}>
-            {current && (
-              <AppText weight="bold" size="lg">
-                {current.name}
-              </AppText>
+            <AppText weight="bold">
+              {policy?.name ?? "All services"} · Version {current.version}
+            </AppText>
+            {(locale !== current.locale ||
+              (policy && !policy[current.locale])) && (
+              <AppText>Translation unavailable. Showing English.</AppText>
             )}
             <AppText selectable>
-              {current?.terms[locale] ?? EMPTY_TERMS}
+              {policy ? policy[current.locale] || policy.en : current.text}
             </AppText>
-            <Button
-              label="All Services"
-              variant="light"
-              onPress={() => {
-                select("");
-                showDetail("");
-              }}
-            />
+            {!service &&
+              data[0]?.serviceTerms
+                ?.filter((p) => p.active && p.en.trim())
+                .map((p) => (
+                  <Pressable
+                    key={p.serviceId}
+                    accessibilityRole="link"
+                    onPress={() =>
+                      router.push({
+                        pathname: "/terms",
+                        params: { service: p.serviceId, locale },
+                      })
+                    }
+                  >
+                    <AppText color={colors.link}>
+                      {p.name} · Service Terms &amp; Conditions
+                    </AppText>
+                  </Pressable>
+                ))}
           </View>
-        ) : published.length ? (
-          <ServiceCatalogueCards
-            services={published}
-            width={Math.max(1, width - 2 * spacing.lg)}
-            mode="grid"
-            onServicePress={(s) => showDetail(s.id)}
-          />
         ) : (
           <View style={styles.field}>
             <AppText>{EMPTY_TERMS}</AppText>

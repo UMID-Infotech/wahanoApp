@@ -12,20 +12,19 @@ const existingEmails = () => [
       .filter((v) => emailPattern.test(v)),
   ),
 ];
-export const initialCompany = () => ({
-  brandName: "WAHANO",
-  companyName: "Wahano Mobility Solutions Private Limited",
-  websiteUrl: "https://wahano.in",
-  callingNumber: "+919403891081",
-  whatsappNumber: "+919403891081",
-  grievanceNumber: "+917505235045",
-  supportEmail: "support@wahano.in",
-  address: "6/121, Pratap Ganj, Behat Road, Saharanpur-247001",
-  cin: "U63122UW2026PTC259730",
-  logoUrl: "https://ik.imagekit.io/wahano/branding/logos/wahano-logo-white.svg",
-  adminEmails: existingEmails(),
-});
-type Fields = ReturnType<typeof initialCompany>;
+type Fields = {
+  brandName: string;
+  companyName: string;
+  websiteUrl: string;
+  callingNumber: string;
+  whatsappNumber: string;
+  grievanceNumber: string;
+  supportEmail: string;
+  address: string;
+  cin: string;
+  logoUrl: string;
+  adminEmails: string[];
+};
 type Record = Fields & {
   _id: string;
   version: number;
@@ -39,30 +38,6 @@ function collection() {
 }
 export async function readCompany() {
   return collection().findOne({ _id: singleton });
-}
-// Only known settings are initialized. Never overwrite unknown legacy records or saved settings.
-export async function initializeCompany() {
-  const current = await readCompany();
-  if (current)
-    return validateCompany(current) && Number.isSafeInteger(current.version)
-      ? current
-      : null;
-  if (await collection().findOne({ _id: { $ne: singleton } })) {
-    return null;
-  }
-  await collection().updateOne(
-    { _id: singleton },
-    {
-      $setOnInsert: {
-        ...initialCompany(),
-        version: 0,
-        updatedAt: new Date(),
-        updatedBy: null,
-      },
-    },
-    { upsert: true },
-  );
-  return readCompany();
 }
 function publicFields(settings: Fields) {
   const {
@@ -92,9 +67,7 @@ function publicFields(settings: Fields) {
 }
 export async function companyBrand() {
   const row = await readCompany();
-  return row && validateCompany(row)
-    ? row.brandName
-    : initialCompany().brandName;
+  return row && validateCompany(row) ? row.brandName : "Application";
 }
 export async function adminRecipients(fallback: string[]) {
   const row = await readCompany();
@@ -104,22 +77,28 @@ export const publicCompany: RequestHandler = async (_req, res) => {
   res.set("Cache-Control", "no-store");
   const record = await readCompany();
   res.json({
-    company: publicFields(
-      record && validateCompany(record) ? record : initialCompany(),
-    ),
+    company: record && validateCompany(record) ? publicFields(record) : null,
   });
 };
 export const getCompany: RequestHandler = async (_req, res) => {
   res.set("Cache-Control", "private, no-store");
-  const record = await initializeCompany();
-  if (!record) {
+  const record = await readCompany();
+  if (
+    record &&
+    validateCompany(record) &&
+    Number.isSafeInteger(record.version)
+  ) {
+    res.json({ company: record });
+    return;
+  }
+  if (record || (await collection().findOne({ _id: { $ne: singleton } }))) {
     res.status(409).json({
       message:
-        "Existing wahanoAPP records need review before initializing company settings. No data was changed.",
+        "Existing company settings need manual review. No data was changed.",
     });
     return;
   }
-  res.json({ company: record });
+  res.json({ company: null, adminEmails: existingEmails() });
 };
 function url(value: string, image = false) {
   try {
@@ -195,20 +174,24 @@ export function validateCompany(body: unknown): Fields | null {
 }
 export const saveCompany: RequestHandler = async (req, res) => {
   res.set("Cache-Control", "private, no-store");
-  if (!Number.isSafeInteger(req.body?.version) || req.body.version < 0) {
+  if (!Number.isSafeInteger(req.body?.version) || req.body.version < -1) {
     res.status(400).json({ message: "Invalid company settings version." });
     return;
   }
   const current = await readCompany();
-  if (!current || current.version !== req.body.version) {
+  if (
+    (current?.version ?? -1) !== req.body.version ||
+    (!current && (await collection().findOne({ _id: { $ne: singleton } })))
+  ) {
     res
       .status(409)
       .json({ message: "Company settings changed. Reload before saving." });
     return;
   }
+  const adminEmails = current?.adminEmails ?? existingEmails();
   if (
     Object.hasOwn(req.body, "adminEmails") &&
-    JSON.stringify(req.body.adminEmails) !== JSON.stringify(current.adminEmails)
+    JSON.stringify(req.body.adminEmails) !== JSON.stringify(adminEmails)
   ) {
     res
       .status(400)
@@ -217,7 +200,7 @@ export const saveCompany: RequestHandler = async (req, res) => {
   }
   const fields = validateCompany({
     ...req.body,
-    adminEmails: current.adminEmails,
+    adminEmails,
   });
   if (!fields) {
     res.status(400).json({
@@ -226,18 +209,36 @@ export const saveCompany: RequestHandler = async (req, res) => {
     });
     return;
   }
-  const updated = await collection().findOneAndUpdate(
-    { _id: singleton, version: req.body.version },
-    {
-      $set: {
-        ...publicFields(fields),
-        updatedAt: new Date(),
-        updatedBy: String(req.user!._id),
+  let updated: Record | null;
+  if (!current) {
+    const created: Record = {
+      _id: singleton,
+      ...fields,
+      version: 0,
+      updatedAt: new Date(),
+      updatedBy: String(req.user!._id),
+    };
+    try {
+      await collection().insertOne(created);
+      updated = created;
+    } catch (error) {
+      if ((error as { code?: number }).code !== 11000) throw error;
+      updated = null;
+    }
+  } else {
+    updated = await collection().findOneAndUpdate(
+      { _id: singleton, version: req.body.version },
+      {
+        $set: {
+          ...publicFields(fields),
+          updatedAt: new Date(),
+          updatedBy: String(req.user!._id),
+        },
+        $inc: { version: 1 },
       },
-      $inc: { version: 1 },
-    },
-    { returnDocument: "after" },
-  );
+      { returnDocument: "after" },
+    );
+  }
   if (!updated) {
     res
       .status(409)

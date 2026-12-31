@@ -66,16 +66,16 @@ function EditSafarSurakshaPlanPage() {
         >
           <Link to="/admin/wahano-safar-suraksha-plans">
             <ArrowLeft />
-            Back to plans
+            Back to service content
           </Link>
         </Button>
 
         <div>
           <h1 className="text-3xl font-bold tracking-tight">
-            Edit Services &amp; Plan
+            Edit Service Content
           </h1>
           <p className="mt-1 text-muted-foreground">
-            Review the selected service and update its plan content.
+            Update the selected service’s website and mobile content.
           </p>
         </div>
       </div>

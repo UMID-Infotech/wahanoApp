@@ -10,8 +10,11 @@ export function useCompany() {
   return useQuery({
     queryKey: companyKey,
     queryFn: async () =>
-      (await apiRequest<{ company: PublicCompany }>("/api/company-settings"))
-        .company,
+      (
+        await apiRequest<{ company: PublicCompany | null }>(
+          "/api/company-settings",
+        )
+      ).company,
     staleTime: 0,
     refetchOnWindowFocus: true,
     refetchInterval: 30000,

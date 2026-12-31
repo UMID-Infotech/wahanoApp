@@ -26,10 +26,39 @@ type Service = {
   code: string;
   serviceType?: string | null;
   badgeRequests?: boolean | null;
+  activationWorkflow?: string | null;
 };
-export function integration(s: Service) {
-  if (Object.prototype.hasOwnProperty.call(registry, s.code)) {
-    const entry = registry[s.code as keyof typeof registry];
+// This registry identifies deployed payment adapters, not catalogue defaults.
+export function registeredAdapter(code: string) {
+  return Object.hasOwn(registry, code)
+    ? registry[code as keyof typeof registry]
+    : undefined;
+}
+export function configuredServiceType(s: Service) {
+  return (
+    s.serviceType ??
+    registeredAdapter(s.code)?.kind ??
+    (s.badgeRequests ? "wahano" : undefined)
+  );
+}
+export function integration(
+  s: Service,
+): "lawyered" | "subscription" | "manual_badge" | null {
+  const entry = registeredAdapter(s.code);
+  if (s.activationWorkflow !== undefined) {
+    if (s.activationWorkflow === null) return null;
+    if (s.activationWorkflow === "manual_badge")
+      return s.badgeRequests && s.serviceType === "wahano"
+        ? "manual_badge"
+        : null;
+    return entry &&
+      s.activationWorkflow === entry.workflow &&
+      s.serviceType === entry.kind
+      ? entry.workflow
+      : null;
+  }
+  // Compatibility for records not yet migrated; never constructs service entries.
+  if (entry) {
     return !s.serviceType || s.serviceType === entry.kind
       ? entry.workflow
       : null;

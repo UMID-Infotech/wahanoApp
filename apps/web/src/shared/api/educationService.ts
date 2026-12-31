@@ -1,13 +1,13 @@
 import { apiRequest } from "./api";
 
-// Same shape as { hinglish, hi, en } in education.json
+// Localized video text.
 export interface LocalizedInput {
   hinglish: string;
   hi: string;
   en: string;
 }
 
-// Same keys as a video in apps/web/src/shared/data/education.json, plus what MongoDB adds.
+// Database video response.
 export interface EducationVideo {
   _id: string;
   id: string;

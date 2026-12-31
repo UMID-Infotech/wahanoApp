@@ -2,7 +2,37 @@
 import { CircleHelp, Minus, Plus, ShieldCheck } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import faqData from "@/features/website/safar-suraksha/data/home/faq.json";
+const faqData = {
+  eyebrow: {
+    hinglish: "COMMON QUESTIONS",
+    hi: "आम सवाल",
+    en: "COMMON QUESTIONS",
+  },
+  title: {
+    hinglish: "Safar Suraksha ko lekar aapke sawaal",
+    hi: "सफर सुरक्षा से जुड़े आपके सवाल",
+    en: "Your Questions About Safar Suraksha",
+  },
+  description: {
+    hinglish:
+      "Protection plan choose karne se pehle jo baatein drivers aksar poochte hain, unke simple jawab yahan dekhein.",
+    hi: "सुरक्षा प्लान चुनने से पहले ड्राइवरों द्वारा अक्सर पूछे जाने वाले सवालों के आसान जवाब यहां देखें।",
+    en: "Find simple answers to common questions drivers may have before choosing a protection plan.",
+  },
+  infoCard: {
+    title: {
+      hinglish: "Decision lene se pehle samajhna zaroori hai",
+      hi: "फैसला लेने से पहले समझना ज़रूरी है",
+      en: "Understand Before You Decide",
+    },
+    description: {
+      hinglish:
+        "Benefits, eligibility, limits aur exclusions ko detail mein samajhne ke liye plan details zaroor check karein.",
+      hi: "लाभ, पात्रता, सीमाएं और अपवर्जन को विस्तार से समझने के लिए प्लान विवरण ज़रूर देखें।",
+      en: "Review the plan details carefully to understand benefits, eligibility, limits and exclusions.",
+    },
+  },
+};
 import {
   useSafarSurakshaText,
   type LocalizedText,
@@ -67,8 +97,7 @@ export function SafarSurakshaFaqSection() {
   const [openFaq, setOpenFaq] = useState<string | null>(null);
 
   // FAQs come from the database (added / edited in /admin/faqs).
-  // null = still loading. If the request fails, the old static FAQs of faq.json are shown
-  // so the section is never broken.
+  // null = still loading; never show fabricated or stale FAQ records.
   const [faqs, setFaqs] = useState<FaqItem[] | null>(null);
 
   useEffect(() => {
@@ -79,7 +108,7 @@ export function SafarSurakshaFaqSection() {
         if (!cancelled) setFaqs(items);
       })
       .catch(() => {
-        if (!cancelled) setFaqs(faqData.faqs);
+        if (!cancelled) setFaqs([]);
       });
 
     return () => {

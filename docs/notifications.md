@@ -4,7 +4,6 @@ The API starts the worker automatically. Use Node 24 and install dependencies wi
 
 ## Modes
 
-- `npm run dev:demo` records simulated email attempts in the local wahano_demo database. It ignores SMTP credentials and uses admin@example.test.
 - `npm run dev:all` disables email delivery. Production delivery is disabled by default as well.
 - For a production rollout, configure server-only settings in the hosting panel. Use a verified sender and approved recipients. Restart the API after changes.
 
@@ -21,8 +20,6 @@ SMTP_FROM=notifications@example.test
 Set WAHANO_EMAIL_ENABLED to true only after replacing the examples. Port 587 requires STARTTLS. Port 465 uses TLS on connection. Invalid or incomplete settings leave delivery disabled. Disabled periods do not create new email jobs. Enabling delivery resumes existing SMTP jobs for recipients still configured.
 
 ## Verify without sending email
-
-Run `npm run dev:demo`. In Admin → Users → Mobile access, save a test rule for a fictitious number. Within a few seconds inspect wahano_demo → emaillogs in MongoDB Compass, sorting by createdAt descending. Filter by `{"event":"admin.numbers.blacklist","status":"simulated"}` for a blacklist event. Avoid reseeding an existing demo database. With local MongoDB available, run `node --import tsx --test tests/notifications.integration.mjs` for isolated checks.
 
 ## Event and delivery behavior
 
@@ -43,3 +40,5 @@ Inline mode runs on startup and then every minute. Cron mode has a separate inbo
 Push delivery defaults off. After separate release approval, an Android or iOS native build needs the matching Expo project and FCM or APNs credentials. WAHANO_DRIVER_PUSH controls opt-in enrollment and sending on the server. EXPO_ACCESS_TOKEN is server-only for projects using Expo push access security. Keep both out of the app. No credentials are included in this repository change.
 
 DriverPushDevice stores opt-in tokens scoped to the authenticated user and session, with expiry. A generic alert opens the inbox and carries no payment, complaint or passenger data. The sender groups new unread items per device and retries transport failures on a later cycle. An Expo ticket confirms submission only. Delivery receipt polling and physical foreground, background and cold-start verification remain pending. Check permission refusal, logout, account switching and token rotation with approved test devices before live use.
+
+Use the isolated notification integration test for simulated deliveries. No demo seed command remains.

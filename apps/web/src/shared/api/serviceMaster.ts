@@ -5,24 +5,19 @@ export interface IntegrationOption {
   workflow: string;
   label: string;
 }
-export type BuiltInServiceTemplate = Pick<
-  Service,
-  "code" | "slug" | "name" | "displayOrder" | "serviceType" | "integration"
->;
 export async function getAdminCatalog() {
   return apiRequest<{
     services: Service[];
     integrationOptions: IntegrationOption[];
-    builtInTemplates?: BuiltInServiceTemplate[];
   }>("/api/admin/services");
 }
 export interface Service {
   integration?: string | null;
   _id: string;
   updatedAt?: string;
-  serviceType?: "third_party" | "wahano";
+  serviceType?: "third_party" | "wahano" | "combo";
+  comboItems?: { serviceId: string; planId?: string }[];
   externalServiceId?: string;
-  builtIn?: boolean;
   badgeRequests?: boolean;
   name: string;
   code: string;
@@ -49,12 +44,12 @@ export async function getServices(admin = false) {
   ).services;
 }
 export async function saveService(item: Service) {
-  const { _id, builtIn: _builtIn, ...body } = item;
+  const { _id, purchaseEnabled: _sales, ...body } = item;
   const result = await apiRequest<{ service: Service }>(
     "/api/admin/services" + (_id ? "/" + _id : ""),
     {
       method: _id ? "PUT" : "POST",
-      body: !_id && _builtIn ? { ...body, templateCode: body.code } : body,
+      body,
     },
   );
   const saved = result?.service;
@@ -62,7 +57,10 @@ export async function saveService(item: Service) {
     !saved?._id ||
     (_id && saved._id !== _id) ||
     saved.code !== item.code ||
-    saved.slug !== item.slug
+    saved.slug !== item.slug ||
+    (["pricePaise", "costPaise", "gstPercent", "validityDays"] as const).some(
+      (key) => item[key] !== undefined && saved[key] !== item[key],
+    )
   )
     throw new Error(
       "Service save response could not be verified. Reopen the service before retrying.",

@@ -1,3 +1,4 @@
+import { acceptanceSchema, latestTerms } from "../operations/models.js";
 import { Schema, model } from "mongoose";
 import {
   choice,
@@ -17,6 +18,10 @@ export const Payment = model(
   "PaymentTransaction",
   new Schema(
     {
+      recoveryAt: { type: Date, select: false, index: { sparse: true } },
+      recoveryUntil: { type: Date, select: false },
+      checkedAt: { type: Date, select: false },
+      termsAcceptances: { type: [acceptanceSchema], default: undefined },
       driver,
       service,
       source: choice("direct", "agent", "franchise"),
@@ -85,10 +90,33 @@ export const Request = model(
     {
       driver,
       service,
+      costPaise: Number,
+      marginPaise: Number,
+      marginRate: Number,
       amountPaise: count(1),
       purpose: label,
       instructions: String,
       status: choice("pending", "paid", "failed", "cancelled"),
+      combo: { type: Schema.Types.Mixed, select: false },
+      comboValidityDays: Number,
+      activatingUntil: Date,
+      comboCoupon: {
+        type: new Schema(
+          {
+            couponId: ref("Coupon"),
+            code: String,
+            serviceCode: String,
+            partner: ref("User", false),
+            source: String,
+            discountPaise: count(),
+            customerHash: String,
+          },
+          { _id: false },
+        ),
+        default: undefined,
+        select: false,
+      },
+      comboPending: { type: [String], default: undefined },
       requestedBy: ref("User"),
       requestKey: { type: String, unique: true, sparse: true },
       orderingUntil: Date,
@@ -118,7 +146,10 @@ export const Commission = model(
       month: { ...label, match: /^\d{4}-\d{2}$/ },
       ordinal: count(1),
       reviewOrdinal: Number,
-      amountPaise: count(1),
+      sharedRole: String,
+      saleNumber: Number,
+      appliedTarget: Number,
+      amountPaise: count(),
       status: choice("pending", "paid"),
       withdrawal: ref("Withdrawal", false),
     },
@@ -194,3 +225,62 @@ export const Ledger = model(
     .index({ payment: 1, batch: 1, kind: 1 }, { unique: true })
     .index({ wallet: 1, createdAt: -1 }),
 );
+
+export const requireTerms: import("express").RequestHandler = async (
+  req,
+  res,
+  next,
+) => {
+  const claim = req.body?.termsAcceptance;
+  const current = await latestTerms();
+  if (!current?.en?.trim()) {
+    res
+      .status(412)
+      .json({ message: "Global terms are unavailable. Payment cannot start." });
+    return;
+  }
+  const locale = claim?.locale;
+  if (
+    claim?.accepted !== true ||
+    claim.version !== current._id ||
+    (locale !== "en" && locale !== "hi" && locale !== "hinglish") ||
+    !current[locale as "en" | "hi" | "hinglish"]?.trim()
+  ) {
+    res.status(412).json({
+      message: "Read and accept the latest Terms & Conditions before paying.",
+    });
+    return;
+  }
+  res.locals.serviceTerms = current.serviceTerms;
+  res.locals.termsAcceptance = {
+    version: current._id,
+    locale,
+    acceptedAt: new Date(),
+  };
+  next();
+};
+
+/** Resolve the optional policy from the same revision as the global consent. */
+export function acceptServiceTerms(
+  req: import("express").Request,
+  res: import("express").Response,
+  service: string,
+) {
+  const policy = res.locals.serviceTerms?.find(
+    (p: { serviceId: string; code: string; active: boolean }) =>
+      p.active && (p.serviceId === service || p.code === service),
+  );
+  const claim = req.body.termsAcceptance;
+  if (!policy?.en?.trim() && claim.serviceId === undefined) return true;
+  if (!policy?.en?.trim() || claim.serviceId !== policy.serviceId) {
+    res.status(412).json({
+      message: "Refresh and accept the terms for this service before paying.",
+    });
+    return false;
+  }
+  Object.assign(res.locals.termsAcceptance, {
+    serviceId: policy.serviceId,
+    serviceLocale: policy[claim.locale]?.trim() ? claim.locale : "en",
+  });
+  return true;
+}

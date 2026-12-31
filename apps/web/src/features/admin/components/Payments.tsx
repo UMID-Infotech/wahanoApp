@@ -49,8 +49,11 @@ type Row = {
   discount: number;
   wallet: number;
   tax: number;
-  commission?: number;
+  commission?: number | null;
   cost?: number;
+  estimatedTax?: number | null;
+  gross?: number | null;
+  afterCommission?: number | null;
   costSource?: string;
   request?: string;
   observed?: string;
@@ -63,8 +66,14 @@ type Report = {
     discount: number;
     wallet: number;
     tax: number;
-    cost: number;
-    commission: number;
+    cost?: number;
+    estimatedTax?: number | null;
+    gross?: number | null;
+    afterCommission?: number | null;
+    commission: number | null;
+    unresolved: number;
+    knownCommission: number;
+    pending: number | null;
     paid: number;
     missingCost: number;
   };
@@ -72,7 +81,7 @@ type Report = {
   collected: number;
   counts: Record<string, number>;
 };
-const format = (v?: number) => money(v == null ? undefined : v / 100);
+const format = (v?: number | null) => money(v == null ? undefined : v / 100);
 const field = "rounded-lg border bg-card px-3 py-2 text-sm min-w-0";
 const initial = {
   q: "",
@@ -114,6 +123,30 @@ export function Payments() {
   );
 }
 function Transactions({ allowExport }: { allowExport: boolean }) {
+  const { user } = useAuth();
+  const [checking, setChecking] = useState("");
+  const [result, setResult] = useState<{ id: string; message: string }>();
+  async function verify(orderId: string) {
+    if (checking) return;
+    setChecking(orderId);
+    setResult(undefined);
+    try {
+      const reply = await apiRequest<{ message: string }>(
+        endpoint + "/" + encodeURIComponent(orderId) + "/verify",
+        { method: "POST" },
+      );
+      setResult({ id: orderId, message: reply.message });
+      await refetch();
+    } catch (error) {
+      setResult({
+        id: orderId,
+        message:
+          error instanceof Error ? error.message : "Verification unavailable.",
+      });
+    } finally {
+      setChecking("");
+    }
+  }
   const [exportError, showError] = useState("");
 
   const [filters, set] = useState(initial);
@@ -164,6 +197,9 @@ function Transactions({ allowExport }: { allowExport: boolean }) {
           "GST INR",
           "Cost INR",
           "Cost source",
+          "Estimated margin GST INR",
+          "Gross profit INR",
+          "Profit after commission INR",
           "Commission INR",
           "Verified IST",
           "Reason",
@@ -185,7 +221,10 @@ function Transactions({ allowExport }: { allowExport: boolean }) {
           r.tax / 100,
           r.cost == null ? "" : r.cost / 100,
           r.costSource,
-          (r.commission ?? 0) / 100,
+          ...[r.estimatedTax, r.gross, r.afterCommission].map((v) =>
+            v == null ? "" : v / 100,
+          ),
+          r.commission == null ? "" : r.commission / 100,
           date(r.verified),
           r.reason,
         ]),
@@ -342,19 +381,31 @@ function Transactions({ allowExport }: { allowExport: boolean }) {
                 Discounts: data.totals.discount,
                 "Wallet redeemed": data.totals.wallet,
                 Tax: data.totals.tax,
-                "Recorded cost": data.totals.cost,
+                ...(data.totals.cost === undefined
+                  ? {}
+                  : {
+                      "Recorded cost": data.totals.cost,
+                      "Estimated GST on margin": data.totals.estimatedTax,
+                      "Gross profit": data.totals.gross,
+                      "Profit after commission": data.totals.afterCommission,
+                    }),
                 "Commission generated": data.totals.commission,
                 "Commission paid": data.totals.paid,
-                "Commission outstanding":
-                  data.totals.commission - data.totals.paid,
+                "Commission outstanding": data.totals.pending,
               }).map(([k, v]) => (
                 <div key={k} className={field}>
                   {k}
                   <br />
-                  <strong>{format(v)}</strong>
+                  <strong>{v === null ? "Pending" : format(v)}</strong>
                 </div>
               ))}
             </div>
+            {!!data.totals.unresolved && (
+              <p role="status">
+                Unresolved commissions: {data.totals.unresolved}. Known
+                subtotal: {format(data.totals.knownCommission)}.
+              </p>
+            )}
             {!!data.totals.missingCost && (
               <p>Cost missing on {data.totals.missingCost} orders.</p>
             )}
@@ -398,6 +449,25 @@ function Transactions({ allowExport }: { allowExport: boolean }) {
                     </span>
                   </span>
                 </button>
+                {user?.role === "admin" &&
+                  r.orderId?.startsWith("order_") &&
+                  ["pending", "failed", "cancelled", "unverified"].includes(
+                    r.status,
+                  ) && (
+                    <Button
+                      className="mt-2"
+                      variant="outline"
+                      disabled={!!checking}
+                      onClick={() => void verify(r.orderId!)}
+                    >
+                      {checking === r.orderId ? "Verifying…" : "Verify Payment"}
+                    </Button>
+                  )}
+                {result && result.id === r.orderId && (
+                  <p role="status" className="mt-2">
+                    {result.message}
+                  </p>
+                )}
                 {id === r.id && (
                   <div className="mt-4 space-y-4 rounded-xl bg-muted p-4">
                     <dl className="grid gap-4 sm:grid-cols-3">
@@ -408,14 +478,26 @@ function Transactions({ allowExport }: { allowExport: boolean }) {
                         "Last update (IST)": date(
                           r.observed ?? r.verified ?? r.created,
                         ),
-                        "Recorded cost": format(r.cost),
-                        "Cost source": r.costSource,
+                        ...(r.gross === undefined
+                          ? {}
+                          : {
+                              "Recorded cost": format(r.cost),
+                              "Cost source": r.costSource,
+                              "Estimated GST on margin": format(r.estimatedTax),
+                              "Gross profit": format(r.gross),
+                              "Profit after commission":
+                                r.afterCommission === null
+                                  ? "Pending"
+                                  : format(r.afterCommission),
+                            }),
                         "Commission status":
-                          r.commission && r.status === "successful"
-                            ? r.paidOut
-                              ? "Paid"
-                              : "Outstanding"
-                            : "—",
+                          r.commission === null
+                            ? "Unresolved"
+                            : r.commission && r.status === "successful"
+                              ? r.paidOut
+                                ? "Paid"
+                                : "Outstanding"
+                              : "—",
                         Partner: r.partner,
                         Coupon: r.coupon,
                         "Original price": format(r.price),
@@ -426,7 +508,10 @@ function Transactions({ allowExport }: { allowExport: boolean }) {
                         "Verified amount":
                           r.status === "successful" ? format(r.amount) : "—",
                         "Verified at (IST)": date(r.verified),
-                        Commission: format(r.commission),
+                        Commission:
+                          r.commission === null
+                            ? "Not available"
+                            : format(r.commission),
                         Reason: r.reason,
                       }).map(([label, v]) => (
                         <div key={label}>

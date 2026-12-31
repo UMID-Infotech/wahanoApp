@@ -38,7 +38,7 @@ export interface CouponUsageDriver {
   service: string;
   price: number;
   gst: number;
-  commission: number;
+  commission: number | null;
   payment: string;
   applicationNumber: string;
   name: string;
@@ -56,6 +56,7 @@ export interface CouponUsageRow {
   agent: { _id: string; name: string; role: Role } | null;
   registrations: number;
   totalDiscount: number;
+  unresolved: number;
   totalCommission: number;
   drivers: CouponUsageDriver[];
 }

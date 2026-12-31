@@ -1,3 +1,4 @@
+import type { TermsAcceptance } from "./legal";
 import { apiRequest } from "./apiClient";
 
 export type DriverDetails = {
@@ -20,6 +21,7 @@ export type PriceQuote = {
   gst: number;
   total: number;
   couponApplied?: boolean;
+  referralRecorded?: boolean;
 };
 export type GatewayOrder = {
   keyId: string;
@@ -90,6 +92,7 @@ export async function previewPurchase(
     tax: number;
     total: number;
     couponApplied: boolean;
+    referralRecorded?: boolean;
   }>(review + "/preview", { plan: input.planId, coupon: input.coupon });
   return {
     version: q.version,
@@ -100,6 +103,7 @@ export async function previewPurchase(
     gst: q.tax,
     total: q.total,
     couponApplied: q.couponApplied,
+    referralRecorded: q.referralRecorded,
   };
 }
 function validOrder(
@@ -135,10 +139,15 @@ export function validQuote(quote: PriceQuote) {
 export async function beginPurchase(
   input: PurchaseInput,
   quote: PriceQuote,
+  termsAcceptance: TermsAcceptance,
 ): Promise<{ receipt: Receipt } | { attempt: PaymentAttempt }> {
   if (!validQuote(quote)) throw new Error("Refresh the payment summary.");
   if (input.kind === "safar") {
-    const body = { ...payload(input), walletVersion: quote.version };
+    const body = {
+      ...payload(input),
+      termsAcceptance,
+      walletVersion: quote.version,
+    };
     const result = await post<{
       paymentRequired: boolean;
       payment?: GatewayOrder;
@@ -183,6 +192,7 @@ export async function beginPurchase(
       plan: input.planId,
       coupon: input.coupon,
       version: quote.version,
+      termsAcceptance,
       requestKey: quote.requestKey,
     },
   );

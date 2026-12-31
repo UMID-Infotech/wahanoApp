@@ -26,8 +26,7 @@ export function AboutSection() {
   const { getText } = useSafarSurakshaText();
 
   // Content comes from the database (added / edited in /admin/about). While it loads, a
-  // placeholder is shown; if nothing is saved yet or the request fails, the default content of
-  // about.json is used so the section is never broken.
+  // placeholder is shown; if nothing is saved yet or the request fails, the content is hidden.
   const { about, isLoading } = useAbout();
   const sectionRef = useRef<HTMLElement>(null);
   const [isVisible, setIsVisible] = useState(false);
@@ -51,9 +50,10 @@ export function AboutSection() {
 
     observer.observe(section);
     return () => observer.disconnect();
-  }, []);
+  }, [isLoading, Boolean(about)]);
 
   const scrollToPlans = () => {
+    if (!about) return;
     document
       .getElementById(
         about.cta.targetSection.replace(
@@ -105,6 +105,7 @@ export function AboutSection() {
     );
   }
 
+  if (!about) return null;
   return (
     <section
       ref={sectionRef}

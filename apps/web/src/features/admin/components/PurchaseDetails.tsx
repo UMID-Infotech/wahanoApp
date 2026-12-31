@@ -1,3 +1,5 @@
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/shared/context/AuthContext";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/shared/components/ui/button";
@@ -47,6 +49,29 @@ export function PurchaseDetails({
   reload: () => void;
   configured: boolean;
 }) {
+  const { user } = useAuth();
+  const allowed =
+    user?.role === "admin" ||
+    (user?.reviewPermissions?.includes("finance") &&
+      user.reviewPermissions.includes("profit"));
+  const path = "/api/admin/payments/a-" + r.id;
+  const financial = useQuery({
+    queryKey: ["payments", path],
+    queryFn: () =>
+      apiRequest<{
+        cost?: number;
+        estimatedTax?: number;
+        gross?: number;
+        afterCommission?: number;
+      }>(path),
+    enabled: !!(
+      allowed &&
+      r.number &&
+      (r.payment === "Paid" || r.payment === "Zero payable")
+    ),
+    retry: false,
+  });
+  const details = allowed ? financial.data : undefined;
   const [confirm, setConfirm] = useState(false),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
@@ -124,6 +149,20 @@ export function PurchaseDetails({
                 }
               : { "Last update": date(r.updated), "Attempt note": r.reason }),
             Payable: money(r.total),
+            ...(details
+              ? details.cost == null
+                ? { "Cost to Wahano": "Cost pending" }
+                : {
+                    "Cost to Wahano": money(details.cost / 100),
+                    "Estimated GST on margin": money(
+                      (details.estimatedTax ?? 0) / 100,
+                    ),
+                    "Gross profit": money((details.gross ?? 0) / 100),
+                    "Profit after commission": money(
+                      (details.afterCommission ?? 0) / 100,
+                    ),
+                  }
+              : {}),
             "Total paid": money(
               r.payment === "Paid" || r.payment === "Zero payable"
                 ? r.total

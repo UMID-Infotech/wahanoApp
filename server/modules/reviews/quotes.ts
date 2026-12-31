@@ -3,12 +3,15 @@ import { createHash } from "node:crypto";
 import express from "express";
 import { isObjectIdOrHexString as valid } from "mongoose";
 import { Plan, ReviewDiscount } from "./models.js";
-import { Profile } from "../operations/models.js";
 import User from "../users/User.js";
+import {
+  matchesCommercial,
+  reviewCommercial,
+} from "../services/publicOffers.js";
 import Service from "../services/Service.js";
 import { Wallet, Batch } from "../finance/models.js";
 import { live, locked } from "../finance/wallet.js";
-import { activeRules } from "../rules/rules.js";
+import { activeRules, findActiveRule } from "../rules/rules.js";
 import { walletQuote } from "../rules/policy.js";
 import {
   findUsableCoupon,
@@ -31,7 +34,16 @@ quotes.get("/:driver", async (req, res) => {
         .lean()
     : [];
   res.json({
-    plans,
+    plans: service
+      ? plans
+          .filter((p) => matchesCommercial(service, p._id))
+          .map((p) => ({
+            ...p,
+            days: service.commercePlanId
+              ? (service.validityDays ?? p.days)
+              : p.days,
+          }))
+      : [],
     percent: (await ReviewDiscount.findOne({ driver }))?.percent ?? 0,
   });
 });
@@ -69,35 +81,61 @@ quotes.put("/:driver", async (req, res) => {
   res.json({ percent });
 });
 export class QuoteError extends Error {}
-export async function quote(driver: string, plan: string, code: unknown) {
+export async function eligibleReviewPlan(driver: string, plan: string) {
   if (!valid(driver) || !valid(plan))
     throw new QuoteError("Invalid selection.");
   const service = await Service.findOne({
     code: "REVIEW_RATING",
-    isActive: true,
-    comingSoon: { $ne: true },
-    purchaseEnabled: true,
+    archived: { $ne: true },
+  }).select("+costPaise");
+  if (!service || !service.isActive)
+    throw new QuoteError("Review & Rating is currently unavailable.");
+  if (service.comingSoon || !service.purchaseEnabled)
+    throw new QuoteError("Review & Rating is not accepting new purchases.");
+  if (integration(service) !== "subscription")
+    throw new QuoteError("Review & Rating subscription setup is incomplete.");
+  const row = await Plan.findOne({
+    _id: plan,
+    service: service._id,
+    active: true,
   });
-  const row =
-    service &&
-    integration(service) === "subscription" &&
-    (await Plan.findOne({ _id: plan, service: service._id, active: true }));
+  if (!row)
+    throw new QuoteError(
+      "The selected Review & Rating plan is inactive or unavailable. Refresh the service.",
+    );
   const user = await User.findOne({
     _id: driver,
     role: "driver",
     blockedAt: null,
     status: "active",
   });
-  if (
-    !row ||
-    !user ||
-    (await isRestricted(user.phone)) ||
-    !(await Profile.exists({ driver, status: "approved", active: true }))
-  ) {
+  if (!user || !user.phone)
     throw new QuoteError(
-      "Check service availability, active plan and driver approval.",
+      "An active driver account with a mobile number is required.",
     );
+  if (await isRestricted(user.phone))
+    throw new QuoteError("This account is restricted. Contact support.");
+  if (service?.commercePlanId) {
+    if (
+      !matchesCommercial(service, row._id) ||
+      service.costPaise == null ||
+      service.pricePaise == null ||
+      service.gstPercent == null ||
+      service.validityDays == null
+    )
+      throw new QuoteError("Service pricing unavailable.");
+    const effective = reviewCommercial(service, row.toObject());
+    row.set({
+      pricePaise: effective.pricePaise,
+      gstPercent: effective.gstPercent,
+      days: effective.days,
+      costPaise: service.costPaise,
+    });
   }
+  return { user, row };
+}
+export async function quote(driver: string, plan: string, code: unknown) {
+  const { user, row } = await eligibleReviewPlan(driver, plan);
   const percent = (await ReviewDiscount.findOne({ driver }))?.percent ?? 0;
   const price = row.pricePaise,
     individual = Math.round((price * percent) / 100);
@@ -113,9 +151,9 @@ export async function quote(driver: string, plan: string, code: unknown) {
     )
       throw new CouponError("Not eligible.");
     const amount = Math.min(price, Math.round(discount(coupon) * 100));
-    if (amount > individual) {
+    if (amount > individual || agent) {
       await reserve(coupon._id, user.phone);
-      reduction = amount;
+      reduction = Math.max(individual, amount);
       referral = {
         id: coupon._id,
         code: coupon.code,
@@ -140,8 +178,15 @@ export async function quote(driver: string, plan: string, code: unknown) {
       }).sort({ unlockAt: 1, _id: 1 })
     : [];
   const available = batches.reduce((n, b) => n + b.remaining, 0);
-  const rules = await activeRules("wallet");
-  if (!rules.id) throw new QuoteError("Wallet rules unavailable.");
+  const rules = await activeRules("wallet").catch((error: unknown) => {
+    if (error instanceof Error && "status" in error && error.status === 409)
+      return null;
+    throw error;
+  });
+  if (!rules?.id)
+    throw new QuoteError(
+      "Wallet rules are missing or invalid. Please contact support.",
+    );
   const rate = rules.values,
     result = walletQuote(rate, price, reduction, available, now);
   let left = result.spent;
@@ -156,6 +201,14 @@ export async function quote(driver: string, plan: string, code: unknown) {
     net = price - reduction - walletPaise,
     tax = Math.round((net * row.gstPercent) / 100);
   const amounts = { price, reduction, walletPaise, tax, total: net + tax };
+  if (referral?.partner && amounts.total > 0)
+    await findActiveRule("commission", "REVIEW_RATING").catch((e) => {
+      if (e.status === 409)
+        throw new QuoteError(
+          "Invalid partner commission settings. Contact support.",
+        );
+      throw e;
+    });
   const terms = {
     name: row.name,
     days: row.days,
@@ -175,7 +228,7 @@ export async function quote(driver: string, plan: string, code: unknown) {
     rate: rate.coinPaise,
     unlockMonths: rate.unlockMonths,
     expiryMonths: rate.expiryMonths,
-    percent: referral ? 0 : percent,
+    percent: reduction > individual ? 0 : percent,
     service: row.service,
   };
   const version = createHash("sha256")
@@ -184,7 +237,12 @@ export async function quote(driver: string, plan: string, code: unknown) {
   return {
     snapshot,
     phone: user.phone,
-    summary: { ...amounts, version, couponApplied: !!referral },
+    summary: {
+      ...amounts,
+      version,
+      couponApplied: reduction > individual,
+      referralRecorded: !!referral?.partner,
+    },
   };
 }
 export function quoteFailure(e: unknown, res: express.Response) {

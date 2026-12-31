@@ -65,9 +65,9 @@ export function PartnerReport({ id }: { id?: string }) {
   const rows = tab === 3 ? matches.filter((r) => r.requestedAt) : matches;
   const t = totals(rows);
   const count = report.data.rows.filter(
-    (r) => r.service === "SAFAR_SURAKSHA" && day(r.date).startsWith(month),
+    (r) => r.eligible && day(r.date).startsWith(month),
   ).length;
-  const target = rates.target;
+  const target = rates?.target;
   return (
     <div className="space-y-5">
       {a && (
@@ -139,48 +139,46 @@ export function PartnerReport({ id }: { id?: string }) {
               </div>
             ))}
           </div>
-          {a.role === "off_role_agent" &&
-            (!report.service || report.service === "SAFAR_SURAKSHA") && (
-              <section className="space-y-3 rounded-2xl border bg-card p-5">
-                <h2 className="font-semibold">
-                  Safar Suraksha · Monthly target · {month} IST
-                </h2>
-                <div className="flex justify-between text-sm">
-                  <strong>
-                    {count} / {target} sales
-                  </strong>
-                  <span>{Math.max(0, target - count)} remaining</span>
-                </div>
-                <progress
-                  aria-label="Monthly target"
-                  className="h-3 w-full accent-primary"
-                  value={Math.min(count, target)}
-                  max={target}
-                />
-                <p className="text-sm">
-                  Next sale{" "}
-                  {money(
-                    (count >= target
-                      ? rates.aboveTargetPaise
-                      : rates.franchisePaise) / 100,
-                  )}{" "}
-                  · After target {money(rates.aboveTargetPaise / 100)} · Earned
-                  this month{" "}
-                  {money(
-                    totals(
-                      report.data.rows.filter(
-                        (r) =>
-                          r.service === "SAFAR_SURAKSHA" &&
-                          day(r.date).startsWith(month),
-                      ),
-                    ).earned,
-                  )}
-                </p>
-              </section>
-            )}
+          {a.role === "off_role_agent" && rates && target != null && (
+            <section className="space-y-3 rounded-2xl border bg-card p-5">
+              <h2 className="font-semibold">
+                All services · Monthly target · {month} IST
+              </h2>
+              <div className="flex justify-between text-sm">
+                <strong>
+                  {count} / {target} sales
+                </strong>
+                <span>{Math.max(0, target - count)} remaining</span>
+              </div>
+              <progress
+                aria-label="Monthly target"
+                className="h-3 w-full accent-primary"
+                value={Math.min(count, target)}
+                max={target}
+              />
+              <p className="text-sm">
+                The next eligible sale uses its service’s{" "}
+                {count >= target ? "higher" : "base"} rate. Known earnings this
+                month{" "}
+                {money(
+                  totals(
+                    report.data.rows.filter(
+                      (r) => r.eligible && day(r.date).startsWith(month),
+                    ),
+                  ).earned,
+                )}
+              </p>
+            </section>
+          )}
         </>
       )}
       {report.controls}
+      {!!t.unresolved && (
+        <p role="status">
+          Unresolved commissions: {t.unresolved}. Balances include known amounts
+          only.
+        </p>
+      )}
       {tab !== 0 && (
         <div className="flex flex-wrap gap-3">
           <Input
@@ -196,7 +194,16 @@ export function PartnerReport({ id }: { id?: string }) {
             onChange={(e) => filter(e.target.value)}
           >
             <option value="">All statuses</option>
-            {["available", "pending", "approved", "paid", "rejected"]
+            {[
+              "available",
+              "earned",
+              "zero",
+              "unresolved",
+              "pending",
+              "approved",
+              "paid",
+              "rejected",
+            ]
               .filter((k) => tab !== 3 || k !== "available")
               .map((k) => (
                 <option key={k} value={k}>
@@ -208,10 +215,10 @@ export function PartnerReport({ id }: { id?: string }) {
       )}
       <Metrics
         values={{
-          Earned: money(t.earned),
+          [t.unresolved ? "Known earnings" : "Earned"]: money(t.earned),
           Sales: t.count,
           "Revenue collected": money(t.revenue),
-          "Total unpaid": money(t.unpaid),
+          "Total unpaid": t.unresolved ? "Pending" : money(t.unpaid),
           "Available to request": money(t.available),
           Requested: money(t.pending),
           "Approved, awaiting payment": money(t.approved),
@@ -258,10 +265,18 @@ export function PartnerReport({ id }: { id?: string }) {
                     <p>{money(r.amount)} collected</p>
                   </div>
                   <div>
-                    <strong>{money(r.commission)} commission</strong>
+                    <strong>
+                      {r.commission == null
+                        ? "Commission not available"
+                        : money(r.commission) + " commission"}
+                    </strong>
                     <p>
-                      Sale #{r.ordinal} ·{" "}
-                      {r.version ? "Rule v" + r.version : "Legacy rate"}
+                      {r.ordinal ? "Sale #" + r.ordinal : "Outside target"} ·{" "}
+                      {r.version
+                        ? "Rule v" + r.version
+                        : r.ordinal
+                          ? "Legacy rate"
+                          : "No applicable rule"}
                     </p>
                     <p className="capitalize text-primary">{r.status}</p>
                   </div>

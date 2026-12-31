@@ -1,3 +1,7 @@
+import {
+  marginInput,
+  marginQuote,
+} from "../../../../../../packages/utils/pricing.js";
 import { useScope } from "@/features/admin/scope";
 import { useState, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -10,6 +14,9 @@ type Option = {
   _id: string;
   name: string;
   phone?: string;
+  pricePaise?: number;
+  costPaise?: number;
+  gstPercent?: number;
   isActive?: boolean;
   comingSoon?: boolean;
 };
@@ -38,6 +45,31 @@ export function Requests() {
     queryKey: ["payment-requests"],
     queryFn: () => apiRequest<Data>(url),
   });
+  const [pricing, update] = useState({
+    scope: "",
+    service: "",
+    cost: "",
+    margin: "",
+    rate: "",
+  });
+  const defaults = (id: string) => {
+    const s = data?.services.find((s) => s._id === id);
+    return {
+      scope: scope.id,
+      service: id,
+      cost: s?.costPaise == null ? "" : String(s.costPaise / 100),
+      margin: marginInput(s?.pricePaise, s?.costPaise, s?.gstPercent),
+      rate: String(s?.gstPercent ?? ""),
+    };
+  };
+  const current = pricing.scope === scope.id ? pricing : defaults(scope.id);
+  const costPaise = Math.round(Number(current.cost) * 100),
+    marginPaise = Math.round(Number(current.margin) * 100),
+    marginRate = Number(current.rate);
+  const quote =
+    current.cost && current.margin && current.rate
+      ? marginQuote(costPaise, marginPaise, marginRate)
+      : undefined;
   const request = useRef("");
   const [query, setQuery] = useState("");
   const [selected, select] = useState("");
@@ -83,8 +115,8 @@ export function Requests() {
     <section className="space-y-4">
       <h2 className="font-semibold text-xl">Custom payment requests</h2>
       <p className="text-sm">
-        Collection only. A request does not activate a plan or issue rewards.
-        Cancellation is available until checkout starts.
+        Successful requests count towards revenue. A request does not activate a
+        plan or issue rewards. Cancellation is available until checkout starts.
       </p>
       <form
         className="grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-2"
@@ -97,7 +129,8 @@ export function Requests() {
           if (!drivers.has(selected)) return;
           const form = e.currentTarget;
           const fields = Object.fromEntries(new FormData(form));
-          const amountPaise = Math.round(Number(fields["amount"]) * 100);
+          if (!quote?.amount) return;
+          const amountPaise = quote.amount;
           request.current ||= crypto.randomUUID();
           action.mutate(
             {
@@ -105,6 +138,9 @@ export function Requests() {
                 driver: selected,
                 service: fields["service"],
                 amountPaise,
+                costPaise,
+                marginPaise,
+                marginRate,
                 purpose: fields["purpose"],
                 instructions: fields["instructions"],
                 requestKey: request.current,
@@ -113,6 +149,7 @@ export function Requests() {
             {
               onSuccess: () => {
                 form.reset();
+                update(defaults(scope.id));
                 clearDriver();
                 request.current = "";
               },
@@ -182,7 +219,8 @@ export function Requests() {
               className={field}
               name="service"
               key={scope.id}
-              defaultValue={scope.id}
+              value={current.service}
+              onChange={(e) => update(defaults(e.target.value))}
             >
               <option value="">Select service</option>
               {data.services.map((s) => (
@@ -197,17 +235,44 @@ export function Requests() {
               ))}
             </select>
           </label>
-          <label>
-            Amount (₹) — Inclusive of GST
-            <input
-              name="amount"
-              type="number"
-              min="0.01"
-              step="0.01"
-              required
-              className={field}
-            />
-          </label>
+          {(
+            [
+              ["cost", "Cost to Wahano (₹, GST included)"],
+              ["margin", "Wahano margin (₹, before GST)"],
+              ["rate", "GST on margin (%)"],
+            ] as const
+          ).map(([key, title]) => (
+            <label key={key}>
+              {title}
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                max={key === "rate" ? 100 : 10000000}
+                required
+                value={current[key]}
+                onChange={(e) => update({ ...current, [key]: e.target.value })}
+                className={field}
+              />
+            </label>
+          ))}
+          <div
+            className="rounded-lg bg-muted p-3 sm:col-span-2"
+            aria-live="polite"
+          >
+            {quote?.amount ? (
+              <>
+                <strong>Driver pays {money(quote.amount / 100)}</strong>
+                <p>
+                  Estimated GST on margin {money(quote.estimatedTax / 100)} ·
+                  Margin including GST {money((quote.amount - costPaise) / 100)}{" "}
+                  · Expected gross profit {money(marginPaise / 100)}
+                </p>
+              </>
+            ) : (
+              "Enter cost, margin and GST for a positive total. Enter 0 for a confirmed zero cost."
+            )}
+          </div>
           <label>
             Purpose
             <input name="purpose" maxLength={150} required className={field} />
@@ -216,7 +281,10 @@ export function Requests() {
             Instructions
             <textarea name="instructions" maxLength={1000} className={field} />
           </label>
-          <Button type="submit" disabled={!drivers.has(selected)}>
+          <Button
+            type="submit"
+            disabled={!drivers.has(selected) || !quote?.amount}
+          >
             Create request
           </Button>
         </fieldset>

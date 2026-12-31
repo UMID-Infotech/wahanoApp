@@ -4,7 +4,7 @@ import { collections } from "../../config/safarSurakshaCollections.js";
 // and on the plan detail page (/safar-suraksha/:slug). Stored exclusively in services_and_plans.
 //
 // The fields mirror the objects inside "plans" in
-// apps/web/src/features/website/safar-suraksha/data/plans.json:
+// Service content collection:
 //
 //   slug, status, featured, provider.name,
 //   name / tagline / audience / summary   -> { hinglish, hi, en }
@@ -83,6 +83,7 @@ export interface IPlanBenefit {
 
 export interface ISafarSurakshaPlan {
   serviceId?: mongoose.Types.ObjectId;
+  catalogueContentKey?: mongoose.Types.ObjectId;
   serviceCode?: string;
   providerPlanId?: number;
   longDescription?: ILocalizedText;
@@ -140,8 +141,8 @@ export type SafarSurakshaPlanModel = Model<ISafarSurakshaPlan>;
 export type SafarSurakshaPlanDocument = HydratedDocument<ISafarSurakshaPlan>;
 
 export const PLAN_LIMITS = Object.freeze({
-  SLUG_MAX: 80,
-  PROVIDER_MAX: 80,
+  SLUG_MAX: 100,
+  PROVIDER_MAX: 100,
   NAME_MAX: 100,
   TAGLINE_MAX: 150,
   AUDIENCE_MAX: 80,
@@ -253,6 +254,15 @@ const safarSurakshaPlanSchema = new mongoose.Schema<
       ref: "Service",
       index: true,
       immutable: true,
+    },
+    // Unique key for new content records. Old duplicates are retained without
+    // adding this key; the create handler also checks all legacy records.
+    catalogueContentKey: {
+      type: mongoose.Schema.Types.ObjectId,
+      unique: true,
+      sparse: true,
+      immutable: true,
+      select: false,
     },
     serviceCode: { type: String, immutable: true },
     providerPlanId: {
@@ -419,6 +429,7 @@ safarSurakshaPlanSchema.set("toJSON", {
     const {
       __v: _version,
       mediaIds: _mediaIds,
+      catalogueContentKey: _catalogueContentKey,
       ...safePlan
     } = ret as unknown as Record<string, unknown>;
     const image = safePlan["image"] as Record<string, unknown> | undefined;

@@ -2,24 +2,24 @@ import { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import {
   applicableTerms,
-  fetchLegalServices,
+  fetchGlobalTerms,
   sameTerms,
   type LegalLocale,
-  type LegalSelector,
+  type TermsAcceptance,
   type TermsSnapshot,
 } from "../api/legal";
 import { useRemoteData } from "./useRemoteData";
 
-export function usePaymentConsent(selector: LegalSelector) {
+export function usePaymentConsent(service?: string) {
   const [locale, setLocale] = useState<LegalLocale>("en");
   const [accepted, setAccepted] = useState<TermsSnapshot>();
-  const resource = useRemoteData(fetchLegalServices);
+  const resource = useRemoteData(fetchGlobalTerms);
   useFocusEffect(
     useCallback(() => {
       void resource.refresh();
     }, [resource.refresh]),
   );
-  const current = applicableTerms(resource.data, selector, locale);
+  const current = applicableTerms(resource.data, locale, service);
   const available =
     resource.status === "success" &&
     !resource.isStale &&
@@ -41,20 +41,26 @@ export function usePaymentConsent(selector: LegalSelector) {
     toggle() {
       if (available) setAccepted(checked ? undefined : current);
     },
-    async requireCurrent() {
+    async requireCurrent(): Promise<TermsAcceptance> {
       if (!checked)
         throw Error("Read and accept the applicable Terms & Conditions first.");
       // Check immediately before opening a new payment, not only at page load.
       try {
         const latest = applicableTerms(
-          await fetchLegalServices(),
-          selector,
+          await fetchGlobalTerms(),
           locale,
+          service,
         );
-        if (!sameTerms(accepted, latest))
+        if (!latest || !sameTerms(accepted, latest))
           throw Error(
             "Terms changed or are unavailable. Refresh and accept them again.",
           );
+        return {
+          accepted: true,
+          ...(latest.policy ? { serviceId: latest.policy.serviceId } : {}),
+          version: latest.version,
+          locale: latest.locale,
+        };
       } catch (e) {
         setAccepted(undefined);
         void resource.refresh();

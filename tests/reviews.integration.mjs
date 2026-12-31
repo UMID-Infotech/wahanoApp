@@ -17,6 +17,14 @@ test("review plans, eligibility, rides, ratings and moderation", async (t) => {
       await mongoose.connection.dropDatabase();
     await mongoose.disconnect();
   });
+  const { GlobalTerms } =
+    await import("../server/modules/operations/models.ts");
+  await GlobalTerms.create({
+    _id: 1,
+    en: "Synthetic policy",
+    publishedBy: new mongoose.Types.ObjectId(),
+  });
+  const termsAcceptance = { accepted: true, version: 1, locale: "en" };
   const { default: auth } =
     await import("../server/modules/auth/authRoutes.ts");
   const { default: admin } =
@@ -89,9 +97,10 @@ test("review plans, eligibility, rides, ratings and moderation", async (t) => {
   const login = async () =>
     (await request("/auth/login-mobile", "POST", { phone, password })).cookie;
   const old = await login();
-  const { default: Service, ensureServices } =
+  const { default: Service } =
     await import("../server/modules/services/Service.ts");
-  const { baseline } = await import("../server/modules/rules/rules.ts");
+  const { ensureServices } = await import("./service-fixtures.mjs");
+  const { baseline } = await import("./service-fixtures.mjs");
   const { Vehicle, Profile } =
     await import("../server/modules/operations/models.ts");
   const { Trial, Subscription, Review, Ride } =
@@ -621,7 +630,7 @@ test("review plans, eligibility, rides, ratings and moderation", async (t) => {
   const preview = (coupon = "", code = 200) =>
     request(root + "/preview", "POST", { plan: row._id, coupon }, old, code);
   const buy = (body, code = 200) =>
-    request(root + "/order", "POST", body, old, code);
+    request(root + "/order", "POST", { termsAcceptance, ...body }, old, code);
   const order = async (coupon = "") => ({
     plan: row._id,
     coupon,
@@ -656,7 +665,7 @@ test("review plans, eligibility, rides, ratings and moderation", async (t) => {
     perCustomer: 1,
   });
   const { Rules } = await import("../server/modules/operations/models.ts");
-  const { defaults } = await import("../server/modules/rules/policy.ts");
+  const { testRules: defaults } = await import("./service-fixtures.mjs");
   const rules = await Rules.create({
     ...defaults.commission,
     ...defaults.review,

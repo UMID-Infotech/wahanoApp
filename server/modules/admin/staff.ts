@@ -61,9 +61,12 @@ export const staffSummary: RequestHandler = async (req, res) => {
         ...(section === "salesSummary"
           ? { Orders: m.orders, "Net revenue": amount(m.revenue) }
           : {
-              Commission: amount(m.commission),
+              Commission:
+                m.commission == null ? "Pending" : amount(m.commission),
+              "Known commission": amount(m.knownCommission),
+              Unresolved: m.unresolved,
               Paid: amount(m.paid),
-              Outstanding: amount(m.pending),
+              Outstanding: m.pending == null ? "Pending" : amount(m.pending),
             }),
       };
     }),
