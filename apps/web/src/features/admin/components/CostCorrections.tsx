@@ -15,7 +15,16 @@ import { Button } from "@/shared/components/ui/button";
 import { apiRequest } from "@/shared/api/api";
 import { money } from "../purchases";
 
-type Order = {
+type Referral = {
+  partner?: string;
+  partnerId?: string;
+  source?: string;
+  paymentId?: string;
+  coupon?: string;
+  blocked?: string;
+  issue?: string;
+};
+type Order = Referral & {
   key: string;
   reference: string;
   service: string;
@@ -27,7 +36,7 @@ type Order = {
   amount: number;
   custom?: boolean;
 };
-type History = {
+type History = Referral & {
   admin: string;
   reason: string;
   at: string;
@@ -40,6 +49,7 @@ type History = {
 };
 type Data = { missing: Order[]; history: History[] };
 type Props = {
+  commission?: boolean;
   params: string;
   orders: number;
   missing: number;
@@ -66,7 +76,9 @@ export function CostCorrections(props: Props) {
   const [notice, setNotice] = useState("");
   const [history, showHistory] = useState(false);
   const [saving, save] = useState(false);
-  const { missing, orders, cost, finance } = props;
+  const { missing, orders, cost, finance, commission } = props;
+  const action = commission ? "Review & Resolve" : "Update missing cost";
+  const historyLabel = commission ? "Commission history" : "Cost history";
   if (!missing && !finance && !notice) return null;
   return (
     <Sheet
@@ -76,7 +88,7 @@ export function CostCorrections(props: Props) {
       }}
     >
       <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-        {missing > 0 && (
+        {!commission && missing > 0 && (
           <p className="text-muted-foreground">
             <strong>
               Cost recorded for {orders - missing} of {orders} orders
@@ -91,7 +103,7 @@ export function CostCorrections(props: Props) {
           {missing > 0 && (
             <SheetTrigger asChild>
               <Button size="sm" onClick={() => showHistory(false)}>
-                Update missing cost
+                {action}
               </Button>
             </SheetTrigger>
           )}
@@ -102,16 +114,14 @@ export function CostCorrections(props: Props) {
                 variant="outline"
                 onClick={() => showHistory(true)}
               >
-                Cost history
+                {historyLabel}
               </Button>
             </SheetTrigger>
           )}
         </div>
       </div>
       <SheetContent className="w-full overflow-y-auto sm:max-w-2xl">
-        <SheetTitle>
-          {history ? "Cost history" : "Update missing cost"}
-        </SheetTitle>
+        <SheetTitle>{history ? historyLabel : action}</SheetTitle>
         <SheetDescription>
           Current dashboard filters · Dates in IST · Amounts in INR
         </SheetDescription>
@@ -122,7 +132,12 @@ export function CostCorrections(props: Props) {
             saving={saving}
             save={save}
             done={(count) => {
-              setNotice("Cost saved for " + count + " order(s).");
+              setNotice(
+                (commission ? "Commission" : "Cost") +
+                  " saved for " +
+                  count +
+                  " order(s).",
+              );
               toggle(false);
             }}
           />
@@ -133,6 +148,7 @@ export function CostCorrections(props: Props) {
 }
 
 function Editor({
+  commission,
   params,
   history,
   saving,
@@ -148,9 +164,10 @@ function Editor({
   done: (count: number) => void;
 }) {
   const client = useQueryClient();
-  const path = "/api/admin/business/costs?" + params;
+  const resource = commission ? "commissions" : "costs";
+  const path = "/api/admin/business/" + resource + "?" + params;
   const query = useQuery({
-    queryKey: ["costs", params],
+    queryKey: [resource, params],
     queryFn: () => apiRequest<Data>(path),
     retry: false,
     gcTime: 0,
@@ -164,7 +181,7 @@ function Editor({
   const [preview, review] = useState(false);
   const [error, fail] = useState("");
   if (query.isError)
-    return <p role="alert">Unable to load costs. Reopen to retry.</p>;
+    return <p role="alert">Unable to load corrections. Reopen to retry.</p>;
   if (!query.data) return <p>Loading…</p>;
   if (history)
     return (
@@ -182,6 +199,11 @@ function Editor({
               {h.marginRate != null ? " · GST rate " + h.marginRate + "%" : ""}
             </strong>
             <p>{h.reference} · Previously missing</p>
+            {commission && (
+              <p>
+                {h.partner} · {h.source} · {h.coupon} · {h.paymentId}
+              </p>
+            )}
             <p>{h.reason}</p>
             <p className="text-muted-foreground">
               {date(h.at)} · {h.admin}
@@ -223,7 +245,18 @@ function Editor({
         method: "POST",
         body: {
           items: items.map(
-            ({ key, reference, planKey, paise, marginRate }) => ({
+            ({
+              key,
+              reference,
+              planKey,
+              paise,
+              marginRate,
+              partnerId,
+              paymentId,
+              amount,
+              source,
+            }) => ({
+              ...(commission ? { partnerId, paymentId, amount, source } : {}),
               marginRate,
               key,
               reference,
@@ -236,7 +269,7 @@ function Editor({
         },
       });
       await Promise.all(
-        ["business", "payments"].map((key) =>
+        ["business", "payments", "partner-report", "commissions"].map((key) =>
           client.invalidateQueries({ queryKey: [key] }),
         ),
       );
@@ -263,19 +296,30 @@ function Editor({
               </strong>
               <p>
                 {r.service} · {r.plan} · {date(r.orderedAt)}
+                {commission && (
+                  <>
+                    {" "}
+                    · {r.partner} · {r.source} · Paid {cash(r.amount)}
+                  </>
+                )}
               </p>
             </div>
           ))}
           <p>Source · {reason}</p>
           <div className="space-y-1 rounded-xl bg-muted p-4">
-            <p>Added cost · {cash(total)}</p>
+            <p>
+              Added {commission ? "commission" : "cost"} · {cash(total)}
+            </p>
             <p>Recorded subtotal · {cash(cost + total)}</p>
             {missing === items.length && rows.length === missing ? (
               <>
                 <strong>Profit will be recalculated after saving.</strong>
               </>
             ) : (
-              <p>Profit stays pending until all costs are recorded.</p>
+              <p>
+                Profit stays pending until all{" "}
+                {commission ? "commissions" : "costs"} are recorded.
+              </p>
             )}
           </div>
           <p>
@@ -286,15 +330,17 @@ function Editor({
       ) : (
         <>
           <p>
-            Use the supplier cost at the time of sale. Leave unknown costs
-            blank. Save up to 100 orders at a time.
+            {commission
+              ? "Enter only verified historical commissions. Leave unknown amounts blank. Positive amounts become partner earnings eligible for withdrawal. Saving does not send money."
+              : "Use the supplier cost at the time of sale. Leave unknown costs blank."}{" "}
+            Save up to 100 orders at a time.
           </p>
           {[...groups].map(([id, list]) => (
             <section key={id} className="rounded-xl border p-4">
               <h3 className="font-semibold">
                 {list[0]!.service} · {list[0]!.plan} ({list.length})
               </h3>
-              {list.length > 1 && (
+              {!commission && list.length > 1 && (
                 <div className="my-3 flex flex-wrap gap-2">
                   <input
                     className={field}
@@ -333,7 +379,22 @@ function Editor({
                   <span className="min-w-0 break-all">
                     {r.reference}
                     <small className="block text-muted-foreground">
-                      {date(r.orderedAt)} · Price {cash(r.price)}
+                      {date(r.orderedAt)} · {commission ? "Paid" : "Price"}{" "}
+                      {cash(commission ? r.amount : r.price)}
+                      {commission && (
+                        <>
+                          <span className="block">
+                            {r.partner ?? "Unknown partner"} · {r.source} ·{" "}
+                            {r.coupon} · {r.paymentId}
+                          </span>
+                          <span className="block">{r.issue}</span>
+                          {r.blocked && (
+                            <span className="block text-destructive">
+                              {r.blocked}
+                            </span>
+                          )}
+                        </>
+                      )}
                     </small>
                   </span>
                   {r.custom && (
@@ -354,8 +415,13 @@ function Editor({
                   )}
                   <input
                     className={field + " w-32"}
-                    aria-label={"Cost for " + r.reference}
-                    placeholder="Cost ₹"
+                    disabled={!!r.blocked}
+                    aria-label={
+                      (commission ? "Commission" : "Cost") +
+                      " for " +
+                      r.reference
+                    }
+                    placeholder={commission ? "Amount ₹" : "Cost ₹"}
                     inputMode="decimal"
                     value={values[r.key] ?? ""}
                     onChange={(e) => {
@@ -368,13 +434,19 @@ function Editor({
             </section>
           ))}
           <label className="block">
-            Reason or invoice reference
+            {commission
+              ? "Reason or supporting reference"
+              : "Reason or invoice reference"}
             <input
               className={field + " mt-1 w-full"}
               maxLength={300}
               value={reason}
               onChange={(e) => explain(e.target.value)}
-              placeholder="Supplier invoice number"
+              placeholder={
+                commission
+                  ? "How was this amount verified?"
+                  : "Supplier invoice number"
+              }
             />
           </label>
           {hasZero && (
@@ -384,7 +456,8 @@ function Editor({
                 checked={zero}
                 onChange={(e) => confirm(e.target.checked)}
               />
-              I verified every ₹0 cost against the original records.
+              I verified every ₹0 {commission ? "commission" : "cost"} against
+              the original records.
             </label>
           )}
           {items.some((i) => i.paise < 0) && (

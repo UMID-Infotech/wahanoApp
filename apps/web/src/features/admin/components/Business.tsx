@@ -926,16 +926,40 @@ export function Business({ extra }: { extra?: React.ReactNode } = {}) {
                   </section>
                 )}
                 {!!d.totals?.unresolved && (
-                  <p
-                    role="status"
-                    className="rounded-xl border bg-card p-4 text-sm"
-                  >
-                    Unresolved commissions: {d.totals.unresolved}. Known
-                    commission subtotal: {format(d.totals, "knownCommission")}.
-                    Collections include these payments. Outstanding commission
-                    and profit after commission are pending.
-                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4 text-sm">
+                    <p role="status">
+                      Unresolved commissions: {d.totals.unresolved}. Known
+                      commission subtotal: {format(d.totals, "knownCommission")}
+                      . Collections include these payments. Outstanding
+                      commission and profit after commission are pending.
+                    </p>
+                    {user?.role === "admin" && (
+                      <CostCorrections
+                        key={"referrals" + params.toString()}
+                        params={params.toString()}
+                        commission
+                        finance={tab === "Finance"}
+                        orders={d.totals.orders ?? 0}
+                        missing={d.totals.unresolved}
+                        cost={d.totals.knownCommission ?? 0}
+                      />
+                    )}
+                  </div>
                 )}
+                {user?.role === "admin" &&
+                  tab === "Finance" &&
+                  d.totals &&
+                  !d.totals.unresolved && (
+                    <CostCorrections
+                      key={"history" + params.toString()}
+                      params={params.toString()}
+                      commission
+                      finance
+                      orders={d.totals.orders ?? 0}
+                      missing={0}
+                      cost={d.totals.knownCommission ?? 0}
+                    />
+                  )}
                 {user?.role === "admin" &&
                   d.totals &&
                   (tab === "Overview" || tab === "Finance") && (

@@ -15,6 +15,12 @@ const schema = new Schema({
       _id: false,
       key: { type: String, required: true },
       reference: String,
+      partnerId: String,
+      partner: String,
+      source: String,
+      paymentId: String,
+      amount: Number,
+      coupon: String,
       marginRate: Number,
       plan: String,
       service: String,
@@ -30,6 +36,10 @@ const schema = new Schema({
 });
 schema.index({ "entries.key": 1 }, { unique: true });
 const Corrections = model("ProcurementCorrection", schema);
+export const CommissionCorrections = model(
+  "CommissionCorrection",
+  schema.clone(),
+);
 export const paid = (r: Row) => r.status === "successful";
 export const sale = (r: Row) => paid(r) || (!r.custom && r.status === "free");
 const revenue = (r: Row) => (paid(r) ? r.amount : 0);
@@ -108,22 +118,37 @@ export async function resolveCosts(rows: Row[]) {
     }
   }
 }
-export async function costScreen(
+export async function correctionScreen(
   req: Request,
   res: Response,
   rows: Row[],
   names: Map<string, string>,
 ) {
+  const referral = req.path === "/business/commissions";
+  const Model = referral ? CommissionCorrections : Corrections;
   const orders = rows.filter(sale);
   const missing = orders
-    .filter((r) => r.cost == null)
+    .filter((r) =>
+      referral ? paid(r) && r.commission === null : r.cost == null,
+    )
     .map((r) => ({
       key: identity(r),
+      ...(referral
+        ? {
+            partner: r.partner,
+            partnerId: r.partnerId,
+            source: r.source,
+            paymentId: r.paymentId,
+            coupon: r.coupon,
+            blocked: r.commissionBlock,
+            issue: r.commissionIssue,
+          }
+        : {}),
       reference: r.orderId || r.id,
       plan: r.plan || r.request || "Unknown plan",
-      custom: !!r.custom,
+      custom: !referral && !!r.custom,
       amount: r.amount,
-      marginRate: r.marginRate,
+      marginRate: referral ? undefined : r.marginRate,
       planKey: r.planKey,
       service: names.get(r.service) ?? r.service,
       code: r.service,
@@ -132,7 +157,7 @@ export async function costScreen(
     }));
   if (req.method === "GET") {
     const ids = new Set(orders.map(identity));
-    const batches = await Corrections.find({ "entries.key": { $in: [...ids] } })
+    const batches = await Model.find({ "entries.key": { $in: [...ids] } })
       .sort({ at: -1 })
       .lean();
     const history = batches.flatMap((b) =>
@@ -170,7 +195,7 @@ export async function costScreen(
     ) {
       res
         .status(400)
-        .json({ message: "Check costs and confirm any zero costs." });
+        .json({ message: "Check amounts and confirm every zero entry." });
       return;
     }
     const row = available.get(item.key);
@@ -181,7 +206,23 @@ export async function costScreen(
     ) {
       res.status(409).json({
         message:
-          "An order changed, is outside these filters or already has a cost. Reopen the list and review again.",
+          "An order changed, is outside these filters or already has a recorded amount. Reopen the list and review again.",
+      });
+      return;
+    }
+    if (
+      referral &&
+      (row.blocked ||
+        !row.partnerId ||
+        !row.paymentId ||
+        row.partnerId !== item.partnerId ||
+        row.paymentId !== item.paymentId ||
+        row.amount !== item.amount ||
+        row.source !== item.source)
+    ) {
+      res.status(409).json({
+        message:
+          "Partner, payment or withdrawal evidence changed. Refresh and verify the order.",
       });
       return;
     }
@@ -199,8 +240,8 @@ export async function costScreen(
     });
   }
   try {
-    await Corrections.init();
-    const saved = await Corrections.create({
+    await Model.init();
+    const saved = await Model.create({
       actor: req.user!._id,
       admin: req.user!.email,
       at: new Date(),
@@ -217,7 +258,7 @@ export async function costScreen(
     if ((error as { code?: number }).code === 11000) {
       res.status(409).json({
         message:
-          "Another admin has already recorded a cost. Reopen to refresh.",
+          "Another admin has already recorded a correction. Reopen to refresh.",
       });
       return;
     }
