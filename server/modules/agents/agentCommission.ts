@@ -1,3 +1,4 @@
+import { CommissionCorrections } from "../admin/costs.js";
 import type { Types } from "mongoose";
 import { ROLES, type Role } from "../../constants/roles.js";
 import { Commission, Payment } from "../finance/models.js";
@@ -65,6 +66,7 @@ const verifiedLedger = (includeVerifiedZero = false) => [
     $match: {
       $or: [
         { "ledger.0": { $exists: false } },
+        { "receipt._id": { $exists: true }, "receipt.commissionPaise": null },
         {
           "receipt.commissionPaise": includeVerifiedZero
             ? { $gte: 0 }
@@ -250,6 +252,8 @@ export async function partnerSales(
         "driver.name": 1,
         "plan.name": 1,
         "payment.paidAt": 1,
+        "payment.paymentId": 1,
+        "payment.orderId": 1,
         coupon: 1,
         commissionOrdinal: 1,
         commissionVersion: 1,
@@ -271,10 +275,21 @@ export async function partnerSales(
   const commissions = await Commission.find({
     payment: { $in: sales.flatMap((s) => (s.receipt ? [s.receipt._id] : [])) },
   })
-    .select("payment partner status ordinal saleNumber")
+    .select("payment partner status ordinal saleNumber amountPaise")
     .lean();
   const entries = new Map(
     commissions.map((c) => [String(c.payment) + String(c.partner), c]),
+  );
+  const keys = sales
+    .filter((s) => s.receipt?.commissionPaise == null)
+    .map((s) => "a-" + s._id);
+  const corrections = keys.length
+    ? await CommissionCorrections.find({ "entries.key": { $in: keys } })
+        .select("entries")
+        .lean()
+    : [];
+  const recorded = new Map(
+    corrections.flatMap((b) => b.entries.map((e) => [e.key, e] as const)),
   );
   const counts = new Map<string, number>();
   const result = await Promise.all(
@@ -294,15 +309,27 @@ export async function partnerSales(
       if (s.receipt?.commissionPaise !== 0)
         counts.set(key, Math.max(ordinal, counts.get(key) ?? 0));
       // Never use legacy coupon.commissionAmount: it held the customer discount.
+      const correction = recorded.get("a-" + id);
+      const matches =
+        correction &&
+        correction.partnerId === partner &&
+        correction.paymentId === s.payment!.paymentId &&
+        correction.reference === s.payment!.orderId &&
+        correction.amount === Math.round(s.totalAmount * 100);
       const saved =
         requests.get(id) ??
-        (s.receipt ? s.receipt.commissionPaise / 100 : undefined) ??
+        (entry ? entry.amountPaise / 100 : undefined) ??
+        (s.receipt?.commissionPaise != null
+          ? s.receipt.commissionPaise / 100
+          : undefined) ??
+        (matches ? correction.paise / 100 : undefined) ??
         (s.commissionOrdinal ? s.coupon!.commissionAmount : undefined);
       // A missing amount must never become a payable zero or use today's role.
       const role = s.commissionRole;
       const historical =
         saved == null &&
-        (role === ROLES.ON_ROLE_AGENT || role === ROLES.OFF_ROLE_AGENT)
+        (role === ROLES.ON_ROLE_AGENT ||
+          (role === ROLES.OFF_ROLE_AGENT && !!s.commissionOrdinal))
           ? await reportCommissionRule(s.payment!.paidAt)
           : null;
       const amount =

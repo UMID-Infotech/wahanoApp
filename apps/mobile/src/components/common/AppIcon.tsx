@@ -8,11 +8,18 @@ import { assetUrl, iconPath } from "../../../../../packages/theme/driver";
 type Props = {
   name: NonNullable<ComponentProps<typeof Ionicons>["name"]>;
   assetPath?: string;
+  preserveAssetColors?: boolean;
   size: number;
   color: string;
 };
 
-export default function AppIcon({ name, size, color, assetPath }: Props) {
+export default function AppIcon({
+  name,
+  size,
+  color,
+  assetPath,
+  preserveAssetColors = false,
+}: Props) {
   const endpoint = Constants.expoConfig?.extra?.imageKitEndpoint || "";
   const uri = assetUrl(endpoint, assetPath ?? iconPath(name));
   const [loaded, setLoaded] = useState("");
@@ -28,7 +35,7 @@ export default function AppIcon({ name, size, color, assetPath }: Props) {
           source={{ uri }}
           cachePolicy="memory-disk"
           contentFit="contain"
-          tintColor={color}
+          tintColor={preserveAssetColors ? undefined : color}
           accessible={false}
           style={{
             position: "absolute",

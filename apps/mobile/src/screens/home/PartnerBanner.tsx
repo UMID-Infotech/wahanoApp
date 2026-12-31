@@ -26,7 +26,7 @@ export default function PartnerBanner({
       style={[styles.partner, chalanPay && { backgroundColor: yellow }]}
       accessibilityLabel={
         chalanPay
-          ? "Chalan Pay. Open request form"
+          ? "Challan Pay. Open request form"
           : "Become a " + brand + " Partner. Apply"
       }
       onPress={() => {
@@ -48,7 +48,8 @@ export default function PartnerBanner({
         <AppIcon
           name={chalanPay ? "receipt-outline" : "people"}
           assetPath={chalanPay ? "icons/services/chalan-pay.svg" : undefined}
-          size={26}
+          preserveAssetColors={chalanPay}
+          size={39}
           color={chalanPay ? navy : yellow}
         />
       </View>
@@ -68,7 +69,7 @@ export default function PartnerBanner({
             weight="bold"
             color={chalanPay ? colors.paper : colors.ink}
           >
-            {chalanPay ? "Chalan Pay" : brand + " Partner"}
+            {chalanPay ? "Challan Pay" : brand + " Partner"}
           </AppText>
         </View>
       </View>

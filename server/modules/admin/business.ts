@@ -1,4 +1,4 @@
-import { costScreen, metrics, paid, sale, sum, unique } from "./costs.js";
+import { correctionScreen, metrics, paid, sale, sum, unique } from "./costs.js";
 import { display } from "./complaints.js";
 import { membership } from "./membership.js";
 import type { RequestHandler } from "express";
@@ -130,8 +130,8 @@ export const business: RequestHandler = async (req, res) => {
   const rows = filtered
     .filter((r) => inRange(timestamp(r)))
     .sort((a, b) => +timestamp(b) - +timestamp(a));
-  if (req.path === "/business/costs") {
-    await costScreen(req, res, rows, names);
+  if (req.path === "/business/costs" || req.path === "/business/commissions") {
+    await correctionScreen(req, res, rows, names);
     return;
   }
   const safar = !service || service === "SAFAR_SURAKSHA",

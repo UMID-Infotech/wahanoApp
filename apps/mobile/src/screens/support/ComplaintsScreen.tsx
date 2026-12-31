@@ -223,7 +223,7 @@ function Account() {
               </Pressable>
               {fromChalan && !selected && data.services.length > 0 ? (
                 <AppText color={colors.danger}>
-                  Chalan Pay could not be selected. Choose a service or pull
+                  Challan Pay could not be selected. Choose a service or pull
                   down to refresh.
                 </AppText>
               ) : null}

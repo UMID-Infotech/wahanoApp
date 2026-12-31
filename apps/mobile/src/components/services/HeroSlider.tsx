@@ -1,4 +1,5 @@
 // apps/mobile/src/components/services/HeroSlider.tsx
+import SliderDots from "./SliderDots";
 import Constants from "expo-constants";
 import { assetUrl } from "../../../../../packages/theme/driver";
 import { useEffect, useRef, useState } from "react";
@@ -160,20 +161,7 @@ export default function HeroSlider({ slides, paused, onVideoPress }: HeroSliderP
           isDragging.current = false;
         }}
       />
-      {slides.length > 1 ? (
-        <View
-          style={styles.dots}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          {slides.map((slide, index) => (
-            <View
-              key={slide.id}
-              style={[styles.dot, index === activeIndex && styles.dotActive]}
-            />
-          ))}
-        </View>
-      ) : null}
+      <SliderDots count={slides.length} activeIndex={activeIndex} />
     </View>
   );
 }
@@ -219,22 +207,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     padding: spacing.lg,
-    backgroundColor: colors.brand[600],
-  },
-  dots: {
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: spacing.xs,
-    marginTop: spacing.sm,
-  },
-  dot: {
-    width: 6,
-    height: 6,
-    borderRadius: radius.pill,
-    backgroundColor: colors.brand[100],
-  },
-  dotActive: {
-    width: 18,
     backgroundColor: colors.brand[600],
   },
 });

@@ -123,7 +123,7 @@ router.get("/agent-requests", getAgentRequests);
 router.patch("/agent-requests/:id/follow-up", updateAgentRequestFollowUp);
 
 router
-  .route("/business/costs")
+  .route(["/business/costs", "/business/commissions"])
   .all(authorizeRoles(ROLES.ADMIN))
   .get(business)
   .post(business);

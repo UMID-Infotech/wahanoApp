@@ -29,6 +29,8 @@ const sources = ["direct", "agent", "franchise", "unassigned"];
 const services = ["SAFAR_SURAKSHA", "REVIEW_RATING"];
 export type Row = {
   partnerId?: string;
+  commissionBlock?: string;
+  commissionIssue?: string;
   custom?: boolean;
   marginRate?: number;
   id: string;
@@ -103,13 +105,21 @@ export async function report() {
       people.filter(
         (u) => u.role === "on_role_agent" || u.role === "off_role_agent",
       ),
+      { includeVerifiedZero: true },
     ),
-    Withdrawal.find({ status: "paid" }).select("application").lean(),
+    Withdrawal.find({ status: { $in: ["pending", "approved", "paid"] } })
+      .select("application status")
+      .lean(),
     Commission.find().select("payment status amountPaise").lean(),
     Bill.find().select("purpose costPaise marginRate +comboCoupon").lean(),
   ]);
-  const paidOut = new Set(payouts.map((w) => String(w.application)));
+  const paidOut = new Set(
+    payouts
+      .filter((w) => w.status === "paid")
+      .map((w) => String(w.application)),
+  );
   const bySale = new Map(sales.map((a) => [String(a._id), a]));
+  const locked = new Set(payouts.map((w) => String(w.application)));
   const byPayment = new Map(commissions.map((c) => [String(c.payment), c]));
   const requests = new Map(bills.map((b) => [String(b._id), b]));
   const users = new Map(people.map((u) => [String(u._id), u]));
@@ -193,7 +203,11 @@ export async function report() {
       commission:
         byPayment.get(String(p._id))?.amountPaise ??
         p.commissionPaise ??
-        (paid && p.partner ? null : undefined),
+        (paid && p.partner
+          ? a && bySale.get(String(a._id))?.commission.amount != null
+            ? paise(bySale.get(String(a._id))!.commission.amount!)
+            : null
+          : undefined),
       marginRate: p.request
         ? (bill?.marginRate ?? undefined)
         : (a?.gstPercent ?? sub?.terms?.gstPercent ?? undefined),
@@ -336,6 +350,34 @@ export async function report() {
   for (const row of uniqueRows) {
     if (["successful", "free"].includes(row.status))
       row.costSource = row.cost == null ? "Missing" : "Original record";
+  }
+  for (const row of uniqueRows) {
+    if (row.status !== "successful" || row.commission !== null) continue;
+    const id = (row.costKey ?? row.id).slice(2);
+    const sale = bySale.get(id);
+    row.commissionIssue = !sale
+      ? "Missing verified referral evidence"
+      : !sale.commissionRole
+        ? "Partner role at sale was not recorded"
+        : !sale.commissionOrdinal
+          ? "Monthly sale position was not recorded"
+          : "No matching historical commission amount or rule";
+    if (row.paidOut || locked.has(id))
+      row.commissionBlock = "Withdrawal already recorded or in progress.";
+    else if (
+      !sale ||
+      !row.partnerId ||
+      !["agent", "franchise"].includes(row.source) ||
+      String(sale.coupon?.agent) !== row.partnerId ||
+      !row.paymentId ||
+      !row.orderId ||
+      sale.payment?.orderId !== row.orderId ||
+      sale.payment?.paymentId !== row.paymentId ||
+      paise(sale.totalAmount) !== row.amount ||
+      (row.id.startsWith("p-") && "p-" + sale.receipt?._id !== row.id)
+    )
+      row.commissionBlock =
+        "Verify payment and partner attribution before correction.";
   }
   await resolveCosts(uniqueRows);
   return uniqueRows;

@@ -1,3 +1,4 @@
+import { SAFAR_LOGIN_URL } from "../../config/environment";
 import { useCompany } from "../../context/CompanyContext";
 import type { ComponentProps } from "react";
 import { useRouter } from "expo-router";
@@ -94,6 +95,15 @@ export default function MenuScreen() {
               label="All Services"
               icon="grid-outline"
               action={() => router.push("/services")}
+            />
+            <Row
+              label="Safar Suraksha Login"
+              icon="shield-checkmark-outline"
+              action={() => {
+                void Linking.openURL(SAFAR_LOGIN_URL).catch(() =>
+                  Alert.alert("Unable to open Safar Suraksha", "Please try again."),
+                );
+              }}
             />
           </View>
           <Section
