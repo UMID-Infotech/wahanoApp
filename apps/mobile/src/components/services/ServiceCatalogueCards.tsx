@@ -1,3 +1,5 @@
+import { useState } from "react";
+import SliderDots from "./SliderDots";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { serviceGrid } from "../../../../../packages/theme/cards";
 import { tileWidth } from "../../../../../packages/theme/driver";
@@ -28,6 +30,7 @@ export default function ServiceCatalogueCards({
   mode: Mode;
   onServicePress: (service: Service) => void;
 }) {
+  const [page, setPage] = useState(0);
   const layout = catalogueLayout(width, mode);
   const cards = services.map((service, index) => (
     <ServiceCard
@@ -40,16 +43,30 @@ export default function ServiceCatalogueCards({
   ));
 
   if (mode === "slider") {
+    const stride = layout.width + serviceGrid.gap;
+    const overflow = services.length * stride - serviceGrid.gap - width;
+    // A partial final page still has its own position, even with one extra card.
+    const pages = overflow > 1 ? 1 + Math.ceil(overflow / width) : 1;
+    const active = Math.min(page, pages - 1);
     return (
-      <ScrollView
-        horizontal
-        nestedScrollEnabled
-        showsHorizontalScrollIndicator={false}
-        accessibilityLabel="Browse services horizontally"
-        contentContainerStyle={styles.row}
-      >
-        {cards}
-      </ScrollView>
+      <View>
+        <ScrollView
+          horizontal
+          nestedScrollEnabled
+          showsHorizontalScrollIndicator={false}
+          accessibilityLabel="Browse services horizontally"
+          contentContainerStyle={styles.row}
+          scrollEventThrottle={32}
+          onScroll={({ nativeEvent }) => {
+            const maximum = nativeEvent.contentSize.width - nativeEvent.layoutMeasurement.width;
+            const progress = maximum > 0 ? nativeEvent.contentOffset.x / maximum : 0;
+            setPage(Math.round(Math.max(0, Math.min(progress, 1)) * (pages - 1)));
+          }}
+        >
+          {cards}
+        </ScrollView>
+        <SliderDots count={pages} activeIndex={active} />
+      </View>
     );
   }
 

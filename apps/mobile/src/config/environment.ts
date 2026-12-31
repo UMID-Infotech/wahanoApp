@@ -13,3 +13,6 @@ export const API_BASE_URL: string = removeTrailingSlash(
 export const WEB_BASE_URL: string = removeTrailingSlash(
   process.env.EXPO_PUBLIC_WEB_BASE_URL ?? "http://localhost:5173",
 );
+
+// Public provider sign-in endpoint. Never append WAHANO session data.
+export const SAFAR_LOGIN_URL = "https://dashboard.lots247.in/login/wahano";
